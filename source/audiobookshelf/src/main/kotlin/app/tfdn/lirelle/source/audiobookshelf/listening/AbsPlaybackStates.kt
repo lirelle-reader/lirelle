@@ -17,6 +17,12 @@ private const val NotThere = 404
 
 private const val Percent = 100.0
 
+/**
+ * How close to the end a place is marked finished by the server: Audiobookshelf's default for a library (10 s left).
+ * A place this close is read back for the mark; any other clears it.
+ */
+private const val FinishedWithinMs = 10_000L
+
 /** This record's version: when it was last written, as text, which the app compares for equality only. */
 internal val AbsMediaProgressDto.stateVersion: String get() = lastUpdate?.toString().orEmpty()
 
@@ -35,6 +41,19 @@ internal fun AbsMediaProgressDto.playbackState(timeline: AbsTimeline): PlaybackS
         contentVersion = null,
     )
 }
+
+/**
+ * This record once [sent] was written over it, as the server keeps it: the audio's place, length, progress and the
+ * date sent, and no finished mark (a place short of the book's last seconds clears it).
+ */
+private fun AbsMediaProgressDto.with(sent: AbsProgressWriteDto) = copy(
+    currentTime = sent.currentTime,
+    duration = sent.duration,
+    progress = sent.progress,
+    lastUpdate = sent.lastUpdate,
+    isFinished = false,
+    finishedAt = null,
+)
 
 /** The account's record of the item [itemId]; null when it has none (404). */
 internal suspend fun AbsRemote.progressOrNull(itemId: String): AbsMediaProgressDto? {
@@ -61,9 +80,14 @@ internal class AbsPlaybackStates(private val progress: AbsProgress, private val 
      * write (the last one wins, and moves the date back), so the record is read first: written since, the write is
      * overtaken, and the outbox reads the record and decides (its own write, one within 5 s, or the other app's place
      * to offer). A few milliseconds stand between the reading and the writing: accepted. The server applies no
-     * operation id; a write sent again is the same values. The record is read again for its new version, as the
-     * write answers none. Only the audio's fields are sent: no finished mark (a place short of the end clears it on
-     * the server, one within its last seconds sets it), and the ebook's place in the same record is left alone.
+     * operation id; a write sent again is the same values. Only the audio's fields are sent: no finished mark (a place
+     * short of the end clears it on the server, one within its last seconds sets it), and the ebook's place in the
+     * same record is left alone.
+     *
+     * The write answers no record. Over a record that stood, the server keeps the date sent: the new version is that
+     * date, known without reading the record again, so that another app writing just after cannot pass for this
+     * write. The record is read again only when the write created it (dated by the server), or put the place within
+     * the book's last seconds, where the server may mark it finished.
      */
     suspend fun save(remote: AbsRemote, itemId: String, write: PlaybackWrite): PlaybackWriteResult {
         val manifest = manifestOf(remote, itemId, write.contentVersion) ?: return PlaybackWriteResult.ContentChanged
@@ -72,17 +96,20 @@ internal class AbsPlaybackStates(private val progress: AbsProgress, private val 
         val standing = remote.progressOrNull(itemId)
         if (standing?.stateVersion != write.baseVersion) return PlaybackWriteResult.Overtaken
         val totalMs = manifest.timeline.totalMs.coerceAtLeast(1)
-        remote.api.saveProgress(
-            itemId,
-            AbsProgressWriteDto(
-                currentTime = bookMs.seconds(),
-                duration = totalMs.seconds(),
-                progress = (bookMs.toDouble() / totalMs).coerceIn(0.0, 1.0),
-                lastUpdate = write.capturedAt.toEpochMilli(),
-            ),
+        val sent = AbsProgressWriteDto(
+            currentTime = bookMs.seconds(),
+            duration = totalMs.seconds(),
+            progress = (bookMs.toDouble() / totalMs).coerceIn(0.0, 1.0),
+            lastUpdate = write.capturedAt.toEpochMilli(),
         )
-        // Taken, and gone before it could be read: neither saved nor overtaken, as an answer lost on the way.
-        val written = remote.progressOrNull(itemId) ?: throw ApiErrorException(ApiError.Unexpected)
+        remote.api.saveProgress(itemId, sent)
+        val nearEnd = totalMs - bookMs <= FinishedWithinMs
+        val written = if (standing == null || nearEnd) {
+            // Taken, and gone before it could be read: neither saved nor overtaken, as an answer lost on the way.
+            remote.progressOrNull(itemId) ?: throw ApiErrorException(ApiError.Unexpected)
+        } else {
+            standing.with(sent)
+        }
         progress.remember(written)
         return PlaybackWriteResult.Saved(written.playbackState(manifest.timeline))
     }

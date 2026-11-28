@@ -114,8 +114,8 @@ class AbsPlaybackFlusherTest {
         assertThat(record.writes).hasSize(2)
         assertThat(writtenSeconds(1)).isEqualTo((track5.startMs + 458_500) / 1000.0)
         assertThat(routes.requests(progressPath(H2g2Id)).drop(asked).map { it.method })
-            // Overtaken, the state read, then resent over the sitting's version: read, written, read again.
-            .containsExactly("GET", "GET", "GET", "PATCH", "GET").inOrder()
+            // Overtaken, the state read, then resent over the sitting's version: read and written.
+            .containsExactly("GET", "GET", "GET", "PATCH").inOrder()
         assertThat(runBlocking { store.knownVersion(Book) }).isEqualTo(second.at.toEpochMilli().toString())
         assertThat(told.none()).isTrue()
     }

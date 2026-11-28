@@ -16,6 +16,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.itemPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.progressPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedManifest
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
+import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -118,13 +119,14 @@ class AbsPlaybackStatesTest {
     }
 
     @Test
-    fun `a write over the record's version is read, written with the audio fields alone, then read again`() {
+    fun `a write over the record's version is read, then written with the audio fields alone`() {
         val progress = record()
         primeManifest()
 
         val answer = save(write(baseVersion = H2g2Version))
 
-        assertThat(progressRequests()).containsExactly("GET", "PATCH", "GET").inOrder()
+        // The server keeps the date sent over a record that stood: the new version is known without reading it again.
+        assertThat(progressRequests()).containsExactly("GET", "PATCH").inOrder()
         val bookMs = track5.startMs + 1_000
         val totalMs = manifest.timeline.totalMs
         assertThat(progress.writes.single()).isEqualTo(
@@ -139,8 +141,37 @@ class AbsPlaybackStatesTest {
         )
         val saved = ((answer as ApiResult.Success).value as PlaybackWriteResult.Saved).state
         assertThat(saved.version).isEqualTo(Captured.toEpochMilli().toString())
+        assertThat(saved.capturedAt).isEqualTo(Instant.ofEpochMilli(Captured.toEpochMilli()))
         assertThat(saved.assetId).isEqualTo(track5.ino)
         assertThat(saved.positionMs).isEqualTo(1_000)
+        assertThat(saved.percentage).isWithin(1e-6).of(bookMs * 100.0 / totalMs)
+        assertThat(saved.completed).isFalse()
+    }
+
+    @Test
+    fun `another app writing just after this write cannot pass for it`() {
+        val progress = record()
+        progress.afterWrite = { it.with("lastUpdate", JsonPrimitive(Captured.toEpochMilli() + 40)) }
+
+        val answer = save(write(baseVersion = H2g2Version))
+
+        val saved = ((answer as ApiResult.Success).value as PlaybackWriteResult.Saved).state
+        assertThat(saved.version).isEqualTo(Captured.toEpochMilli().toString())
+    }
+
+    @Test
+    fun `a write within the book's last ten seconds is read again, for the finished mark the server may set`() {
+        val progress = record()
+        val last = manifest.timeline.tracks.last()
+        val positionMs = manifest.timeline.totalMs - last.startMs - 5_000
+        progress.afterWrite = { it.with("isFinished", JsonPrimitive(true)) }
+
+        val answer = save(write(baseVersion = H2g2Version, assetId = last.ino, positionMs = positionMs))
+
+        assertThat(progressRequests()).containsExactly("GET", "PATCH", "GET").inOrder()
+        val saved = ((answer as ApiResult.Success).value as PlaybackWriteResult.Saved).state
+        assertThat(saved.completed).isTrue()
+        assertThat(saved.version).isEqualTo(Captured.toEpochMilli().toString())
     }
 
     @Test
@@ -160,6 +191,7 @@ class AbsPlaybackStatesTest {
         val answer = save(write(baseVersion = null))
 
         assertThat(progress.writes).hasSize(1)
+        assertThat(progressRequests()).containsExactly("GET", "PATCH", "GET").inOrder()
         val saved = ((answer as ApiResult.Success).value as PlaybackWriteResult.Saved).state
         assertThat(saved.version).isEqualTo(ProgressRecord.CreatedAt.toString())
     }
@@ -260,11 +292,11 @@ class AbsPlaybackStatesTest {
     }
 
     @Test
-    fun `a write taken whose record cannot be read again is neither saved nor overtaken`() {
-        val progress = record()
+    fun `a record created whose record cannot be read again is neither saved nor overtaken`() {
+        val progress = ProgressRecord(routes, H2g2Id, record = null)
         progress.afterWrite = { null }
 
-        val answer = save(write(baseVersion = H2g2Version))
+        val answer = save(write(baseVersion = null))
 
         assertThat(progress.writes).hasSize(1)
         assertThat((answer as ApiResult.Failure).error).isEqualTo(ApiError.Unexpected)
