@@ -5,20 +5,27 @@ import app.tfdn.lirelle.core.library.model.PlaybackWrite
 import app.tfdn.lirelle.core.library.model.PlaybackWriteResult
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsBookPages
 import app.tfdn.lirelle.source.audiobookshelf.testing.H2g2Id
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.ListeningRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.PetitPrinceId
 import app.tfdn.lirelle.source.audiobookshelf.testing.ProgressRecord
+import app.tfdn.lirelle.source.audiobookshelf.testing.answerRecordedAccount
 import app.tfdn.lirelle.source.audiobookshelf.testing.expandedItem
 import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.itemPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.progressPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedManifest
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
+import app.tfdn.lirelle.source.audiobookshelf.testing.routeAnswer
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,6 +39,9 @@ private val Captured: Instant = Instant.parse("2026-11-28T09:30:00.123Z")
 
 /** The version of the recorded record of H2G2: its `lastUpdate`, as text. */
 private const val H2g2Version = "1795697669090"
+
+/** How long a slow server takes to answer an item. */
+private const val SlowItemMillis = 500L
 
 /**
  * The place shared with Audiobookshelf's apps: read from the account's record of the book (`GET api/me/progress/:id`,
@@ -99,6 +109,73 @@ class AbsPlaybackStatesTest {
         assertThat(state.version).isEqualTo(H2g2Version)
         assertThat(state.capturedAt).isEqualTo(Instant.ofEpochMilli(1_795_697_669_090))
         assertThat(state.contentVersion).isNull()
+    }
+
+    /** The item of H2G2 answered as recorded, a while after it is asked: long enough for the others to ask it too. */
+    private fun answerItemSlowly() {
+        val body = fixtureBody("item-h2g2-expanded")
+        routes.answer(itemPath(H2g2Id)) {
+            Thread.sleep(SlowItemMillis)
+            routeAnswer(body)
+        }
+    }
+
+    @Test
+    fun `the state asked while the item is read again is placed on the files just read, not on the kept ones`() {
+        record()
+        val (track, offset) = manifest.timeline.placeOf(16_432_300)
+        // Kept from before: the file the record's place is in was not there yet.
+        val item = expandedItem("item-h2g2-expanded")
+        val before = item.media.tracks.filter { it.ino != track.ino }
+        rig.manifests.remember(item.copy(media = item.media.copy(tracks = before)))
+        answerItemSlowly()
+
+        val state = runBlocking(Dispatchers.IO) {
+            val manifestAsked = async { rig.audio.manifest(BookId(H2g2Id)) }
+            val stateAsked = async { rig.audio.playbackState(BookId(H2g2Id)) }
+            manifestAsked.await()
+            (stateAsked.await() as ApiResult.Success).value!!
+        }
+
+        assertThat(state.assetId).isEqualTo(track.ino)
+        assertThat(state.positionMs).isEqualTo(offset)
+        assertThat(routes.requests(itemPath(H2g2Id))).hasSize(1)
+    }
+
+    @Test
+    fun `the manifest, the page and the state of a book asked at once read its item once`() {
+        record()
+        answerRecordedAccount(routes)
+        answerItemSlowly()
+        val pages = AbsBookPages(rig.profileServer, rig.progress, rig.browse.whole, rig.manifests)
+
+        val answers = runBlocking(Dispatchers.IO) {
+            listOf(
+                async { rig.audio.manifest(BookId(H2g2Id)) },
+                async { pages.book(BookId(H2g2Id)) },
+                async { rig.audio.playbackState(BookId(H2g2Id)) },
+            ).awaitAll()
+        }
+
+        assertThat(answers.all { it is ApiResult.Success }).isTrue()
+        assertThat(routes.requests(itemPath(H2g2Id))).hasSize(1)
+    }
+
+    @Test
+    fun `a reading shared with a caller that is cancelled is made again for the others`() {
+        answerItemSlowly()
+
+        val answer = runBlocking(Dispatchers.IO) {
+            val leading = async { rig.audio.manifest(BookId(H2g2Id)) }
+            delay(SlowItemMillis / 5)
+            val sharing = async { rig.audio.manifest(BookId(H2g2Id)) }
+            delay(SlowItemMillis / 5)
+            leading.cancel()
+            sharing.await()
+        }
+
+        assertThat((answer as ApiResult.Success).value.contentVersion).isEqualTo(manifest.audio.contentVersion)
+        assertThat(routes.requests(itemPath(H2g2Id))).hasSize(2)
     }
 
     @Test

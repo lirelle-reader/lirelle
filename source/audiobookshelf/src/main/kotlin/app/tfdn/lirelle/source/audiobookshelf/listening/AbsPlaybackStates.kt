@@ -68,7 +68,11 @@ internal suspend fun AbsRemote.progressOrNull(itemId: String): AbsMediaProgressD
  */
 internal class AbsPlaybackStates(private val progress: AbsProgress, private val manifests: AbsManifests) {
 
-    /** The state the record of [itemId] holds; null when there is none. */
+    /**
+     * The state the record of [itemId] holds; null when there is none. It is placed on the item being read when a
+     * reading of it is on its way (the player asks the manifest and the state at once, and the files may have
+     * changed since the kept manifest), else on the kept manifest.
+     */
     suspend fun state(remote: AbsRemote, itemId: String): PlaybackState? {
         val record = remote.progressOrNull(itemId) ?: return null
         val manifest = manifests.current(remote, itemId) ?: throw ApiErrorException(ApiError.NotFound)

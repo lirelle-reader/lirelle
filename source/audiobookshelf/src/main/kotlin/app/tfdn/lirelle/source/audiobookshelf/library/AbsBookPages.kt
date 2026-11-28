@@ -23,13 +23,14 @@ internal class AbsBookPages(
 
     /**
      * The book's page. Its audio files are listed (its ebook comes with #69), and the manifest read from the item is
-     * kept, so that the player's state read right after the page needs no second reading of the item.
+     * kept, so that the player's state read right after the page needs no second reading of the item. The item is
+     * read with the [manifests]: the player asks the page, the manifest and the state at the same time, and they
+     * share one reading.
      */
     suspend fun book(bookId: BookId): ApiResult<BookDetail> {
         val id = bookId.absId ?: return NotFound
         return server.call { remote ->
-            val item = remote.api.item(id)
-            manifests.remember(item)
+            val item = manifests.item(remote, id)
             val readings = progress.readings()
             val libraries = whole.libraries(remote, refresh = null)
             val libraryName = libraries.firstOrNull { it.id == item.libraryId }?.name.orEmpty()
