@@ -16,6 +16,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.NotFound
+import app.tfdn.lirelle.source.audiobookshelf.library.absAudioFile
 import app.tfdn.lirelle.source.audiobookshelf.library.absId
 import app.tfdn.lirelle.source.audiobookshelf.library.absUuid
 
@@ -24,15 +25,17 @@ import app.tfdn.lirelle.source.audiobookshelf.library.absUuid
  * whole item, read at each load and kept with the profile's [manifests]; its files streamed from their item's file
  * route, the profile's client adding the bearer; the place read from the account's progress record and written only
  * over the version it was made on, the profile's [progress] following each write; the next volume with audio in its
- * series. No play session is opened on the server.
+ * series; its sittings sent as local sessions with the profile's [device]. No play session is opened on the server.
  */
 internal class AbsAudio(
     private val server: AbsProfileServer,
     progress: AbsProgress,
     private val manifests: AbsManifests,
+    device: AbsDevice,
 ) : AudioRepository {
 
     private val states = AbsPlaybackStates(progress, manifests)
+    private val sittings = AbsSittings(manifests, device)
 
     /** Read every time: the player's load must see the files as they are now. */
     override suspend fun manifest(bookId: BookId): ApiResult<AudioManifest> {
@@ -59,9 +62,11 @@ internal class AbsAudio(
         return server.call { remote -> states.save(remote, itemId, write) }
     }
 
-    /** Sittings come with #68's local sessions; none is taken before. */
-    override suspend fun saveListeningSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> =
-        NotFound
+    /** A sitting is told to the server as a local session of the file's item, which feeds its history. */
+    override suspend fun saveListeningSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> {
+        val file = fileId.absAudioFile() ?: return NotFound
+        return server.call { remote -> sittings.send(remote, file.itemId, session) }
+    }
 
     override suspend fun nextAudioVolume(seriesId: SeriesId, bookId: BookId): ApiResult<NextVolume?> {
         val series = seriesId.absId ?: return NotFound

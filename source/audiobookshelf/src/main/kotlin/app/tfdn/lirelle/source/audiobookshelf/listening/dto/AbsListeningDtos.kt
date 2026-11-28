@@ -52,8 +52,6 @@ internal data class AbsDeviceInfoDto(
     val manufacturer: String,
     val model: String,
     val sdkVersion: Int,
-    val osName: String,
-    val osVersion: String,
 )
 
 /** What the server made of each session sent: always answered 200, each session saying whether it was taken. */

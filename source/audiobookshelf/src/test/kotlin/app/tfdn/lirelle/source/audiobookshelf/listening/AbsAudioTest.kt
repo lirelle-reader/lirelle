@@ -10,6 +10,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.H2g2Id
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.ListeningRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.RefresherRig
+import app.tfdn.lirelle.source.audiobookshelf.testing.TestDevice
 import app.tfdn.lirelle.source.audiobookshelf.testing.absSession
 import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.itemPath
@@ -90,7 +91,8 @@ class AbsAudioTest {
     @Test
     fun `a server kept under a path keeps it in a file's address`() {
         val session = FakeProfileSession(absSession("https://host.example/audiobookshelf"))
-        val audio = AbsAudio(libraryServer(server, session), AbsProgress({ emptyList() }, Instant::now), AbsManifests())
+        val progress = AbsProgress({ emptyList() }, Instant::now)
+        val audio = AbsAudio(libraryServer(server, session), progress, AbsManifests(), TestDevice)
 
         assertThat(audio.assetUrl(BookId(H2g2Id), FirstIno))
             .isEqualTo("https://host.example/audiobookshelf/api/items/$H2g2Id/file/$FirstIno")
@@ -107,7 +109,7 @@ class AbsAudioTest {
     fun `a file's address is on the session's server, where the profile's authorizer gives it the bearer`() {
         val refresher = RefresherRig(server)
         refresher.signIn()
-        val audio = AbsAudio(libraryServer(server, refresher.profile), rig.progress, rig.manifests)
+        val audio = AbsAudio(libraryServer(server, refresher.profile), rig.progress, rig.manifests, TestDevice)
 
         val url = audio.assetUrl(BookId(H2g2Id), FirstIno)!!.toHttpUrl()
 

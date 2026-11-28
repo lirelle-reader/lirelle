@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.audiobookshelf.testing
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudio
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifest
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import java.util.concurrent.CopyOnWriteArrayList
@@ -26,6 +27,15 @@ internal const val PetitPrinceId = "f7168176-f295-4fee-b0cc-37e190ef167c"
 /** Project Hail Mary as recorded on 2.38.0: one `.m4b`. */
 internal const val PhmId = "f6a993a3-5f76-4b04-a9c6-a64ff7874a74"
 
+/** The device the tests' sittings are heard on. */
+internal val TestDevice = AbsDevice(
+    deviceId = "lirelle-7",
+    clientVersion = "1.2.3",
+    manufacturer = "samsung",
+    model = "SM-S931B",
+    sdkVersion = 36,
+)
+
 /** The path of an item, which answers it whole (`expanded=1`). */
 internal fun itemPath(itemId: String): String = "/api/items/$itemId"
 
@@ -46,7 +56,7 @@ internal class ListeningRig(server: MockWebServer) {
     val profileServer: AbsProfileServer get() = browse.profileServer
     val progress: AbsProgress get() = browse.progress
     val manifests = AbsManifests()
-    val audio = AbsAudio(browse.profileServer, browse.progress, manifests)
+    val audio = AbsAudio(browse.profileServer, browse.progress, manifests, TestDevice)
 }
 
 /**
