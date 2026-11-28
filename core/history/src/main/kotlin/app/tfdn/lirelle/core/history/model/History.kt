@@ -96,7 +96,12 @@ data class ReadMarks(
 /** The answer to a rating change. */
 data class RatingResult(val rating: Int?, val bookRatingChanged: Boolean)
 
-/** What a history source can provide. */
+/**
+ * What a history source can provide.
+ *
+ * @property pages the source counts the pages read: the summary's Pages cell and its records in pages. Without it
+ *   they are left out rather than shown as zero.
+ */
 data class HistoryCapabilities(
     val summary: Boolean,
     val outcomes: Boolean,
@@ -105,6 +110,7 @@ data class HistoryCapabilities(
     val durations: Boolean,
     val sessions: Boolean,
     val rereads: Boolean,
+    val pages: Boolean = true,
 ) {
     companion object {
         val All = HistoryCapabilities(true, true, true, true, true, true, true)

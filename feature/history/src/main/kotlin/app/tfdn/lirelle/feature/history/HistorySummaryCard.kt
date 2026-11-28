@@ -24,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.core.history.model.HistoryCapabilities
 import app.tfdn.lirelle.core.history.model.ReadingGoal
 import app.tfdn.lirelle.core.history.model.ReadingRecord
 import app.tfdn.lirelle.core.history.model.ReadingSummary
@@ -39,8 +40,9 @@ private const val ThreeColumns = 3
 private const val TwoColumns = 2
 private const val MaxFontScaleForThree = 1.3f
 
+/** The period's totals and records, showing only what the source counts ([capabilities]). */
 @Composable
-internal fun SummaryCard(summary: ReadingSummary) {
+internal fun SummaryCard(summary: ReadingSummary, capabilities: HistoryCapabilities) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -55,11 +57,11 @@ internal fun SummaryCard(summary: ReadingSummary) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     GoalRing(goal)
-                    TotalsGrid(summary.totals, Modifier.weight(1f))
+                    TotalsGrid(summary.totals, capabilities, Modifier.weight(1f))
                 }
             } else {
                 goal?.let { GoalRing(it) }
-                TotalsGrid(summary.totals)
+                TotalsGrid(summary.totals, capabilities)
             }
             goal?.let {
                 Text(
@@ -68,9 +70,10 @@ internal fun SummaryCard(summary: ReadingSummary) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (summary.records.isNotEmpty()) {
+            val records = summary.records.filter { capabilities.pages || !it.kind.inPages }
+            if (records.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                summary.records.forEach { RecordLine(it) }
+                records.forEach { RecordLine(it) }
             }
         }
     }
@@ -87,17 +90,22 @@ private fun GoalRing(goal: ReadingGoal) {
     )
 }
 
+/**
+ * The totals as cells. A cell the source cannot fill is left out rather than shown as 0 or a dash: Reads without
+ * rereads (it always equals Books), Pages without a count of pages, Rating without ratings.
+ */
 @Composable
-private fun TotalsGrid(totals: ReadingTotals, modifier: Modifier = Modifier) {
+private fun TotalsGrid(totals: ReadingTotals, capabilities: HistoryCapabilities, modifier: Modifier = Modifier) {
     val configuration = LocalConfiguration.current
     val locale = configuration.locales[0]
-    val cells = listOf(
-        R.string.history_total_reads to totals.reads.toString(),
+    val cells = listOfNotNull(
+        (R.string.history_total_reads to totals.reads.toString()).takeIf { capabilities.rereads },
         R.string.history_total_books to totals.books.toString(),
-        R.string.history_total_pages to totals.pages.toString(),
+        (R.string.history_total_pages to totals.pages.toString()).takeIf { capabilities.pages },
         R.string.history_total_time to durationText(totals.duration),
         R.string.history_total_days to totals.daysRead.toString(),
-        R.string.history_total_rating to (totals.averageRating?.let { String.format(locale, "%.1f", it) } ?: NoValue),
+        (R.string.history_total_rating to (totals.averageRating?.let { String.format(locale, "%.1f", it) } ?: NoValue))
+            .takeIf { capabilities.rating },
     )
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val roomy = maxWidth >= ThreeColumnThreshold && configuration.fontScale <= MaxFontScaleForThree
@@ -142,6 +150,9 @@ private fun RecordLine(record: ReadingRecord) {
         }
     }
 }
+
+/** Whether the record's value counts pages (the longest book, the fastest read in pages a day). */
+private val RecordKind.inPages: Boolean get() = this == RecordKind.LongestBook || this == RecordKind.Fastest
 
 private fun recordLabel(kind: RecordKind): Int = when (kind) {
     RecordKind.LongestBook -> R.string.history_record_longest_book
