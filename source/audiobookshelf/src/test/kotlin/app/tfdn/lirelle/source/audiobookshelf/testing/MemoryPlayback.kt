@@ -1,14 +1,19 @@
 package app.tfdn.lirelle.source.audiobookshelf.testing
 
+import app.tfdn.lirelle.core.audio.position.ListeningSessionQueue
 import app.tfdn.lirelle.core.audio.position.LocalPlayback
 import app.tfdn.lirelle.core.audio.position.PlaybackOutbox
 import app.tfdn.lirelle.core.audio.position.PlaybackStore
 import app.tfdn.lirelle.core.audio.position.PlaybackWriteEvents
+import app.tfdn.lirelle.core.audio.position.QueuedSession
 import app.tfdn.lirelle.core.audio.position.WrittenPlace
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PlaybackState
+import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeout
 
@@ -34,6 +39,22 @@ internal class MemoryPlaybackOutbox : PlaybackOutbox {
 
     override suspend fun replace(old: LocalPlayback, new: LocalPlayback) {
         positions.replace(old.bookId, old, new)
+    }
+}
+
+/** The core's queue of listening sittings, kept in memory with its rules: the latest report of each sitting. */
+internal class MemorySessionQueue : ListeningSessionQueue {
+    private val sessions = CopyOnWriteArrayList<QueuedSession>()
+
+    override suspend fun enqueue(fileId: FileId, report: ReadingSessionReport, bookId: BookId?) {
+        sessions.removeAll { it.report.sessionId == report.sessionId }
+        sessions += QueuedSession(fileId, report, bookId)
+    }
+
+    override suspend fun pending(): List<QueuedSession> = sessions.toList()
+
+    override suspend fun markSent(session: QueuedSession) {
+        sessions.remove(session)
     }
 }
 

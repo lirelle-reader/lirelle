@@ -16,6 +16,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.ListeningRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.MemoryPlaybackOutbox
 import app.tfdn.lirelle.source.audiobookshelf.testing.MemoryPlaybackStore
+import app.tfdn.lirelle.source.audiobookshelf.testing.MemorySessionQueue
 import app.tfdn.lirelle.source.audiobookshelf.testing.ProgressRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.ToldWrites
 import app.tfdn.lirelle.source.audiobookshelf.testing.bodyText
@@ -34,7 +35,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
@@ -52,6 +55,12 @@ private val Book = BookId(H2g2Id)
 /** When this device took its first position. */
 private val FirstAt: Instant = Instant.parse("2026-11-28T09:30:00.123456Z")
 
+/** The route local sessions are sent to. */
+private const val LocalAll = "/api/session/local-all"
+
+/** How long a flush is given to do what it would do. */
+private const val SettleMillis = 300L
+
 /** The version of the recorded record of H2G2: its `lastUpdate`, as text. */
 private const val H2g2Version = "1795697669090"
 
@@ -60,7 +69,8 @@ private const val H2g2Version = "1795697669090"
  * keeps the record as Audiobookshelf does: each write is read before it is made, and a record whose date moved since
  * is overtaken. A listening sitting leaves a record alone, place and date, when this device wrote during it (it goes
  * just older than the record); one over a record older than the sitting moves its date and keeps its place: the next
- * position is overtaken once, found at this device's own place, and resent. Another app's place is offered.
+ * position is overtaken once, found at this device's own place, and resent. Another app's place is offered, and the
+ * book's sittings wait for the answer, so that the device's write goes before them.
  */
 class AbsPlaybackFlusherTest {
 
@@ -142,7 +152,7 @@ class AbsPlaybackFlusherTest {
      * leaves the record alone (`progressSynced: false`); a newer one moves the record's place and date to its own.
      */
     private fun answerSittingsAsTheServer() {
-        routes.answer("/api/session/local-all") { request ->
+        routes.answer(LocalAll) { request ->
             val sent = Json.parseToJsonElement(request.bodyText()).jsonObject
                 .getValue("sessions").jsonArray.single().jsonObject
             val updatedAt = sent.getValue("updatedAt").jsonPrimitive.long
@@ -194,8 +204,8 @@ class AbsPlaybackFlusherTest {
         assertThat(told.none()).isTrue()
     }
 
-    @Test
-    fun `a sitting sent while another app's place is offered does not undo the user's answer`() {
+    /** The core's conflicts over [store] and [outbox], told what the flusher tells, which [told] hears too. */
+    private fun conflictsHeard(): ListeningConflicts {
         val conflicts = ListeningConflicts(store, outbox, Clock.fixed(FirstAt.plusSeconds(400), ZoneOffset.UTC)) {
             flusher.kick()
         }
@@ -210,27 +220,82 @@ class AbsPlaybackFlusherTest {
                 told.dropped(position, server)
             }
         }
-        answerSittingsAsTheServer()
-        assertThat(send(position("op-1", secondsLater = 0, positionMs = 1_000))).isEqualTo("written op-1")
-        // Another app writes its place Q a minute on: version W.
+        return conflicts
+    }
+
+    /** Another app writes its place Q a minute after the first position: version W, as text. */
+    private fun anotherAppWrites(): String {
         val otherAt = FirstAt.plusSeconds(60).toEpochMilli()
         record.record = record.record!!
             .with("currentTime", JsonPrimitive(9_000.0))
             .with("lastUpdate", JsonPrimitive(otherAt))
+        return otherAt.toString()
+    }
+
+    @Test
+    fun `a sitting sent while another app's place is offered does not undo the user's answer`() {
+        val conflicts = conflictsHeard()
+        answerSittingsAsTheServer()
+        assertThat(send(position("op-1", secondsLater = 0, positionMs = 1_000))).isEqualTo("written op-1")
+        val other = anotherAppWrites()
         val latest = position("op-2", secondsLater = 90, positionMs = 91_000)
         runBlocking { store.put(latest) }
-        assertThat(send(latest)).isEqualTo("dropped op-2 $otherAt")
+        assertThat(send(latest)).isEqualTo("dropped op-2 $other")
         assertThat(conflicts.standing.value.keys).containsExactly(Book)
 
-        // While the offer waits, the core still sends the sitting.
+        // A sitting that began before W, sent to the source straight away.
         sendSitting()
 
         // "Ignore": the device's place is written over W.
-        runBlocking { conflicts.keepOurs(Book, otherAt.toString()) }
+        runBlocking { conflicts.keepOurs(Book, other) }
         assertThat(runBlocking { told.next() }).startsWith("written ")
 
         assertThat(record.writes).hasSize(2)
         assertThat(writtenSeconds(1)).isEqualTo((track5.startMs + 91_000) / 1000.0)
+        assertThat(conflicts.standing.value).isEmpty()
+        assertThat(told.none()).isTrue()
+    }
+
+    @Test
+    fun `a sitting begun after another app's place waits for the answer, then leaves the record alone`() {
+        val sittings = MemorySessionQueue()
+        flusher.sessions = sittings
+        val conflicts = conflictsHeard()
+        answerSittingsAsTheServer()
+        assertThat(send(position("op-1", secondsLater = 0, positionMs = 1_000))).isEqualTo("written op-1")
+        // The user listened in Audiobookshelf's app (W), then opens Lirelle and listens: the offer comes.
+        val other = anotherAppWrites()
+        val latest = position("op-2", secondsLater = 130, positionMs = 131_000)
+        runBlocking { store.put(latest) }
+        assertThat(send(latest)).isEqualTo("dropped op-2 $other")
+
+        // Lirelle's sitting, begun after W, is reported while the offer waits: it is held back.
+        val sitting = ReadingSessionReport(
+            sessionId = "0b7a4c2e-8f1d-4e6a-b3c5-9d8e7f6a5b4c",
+            startedAt = FirstAt.plusSeconds(120),
+            endedAt = FirstAt.plusSeconds(300),
+            activeSeconds = 180,
+            progressDelta = 1.0,
+            endPercent = 5.6,
+        )
+        runBlocking {
+            sittings.enqueue(FileId(H2g2Id + ":" + track5.ino), sitting, Book)
+            flusher.kick()
+            delay(SettleMillis)
+        }
+        assertThat(routes.requests(LocalAll)).isEmpty()
+        assertThat(record.record!!.getValue("lastUpdate").jsonPrimitive.content).isEqualTo(other)
+
+        // "Ignore": the device's place is written over W, then the sitting goes.
+        runBlocking { conflicts.keepOurs(Book, other) }
+        assertThat(runBlocking { told.next() }).startsWith("written ")
+        val written = record.record
+        runBlocking { withTimeout(SettleMillis * 20) { while (sittings.pending().isNotEmpty()) delay(20) } }
+
+        assertThat(routes.requests(LocalAll)).hasSize(1)
+        // Dated before the device's write, it was only counted: the record is the device's, place and date.
+        assertThat(record.record).isEqualTo(written)
+        assertThat(record.writes).hasSize(2)
         assertThat(conflicts.standing.value).isEmpty()
         assertThat(told.none()).isTrue()
     }
