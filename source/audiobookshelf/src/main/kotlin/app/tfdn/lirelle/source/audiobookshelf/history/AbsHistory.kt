@@ -17,10 +17,20 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsRemote
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsItemIdsDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsListeningStatsDto
+import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** How many items one request of the History asks for. */
 private const val ItemBatch = 50
+
+/**
+ * How long a load serves the summary and the first page asked after it: the screen asks both when it opens, or when
+ * another year is chosen, and one load is enough for both.
+ */
+private val LoadReused: Duration = Duration.ofSeconds(5)
 
 /**
  * An Audiobookshelf profile's History: the books the account finished, one row each, newest finish first, built
@@ -31,7 +41,9 @@ private const val ItemBatch = 50
  *
  * The server pages nothing here, so the first page of a period (offset 0: coming back to History, another year, a
  * retry) reads everything again and the next pages take the rows already read, as Kavita's History does. The rows
- * of each page go to [cache] for their detail.
+ * of each page go to [cache] for their detail. A load is every year's (a period only filters it): the summary and
+ * the first page share one, made by the first of them while the other waits, and reused for [LoadReused] by the
+ * clock [now], so that opening the History reads the account, its statistics and its items once, not twice.
  *
  * @param zone the device's calendar, which the days of a finish are told in.
  */
@@ -39,6 +51,7 @@ internal class AbsHistory(
     private val server: AbsProfileServer,
     private val cache: ReadRecordCache,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val now: () -> Instant = Instant::now,
 ) : HistoryRepository {
 
     override val capabilities = HistoryCapabilities(
@@ -52,9 +65,12 @@ internal class AbsHistory(
         pages = false,
     )
 
-    /** The last load: every finished book and the statistics, all years, and the period it was made for. */
+    /** The last load: every finished book and the statistics, all years, and when it was made. */
     @Volatile
     private var loaded: Load? = null
+
+    /** Held while a load for the summary or a first page is made: the other waits for it, then takes it. */
+    private val loading = Mutex()
 
     /**
      * A page of the books finished in [period], from [offset]. Only finished reads exist: asked for none, nothing
@@ -71,8 +87,7 @@ internal class AbsHistory(
             return ApiResult.Success(ReadPage(emptyList(), months = null, total = 0, offset, limit))
         }
         return server.call { remote ->
-            val held = loaded?.takeIf { offset > 0 && it.period == period }
-            val load = held ?: load(remote, period).also { loaded = it }
+            val load = loaded?.takeIf { offset > 0 } ?: freshLoad(remote)
             val reads = load.rows.filter { period.year == null || it.endedOn?.year == period.year }
             val ordered = if (newestFirst) reads else reads.asReversed()
             val records = ordered.drop(offset).take(limit.coerceAtLeast(0))
@@ -82,19 +97,24 @@ internal class AbsHistory(
     }
 
     override suspend fun summary(period: HistoryPeriod): ApiResult<ReadingSummary> = server.call { remote ->
-        val load = load(remote, period)
+        val load = freshLoad(remote)
         AbsFinished(server.serverUrl(), zone()).summary(load.rows, load.stats, period)
     }
 
+    /** The last load when it was made less than [LoadReused] ago, else a new one, kept. */
+    private suspend fun freshLoad(remote: AbsRemote): Load = loading.withLock {
+        loaded?.takeIf { Duration.between(it.at, now()) <= LoadReused } ?: load(remote).also { loaded = it }
+    }
+
     /** The finished books of the account with their items, by batches, and the statistics. */
-    private suspend fun load(remote: AbsRemote, period: HistoryPeriod): Load {
+    private suspend fun load(remote: AbsRemote): Load {
         val finished = remote.api.me().mediaProgress.finishedBooks()
         val stats = remote.api.listeningStats()
         val items = finished.map { it.libraryItemId }.chunked(ItemBatch)
             .flatMap { remote.api.items(AbsItemIdsDto(it)).libraryItems }
             .associateBy { it.id }
         val rows = AbsFinished(server.serverUrl(), zone()).rows(finished, items, stats)
-        return Load(period, rows, stats)
+        return Load(now(), rows, stats)
     }
 
     /** A book's finish is on no mark of its own. */
@@ -105,5 +125,5 @@ internal class AbsHistory(
         ApiResult.Failure(ApiError.NotFound)
 }
 
-/** The rows of every finished book, newest finish first, with the statistics, as loaded for [period]. */
-private class Load(val period: HistoryPeriod, val rows: List<ReadRecord>, val stats: AbsListeningStatsDto)
+/** The rows of every finished book, newest finish first, with the statistics, as loaded [at] that time. */
+private class Load(val at: Instant, val rows: List<ReadRecord>, val stats: AbsListeningStatsDto)

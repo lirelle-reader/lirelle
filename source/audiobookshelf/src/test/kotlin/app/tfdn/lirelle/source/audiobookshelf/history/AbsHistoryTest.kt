@@ -20,8 +20,11 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.libraryServer
 import com.google.common.truth.Truth.assertThat
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -65,7 +68,10 @@ class AbsHistoryTest {
         routes.answer(BatchPath, fixtureBody("items-batch-finished", on))
     }
 
-    private fun history() = AbsHistory(libraryServer(server), cache) { ZoneId.of("Europe/Paris") }
+    /** The clock of the History under test, which does not move unless the test moves it. */
+    private var instant: Instant = Instant.EPOCH
+
+    private fun history() = AbsHistory(libraryServer(server), cache, { ZoneId.of("Europe/Paris") }, { instant })
 
     /** The History under test, as the screen keeps it for its pages. */
     private val shown by lazy { history() }
@@ -191,8 +197,37 @@ class AbsHistoryTest {
         assertThat(page(first).total).isEqualTo(2)
         assertThat(titles(second)).containsExactly("Le Petit Prince")
         assertThat(routes.requests("/api/me")).hasSize(1)
+        instant = instant.plusSeconds(6)
         log(offset = 0, limit = 1)
         assertThat(routes.requests("/api/me")).hasSize(2)
+    }
+
+    @Test
+    fun `opening the History reads everything once for the summary and the first page asked together`() {
+        val (summary, first) = runBlocking(Dispatchers.IO) {
+            val summary = async { shown.summary(HistoryPeriod(null)) }
+            val first = async { shown.log(HistoryPeriod(null), setOf(ReadOutcome.Completed), true, 0, 20) }
+            summary.await() to first.await()
+        }
+
+        assertThat(summary).isInstanceOf(ApiResult.Success::class.java)
+        assertThat(page(first).total).isEqualTo(2)
+        assertThat(routes.requests("/api/me")).hasSize(1)
+        assertThat(routes.requests("/api/me/listening-stats")).hasSize(1)
+        assertThat(routes.requests(BatchPath)).hasSize(1)
+    }
+
+    @Test
+    fun `a first page asked within seconds of the summary takes its load, a later one reads again`() {
+        runBlocking { shown.summary(HistoryPeriod(2026)) }
+        instant = instant.plusSeconds(5)
+        log(period = HistoryPeriod(2026))
+        assertThat(routes.requests("/api/me")).hasSize(1)
+
+        instant = instant.plusSeconds(6)
+        log(period = HistoryPeriod(2026))
+        assertThat(routes.requests("/api/me")).hasSize(2)
+        assertThat(routes.requests("/api/me/listening-stats")).hasSize(2)
     }
 
     @Test

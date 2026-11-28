@@ -37,7 +37,7 @@ class AbsFinishedTest {
     }
 
     private fun summary(period: HistoryPeriod): ReadingSummary {
-        val history = AbsHistory(libraryServer(server), ReadRecordCache()) { ZoneId.of("Europe/Paris") }
+        val history = AbsHistory(libraryServer(server), ReadRecordCache(), zone = { ZoneId.of("Europe/Paris") })
         return (runBlocking { history.summary(period) } as ApiResult.Success).value
     }
 
