@@ -3,6 +3,8 @@ package app.tfdn.lirelle.source.audiobookshelf.testing
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudio
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarkIds
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarks
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifest
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
@@ -57,6 +59,8 @@ internal class ListeningRig(server: MockWebServer) {
     val progress: AbsProgress get() = browse.progress
     val manifests = AbsManifests()
     val audio = AbsAudio(browse.profileServer, browse.progress, manifests, TestDevice)
+    val bookmarkIds = AbsBookmarkIds()
+    val bookmarks = AbsBookmarks(browse.profileServer, manifests, bookmarkIds)
 }
 
 /**

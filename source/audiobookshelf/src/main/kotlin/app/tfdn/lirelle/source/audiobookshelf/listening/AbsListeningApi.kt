@@ -46,9 +46,9 @@ internal interface AbsListeningApi {
     @POST("api/me/item/{itemId}/bookmark")
     suspend fun createBookmark(@Path("itemId") itemId: String, @Body bookmark: AbsBookmarkWriteDto): AbsBookmarkDto
 
-    /** Renames the bookmark at that time; 404 when there is none. */
+    /** Renames the bookmark at that time and answers it (both versions); 404 when there is none. */
     @PATCH("api/me/item/{itemId}/bookmark")
-    suspend fun renameBookmark(@Path("itemId") itemId: String, @Body bookmark: AbsBookmarkWriteDto)
+    suspend fun renameBookmark(@Path("itemId") itemId: String, @Body bookmark: AbsBookmarkWriteDto): AbsBookmarkDto
 
     @DELETE("api/me/item/{itemId}/bookmark/{time}")
     suspend fun deleteBookmark(@Path("itemId") itemId: String, @Path("time") time: String)
