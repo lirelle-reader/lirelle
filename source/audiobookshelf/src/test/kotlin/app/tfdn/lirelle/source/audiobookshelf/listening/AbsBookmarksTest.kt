@@ -96,7 +96,7 @@ class AbsBookmarksTest {
     }
 
     @Test
-    fun `a new bookmark is posted at its time, and known by it from then on`() {
+    fun `a new bookmark is posted at its time, and answered under it`() {
         routes.answer(BookmarkPath, fixtureBody("bookmark-created"))
 
         val result = create(mine("uuid-1", 125_500, "Ici"))
@@ -105,7 +105,6 @@ class AbsBookmarksTest {
         assertThat(created.bookmark.id).isEqualTo("125.5")
         assertThat(created.bookmark.positionMs).isEqualTo(125_500)
         assertThat(routes.requests(BookmarkPath).single().bodyText()).isEqualTo("""{"time":125.5,"title":"Ici"}""")
-        assertThat(rig.bookmarkIds.timeOf("uuid-1")).isEqualTo(125.5)
     }
 
     @Test
@@ -131,7 +130,6 @@ class AbsBookmarksTest {
         val created = (result as ApiResult.Success).value as BookmarkCreateResult.Created
         assertThat(created.bookmark.id).isEqualTo("600")
         assertThat(routes.requests(BookmarkPath)).isEmpty()
-        assertThat(rig.bookmarkIds.timeOf("uuid-1")).isEqualTo(600.0)
     }
 
     @Test
@@ -177,15 +175,15 @@ class AbsBookmarksTest {
     }
 
     @Test
-    fun `an edit by the id the app gave goes to the time the bookmark got`() {
+    fun `an id that is not a time, even one the app gave a created bookmark, is not found and nothing is asked`() {
         routes.answer(BookmarkPath, fixtureBody("bookmark-created"))
         create(mine("uuid-1", 125_500, "Ici"))
-        routes.answer(BookmarkPath, fixtureBody("bookmark-renamed"))
+        val asked = routes.requests(BookmarkPath).size
 
-        val result = runBlocking { rig.bookmarks.edit(book, "uuid-1", "Renamed", null) }
-
-        assertThat((result as ApiResult.Success).value.id).isEqualTo("125.5")
-        assertThat(routes.requests(BookmarkPath).last().bodyText()).isEqualTo("""{"time":125.5,"title":"Renamed"}""")
+        // The core's queue sends the time answered: the app's own id never reaches the source once answered.
+        assertThat(runBlocking { rig.bookmarks.edit(book, "uuid-1", "x", null) })
+            .isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(routes.requests(BookmarkPath)).hasSize(asked)
     }
 
     @Test

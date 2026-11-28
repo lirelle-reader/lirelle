@@ -9,7 +9,6 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryApi
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsWholeLibrary
-import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarkIds
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
@@ -53,11 +52,6 @@ internal object AbsLibraryStateModule {
     @Provides
     @ProfileScoped
     fun manifests(): AbsManifests = AbsManifests()
-
-    /** The times of the bookmarks the profile created, by the ids the app gave them, while it is open. */
-    @Provides
-    @ProfileScoped
-    fun bookmarkIds(): AbsBookmarkIds = AbsBookmarkIds()
 
     /**
      * The device the profile's sittings are told to have been heard on. Its id is the profile's, drawn at random by

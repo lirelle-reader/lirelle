@@ -52,6 +52,9 @@ internal sealed interface StoredChange {
 }
 
 @Serializable
+internal data class StoredRename(val bookId: BookId, val from: String, val to: String)
+
+@Serializable
 internal data class StoredServerBook(val bookmarks: List<StoredBookmark> = emptyList(), val version: Int = 0)
 
 /**
@@ -62,10 +65,12 @@ internal data class StoredServerBook(val bookmarks: List<StoredBookmark> = empty
 internal data class StoredBookmarkState(
     val books: Map<BookId, StoredServerBook> = emptyMap(),
     val changes: List<StoredChange> = emptyList(),
+    val renamed: List<StoredRename> = emptyList(),
 ) {
     fun state() = BookmarkState(
         books = books.mapValues { (_, book) -> ServerBook(book.bookmarks.map { it.model() }, book.version) },
         changes = changes.map { it.change() },
+        renamed = renamed.map { Renamed(it.bookId, it.from, it.to) },
     )
 }
 
@@ -78,4 +83,5 @@ internal fun BookmarkState.stored() = StoredBookmarkState(
             is BookmarkChange.Delete -> StoredChange.Delete(change.bookId, change.id)
         }
     },
+    renamed = renamed.map { StoredRename(it.bookId, it.from, it.to) },
 )

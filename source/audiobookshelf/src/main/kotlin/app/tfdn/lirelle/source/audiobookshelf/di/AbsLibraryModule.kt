@@ -29,7 +29,6 @@ import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsMarks
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsReadAlong
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsReader
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudio
-import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarkIds
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarks
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
@@ -112,8 +111,7 @@ internal object AbsLibraryModule {
     fun audioBookmarks(
         server: AbsProfileServer,
         manifests: AbsManifests,
-        ids: AbsBookmarkIds,
-    ): AudioBookmarkRepository = AbsBookmarks(server, manifests, ids)
+    ): AudioBookmarkRepository = AbsBookmarks(server, manifests)
 
     @Provides
     @ProfileScoped

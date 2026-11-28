@@ -17,6 +17,8 @@ import kotlinx.coroutines.CompletableDeferred
  * the server, a deleted id stays taken), an edit and a delete change it,
  * and the list reads it. Offline, every call answers [offlineError]. A result field set to non-null
  * answers in place of the server, every time. [gate], when set, holds every call until it is completed.
+ * With [namedBy], the server names a bookmark it creates itself, as Audiobookshelf does by its time; otherwise it
+ * keeps the client's id, as BookOrbit does.
  */
 class FakeAudioBookmarkRepository : AudioBookmarkRepository {
     var online = true
@@ -26,6 +28,9 @@ class FakeAudioBookmarkRepository : AudioBookmarkRepository {
     var editResult: ApiResult<AudioBookmark>? = null
     var deleteResult: ApiResult<Unit>? = null
     var gate: CompletableDeferred<Unit>? = null
+
+    /** The id the server gives a bookmark it creates; null: the client's own. */
+    var namedBy: ((AudioBookmark) -> String)? = null
 
     /** The server's bookmarks, live ones only. */
     val stored = mutableListOf<AudioBookmark>()
@@ -50,14 +55,15 @@ class FakeAudioBookmarkRepository : AudioBookmarkRepository {
     override suspend fun create(bookId: BookId, bookmark: AudioBookmark): ApiResult<BookmarkCreateResult> {
         created += bookmark
         return answer("create $bookId ${bookmark.id}", createResult) {
-            val same = stored.firstOrNull { it.id == bookmark.id }
+            val serverId = namedBy?.invoke(bookmark) ?: bookmark.id
+            val same = stored.firstOrNull { it.id == serverId }
             val second = AudioBookmark.secondOf(bookmark.positionMs)
             val clash = stored.any { it.bookId == bookId && AudioBookmark.secondOf(it.positionMs) == second }
             when {
                 same != null -> ApiResult.Success(BookmarkCreateResult.Created(same))
                 clash || bookmark.id in deleted -> ApiResult.Success(BookmarkCreateResult.SameSecond)
                 else -> {
-                    val kept = bookmark.copy(createdAt = StoredAt, updatedAt = StoredAt)
+                    val kept = bookmark.copy(id = serverId, createdAt = StoredAt, updatedAt = StoredAt)
                     stored += kept
                     ApiResult.Success(BookmarkCreateResult.Created(kept))
                 }

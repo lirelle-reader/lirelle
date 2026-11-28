@@ -115,6 +115,25 @@ class BookmarkFlusherTest {
     }
 
     @Test
+    fun `a delete made while the add was on its way reaches the bookmark under the id the server gave it`() =
+        runTest {
+            repository.namedBy = { "s-${it.positionMs}" }
+            val gate = CompletableDeferred<Unit>()
+            repository.gate = gate
+            queue.record(Add(a))
+            flusher().kick()
+            runCurrent()
+
+            queue.record(Delete(Book, "a"))
+            gate.complete(Unit)
+            runCurrent()
+
+            assertThat(repository.calls).containsExactly("create 5 a", "delete 5 s-120000").inOrder()
+            assertThat(repository.stored).isEmpty()
+            assertThat(shown()).isEmpty()
+        }
+
+    @Test
     fun `an add at a second already taken goes with its edits, and the list is read again`() = runTest {
         val there = bookmark("there", positionMs = 120_400)
         repository.stored += there

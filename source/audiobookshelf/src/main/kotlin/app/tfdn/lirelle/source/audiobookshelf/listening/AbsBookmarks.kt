@@ -36,12 +36,13 @@ private class Chapters(private val list: List<AudioChapter>) {
  * and sends it again until answered, so a [create] at the time of a stored bookmark with the same title is that
  * bookmark sent again (answered, nothing sent), and one with another title goes 1 ms further (and further while the
  * place is taken), so that the server does not rename the old one. The bookmark's id is its time as text
- * ([bookmarkId]); [times] knows the ones this profile created by the id the app gave them.
+ * ([bookmarkId]). The app names a bookmark by its own id until the add is answered; the core's queue then moves the
+ * bookmark's waiting edits and delete, and those still made under the app's id, to the time answered, so an edit or
+ * a delete is always sent a time: any other id is not found.
  */
 internal class AbsBookmarks(
     private val server: AbsProfileServer,
     private val manifests: AbsManifests,
-    private val times: AbsBookmarkIds,
 ) : AudioBookmarkRepository {
 
     override suspend fun list(bookId: BookId): ApiResult<List<AudioBookmark>> {
@@ -65,28 +66,21 @@ internal class AbsBookmarks(
             var at = bookmark.positionMs
             while (true) {
                 val there = taken[at] ?: break
-                if (there.title == title) return@call created(bookId, bookmark.id, there, chapters)
+                if (there.title == title) return@call created(bookId, there, chapters)
                 at += 1
             }
             val answered = remote.api.createBookmark(itemId, AbsBookmarkWriteDto(at.seconds(), title))
-            created(bookId, bookmark.id, answered, chapters)
+            created(bookId, answered, chapters)
         }
     }
 
-    private fun created(
-        bookId: BookId,
-        clientId: String,
-        dto: AbsBookmarkDto,
-        chapters: Chapters,
-    ): BookmarkCreateResult {
-        times.remember(clientId, bookmarkId(dto.time))
-        return BookmarkCreateResult.Created(dto.toModel(bookId, chapters))
-    }
+    private fun created(bookId: BookId, dto: AbsBookmarkDto, chapters: Chapters): BookmarkCreateResult =
+        BookmarkCreateResult.Created(dto.toModel(bookId, chapters))
 
     /** The note is ignored: Audiobookshelf has none. */
     override suspend fun edit(bookId: BookId, id: String, title: String, note: String?): ApiResult<AudioBookmark> {
         val itemId = bookId.absId ?: return NotFound
-        val time = times.timeOf(id) ?: return NotFound
+        val time = id.toDoubleOrNull() ?: return NotFound
         val chapters = chaptersOf(itemId)
         val shown = cut(title, TitleMaxLength).ifEmpty { chapters.titleAt(time.millis()) }
             .ifEmpty { clockText(time.toLong()) }
@@ -97,7 +91,7 @@ internal class AbsBookmarks(
 
     override suspend fun delete(bookId: BookId, id: String): ApiResult<Unit> {
         val itemId = bookId.absId ?: return NotFound
-        val time = times.timeOf(id) ?: return NotFound
+        val time = id.toDoubleOrNull() ?: return NotFound
         return server.call { remote -> remote.api.deleteBookmark(itemId, bookmarkId(time)) }
     }
 

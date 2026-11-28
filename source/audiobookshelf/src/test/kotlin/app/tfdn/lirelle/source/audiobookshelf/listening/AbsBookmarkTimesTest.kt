@@ -19,14 +19,4 @@ class AbsBookmarkTimesTest {
         assertThat(clockText(65)).isEqualTo("1:05")
         assertThat(clockText(0)).isEqualTo("0:00")
     }
-
-    @Test
-    fun `an id is a time, or the time a created bookmark got`() {
-        val ids = AbsBookmarkIds()
-        ids.remember("uuid-1", "125.5")
-
-        assertThat(ids.timeOf("600")).isEqualTo(600.0)
-        assertThat(ids.timeOf("uuid-1")).isEqualTo(125.5)
-        assertThat(ids.timeOf("uuid-2")).isNull()
-    }
 }
