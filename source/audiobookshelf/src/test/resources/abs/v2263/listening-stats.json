@@ -1,0 +1,827 @@
+{
+ "totalTime": 43448.7,
+ "items": {
+  "d4563364-a370-4364-8426-dfca7f69ef1b": {
+   "id": "d4563364-a370-4364-8426-dfca7f69ef1b",
+   "timeListening": 16434,
+   "mediaMetadata": {
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "1"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1979-10-12",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>Seconds before the Earth is demolished to make way for a galactic freeway, Arthur Dent is plucked off the planet by his friend Ford Prefect, a researcher for the revised edition of <em>The Hitchhiker's Guide to the Galaxy</em> who, for the last fifteen years, has been posing as an out-of-work actor. <br><br>Together this dynamic pair begin a journey through space aided by quotes from <em>The Hitchhiker's Guide</em> (\"A towel is about the most massively useful thing an interstellar hitchhiker can have\") and a galaxy-full of fellow travelers: Zaphod Beeblebrox—the two-headed, three-armed ex-hippie and totally out-to-lunch president of the galaxy; Trillian, Zaphod's girlfriend (formally Tricia McMillan), whom Arthur tried to pick up at a cocktail party once upon a time zone; Marvin, a paranoid, brilliant, and chronically depressed robot; Veet Voojagig, a former graduate student who is obsessed with the disappearance of all the ballpoint pens he bought over the years. <br><br>Where are these pens? Why are we born? Why do we die? Why do we spend so much time between wearing digital watches? For all the answers stick your thumb to the stars. And don't forget to bring a towel!</p>",
+    "isbn": null,
+    "asin": null,
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   }
+  },
+  "8556223c-e284-4bb4-be5e-2988e3270660": {
+   "id": "8556223c-e284-4bb4-be5e-2988e3270660",
+   "timeListening": 542.7,
+   "mediaMetadata": {
+    "title": "Contes en vers by Charles Perrault (1628 - 1703)",
+    "author": "LibriVox",
+    "description": "J'aurais pu rendre mes Contes plus agréables en y mêlant certaines choses un peu libres dont on a accoutumé de les égayer; mais le désir de plaire ne m'a jamais assez tenté pour violer une loi que je me suis imposée de ne rien écrire qui pût blesser ou la pudeur ou la bienséance. Voici un Madrigal qu'une jeune Demoiselle de beaucoup d'esprit a composé sur ce sujet, et qu'elle a écrit au-dessous du Conte de Peau d'Ane que je lui avais envoyé.<br /><br />Le Conte de Peau d'Ane est ici raconté<br /><br />Avec tant de naïveté,<br /><br />Qu'il ne m'a pas moins divertie,<br />Que quand auprès du feu ma Nourrice ou ma Mie<br /><br />Tenaient en le faisant mon esprit enchanté.<br /><br />On y voit par endroits quelques traits de Satire,<br /><br />Mais qui sans fiel et sans malignité,<br />A tous également font du plaisir à lire:<br /><br />Ce qui me plaît encore dans sa simple douceur,<br /><br />C'est qu'il divertit et fait rire,<br /><br />Sans que Mère, Epoux, Confesseur,<br /><br />Y puissent trouver à redire.",
+    "releaseDate": null,
+    "genres": [],
+    "feedUrl": "https://librivox.org/rss/1007",
+    "imageUrl": null,
+    "itunesPageUrl": null,
+    "itunesId": null,
+    "itunesArtistId": null,
+    "explicit": false,
+    "language": "fr",
+    "type": "serial"
+   }
+  },
+  "d8f7e109-7ced-4238-97f9-b56e76e6a2d3": {
+   "id": "d8f7e109-7ced-4238-97f9-b56e76e6a2d3",
+   "timeListening": 1747.6,
+   "mediaMetadata": {
+    "title": "Project Hail Mary",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "73363c79-b316-45ec-814c-229a3a8f493a",
+      "name": "Andy Weir"
+     }
+    ],
+    "narrators": [
+     "Ray Porter"
+    ],
+    "series": [],
+    "genres": [
+     "Science-fiction"
+    ],
+    "publishedYear": "2021-05-04",
+    "publishedDate": null,
+    "publisher": "Random House",
+    "description": "<p>Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…</p>",
+    "isbn": null,
+    "asin": "B08GB66Q3R",
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   }
+  },
+  "cd982f66-ba1c-45f7-ac57-5e99f690a26d": {
+   "id": "cd982f66-ba1c-45f7-ac57-5e99f690a26d",
+   "timeListening": 18202.4,
+   "mediaMetadata": {
+    "title": "Life, the Universe and Everything",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [
+     "Martin Freeman"
+    ],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "3"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1982-08-03",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>The unhappy inhabitants of planet Krikkit are sick of looking at the night sky above their heads—so they plan to destroy it. The universe, that is. Now only five individuals stand between the killer robots of Krikkit and their goal of total annihilation.</p><p>They are Arthur Dent, a mild-mannered space and time traveler who tries to learn how to fly by throwing himself at the ground and missing; Ford Prefect, his best friend, who decides to go insane to see if he likes it; Slartibartfast, the indomitable vice president of the Campaign for Real Time, who travels in a ship powered by irrational behavior; Zaphod Beeblebrox, the two-headed, three-armed ex-president of the galaxy; and Trillian, the sexy space cadet who is torn between a persistent Thunder God and a very depressed Beeblebrox.</p><p>How will it all end? Will it end? Only this stalwart crew knows as they try to avert \"universal\" Armageddon and save life as we know it—and don't know it!</p>",
+    "isbn": null,
+    "asin": "B00AAZDQQU",
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   }
+  },
+  "5b13e7b7-e539-415d-8267-a081941b11ad": {
+   "id": "5b13e7b7-e539-415d-8267-a081941b11ad",
+   "timeListening": 6522,
+   "mediaMetadata": {
+    "title": "Le Petit Prince",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "5ab8afed-0cf8-423d-b35e-9b0f15ae6c61",
+      "name": "Antoine de Saint-Exupéry"
+     }
+    ],
+    "narrators": [
+     "Bernard Giraudeau"
+    ],
+    "series": [],
+    "genres": [
+     "Classiques",
+     "Jeunesse"
+    ],
+    "publishedYear": "1943",
+    "publishedDate": null,
+    "publisher": "Folio Junior",
+    "description": "<p>Imaginez-vous perdu dans le désert, loin de tout lieu habité, et face à un petit garçon tout blond, surgi de nulle part. Si de surcroît ce petit garçon vous demande avec insistance de dessiner un mouton, vous voilà plus qu'étonné ! À partir de là, vous n'aurez plus qu'une seule interrogation : savoir d'où vient cet étrange petit bonhomme et connaître son histoire.<br>S'ouvre alors un monde étrange et poétique, peuplé de métaphores, décrit à travers les paroles d'un \"petit prince\" qui porte aussi sur notre monde à nous un regard tout neuf, empli de naïveté, de fraîcheur et de gravité. Très vite, vous découvrez d'étranges planètes, peuplées d'hommes d'affaires, de buveurs, de vaniteux, d'allumeurs de réverbères.<br><br>Cette évocation onirique, à laquelle participent les aquarelles de l'auteur, a tout d'un parcours initiatique, où l'enfant apprendra les richesses essentielles des rapports humains et le secret qui les régit : \"On ne voit bien qu'avec le coeur, l'essentiel est invisible pour les yeux.\"<br><br>Oeuvre essentielle de la littérature, ce livre de Saint-Exupéry est un ouvrage que l'on aura à coeur de raconter à son enfant, page après page, histoire aussi de redécouvrir l'enfant que l'on était autrefois, avant de devenir une grande personne !</p>",
+    "isbn": null,
+    "asin": "B00YN5VOVM",
+    "language": "fr",
+    "explicit": false,
+    "abridged": false
+   }
+  }
+ },
+ "days": {
+  "2026-11-26": 3286.8,
+  "2026-11-25": 3829.5,
+  "2026-11-24": 5034.4,
+  "2026-11-23": 3286.8,
+  "2026-11-21": 3286.8,
+  "2026-11-15": 4550.6,
+  "2026-11-14": 4550.6,
+  "2026-11-13": 4550.6,
+  "2026-11-12": 4550.6,
+  "2026-11-07": 3261,
+  "2026-11-06": 3261
+ },
+ "dayOfWeek": {
+  "Thursday": 7837.400000000001,
+  "Wednesday": 3829.5,
+  "Tuesday": 5034.4,
+  "Monday": 3286.8,
+  "Saturday": 11098.400000000001,
+  "Sunday": 4550.6,
+  "Friday": 7811.6
+ },
+ "today": 0,
+ "recentSessions": [
+  {
+   "id": "2d472dfd-2738-51d3-8f33-8742b90181f4",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "d4563364-a370-4364-8426-dfca7f69ef1b",
+   "bookId": "ab7831b8-52de-40cd-9bfe-6925a6dc95e7",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "1"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1979-10-12",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>Seconds before the Earth is demolished to make way for a galactic freeway, Arthur Dent is plucked off the planet by his friend Ford Prefect, a researcher for the revised edition of <em>The Hitchhiker's Guide to the Galaxy</em> who, for the last fifteen years, has been posing as an out-of-work actor. <br><br>Together this dynamic pair begin a journey through space aided by quotes from <em>The Hitchhiker's Guide</em> (\"A towel is about the most massively useful thing an interstellar hitchhiker can have\") and a galaxy-full of fellow travelers: Zaphod Beeblebrox—the two-headed, three-armed ex-hippie and totally out-to-lunch president of the galaxy; Trillian, Zaphod's girlfriend (formally Tricia McMillan), whom Arthur tried to pick up at a cocktail party once upon a time zone; Marvin, a paranoid, brilliant, and chronically depressed robot; Veet Voojagig, a former graduate student who is obsessed with the disappearance of all the ballpoint pens he bought over the years. <br><br>Where are these pens? Why are we born? Why do we die? Why do we spend so much time between wearing digital watches? For all the answers stick your thumb to the stars. And don't forget to bring a towel!</p>",
+    "isbn": null,
+    "asin": null,
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "The Hitchhiker's Guide to the Galaxy",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 17862.948572,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-26",
+   "dayOfWeek": "Thursday",
+   "timeListening": 3286.8,
+   "startTime": 13147.1,
+   "currentTime": 16433.9,
+   "startedAt": 1795700410234,
+   "updatedAt": 1795703697034
+  },
+  {
+   "id": "00d99a8b-86a0-5070-8fea-298a4cdf0f61",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "a3b42334-2562-414b-9b89-08bda9a91a6f",
+   "libraryItemId": "8556223c-e284-4bb4-be5e-2988e3270660",
+   "bookId": null,
+   "episodeId": "6fa443e1-a3d5-4c39-aa2f-377f00d6a609",
+   "mediaType": "podcast",
+   "mediaMetadata": {
+    "title": "Contes en vers by Charles Perrault (1628 - 1703)",
+    "author": "LibriVox",
+    "description": "J'aurais pu rendre mes Contes plus agréables en y mêlant certaines choses un peu libres dont on a accoutumé de les égayer; mais le désir de plaire ne m'a jamais assez tenté pour violer une loi que je me suis imposée de ne rien écrire qui pût blesser ou la pudeur ou la bienséance. Voici un Madrigal qu'une jeune Demoiselle de beaucoup d'esprit a composé sur ce sujet, et qu'elle a écrit au-dessous du Conte de Peau d'Ane que je lui avais envoyé.<br /><br />Le Conte de Peau d'Ane est ici raconté<br /><br />Avec tant de naïveté,<br /><br />Qu'il ne m'a pas moins divertie,<br />Que quand auprès du feu ma Nourrice ou ma Mie<br /><br />Tenaient en le faisant mon esprit enchanté.<br /><br />On y voit par endroits quelques traits de Satire,<br /><br />Mais qui sans fiel et sans malignité,<br />A tous également font du plaisir à lire:<br /><br />Ce qui me plaît encore dans sa simple douceur,<br /><br />C'est qu'il divertit et fait rire,<br /><br />Sans que Mère, Epoux, Confesseur,<br /><br />Y puissent trouver à redire.",
+    "releaseDate": null,
+    "genres": [],
+    "feedUrl": "https://librivox.org/rss/1007",
+    "imageUrl": null,
+    "itunesPageUrl": null,
+    "itunesId": null,
+    "itunesArtistId": null,
+    "explicit": false,
+    "language": "fr",
+    "type": "serial"
+   },
+   "chapters": [],
+   "displayTitle": "Contes en vers by Charles Perrault (1628 - 1703)",
+   "displayAuthor": "",
+   "coverPath": null,
+   "duration": 1085.413878,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-25",
+   "dayOfWeek": "Wednesday",
+   "timeListening": 542.7,
+   "startTime": 0,
+   "currentTime": 542.7,
+   "startedAt": 1795616754334,
+   "updatedAt": 1795617297034
+  },
+  {
+   "id": "b81768ed-b8b3-50bc-88a9-7e75e40955aa",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "d4563364-a370-4364-8426-dfca7f69ef1b",
+   "bookId": "ab7831b8-52de-40cd-9bfe-6925a6dc95e7",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "1"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1979-10-12",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>Seconds before the Earth is demolished to make way for a galactic freeway, Arthur Dent is plucked off the planet by his friend Ford Prefect, a researcher for the revised edition of <em>The Hitchhiker's Guide to the Galaxy</em> who, for the last fifteen years, has been posing as an out-of-work actor. <br><br>Together this dynamic pair begin a journey through space aided by quotes from <em>The Hitchhiker's Guide</em> (\"A towel is about the most massively useful thing an interstellar hitchhiker can have\") and a galaxy-full of fellow travelers: Zaphod Beeblebrox—the two-headed, three-armed ex-hippie and totally out-to-lunch president of the galaxy; Trillian, Zaphod's girlfriend (formally Tricia McMillan), whom Arthur tried to pick up at a cocktail party once upon a time zone; Marvin, a paranoid, brilliant, and chronically depressed robot; Veet Voojagig, a former graduate student who is obsessed with the disappearance of all the ballpoint pens he bought over the years. <br><br>Where are these pens? Why are we born? Why do we die? Why do we spend so much time between wearing digital watches? For all the answers stick your thumb to the stars. And don't forget to bring a towel!</p>",
+    "isbn": null,
+    "asin": null,
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "The Hitchhiker's Guide to the Galaxy",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 17862.948572,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-25",
+   "dayOfWeek": "Wednesday",
+   "timeListening": 3286.8,
+   "startTime": 9860.3,
+   "currentTime": 13147.1,
+   "startedAt": 1795596730234,
+   "updatedAt": 1795600017034
+  },
+  {
+   "id": "d3c837c0-2dea-5186-ab3c-9d2dd665c264",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "d8f7e109-7ced-4238-97f9-b56e76e6a2d3",
+   "bookId": "4a216476-f5d8-4619-b65b-004ed24ea025",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "Project Hail Mary",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "73363c79-b316-45ec-814c-229a3a8f493a",
+      "name": "Andy Weir"
+     }
+    ],
+    "narrators": [
+     "Ray Porter"
+    ],
+    "series": [],
+    "genres": [
+     "Science-fiction"
+    ],
+    "publishedYear": "2021-05-04",
+    "publishedDate": null,
+    "publisher": "Random House",
+    "description": "<p>Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…</p>",
+    "isbn": null,
+    "asin": "B08GB66Q3R",
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "Project Hail Mary",
+   "displayAuthor": "Andy Weir",
+   "coverPath": null,
+   "duration": 58253.056667,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-24",
+   "dayOfWeek": "Tuesday",
+   "timeListening": 1747.6,
+   "startTime": 0,
+   "currentTime": 1747.6,
+   "startedAt": 1795529149434,
+   "updatedAt": 1795530897034
+  },
+  {
+   "id": "719e5f7b-b6e4-5bff-8bb0-05b83ec84613",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "d4563364-a370-4364-8426-dfca7f69ef1b",
+   "bookId": "ab7831b8-52de-40cd-9bfe-6925a6dc95e7",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "1"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1979-10-12",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>Seconds before the Earth is demolished to make way for a galactic freeway, Arthur Dent is plucked off the planet by his friend Ford Prefect, a researcher for the revised edition of <em>The Hitchhiker's Guide to the Galaxy</em> who, for the last fifteen years, has been posing as an out-of-work actor. <br><br>Together this dynamic pair begin a journey through space aided by quotes from <em>The Hitchhiker's Guide</em> (\"A towel is about the most massively useful thing an interstellar hitchhiker can have\") and a galaxy-full of fellow travelers: Zaphod Beeblebrox—the two-headed, three-armed ex-hippie and totally out-to-lunch president of the galaxy; Trillian, Zaphod's girlfriend (formally Tricia McMillan), whom Arthur tried to pick up at a cocktail party once upon a time zone; Marvin, a paranoid, brilliant, and chronically depressed robot; Veet Voojagig, a former graduate student who is obsessed with the disappearance of all the ballpoint pens he bought over the years. <br><br>Where are these pens? Why are we born? Why do we die? Why do we spend so much time between wearing digital watches? For all the answers stick your thumb to the stars. And don't forget to bring a towel!</p>",
+    "isbn": null,
+    "asin": null,
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "The Hitchhiker's Guide to the Galaxy",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 17862.948572,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-24",
+   "dayOfWeek": "Tuesday",
+   "timeListening": 3286.8,
+   "startTime": 6573.6,
+   "currentTime": 9860.3,
+   "startedAt": 1795493050234,
+   "updatedAt": 1795496337034
+  },
+  {
+   "id": "b6d6a93c-7ebd-5106-bae7-9510fc878d3c",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "d4563364-a370-4364-8426-dfca7f69ef1b",
+   "bookId": "ab7831b8-52de-40cd-9bfe-6925a6dc95e7",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "1"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1979-10-12",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>Seconds before the Earth is demolished to make way for a galactic freeway, Arthur Dent is plucked off the planet by his friend Ford Prefect, a researcher for the revised edition of <em>The Hitchhiker's Guide to the Galaxy</em> who, for the last fifteen years, has been posing as an out-of-work actor. <br><br>Together this dynamic pair begin a journey through space aided by quotes from <em>The Hitchhiker's Guide</em> (\"A towel is about the most massively useful thing an interstellar hitchhiker can have\") and a galaxy-full of fellow travelers: Zaphod Beeblebrox—the two-headed, three-armed ex-hippie and totally out-to-lunch president of the galaxy; Trillian, Zaphod's girlfriend (formally Tricia McMillan), whom Arthur tried to pick up at a cocktail party once upon a time zone; Marvin, a paranoid, brilliant, and chronically depressed robot; Veet Voojagig, a former graduate student who is obsessed with the disappearance of all the ballpoint pens he bought over the years. <br><br>Where are these pens? Why are we born? Why do we die? Why do we spend so much time between wearing digital watches? For all the answers stick your thumb to the stars. And don't forget to bring a towel!</p>",
+    "isbn": null,
+    "asin": null,
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "The Hitchhiker's Guide to the Galaxy",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 17862.948572,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-23",
+   "dayOfWeek": "Monday",
+   "timeListening": 3286.8,
+   "startTime": 3286.8,
+   "currentTime": 6573.6,
+   "startedAt": 1795389370234,
+   "updatedAt": 1795392657034
+  },
+  {
+   "id": "0b0bc3aa-9187-51f9-8dca-682822758aa6",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "d4563364-a370-4364-8426-dfca7f69ef1b",
+   "bookId": "ab7831b8-52de-40cd-9bfe-6925a6dc95e7",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "1"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1979-10-12",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>Seconds before the Earth is demolished to make way for a galactic freeway, Arthur Dent is plucked off the planet by his friend Ford Prefect, a researcher for the revised edition of <em>The Hitchhiker's Guide to the Galaxy</em> who, for the last fifteen years, has been posing as an out-of-work actor. <br><br>Together this dynamic pair begin a journey through space aided by quotes from <em>The Hitchhiker's Guide</em> (\"A towel is about the most massively useful thing an interstellar hitchhiker can have\") and a galaxy-full of fellow travelers: Zaphod Beeblebrox—the two-headed, three-armed ex-hippie and totally out-to-lunch president of the galaxy; Trillian, Zaphod's girlfriend (formally Tricia McMillan), whom Arthur tried to pick up at a cocktail party once upon a time zone; Marvin, a paranoid, brilliant, and chronically depressed robot; Veet Voojagig, a former graduate student who is obsessed with the disappearance of all the ballpoint pens he bought over the years. <br><br>Where are these pens? Why are we born? Why do we die? Why do we spend so much time between wearing digital watches? For all the answers stick your thumb to the stars. And don't forget to bring a towel!</p>",
+    "isbn": null,
+    "asin": null,
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "The Hitchhiker's Guide to the Galaxy",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 17862.948572,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-21",
+   "dayOfWeek": "Saturday",
+   "timeListening": 3286.8,
+   "startTime": 0,
+   "currentTime": 3286.8,
+   "startedAt": 1795285690234,
+   "updatedAt": 1795288977034
+  },
+  {
+   "id": "6ec9274d-e60b-564e-bee4-4960d37ae1db",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "cd982f66-ba1c-45f7-ac57-5e99f690a26d",
+   "bookId": "53bd13db-c060-4754-8c63-ca05040d3dcc",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "Life, the Universe and Everything",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [
+     "Martin Freeman"
+    ],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "3"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1982-08-03",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>The unhappy inhabitants of planet Krikkit are sick of looking at the night sky above their heads—so they plan to destroy it. The universe, that is. Now only five individuals stand between the killer robots of Krikkit and their goal of total annihilation.</p><p>They are Arthur Dent, a mild-mannered space and time traveler who tries to learn how to fly by throwing himself at the ground and missing; Ford Prefect, his best friend, who decides to go insane to see if he likes it; Slartibartfast, the indomitable vice president of the Campaign for Real Time, who travels in a ship powered by irrational behavior; Zaphod Beeblebrox, the two-headed, three-armed ex-president of the galaxy; and Trillian, the sexy space cadet who is torn between a persistent Thunder God and a very depressed Beeblebrox.</p><p>How will it all end? Will it end? Only this stalwart crew knows as they try to avert \"universal\" Armageddon and save life as we know it—and don't know it!</p>",
+    "isbn": null,
+    "asin": "B00AAZDQQU",
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "Life, the Universe and Everything",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 18202.46204,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-15",
+   "dayOfWeek": "Sunday",
+   "timeListening": 4550.6,
+   "startTime": 13651.8,
+   "currentTime": 18202.5,
+   "startedAt": 1794748746434,
+   "updatedAt": 1794753297034
+  },
+  {
+   "id": "f9ee7506-7d51-54d3-971d-317996c4f9a1",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "cd982f66-ba1c-45f7-ac57-5e99f690a26d",
+   "bookId": "53bd13db-c060-4754-8c63-ca05040d3dcc",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "Life, the Universe and Everything",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [
+     "Martin Freeman"
+    ],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "3"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1982-08-03",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>The unhappy inhabitants of planet Krikkit are sick of looking at the night sky above their heads—so they plan to destroy it. The universe, that is. Now only five individuals stand between the killer robots of Krikkit and their goal of total annihilation.</p><p>They are Arthur Dent, a mild-mannered space and time traveler who tries to learn how to fly by throwing himself at the ground and missing; Ford Prefect, his best friend, who decides to go insane to see if he likes it; Slartibartfast, the indomitable vice president of the Campaign for Real Time, who travels in a ship powered by irrational behavior; Zaphod Beeblebrox, the two-headed, three-armed ex-president of the galaxy; and Trillian, the sexy space cadet who is torn between a persistent Thunder God and a very depressed Beeblebrox.</p><p>How will it all end? Will it end? Only this stalwart crew knows as they try to avert \"universal\" Armageddon and save life as we know it—and don't know it!</p>",
+    "isbn": null,
+    "asin": "B00AAZDQQU",
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "Life, the Universe and Everything",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 18202.46204,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-14",
+   "dayOfWeek": "Saturday",
+   "timeListening": 4550.6,
+   "startTime": 9101.2,
+   "currentTime": 13651.8,
+   "startedAt": 1794662346434,
+   "updatedAt": 1794666897034
+  },
+  {
+   "id": "ab5cd64e-329e-5e21-b2c2-1dd44fe93c49",
+   "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+   "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+   "libraryItemId": "cd982f66-ba1c-45f7-ac57-5e99f690a26d",
+   "bookId": "53bd13db-c060-4754-8c63-ca05040d3dcc",
+   "episodeId": null,
+   "mediaType": "book",
+   "mediaMetadata": {
+    "title": "Life, the Universe and Everything",
+    "subtitle": null,
+    "authors": [
+     {
+      "id": "2863aa95-c4f2-438c-a2ba-3286a8efc9ec",
+      "name": "Douglas Adams"
+     }
+    ],
+    "narrators": [
+     "Martin Freeman"
+    ],
+    "series": [
+     {
+      "id": "60a9c9df-7b00-429f-a852-99b0d1eec051",
+      "name": "Hitchhiker's Guide to the Galaxy",
+      "sequence": "3"
+     }
+    ],
+    "genres": [
+     "Humour",
+     "Science-fiction"
+    ],
+    "publishedYear": "1982-08-03",
+    "publishedDate": null,
+    "publisher": "Del Rey",
+    "description": "<p>The unhappy inhabitants of planet Krikkit are sick of looking at the night sky above their heads—so they plan to destroy it. The universe, that is. Now only five individuals stand between the killer robots of Krikkit and their goal of total annihilation.</p><p>They are Arthur Dent, a mild-mannered space and time traveler who tries to learn how to fly by throwing himself at the ground and missing; Ford Prefect, his best friend, who decides to go insane to see if he likes it; Slartibartfast, the indomitable vice president of the Campaign for Real Time, who travels in a ship powered by irrational behavior; Zaphod Beeblebrox, the two-headed, three-armed ex-president of the galaxy; and Trillian, the sexy space cadet who is torn between a persistent Thunder God and a very depressed Beeblebrox.</p><p>How will it all end? Will it end? Only this stalwart crew knows as they try to avert \"universal\" Armageddon and save life as we know it—and don't know it!</p>",
+    "isbn": null,
+    "asin": "B00AAZDQQU",
+    "language": "en",
+    "explicit": false,
+    "abridged": false
+   },
+   "chapters": [],
+   "displayTitle": "Life, the Universe and Everything",
+   "displayAuthor": "Douglas Adams",
+   "coverPath": null,
+   "duration": 18202.46204,
+   "playMethod": 3,
+   "mediaPlayer": "lirelle-abs-test",
+   "deviceInfo": {
+    "id": "a905bc83-9650-4e18-bae1-57272a96ad47",
+    "userId": "9829acb1-84aa-4029-ab4c-42673ebadbd6",
+    "deviceId": "device-1",
+    "ipAddress": "192.0.2.1",
+    "clientVersion": "2.26.3",
+    "manufacturer": "seed",
+    "model": "seed.py",
+    "clientName": "lirelle-abs-test",
+    "deviceName": "seed seed.py"
+   },
+   "serverVersion": "2.26.3",
+   "date": "2026-11-13",
+   "dayOfWeek": "Friday",
+   "timeListening": 4550.6,
+   "startTime": 4550.6,
+   "currentTime": 9101.2,
+   "startedAt": 1794575946434,
+   "updatedAt": 1794580497034
+  }
+ ]
+}

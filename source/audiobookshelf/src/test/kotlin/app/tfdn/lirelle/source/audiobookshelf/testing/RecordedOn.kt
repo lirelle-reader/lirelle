@@ -4,6 +4,11 @@ package app.tfdn.lirelle.source.audiobookshelf.testing
  * The Audiobookshelf version an answer was recorded on, as lecteur, on the test server (2026-11-28):
  * `src/test/resources/abs/<folder>/<name>.json`, read with [fixtureBody]. The whole Books list is trimmed to 40
  * items and the authors to 10; the e-mail is replaced and every token taken out.
+ *
+ * The listening answers (#68) were recorded the same day: `progress-created`, `progress-updated`,
+ * `progress-near-end`, `progress-after-sitting`, `local-all-*` and `bookmark-*` are vierge's writes (database only,
+ * never saved), the others lecteur's reads. In `listening-stats` every address is 192.0.2.1 and every device id
+ * `device-1`.
  */
 internal enum class RecordedOn(val folder: String) {
     /** 2.38.0, the latest release. */
