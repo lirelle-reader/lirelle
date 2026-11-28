@@ -12,18 +12,21 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal class AbsManifests {
 
-    private val kept = ConcurrentHashMap<String, AbsManifest>()
+    private val byItem = ConcurrentHashMap<String, AbsManifest>()
 
     /** Builds and keeps the manifest of [item], or nothing for an item without audio; null for that. */
     fun remember(item: AbsItemDto): AbsManifest? {
         val manifest = AbsManifest.of(item)
-        if (manifest == null) kept.remove(item.id) else kept[item.id] = manifest
+        if (manifest == null) byItem.remove(item.id) else byItem[item.id] = manifest
         return manifest
     }
 
     /** The manifest of the item [itemId], read from the server now and kept. */
     suspend fun read(remote: AbsRemote, itemId: String): AbsManifest? = remember(remote.api.item(itemId))
 
+    /** The kept manifest of [itemId], if any: nothing is asked of the server. */
+    fun kept(itemId: String): AbsManifest? = byItem[itemId]
+
     /** The kept manifest of [itemId], else the one [read] gets. */
-    suspend fun current(remote: AbsRemote, itemId: String): AbsManifest? = kept[itemId] ?: read(remote, itemId)
+    suspend fun current(remote: AbsRemote, itemId: String): AbsManifest? = byItem[itemId] ?: read(remote, itemId)
 }

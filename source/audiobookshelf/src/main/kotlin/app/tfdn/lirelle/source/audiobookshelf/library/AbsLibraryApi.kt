@@ -16,6 +16,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsSearchDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsSeriesDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsSeriesPageDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsShelfDto
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsListeningApi
 import app.tfdn.lirelle.source.audiobookshelf.network.MeRoute
 import retrofit2.http.GET
 import retrofit2.http.Path
@@ -25,10 +26,10 @@ import retrofit2.http.QueryMap
 /**
  * Audiobookshelf's routes the library reads, relative to the server's address. A list is asked by page, the first
  * being 0, and says its total in its answer; `limit=0` asks for a whole list of items or collections, never of
- * series (the server answers none). Home's shelves, the search and the genres are in [AbsBrowseApi], which it
- * extends.
+ * series (the server answers none). Home's shelves, the search and the genres are in [AbsBrowseApi], what listening
+ * reads and writes in [AbsListeningApi], which it extends.
  */
-internal interface AbsLibraryApi : AbsBrowseApi {
+internal interface AbsLibraryApi : AbsBrowseApi, AbsListeningApi {
 
     @GET("api/libraries")
     suspend fun libraries(): AbsLibrariesDto

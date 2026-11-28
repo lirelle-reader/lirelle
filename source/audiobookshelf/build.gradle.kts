@@ -39,6 +39,9 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     testImplementation(project(":core:testing"))
+    // The core's outbox of positions, driven against this source's writes.
+    testImplementation(project(":core:audio"))
+    testImplementation(project(":core:reader"))
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)

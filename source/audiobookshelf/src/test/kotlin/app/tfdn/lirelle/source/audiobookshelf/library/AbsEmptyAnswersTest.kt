@@ -15,13 +15,9 @@ import app.tfdn.lirelle.source.audiobookshelf.comics.NoAbsPages
 import app.tfdn.lirelle.source.audiobookshelf.downloads.AbsDownloadRefusals
 import app.tfdn.lirelle.source.audiobookshelf.downloads.NoAbsDownloadLocations
 import app.tfdn.lirelle.source.audiobookshelf.history.EmptyAbsHistory
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsPassThrough
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -93,22 +89,6 @@ class AbsEmptyAnswersTest {
         assertThat(refusals.refusal(response(401))).isEqualTo(ApiError.SessionExpired)
         // What the account may not see is not found, as everywhere else the profile's token is refused it.
         assertThat(refusals.refusal(response(403))).isEqualTo(ApiError.NotFound)
-    }
-
-    @Test
-    fun `no request is a long transfer, each goes on as it is`() {
-        val server = MockWebServer()
-        server.start()
-        try {
-            server.enqueue(MockResponse(code = 200, body = "ok"))
-            val client = OkHttpClient.Builder().addInterceptor(AbsPassThrough).build()
-
-            val answer = client.newCall(Request.Builder().url(server.url("/api/items/li_8f2a/file")).build()).execute()
-
-            assertThat(answer.body.string()).isEqualTo("ok")
-        } finally {
-            server.close()
-        }
     }
 
     private fun response(code: Int) = Response.Builder()

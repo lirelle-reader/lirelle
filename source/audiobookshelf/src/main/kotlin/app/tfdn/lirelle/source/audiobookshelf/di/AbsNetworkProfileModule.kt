@@ -23,8 +23,8 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsAccountPictures
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsAccountRepository
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsFilePatience
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsPassThrough
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsTokenRefresher
 import app.tfdn.lirelle.source.audiobookshelf.network.absRefreshApi
 import dagger.Module
@@ -37,8 +37,8 @@ import okhttp3.OkHttpClient
 /**
  * What speaks to the open profile's Audiobookshelf server as its account: its tokens and their renewal, which the
  * authenticated client of `core/network` asks for, what is asked about the account itself, where its picture is
- * (nowhere), its pages and kept files (none until #68 and #69), and which of its requests are long transfers (none
- * yet).
+ * (nowhere), its pages and kept files (none until #69 and #70), and which of its requests are long transfers: its
+ * audio files.
  */
 @Module
 @InstallIn(ProfileComponent::class)
@@ -73,9 +73,11 @@ internal object AbsNetworkProfileModule {
     @SourceOf(ServerKind.Audiobookshelf)
     fun accountPictures(): AccountPictures = AbsAccountPictures
 
+    /** Audiobookshelf's audio files, told by their paths: one instance for every client that installs it. */
     @Provides
+    @ProfileScoped
     @LongTransferOf(ServerKind.Audiobookshelf)
-    fun longTransfer(): Interceptor = AbsPassThrough
+    fun longTransfer(): Interceptor = AbsFilePatience()
 
     @Provides
     @ProfileScoped
