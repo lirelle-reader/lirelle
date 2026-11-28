@@ -29,6 +29,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsAudioBookmarks
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsMarks
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsReadAlong
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsReader
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -78,8 +79,12 @@ internal object AbsLibraryModule {
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
-    fun library(server: AbsProfileServer, progress: AbsProgress, whole: AbsWholeLibrary): LibraryRepository =
-        AbsLibrary(server, progress, whole)
+    fun library(
+        server: AbsProfileServer,
+        progress: AbsProgress,
+        whole: AbsWholeLibrary,
+        manifests: AbsManifests,
+    ): LibraryRepository = AbsLibrary(server, progress, whole, manifests)
 
     @Provides
     @ProfileScoped

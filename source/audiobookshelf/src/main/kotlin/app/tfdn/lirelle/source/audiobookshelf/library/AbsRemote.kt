@@ -36,9 +36,12 @@ internal class AbsProfileServer(
     private val errors: AbsErrors,
 ) {
 
+    /** The address of the profile's server as it is now. */
+    fun serverUrl(): String = session.session.value.serverUrl
+
     /** The profile's server as it is now. */
     fun remote(): AbsRemote {
-        val serverUrl = session.session.value.serverUrl
+        val serverUrl = serverUrl()
         return AbsRemote(apis.forServer(serverUrl), AbsBooks(serverUrl))
     }
 

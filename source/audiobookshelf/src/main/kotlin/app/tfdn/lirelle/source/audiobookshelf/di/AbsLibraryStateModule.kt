@@ -7,6 +7,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryApi
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsWholeLibrary
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import dagger.Module
@@ -16,8 +17,9 @@ import java.time.Instant
 
 /**
  * What the open Audiobookshelf profile holds of its server for as long as it is open, one of each for the profile:
- * its way to the server, the account's progress and the libraries and whole lists it keeps. Every list and page of
- * the profile reads them through these, so that a screen's load asks the server once for each.
+ * its way to the server, the account's progress, the libraries and whole lists it keeps and the audiobooks'
+ * manifests. Every list and page of the profile reads them through these, so that a screen's load asks the server
+ * once for each.
  */
 @Module
 @InstallIn(ProfileComponent::class)
@@ -39,4 +41,9 @@ internal object AbsLibraryStateModule {
     @Provides
     @ProfileScoped
     fun wholeLibrary(): AbsWholeLibrary = AbsWholeLibrary(now = Instant::now)
+
+    /** The audiobooks' manifests the profile has met, kept so that a book is read once for its page and its player. */
+    @Provides
+    @ProfileScoped
+    fun manifests(): AbsManifests = AbsManifests()
 }

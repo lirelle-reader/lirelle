@@ -27,6 +27,7 @@ import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 
 /**
  * The lists of an Audiobookshelf profile's library asked of its [server]: its book libraries, the Books list of the
@@ -84,18 +85,20 @@ internal abstract class AbsLibraryLists(
 /**
  * An Audiobookshelf profile's library, asked of its server with the profile's token: a library item is a book. Its
  * lists come from [AbsLibraryLists], Home's rows from [AbsHome] (whose time [clock] tells, in milliseconds), an
- * author's page from [AbsAuthors], a book's page, reading and related books from [AbsBookPages]. The account's
- * [progress] and what the profile keeps of its server ([whole]) are the profile's own, shared with whatever else of
- * it reads them. Whatever a list's load throws is shown as the error a call with the profile's token meets.
+ * author's page from [AbsAuthors], a book's page, reading and related books from [AbsBookPages], which keeps the
+ * [manifests] it meets. The account's [progress] and what the profile keeps of its server ([whole]) are the
+ * profile's own, shared with whatever else of it reads them. Whatever a list's load throws is shown as the error
+ * a call with the profile's token meets.
  */
 internal class AbsLibrary(
     server: AbsProfileServer,
     progress: AbsProgress,
     whole: AbsWholeLibrary,
+    manifests: AbsManifests,
     clock: () -> Long = ::monotonicMillis,
 ) : AbsLibraryLists(server, progress, whole) {
 
-    private val bookPages = AbsBookPages(server, progress, whole)
+    private val bookPages = AbsBookPages(server, progress, whole, manifests)
     private val home = AbsHome(server, progress, whole, clock)
 
     override suspend fun homeRow(kind: HomeRowKind, extent: HomeRowExtent): ApiResult<HomeRow> =

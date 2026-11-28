@@ -2,12 +2,14 @@ package app.tfdn.lirelle.source.audiobookshelf.library
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.MediaProfile
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import app.tfdn.lirelle.source.audiobookshelf.testing.BrowseRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.RecordedOn
@@ -35,6 +37,12 @@ private const val H2g2Minimum = "d4563364-a370-4364-8426-dfca7f69ef1b"
 
 /** Its series, as recorded on 2.38.0. */
 private const val H2g2Series = "216187c2-625f-4ac7-a128-5b09296826f1"
+
+/** Project Hail Mary, one m4b. */
+private const val PhmId = "f6a993a3-5f76-4b04-a9c6-a64ff7874a74"
+
+/** Astérix, with no audio. */
+private const val AsterixId = "9bbf1b05-7db2-4018-8225-753eadee8fac"
 
 /** Le Petit Prince, of no series, read. */
 private const val PetitPrince = "f7168176-f295-4fee-b0cc-37e190ef167c"
@@ -71,7 +79,9 @@ class AbsBookPagesTest {
         rig = BrowseRig(server)
     }
 
-    private fun pages() = AbsBookPages(rig.profileServer, rig.progress, rig.whole)
+    private fun pages() = AbsBookPages(rig.profileServer, rig.progress, rig.whole, manifests)
+
+    private val manifests = AbsManifests()
 
     @Test
     fun `a book's page is its whole item, in its library, read as the account's progress says, on both versions`() =
@@ -96,12 +106,37 @@ class AbsBookPagesTest {
                 assertThat(page.libraryName).isEqualTo("Livres")
                 assertThat(page.readState).isEqualTo(ReadState.Reading)
                 assertThat(page.coverUrl).contains("/api/items/$id/cover")
-                // Nothing to read nor to listen to yet (#68, #69): no file is listed.
-                assertThat(page.files).isEmpty()
+                assertThat(page.files).hasSize(37)
+                assertThat(page.files.map { it.kind }.distinct()).containsExactly(BookFileKind.Audio)
+                assertThat(page.files.map { it.format }.distinct()).containsExactly("MP3")
+                assertThat(page.files.none { it.keepable }).isTrue()
+                assertThat(page.hasAudioFiles).isTrue()
                 val asked = routes.requests("/api/items/$id").single().url
                 assertThat(asked.queryParameter("expanded")).isEqualTo("1")
             }
         }
+
+    @Test
+    fun `an audiobook of one file lists it, and a book without audio lists none`() = runBlocking<Unit> {
+        routes.answer("/api/items/$PhmId", fixtureBody("item-phm-expanded"))
+        routes.answer("/api/items/$AsterixId", fixtureBody("item-asterix-expanded"))
+
+        val phm = (pages().book(BookId(PhmId)) as ApiResult.Success<BookDetail>).value
+        val asterix = (pages().book(BookId(AsterixId)) as ApiResult.Success<BookDetail>).value
+
+        assertThat(phm.files.map { it.format }).containsExactly("M4B")
+        assertThat(phm.files.single().chapterCount).isEqualTo(33)
+        assertThat(asterix.files).isEmpty()
+        assertThat(asterix.hasAudioFiles).isFalse()
+    }
+
+    @Test
+    fun `the item read for the page is kept, so that the player's reading needs no second one`() = runBlocking<Unit> {
+        pages().book(BookId(H2g2))
+
+        assertThat(manifests.current(rig.profileServer.remote(), H2g2)).isNotNull()
+        assertThat(routes.requests("/api/items/$H2g2")).hasSize(1)
+    }
 
     @Test
     fun `a book the account may not see, or that is not there, is not found`() = runBlocking<Unit> {

@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.library.model.HomeRowKind
 import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import app.tfdn.lirelle.source.audiobookshelf.testing.BdId
 import app.tfdn.lirelle.source.audiobookshelf.testing.BrowseRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.InProgressPath
@@ -78,7 +79,7 @@ class AbsLibraryTest {
         routes.answer("/api/items/$H2g2", fixtureBody("item-h2g2-expanded"))
         routes.answer(InProgressPath, fixtureBody("items-in-progress"))
         val rig = BrowseRig(server)
-        library = AbsLibrary(rig.profileServer, rig.progress, rig.whole)
+        library = AbsLibrary(rig.profileServer, rig.progress, rig.whole, AbsManifests())
     }
 
     @After
