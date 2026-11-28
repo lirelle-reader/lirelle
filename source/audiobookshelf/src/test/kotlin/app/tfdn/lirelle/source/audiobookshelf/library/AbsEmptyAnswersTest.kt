@@ -2,21 +2,19 @@ package app.tfdn.lirelle.source.audiobookshelf.library
 
 import app.tfdn.lirelle.core.comics.PageSink
 import app.tfdn.lirelle.core.downloads.model.FileSource
-import app.tfdn.lirelle.core.history.model.HistoryCapabilities
-import app.tfdn.lirelle.core.history.model.HistoryPeriod
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
-import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.PagedKind
+import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.comics.NoAbsPages
 import app.tfdn.lirelle.source.audiobookshelf.downloads.AbsDownloadRefusals
 import app.tfdn.lirelle.source.audiobookshelf.downloads.NoAbsDownloadLocations
-import app.tfdn.lirelle.source.audiobookshelf.history.EmptyAbsHistory
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import okhttp3.Protocol
 import okhttp3.Request
@@ -31,9 +29,9 @@ private val NotFound = ApiResult.Failure(ApiError.NotFound)
 private val Nothing = ApiResult.Success(emptyList<Any>())
 
 /**
- * Until its books are listened to (#68) and read (#69), an Audiobookshelf profile's server has nothing to play nor to
- * read: everything asked for by its id is not found, every write is refused, nothing is served — and nothing is asked
- * of the server.
+ * Until its books are read (#69), an Audiobookshelf profile's server has nothing to read: everything asked for by its
+ * id is not found, every write is refused but the reading sessions, which are accepted and dropped, nothing is served
+ * — and nothing is asked of the server.
  */
 class AbsEmptyAnswersTest {
 
@@ -50,11 +48,21 @@ class AbsEmptyAnswersTest {
     }
 
     @Test
-    fun `no page, no audio and no marks are served`() = runBlocking {
-        assertThat(EmptyAbsAudio().assetUrl(Book, "a")).isNull()
-        assertThat(EmptyAbsAudio().manifest(Book)).isEqualTo(NotFound)
-        assertThat(EmptyAbsAudio().playbackState(Book)).isEqualTo(ApiResult.Success(null))
-        assertThat(EmptyAbsAudioBookmarks().list(Book)).isEqualTo(Nothing)
+    fun `a reading session is accepted and dropped, as the server keeps no trace of reading`() = runBlocking {
+        val session = ReadingSessionReport(
+            sessionId = "s_1",
+            startedAt = Instant.parse("2026-11-28T20:00:00Z"),
+            endedAt = Instant.parse("2026-11-28T20:30:00Z"),
+            activeSeconds = 1800,
+            progressDelta = 4.0,
+            endPercent = 12.0,
+        )
+
+        assertThat(EmptyAbsReader().saveSession(File, session)).isEqualTo(ApiResult.Success(Unit))
+    }
+
+    @Test
+    fun `no page and no marks are served`() = runBlocking {
         assertThat(EmptyAbsMarks().bookmarks(Book, File)).isEqualTo(Nothing)
         assertThat(EmptyAbsMarks().highlights(Book, File)).isEqualTo(Nothing)
         assertThat(EmptyAbsMarks().addBookmark(Book, File, "cfi", "title")).isEqualTo(NotFound)
@@ -65,18 +73,6 @@ class AbsEmptyAnswersTest {
         assertThat(NoAbsPages().page(PagedKind.Comic, File, 0, PageSink { ByteArrayOutputStream() }))
             .isEqualTo(NotFound)
         assertThat(NoAbsDownloadLocations().url(Book, FileSource.Whole(File))).isNull()
-    }
-
-    @Test
-    fun `the history is an empty list, with nothing more to show`() = runBlocking {
-        val history = EmptyAbsHistory()
-
-        assertThat(history.capabilities).isEqualTo(HistoryCapabilities(false, false, false, false, false, false, false))
-        val page = (history.log(HistoryPeriod(null), emptySet(), true, offset = 0, limit = 20) as ApiResult.Success)
-        assertThat(page.value.records).isEmpty()
-        assertThat(page.value.total).isEqualTo(0)
-        assertThat(history.marks(ReadId("r_9"))).isEqualTo(NotFound)
-        assertThat(history.setRating(ReadId("r_9"), stars = 4)).isEqualTo(NotFound)
     }
 
     @Test
