@@ -18,6 +18,7 @@ import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookFile
+import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
@@ -137,6 +138,11 @@ class FormatPlanner @Inject internal constructor(
 
     @OptIn(UnstableApi::class)
     private suspend fun audiobook(detail: BookDetail, purpose: PlanFor): ApiResult<FormatPlan> {
+        // As for a text file: audio its source cannot serve to keep is kept nowhere, and a copy kept before stays.
+        val audioFiles = detail.files.filter { it.kind == BookFileKind.Audio }
+        if (audioFiles.isNotEmpty() && audioFiles.none { it.keepable }) {
+            return ApiResult.Failure(if (purpose == PlanFor.Download) ApiError.NotFound else ApiError.Unexpected)
+        }
         val manifest = when (val answer = audio.manifest(detail.id)) {
             is ApiResult.Failure -> return answer
             is ApiResult.Success -> answer.value

@@ -17,4 +17,9 @@ class KomgaCapabilitiesTest {
     fun `a Komga library opens on its series`() {
         assertThat(KomgaLibraryModule.capabilities().libraryStart).isEqualTo(LibraryStart.Series)
     }
+
+    @Test
+    fun `Komga bookmarks keep a note`() {
+        assertThat(KomgaLibraryModule.capabilities().audioBookmarkNotes).isTrue()
+    }
 }

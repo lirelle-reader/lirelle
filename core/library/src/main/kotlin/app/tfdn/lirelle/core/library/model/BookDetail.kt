@@ -23,7 +23,8 @@ data class BookFile(
     val contentVersion: String? = null,
     /**
      * Whether the file can be kept on the device. False when its server cannot serve it as it reads it (a Kavita
-     * chapter of several files, sent as a zip of them): it is read online and offered nowhere to keep.
+     * chapter of several files, sent as a zip of them; an Audiobookshelf audio file until its downloads come, #70): it
+     * is read online and offered nowhere to keep.
      */
     val keepable: Boolean = true,
 ) {

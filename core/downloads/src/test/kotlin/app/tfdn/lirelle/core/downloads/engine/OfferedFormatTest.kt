@@ -188,4 +188,12 @@ class OfferedFormatTest {
 
         assertThat(book.offeredFormats().map { it.format }).containsExactly(DownloadFormat.Audiobook)
     }
+
+    @Test
+    fun `audio files that cannot be kept offer no audiobook, and keepable ones do`() {
+        val audio = Books.audio(21, 27_000_000)
+
+        assertThat(Books.book(audio).offeredFormats().map { it.format }).containsExactly(DownloadFormat.Audiobook)
+        assertThat(Books.book(audio.copy(keepable = false)).offeredFormats()).isEmpty()
+    }
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextRange
 import app.tfdn.lirelle.core.audio.bookmarks.AddOutcome
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
+import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.AudioBookmark
 import app.tfdn.lirelle.feature.player.ChaptersButtonTag
 import app.tfdn.lirelle.feature.player.ChaptersColumnTag
@@ -258,6 +259,24 @@ class BookmarksScreenTest {
 
         assertThat(recorded.asked.last()).isEqualTo("editBookmark b2 ${"t".repeat(TitleMax)} ${"n".repeat(NoteMax)}")
         compose.onNodeWithText("Edit the bookmark").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a source whose bookmarks have no note shows no note field and saves none`() {
+        show(
+            PlayerSamples.playing.copy(
+                bookmarks = listOf(ferry, letter),
+                capabilities = SourceCapabilities.Everything.copy(audioBookmarkNotes = false),
+            ),
+        )
+        openBookmarksTab()
+        customAction("The letter", "Edit")
+
+        compose.onNodeWithTag(BookmarkTitleFieldTag).assertIsDisplayed()
+        compose.onNodeWithTag(BookmarkNoteFieldTag).assertDoesNotExist()
+        compose.onNodeWithText("Save").performClick()
+
+        assertThat(recorded.asked.last()).isEqualTo("editBookmark b2 The letter null")
     }
 
     @Test

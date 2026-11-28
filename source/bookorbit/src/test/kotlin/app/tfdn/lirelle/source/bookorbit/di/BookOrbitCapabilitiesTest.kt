@@ -24,4 +24,9 @@ class BookOrbitCapabilitiesTest {
     fun `a BookOrbit library opens on its books, as it always did`() {
         assertThat(BookOrbitLibraryModule.capabilities().libraryStart).isEqualTo(LibraryStart.Books)
     }
+
+    @Test
+    fun `BookOrbit bookmarks keep a note`() {
+        assertThat(BookOrbitLibraryModule.capabilities().audioBookmarkNotes).isTrue()
+    }
 }
