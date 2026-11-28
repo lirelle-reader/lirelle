@@ -23,6 +23,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Before
@@ -35,7 +36,8 @@ private val EndedAt: Instant = Instant.parse("2026-11-28T09:40:00Z")
 
 /**
  * A listening sitting sent as a local session: the item's data, the device's info without the Android ID, the place
- * the record holds (so that only its date moves), and the answers the server gives for a known and an unknown item.
+ * the record holds, an end just older than a record written during the sitting (so that the record stays), and the
+ * answers the server gives for a known and an unknown item.
  */
 class AbsSittingsTest {
 
@@ -99,6 +101,43 @@ class AbsSittingsTest {
 
         val place = sent().getValue("sessions").jsonArray.single().jsonObject.getValue("currentTime")
         assertThat(place.jsonPrimitive.double).isEqualTo(odd)
+    }
+
+    @Test
+    fun `over a record written during the sitting it is dated just before the record so the record stays`() {
+        val written = StartedAt.plusSeconds(200).toEpochMilli()
+        ProgressRecord(routes, H2g2Id, recordedRecord("progress-h2g2").with("lastUpdate", JsonPrimitive(written)))
+
+        save()
+
+        val sent = sent().getValue("sessions").jsonArray.single().jsonObject
+        assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(written - 1)
+        assertThat(sent.getValue("startedAt").jsonPrimitive.long).isEqualTo(StartedAt.toEpochMilli())
+    }
+
+    @Test
+    fun `over a record written after the sitting it keeps its own end, already older than the record`() {
+        val written = EndedAt.plusSeconds(60).toEpochMilli()
+        ProgressRecord(routes, H2g2Id, recordedRecord("progress-h2g2").with("lastUpdate", JsonPrimitive(written)))
+
+        save()
+
+        val sent = sent().getValue("sessions").jsonArray.single().jsonObject
+        assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(EndedAt.toEpochMilli())
+    }
+
+    @Test
+    fun `over a record written at the sitting's very start it keeps its end, never ending before it began`() {
+        ProgressRecord(
+            routes,
+            H2g2Id,
+            recordedRecord("progress-h2g2").with("lastUpdate", JsonPrimitive(StartedAt.toEpochMilli())),
+        )
+
+        save()
+
+        val sent = sent().getValue("sessions").jsonArray.single().jsonObject
+        assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(EndedAt.toEpochMilli())
     }
 
     @Test
