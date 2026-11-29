@@ -32,6 +32,10 @@ internal class AbsReadings private constructor(private val byItem: Map<String, A
     /** The read state of the item [itemId]: unread without a record. */
     fun state(itemId: String): ReadState = of(itemId)?.state ?: ReadState.Unread
 
+    /** These readings with [record] in the place of its item's; a podcast episode's record is no book's. */
+    fun with(record: AbsMediaProgressDto): AbsReadings =
+        if (record.episodeId != null) this else AbsReadings(byItem + (record.libraryItemId to record.reading()))
+
     companion object {
         /** No reading at all. */
         val None = AbsReadings(emptyMap())
@@ -74,6 +78,13 @@ internal class AbsProgress(
                 readFor = refresh
             }
     }
+
+    /**
+     * What the server holds of one book after this device wrote it: put into what was read, so that the screens the
+     * change signal refreshes see it without reading the whole progress again. Nothing is kept when nothing was
+     * read, and what was read is not made fresher: it is read again when it would have been.
+     */
+    suspend fun remember(record: AbsMediaProgressDto) = lock.withLock { known = known?.with(record) }
 }
 
 /** How long the account's progress, once read, stands for what the server holds. */

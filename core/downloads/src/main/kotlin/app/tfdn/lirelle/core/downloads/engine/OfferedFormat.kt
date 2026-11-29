@@ -46,10 +46,12 @@ val BookDetail.textFile: BookFile? get() = readerFile ?: pagedFile
  * text of such a file, which comes without its audio, has no size known beforehand. A plain EPUB of the same
  * book is about as large: its size is then the estimate. The pages of a comic or of a DjVu have no size known
  * beforehand either: their file's is the estimate.
+ *
+ * An audio file its source cannot serve to keep yet ([BookFile.keepable] false) is not offered, as a text file is not.
  */
 fun BookDetail.offeredFormats(): List<OfferedFormat> = listOfNotNull(
     textFile?.takeIf { it.keepable }?.let { text(it) },
-    audioFiles.takeIf { it.isNotEmpty() }?.let { audio ->
+    audioFiles.filter { it.keepable }.takeIf { it.isNotEmpty() }?.let { audio ->
         OfferedFormat(
             format = DownloadFormat.Audiobook,
             fileId = null,

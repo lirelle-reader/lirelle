@@ -73,6 +73,7 @@ internal data class AbsMediaDto(
     val ebookFile: AbsEbookFileDto? = null,
     val tracks: List<AbsAudioDto> = emptyList(),
     val audioFiles: List<AbsAudioDto> = emptyList(),
+    val chapters: List<AbsChapterDto> = emptyList(),
 )
 
 /**
@@ -117,9 +118,33 @@ internal data class AbsSeriesRefDto(val id: String, val name: String = "", val s
 @Serializable
 internal data class AbsEbookFileDto(val ebookFormat: String? = null)
 
-/** One of an item's audio files or tracks: that there is one is what is read for now. */
+/**
+ * One of an item's audio files, or one of its tracks: the same file, a track being placed on the book's time. A
+ * whole item's tracks are its audio files in the order they play, each starting at [startOffset] seconds of the
+ * book and named by its [ino], which its address carries. Its path is never read.
+ */
 @Serializable
-internal data class AbsAudioDto(val index: Int? = null, val duration: Double? = null)
+internal data class AbsAudioDto(
+    val index: Int? = null,
+    val ino: String? = null,
+    val duration: Double? = null,
+    val startOffset: Double? = null,
+    val mimeType: String? = null,
+    val metadata: AbsFileMetadataDto = AbsFileMetadataDto(),
+)
+
+/** What is read of a file's metadata: its extension (".mp3"), its size in bytes and when it last changed. */
+@Serializable
+internal data class AbsFileMetadataDto(val ext: String? = null, val size: Long? = null, val mtimeMs: Long? = null)
+
+/** A chapter on the book's time, in seconds: on a single file its marks, on several files one per file. */
+@Serializable
+internal data class AbsChapterDto(
+    val id: Int? = null,
+    val start: Double = 0.0,
+    val end: Double = 0.0,
+    val title: String = "",
+)
 
 /** A book's series, read as a list whether the server sends a list, one object, or nothing. */
 internal object AbsSeriesRefsSerializer :

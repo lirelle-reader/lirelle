@@ -30,6 +30,13 @@ internal data class Offer(val bookId: BookId, val server: PlaybackState, val boo
  * - **A conflict** ([standing]): the flusher already found the state written elsewhere; it is offered
  *   when it is elsewhere in the book, whatever its date.
  *
+ * A finished state ([PlaybackState.completed]) is offered by neither way: the end of a listening done is no
+ * place to resume, and a book opened again after it starts from the beginning on purpose. A listening of it
+ * elsewhere since would have cleared the mark (a place short of the end clears it). Standing against the
+ * device's writes, it is not followed either: it stays, holding the device's positions back, so that a stale
+ * position cannot wipe the mark without a word, until two minutes of listening keep the device's position as
+ * an unanswered offer does ([ListeningConflicts]).
+ *
  * Call it on the main thread.
  */
 internal class NewerPositionOffer(
@@ -56,19 +63,20 @@ internal class NewerPositionOffer(
         conflicts.ownWrites(id).forEach(rule::onOwnWrite)
         outbox.pending().filter { it.bookId == id }.forEach(rule::onOwnWrite)
         val server = read(id) ?: return
-        if (server.version == store.knownVersion(id)) return
+        if (server.completed || server.version == store.knownVersion(id)) return
         if (rule.isOffered(server, timeline, now())) offer(id, server, timeline)
     }
 
     /**
      * A state written elsewhere stands against the device's writes ([known], or read again); the device is
-     * at [now]. Elsewhere, it is offered; at the same place, it is returned, to be followed without a word.
+     * at [now]. Elsewhere, it is offered, unless finished; at the same place, it is returned, to be followed
+     * without a word.
      */
     suspend fun standing(id: BookId, known: PlaybackState?, now: Long?): PlaybackState? {
         val timeline = timelineOf(id) ?: return null
         val server = known ?: read(id) ?: return null
         if (!rules.getOrPut(id, ::NewerListeningRule).isElsewhere(server, timeline, now)) return server
-        offer(id, server, timeline)
+        if (!server.completed) offer(id, server, timeline)
         return null
     }
 

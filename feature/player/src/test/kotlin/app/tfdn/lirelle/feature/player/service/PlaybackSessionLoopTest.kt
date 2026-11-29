@@ -105,7 +105,7 @@ class PlaybackSessionLoopTest {
         val sleep = SleepDriver(engine, navigator, timer, exactPause)
         val wall = VirtualClock { currentTime }
         val sessions =
-            ListeningSessions({ ListeningSessionClock(monotonic, wall) }) { file, report -> sent += file to report }
+            ListeningSessions({ ListeningSessionClock(monotonic, wall) }) { _, file, report -> sent += file to report }
         val events = object : PlaybackSessionLoop.Events {
             override fun onTick() = Unit
 

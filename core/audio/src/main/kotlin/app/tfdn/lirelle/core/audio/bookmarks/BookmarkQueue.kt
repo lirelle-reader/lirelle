@@ -65,7 +65,8 @@ interface BookmarkQueue {
     /**
      * Queues [change] after the others. An edit takes the place of the bookmark's edits waiting. A delete
      * takes the bookmark's edits out of the queue; when its add has never been attempted, it takes the add
-     * out too and is not queued: nothing is sent.
+     * out too and is not queued: nothing is sent. A change of a bookmark the server renamed in its answer to the
+     * add, made under the id shown before, is queued under the server's id.
      */
     suspend fun record(change: BookmarkChange)
 
@@ -75,7 +76,10 @@ interface BookmarkQueue {
     /** Marks the add of [add]'s bookmark as attempted, and gives it back; null when it no longer waits. */
     suspend fun stamp(add: BookmarkChange.Add): BookmarkChange.Add?
 
-    /** Takes [change] out of the queue if it still waits, and lays [answer] into the book's list. */
+    /**
+     * Takes [change] out of the queue if it still waits, and lays [answer] into the book's list. An add answered
+     * under another id than the app's moves the bookmark's waiting changes to that id.
+     */
     suspend fun settle(change: BookmarkChange, answer: Settled)
 
     /** Takes every change of the bookmark out of the queue. */

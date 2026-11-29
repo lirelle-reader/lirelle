@@ -28,6 +28,8 @@ enum class LibraryStart { Books, Series }
  *   an EPUB only as a download): without it the reader says so before asking the server.
  * @property libraryAlwaysChosen the source cannot list books, series or authors across its libraries: the Library
  *   destination always shows one of them, and its selector offers no "All".
+ * @property audioBookmarkNotes an audiobook's bookmark has a note the user can write, as well as its title. Without
+ *   it the bookmark dialog has no note field: the server keeps a title and a time only (Audiobookshelf).
  */
 data class SourceCapabilities(
     val audiobooks: Boolean,
@@ -50,6 +52,7 @@ data class SourceCapabilities(
     val seriesCounts: Boolean = true,
     val downloadToRead: Boolean = false,
     val libraryAlwaysChosen: Boolean = false,
+    val audioBookmarkNotes: Boolean = true,
 ) {
     companion object {
         /**

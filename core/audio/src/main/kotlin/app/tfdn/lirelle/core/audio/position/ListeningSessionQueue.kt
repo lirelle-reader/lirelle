@@ -3,6 +3,7 @@ package app.tfdn.lirelle.core.audio.position
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.tfdn.lirelle.core.audio.store.JsonValue
+import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
@@ -11,8 +12,11 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.RetryPolicy
 import javax.inject.Inject
 
-/** A listening session waiting to be declared, for the file that was heard. */
-data class QueuedSession(val fileId: FileId, val report: ReadingSessionReport)
+/**
+ * A listening session waiting to be declared, for the file that was heard, of the book [bookId]: null for one queued
+ * before sittings knew their book, sent as ever.
+ */
+data class QueuedSession(val fileId: FileId, val report: ReadingSessionReport, val bookId: BookId? = null)
 
 /**
  * The listening sessions still to reach the server, kept across restarts. A session is declared again as it
@@ -20,7 +24,7 @@ data class QueuedSession(val fileId: FileId, val report: ReadingSessionReport)
  */
 interface ListeningSessionQueue {
     /** Replaces what waits with the same session id. */
-    suspend fun enqueue(fileId: FileId, report: ReadingSessionReport)
+    suspend fun enqueue(fileId: FileId, report: ReadingSessionReport, bookId: BookId? = null)
 
     /** What waits, oldest first. */
     suspend fun pending(): List<QueuedSession>
@@ -37,15 +41,15 @@ fun ListeningSessionQueue.forSource(capabilities: SourceCapabilities): Listening
     if (capabilities.readingSessions) this else WithoutListeningSessions(this)
 
 private class WithoutListeningSessions(queue: ListeningSessionQueue) : ListeningSessionQueue by queue {
-    override suspend fun enqueue(fileId: FileId, report: ReadingSessionReport) = Unit
+    override suspend fun enqueue(fileId: FileId, report: ReadingSessionReport, bookId: BookId?) = Unit
 }
 
 class DataStoreListeningSessionQueue(dataStore: DataStore<Preferences>) : ListeningSessionQueue {
     private val value =
         JsonValue(dataStore, "listening_sessions", StoredSessionQueue.serializer(), StoredSessionQueue())
 
-    override suspend fun enqueue(fileId: FileId, report: ReadingSessionReport) {
-        val stored = StoredSession.of(QueuedSession(fileId, report))
+    override suspend fun enqueue(fileId: FileId, report: ReadingSessionReport, bookId: BookId?) {
+        val stored = StoredSession.of(QueuedSession(fileId, report, bookId))
         value.change { queue ->
             queue.copy(sessions = queue.sessions.filterNot { it.sessionId == report.sessionId } + stored)
         }
@@ -62,8 +66,9 @@ class ListeningSessionSender @Inject constructor(
     private val queue: ListeningSessionQueue,
     private val flusher: PlaybackFlusher,
 ) {
-    suspend fun send(fileId: FileId, report: ReadingSessionReport) {
-        queue.enqueue(fileId, report)
+    /** [report], heard in [fileId] of the book [bookId], which holds it back while its place is offered. */
+    suspend fun send(bookId: BookId, fileId: FileId, report: ReadingSessionReport) {
+        queue.enqueue(fileId, report, bookId)
         flusher.kick()
     }
 }
@@ -72,6 +77,12 @@ class ListeningSessionSender @Inject constructor(
  * Declares what the [ListeningSessionQueue] holds, for the [PlaybackFlusher], with its rules for failures:
  * no network or a failing server waits for the next round, a book or file the server no longer has is given
  * up, an ended session stops the round, anything else is given up after [RetryPolicy.unclearAttempts].
+ *
+ * A sitting of a book whose positions are held back ([holds]: another app's place in it is offered) waits, not
+ * counted as a failure, and goes in a round after the answer, which asks for one. Sent meanwhile, a sitting could
+ * move the server's state the answer is made over (Audiobookshelf dates its record by a newer sitting), and the same
+ * place would be offered again; after the answer, the device's own write goes first. A sitting queued before
+ * sittings knew their book goes as ever.
  */
 internal class SessionSender(
     private val queue: ListeningSessionQueue,
@@ -80,10 +91,11 @@ internal class SessionSender(
 ) {
     private val failures = UnclearFailures<String>(policy)
 
-    /** True when something is left worth another round. */
-    suspend fun sendAll(): Boolean {
+    /** True when something is left worth another round; a sitting held back by [holds] waits for a kick. */
+    suspend fun sendAll(holds: suspend (BookId) -> Boolean): Boolean {
         var again = false
         for (session in queue.pending()) {
+            if (session.bookId?.let { holds(it) } == true) continue
             val result = repository.saveListeningSession(session.fileId, session.report)
             val error = (result as? ApiResult.Failure)?.error
             // Sent, or given up.

@@ -170,7 +170,8 @@ class PlaybackSessionLoop(
         book.chapters.getOrNull(chapterIndex)?.let { sleep.tick(bookTime, it.endOrNever) }
         book.assets.getOrNull(engine.currentMediaItemIndex)?.let {
             // The book's percentage only when its length is known: a part of it would mean nothing.
-            sessions.playing(it.fileId, bookTime, book.timeline.totalMs.takeIf { book.timeline.durationsKnown })
+            val totalMs = book.timeline.totalMs.takeIf { book.timeline.durationsKnown }
+            sessions.playing(book.manifest.bookId, it.fileId, bookTime, totalMs)
         }
         events.onTick()
     }

@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import com.google.common.truth.Truth.assertThat
@@ -27,6 +28,15 @@ class ListeningSessionQueueTest {
         queue(dataStore).enqueue(FileId("50"), sampleSession())
 
         assertThat(queue(dataStore).pending()).containsExactly(QueuedSession(FileId("50"), sampleSession()))
+    }
+
+    @Test
+    fun `a session waits with its book, and survives a new instance`() = runBlocking<Unit> {
+        val dataStore = dataStores.create()
+        queue(dataStore).enqueue(FileId("50"), sampleSession(), BookId("12"))
+
+        assertThat(queue(dataStore).pending())
+            .containsExactly(QueuedSession(FileId("50"), sampleSession(), BookId("12")))
     }
 
     @Test
@@ -66,7 +76,8 @@ class ListeningSessionQueueTest {
         }
         val queue = queue(dataStore)
 
-        assertThat(queue.pending()).containsExactly(QueuedSession(FileId("50"), sampleSession()))
+        // Stored before sittings knew their book: none, and it is sent as ever.
+        assertThat(queue.pending()).containsExactly(QueuedSession(FileId("50"), sampleSession(), bookId = null))
 
         queue.enqueue(FileId("51"), sampleSession(id = "other"))
         assertThat(queue.pending().map { it.fileId }).containsExactly(FileId("50"), FileId("51")).inOrder()
@@ -88,8 +99,9 @@ fun sampleSession(id: String = "s-1", seconds: Int = 20) = ReadingSessionReport(
 class InMemorySessionQueue : ListeningSessionQueue {
     var sessions: List<QueuedSession> = emptyList()
 
-    override suspend fun enqueue(fileId: FileId, report: ReadingSessionReport) {
-        sessions = sessions.filterNot { it.report.sessionId == report.sessionId } + QueuedSession(fileId, report)
+    override suspend fun enqueue(fileId: FileId, report: ReadingSessionReport, bookId: BookId?) {
+        sessions = sessions.filterNot { it.report.sessionId == report.sessionId } +
+            QueuedSession(fileId, report, bookId)
     }
 
     override suspend fun pending() = sessions

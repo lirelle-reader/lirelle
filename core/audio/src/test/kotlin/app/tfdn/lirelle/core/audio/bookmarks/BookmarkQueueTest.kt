@@ -157,6 +157,64 @@ class BookmarkQueueTest {
     }
 
     @Test
+    fun `an add answered under its own id leaves its bookmark's waiting changes as they are`() = runBlocking<Unit> {
+        val queue = queue()
+        queue.record(Add(a))
+        queue.stamp(Add(a))
+        queue.record(Edit(Book, "a", "Renamed", null))
+
+        queue.settle(Add(a, attempted = true), Settled.Holds(a))
+        assertThat(queue.pending()).containsExactly(Edit(Book, "a", "Renamed", null))
+        queue.record(Edit(Book, "a", "Again", null))
+
+        assertThat(queue.pending()).containsExactly(Edit(Book, "a", "Again", null))
+    }
+
+    @Test
+    fun `an add answered under another id takes its bookmark's waiting edit along, kept so`() = runBlocking<Unit> {
+        val dataStore = dataStores.create()
+        val queue = queue(dataStore)
+        queue.record(Add(a))
+        queue.stamp(Add(a))
+        queue.record(Edit(Book, "a", "Renamed", null))
+        queue.record(Add(b))
+
+        queue.settle(Add(a, attempted = true), Settled.Holds(a.copy(id = "120")))
+
+        assertThat(queue(dataStore).pending()).containsExactly(Edit(Book, "120", "Renamed", null), Add(b)).inOrder()
+    }
+
+    @Test
+    fun `an add answered under another id takes its bookmark's waiting delete along`() = runBlocking<Unit> {
+        val queue = queue()
+        queue.record(Add(a))
+        queue.stamp(Add(a))
+        queue.record(Delete(Book, "a"))
+
+        queue.settle(Add(a, attempted = true), Settled.Holds(a.copy(id = "120")))
+
+        assertThat(queue.pending()).containsExactly(Delete(Book, "120"))
+        assertThat(queue.shown()).isEmpty()
+    }
+
+    @Test
+    fun `a change made after the answer under the id shown before goes to the server's, after a restart too`() =
+        runBlocking<Unit> {
+            val dataStore = dataStores.create()
+            val queue = queue(dataStore)
+            queue.record(Add(a))
+            queue.stamp(Add(a))
+            queue.settle(Add(a, attempted = true), Settled.Holds(a.copy(id = "120")))
+
+            val again = queue(dataStore)
+            again.record(Edit(Book, "a", "Renamed", null))
+            again.record(Delete(Book, "a"))
+
+            assertThat(again.pending()).containsExactly(Delete(Book, "120"))
+            assertThat(again.shown()).isEmpty()
+        }
+
+    @Test
     fun `a value stored with an owner field still reads, and is written again without it`() = runBlocking<Unit> {
         val dataStore = dataStores.create()
         val key = stringPreferencesKey("audio_bookmarks")

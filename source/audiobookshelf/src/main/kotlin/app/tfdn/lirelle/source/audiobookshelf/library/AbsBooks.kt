@@ -6,6 +6,8 @@ import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.SeriesRef
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMetadataDto
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudioFiles
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifest
 import java.time.Instant
 
 /**
@@ -43,8 +45,8 @@ internal class AbsBooks(serverUrl: String) {
 
     /**
      * A whole item (`GET api/items/:id?expanded=1`) as a book's page, in its library [libraryName]. The description
-     * is the server's HTML, which the page shows as simple text with its paragraphs. Its files are not listed yet:
-     * reading and listening come with #69 and #68.
+     * is the server's HTML, which the page shows as simple text with its paragraphs. Its audio files are listed; its
+     * ebook comes with #69.
      */
     fun detail(
         item: AbsItemDto,
@@ -74,7 +76,7 @@ internal class AbsBooks(serverUrl: String) {
             addedAt = item.addedAt?.let(Instant::ofEpochMilli),
             narrators = metadata.narrators.ifEmpty { metadata.narratorName.names() },
             collections = emptyList(),
-            files = emptyList(),
+            files = AbsAudioFiles.of(item, AbsManifest.of(item)),
             readState = readings.state(item.id),
             startedAt = readings.of(item.id)?.startedAt,
         )

@@ -12,26 +12,26 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 /**
- * What Audiobookshelf can do once its profile can be browsed (spec 067, §9): genres, authors, Home's rows, its
- * collections and playlists, Search, the Books list's sorts and filters, a Library that opens on its books and always
- * shows one library. Read-along and ratings stay off for good (Audiobookshelf has neither); audiobooks, their
- * bookmarks, the reading sessions and the History come with #68, annotations as #69 decides.
+ * What Audiobookshelf can do once its profile can be browsed (spec 067, §9) and listened to (spec 068, §2): genres,
+ * authors, Home's rows, its collections and playlists, Search, the Books list's sorts and filters, a Library that
+ * opens on its books and always shows one library; audiobooks, their bookmarks without a note, the reading sessions
+ * and the History. Read-along and ratings stay off for good (Audiobookshelf has neither); annotations as #69 decides.
  */
 class AbsCapabilitiesTest {
 
     @Test
-    fun `Audiobookshelf declares what spec 067 turns on, and nothing of listening or reading`() {
+    fun `Audiobookshelf declares what specs 067 and 068 turn on, and nothing of reading`() {
         assertThat(AbsLibraryModule.capabilities()).isEqualTo(
             SourceCapabilities(
-                audiobooks = false,
+                audiobooks = true,
                 readAlong = false,
                 annotations = false,
-                audioBookmarks = false,
+                audioBookmarks = true,
                 ratings = false,
-                readingSessions = false,
+                readingSessions = true,
                 genres = true,
                 authors = true,
-                history = false,
+                history = true,
                 homeRows = setOf(HomeRowKind.Continue, HomeRowKind.UpNext, HomeRowKind.RecentlyAdded),
                 shelfKinds = setOf(ShelfKind.Collection, ShelfKind.Playlist),
                 searchKinds = setOf(SearchKind.Books, SearchKind.Series, SearchKind.Authors),
@@ -43,6 +43,7 @@ class AbsCapabilitiesTest {
                 seriesCounts = true,
                 downloadToRead = false,
                 libraryAlwaysChosen = true,
+                audioBookmarkNotes = false,
             ),
         )
     }

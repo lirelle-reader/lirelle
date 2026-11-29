@@ -381,6 +381,59 @@ class CarLibraryTest {
     }
 
     @Test
+    fun `Series asks no list of series when every book's series has its id`() = runTest {
+        served(audio = listOf(audiobook("1", series = saga("1")), audiobook("2", series = saga("2"))))
+
+        assertThat(car().nodes(CarPlace.Tab.Series)).containsExactly(CarNode.Series(SeriesId("4"), "A Saga", books = 2))
+        assertThat(library.calls.filter { it.startsWith("series") }).isEmpty()
+    }
+
+    @Test
+    fun `a series a book names without its id is found by its name in the source's series, asked once`() = runTest {
+        served(
+            audio = listOf(
+                audiobook("1", series = SeriesRef(null, "Zebra", "1")),
+                audiobook("2", series = SeriesRef(null, "Zebra", "2")),
+                audiobook("3", series = SeriesRef(null, "A Saga", "3")),
+                audiobook("4", series = saga("1")),
+            ),
+        )
+        library.seriesResult = ApiResult.Success(listOf(sampleSeries("4", "A Saga"), sampleSeries("9", "Zebra")))
+
+        assertThat(car().nodes(CarPlace.Tab.Series)).containsExactly(
+            CarNode.Series(SeriesId("4"), "A Saga", books = 2),
+            CarNode.Series(SeriesId("9"), "Zebra", books = 2),
+        ).inOrder()
+        assertThat(library.calls.filter { it.startsWith("series") }).containsExactly("series")
+        assertThat(library.seriesLibraries).containsExactly(null)
+    }
+
+    @Test
+    fun `a book whose series name is several series, or none, is left out`() = runTest {
+        served(
+            audio = listOf(
+                audiobook("1", series = SeriesRef(null, "Twins", "1")),
+                audiobook("2", series = SeriesRef(null, "Nowhere", "1")),
+                audiobook("3", series = SeriesRef(null, "Zebra", "1")),
+            ),
+        )
+        library.seriesResult = ApiResult.Success(
+            listOf(sampleSeries("7", "Twins"), sampleSeries("8", "Twins"), sampleSeries("9", "Zebra")),
+        )
+
+        assertThat(car().nodes(CarPlace.Tab.Series)).containsExactly(CarNode.Series(SeriesId("9"), "Zebra", books = 1))
+    }
+
+    @Test
+    fun `Series is out of reach when the series it must find by name cannot be read`() = runTest {
+        val zebra = SeriesRef(null, "Zebra", "1")
+        served(audio = listOf(audiobook("1", series = saga("1")), audiobook("2", series = zebra)))
+        library.seriesResult = ApiResult.Failure(ApiError.ServerUnreachable)
+
+        assertThat(car().children(CarPlace.Tab.Series, 0, AnyPage)).isEqualTo(CarAnswer.Notice(CarNotice.Unreachable))
+    }
+
+    @Test
     fun `a series lists its books to listen to in its own order, each with its number`() = runTest {
         val books = listOf(audiobook("2", series = saga("1")), sampleBook("3"), audiobook("1", series = saga("2")))
         library.seriesBooksResult = ApiResult.Success(SeriesBooks(sampleSeries("4"), books))

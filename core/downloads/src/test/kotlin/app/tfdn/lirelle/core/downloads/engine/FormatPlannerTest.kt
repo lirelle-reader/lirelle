@@ -631,6 +631,20 @@ class FormatPlannerTest {
             assertThat(served.asked).isEmpty()
         }
 
+    @Test
+    fun `audio files that cannot be kept are no download, and no answer for a check or an update`() =
+        runBlocking<Unit> {
+            serve(Books.book(Books.audio(50, 1_000).copy(keepable = false)))
+
+            assertThat(planner.plan(TheBook, DownloadFormat.Audiobook, PlanFor.Download))
+                .isEqualTo(ApiResult.Failure(ApiError.NotFound))
+            assertThat(planner.plan(TheBook, DownloadFormat.Audiobook, PlanFor.Check))
+                .isEqualTo(ApiResult.Failure(ApiError.Unexpected))
+            assertThat(planner.plan(TheBook, DownloadFormat.Audiobook, PlanFor.Update))
+                .isEqualTo(ApiResult.Failure(ApiError.Unexpected))
+            assertThat(served.asked).isEmpty()
+        }
+
     // --- every plan
 
     @Test

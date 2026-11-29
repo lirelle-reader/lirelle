@@ -161,7 +161,7 @@ private fun LazyListScope.summaryItems(state: HistoryUiState, onRetry: () -> Uni
         SummaryUi.Hidden -> Unit
         SummaryUi.Loading -> item(key = "summary") { LoadingBlock() }
         SummaryUi.Error -> item(key = "summary") { InlineError(onRetry) }
-        is SummaryUi.Shown -> item(key = "summary") { SummaryCard(summary.summary) }
+        is SummaryUi.Shown -> item(key = "summary") { SummaryCard(summary.summary, state.capabilities) }
     }
 }
 

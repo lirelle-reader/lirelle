@@ -54,4 +54,9 @@ class KavitaCapabilitiesTest {
     fun `a Kavita library opens on its series`() {
         assertThat(KavitaLibraryModule.capabilities().libraryStart).isEqualTo(LibraryStart.Series)
     }
+
+    @Test
+    fun `Kavita bookmarks keep a note`() {
+        assertThat(KavitaLibraryModule.capabilities().audioBookmarkNotes).isTrue()
+    }
 }

@@ -177,16 +177,18 @@ class ListeningConflicts(
 
     /**
      * The book is settled on the server's [version], which the next writes are made over. With [keptOurs], the
-     * device is there now: its latest position is written at once, a new write made now, over that version.
+     * device is there now: its latest position is written at once, a new write made now, over that version. Either
+     * way the flusher is asked for a round: the book's sittings, held back while the offer stood, may go.
      */
     private suspend fun settleOn(bookId: BookId, version: String, keptOurs: Boolean) {
         store.setKnownVersion(bookId, version)
         counts -= bookId
         mutableStanding.update { it - bookId }
         settled[bookId] = Settled(version, keptOurs)
-        if (!keptOurs) return
-        val latest = store.get(bookId) ?: return
-        outbox.enqueue(latest.copy(operationId = newOperationId(), baseVersion = version, at = clock.instant()))
+        val latest = store.get(bookId)?.takeIf { keptOurs }
+        latest?.let {
+            outbox.enqueue(it.copy(operationId = newOperationId(), baseVersion = version, at = clock.instant()))
+        }
         kick()
     }
 }

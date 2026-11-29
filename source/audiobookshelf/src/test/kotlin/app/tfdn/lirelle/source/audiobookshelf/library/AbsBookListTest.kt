@@ -13,14 +13,23 @@ import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.library.model.StatusFilter
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.testing.BdId
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.Livres
 import app.tfdn.lirelle.source.audiobookshelf.testing.LivresId
 import app.tfdn.lirelle.source.audiobookshelf.testing.answerRecordedLibrary
 import app.tfdn.lirelle.source.audiobookshelf.testing.bookListOn
+import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.itemsPath
+import app.tfdn.lirelle.source.audiobookshelf.testing.pagedItems
+import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Before
@@ -235,6 +244,41 @@ class AbsBookListTest {
     }
 
     @Test
+    fun `the car's audiobooks are every library's, each once, by title across the libraries`() = runBlocking<Unit> {
+        // One comic of BD given a track: an audiobook of the second library, whose title sorts among the first's.
+        routes.answer(itemsPath(BdId), pagedItems(bdWithOneTrack("Amazonie 1")))
+        val audio = BookListRequest(
+            BookSort.Title,
+            SortDirection.Ascending,
+            BookFilters(formats = setOf(FormatFilter.Audio)),
+            library = null,
+        )
+
+        // As the car asks it (ListenableBooks): pages of 60, the next one until the total is reached.
+        val first = list.bookPage(audio, page = 0, size = 60) as ApiResult.Success<PageResult<BookSummary>>
+        val second = list.bookPage(audio, page = 1, size = 60) as ApiResult.Success<PageResult<BookSummary>>
+        val small = (0..2).flatMap { page ->
+            (list.bookPage(audio, page, size = 8) as ApiResult.Success<PageResult<BookSummary>>).value.items
+        }
+
+        val titles = first.value.items.map(BookSummary::title)
+        assertThat(first.value.total).isEqualTo(20)
+        assertThat(titles).containsNoDuplicates()
+        assertThat(titles).isInOrder(readerCollator())
+        assertThat(titles.take(3)).containsExactly(
+            "Albert Einstein. L'homme le plus surveillé d'Amérique",
+            "All Systems Red",
+            "Amazonie 1",
+        ).inOrder()
+        assertThat(titles.last()).isEqualTo("The Restaurant at the End of the Universe")
+        assertThat(second.value.items).isEmpty()
+        assertThat(small).isEqualTo(first.value.items)
+        // Each library's whole list asked once, the next pages sliced from what the profile keeps.
+        assertThat(routes.requests(itemsPath(LivresId)).map { it.url.queryParameter("limit") }).containsExactly("0")
+        assertThat(routes.requests(itemsPath(BdId)).map { it.url.queryParameter("limit") }).containsExactly("0")
+    }
+
+    @Test
     fun `a library the account may not see is not found`() = runBlocking<Unit> {
         routes.fail(itemsPath(LivresId), 403)
 
@@ -243,4 +287,17 @@ class AbsBookListTest {
         val filtered = BookListRequest(filters = BookFilters(statuses = setOf(StatusFilter.Read)), library = Livres)
         assertThat(list.bookPage(filtered, 0, 5)).isEqualTo(notFound)
     }
+}
+
+/** The recorded list of BD, the comic titled [title] given one track: an audiobook as far as a list can tell. */
+private fun bdWithOneTrack(title: String): JsonArray {
+    val recorded = Json.parseToJsonElement(fixtureBody("items-bd-added")).jsonObject
+    return JsonArray(
+        recorded.getValue("results").jsonArray.map { element ->
+            val item = element.jsonObject
+            val media = item.getValue("media").jsonObject
+            val named = media.getValue("metadata").jsonObject["title"] == JsonPrimitive(title)
+            if (named) item.with("media", media.with("numTracks", JsonPrimitive(1))) else item
+        },
+    )
 }

@@ -100,20 +100,21 @@ private val AbsSession = Session(
 )
 
 /**
- * What Audiobookshelf declares once its profile can be browsed (spec 067, §9): genres, authors, Home's rows, its
- * collections and playlists, Search, the Books list's sorts and filters, a Library that opens on its books and always
- * shows one library; nothing of listening or reading yet.
+ * What Audiobookshelf declares once its profile can be browsed (spec 067, §9) and listened to (spec 068, §2): genres,
+ * authors, Home's rows, its collections and playlists, Search, the Books list's sorts and filters, a Library that
+ * opens on its books and always shows one library; audiobooks, their bookmarks without a note, the reading sessions
+ * and the History. Nothing of reading yet.
  */
 internal val AbsCapabilities = SourceCapabilities(
-    audiobooks = false,
+    audiobooks = true,
     readAlong = false,
     annotations = false,
-    audioBookmarks = false,
+    audioBookmarks = true,
     ratings = false,
-    readingSessions = false,
+    readingSessions = true,
     genres = true,
     authors = true,
-    history = false,
+    history = true,
     homeRows = setOf(HomeRowKind.Continue, HomeRowKind.UpNext, HomeRowKind.RecentlyAdded),
     shelfKinds = setOf(ShelfKind.Collection, ShelfKind.Playlist),
     searchKinds = SearchKind.entries.toSet(),
@@ -122,6 +123,7 @@ internal val AbsCapabilities = SourceCapabilities(
     formatFilters = FormatFilter.entries.toSet(),
     libraryStart = LibraryStart.Books,
     libraryAlwaysChosen = true,
+    audioBookmarkNotes = false,
 )
 
 /**

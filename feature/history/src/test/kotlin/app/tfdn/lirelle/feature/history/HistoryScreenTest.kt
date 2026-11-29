@@ -113,6 +113,44 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun `with every capability the summary has its six cells and its four records`() {
+        show(historyState())
+
+        listOf(
+            R.string.history_total_reads, R.string.history_total_books, R.string.history_total_pages,
+            R.string.history_total_time, R.string.history_total_days, R.string.history_total_rating,
+            R.string.history_record_longest_book, R.string.history_record_most_reread,
+            R.string.history_record_longest_read, R.string.history_record_fastest,
+        ).forEach { compose.onNodeWithText(context.getString(it)).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `a source that counts neither pages, ratings nor rereads leaves those cells and records out`() {
+        val capabilities = HistoryCapabilities.All.copy(pages = false, rating = false, rereads = false)
+        show(historyState(capabilities = capabilities))
+
+        listOf(
+            R.string.history_total_books, R.string.history_total_time, R.string.history_total_days,
+            R.string.history_record_most_reread, R.string.history_record_longest_read,
+        ).forEach { compose.onNodeWithText(context.getString(it)).assertIsDisplayed() }
+        listOf(
+            R.string.history_total_reads, R.string.history_total_pages, R.string.history_total_rating,
+            R.string.history_record_longest_book, R.string.history_record_fastest,
+        ).forEach { compose.onNodeWithText(context.getString(it)).assertDoesNotExist() }
+    }
+
+    @Test
+    fun `without pages the records in pages are left out`() {
+        show(historyState(capabilities = HistoryCapabilities.All.copy(pages = false)))
+
+        compose.onNodeWithText(context.getString(R.string.history_total_reads)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.history_total_pages)).assertDoesNotExist()
+        compose.onNodeWithText("Les Misérables, tome premier").assertDoesNotExist()
+        compose.onNodeWithText("Le Petit Prince").assertDoesNotExist()
+        compose.onNodeWithText("Guerre et paix").assertIsDisplayed()
+    }
+
+    @Test
     fun `without a summary or ratings there is no card and no stars`() {
         val capabilities = HistoryCapabilities.All.copy(summary = false, rating = false)
         show(historyState(capabilities = capabilities, summary = SummaryUi.Hidden))

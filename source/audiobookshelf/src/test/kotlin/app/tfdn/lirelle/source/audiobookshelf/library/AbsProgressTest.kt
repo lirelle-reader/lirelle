@@ -156,6 +156,46 @@ class AbsProgressTest {
         assertThat(runCatching { progress.readings() }.isFailure).isTrue()
         assertThat(progress.readings().of("a")!!.percent).isEqualTo(50)
     }
+
+    @Test
+    fun `a record this device wrote goes into what was read, without reading again`() = runBlocking {
+        var reads = 0
+        val progress = AbsProgress(
+            read = { reads++; listOf(record("a", progress = 0.1), record("b", progress = 0.2)) },
+            now = { Start },
+        )
+        progress.readings()
+
+        progress.remember(record("a", progress = 0.65))
+
+        val readings = progress.readings()
+        assertThat(readings.of("a")!!.percent).isEqualTo(65)
+        assertThat(readings.of("b")!!.percent).isEqualTo(20)
+        assertThat(reads).isEqualTo(1)
+    }
+
+    @Test
+    fun `a record of a book the account had none of is added`() = runBlocking {
+        val progress = AbsProgress(read = { listOf(record("a", progress = 0.1)) }, now = { Start })
+        progress.readings()
+
+        progress.remember(record("new", progress = 0.05))
+
+        assertThat(progress.readings().of("new")!!.state).isEqualTo(ReadState.Reading)
+    }
+
+    @Test
+    fun `nothing is kept of a record when nothing was read, nor of a podcast episode's`() = runBlocking {
+        var reads = 0
+        val progress = AbsProgress(read = { reads++; listOf(record("a", progress = 0.1)) }, now = { Start })
+
+        progress.remember(record("a", progress = 0.9))
+        assertThat(progress.readings().of("a")!!.percent).isEqualTo(10)
+        assertThat(reads).isEqualTo(1)
+
+        progress.remember(record("a", progress = 0.9, episodeId = "episode"))
+        assertThat(progress.readings().of("a")!!.percent).isEqualTo(10)
+    }
 }
 
 private fun record(

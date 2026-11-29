@@ -96,7 +96,8 @@ private fun LocalPlayback.write(base: String?) = PlaybackWrite(
  * No position is sent while a text or narration position of the reader waits ([reading]): they are tried
  * again like a failure, and at once when the reading has left.
  *
- * Once no position is left to send, the listening [sessions] are declared, with the same rules.
+ * Once no position is left to send, the listening [sessions] are declared, with the same rules. The sittings of a
+ * book whose positions are held back by a state written elsewhere ([writes]) wait with them, until the answer.
  */
 class PlaybackFlusher(
     private val outbox: PlaybackOutbox,
@@ -254,7 +255,8 @@ class PlaybackFlusher(
             }
         }
         // A position waiting for its baseline does not hold back the sessions.
-        return again || sessionSender?.sendAll() == true || waiting
+        // A position to try again holds back the sessions: they are not even read.
+        return again || sessionSender?.sendAll { bookId -> writes?.holds(bookId) == true } == true || waiting
     }
 
     private suspend fun attempt(position: LocalPlayback, base: String?, attempt: Attempt): Verdict {

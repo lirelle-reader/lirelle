@@ -91,13 +91,28 @@ internal class ListenableBooks(
                 .filter { listenable(it, capabilities) }
         }
 
-    /** The books of the series [all] has, as the car lists series: by name, with how many of them each has. */
-    suspend fun series(): List<CarNode.Series>? = all()?.let { books ->
-        books.mapNotNull { it.series }
-            .groupBy { it.id }
+    /**
+     * The books of the series [all] has, as the car lists series: by name, with how many of them each has.
+     *
+     * A source's list may name a book's series without its id. Such a series is found by its name in the source's
+     * own list of series, asked once and only then: a source whose books always say the id is asked nothing more.
+     * A name that is several series is none of them, as a name that is none: the book is left out rather than put
+     * in a series it may not be of. When that list cannot be read, neither is the tab.
+     */
+    suspend fun series(): List<CarNode.Series>? {
+        val refs = all()?.mapNotNull { it.series } ?: return null
+        val byName = if (refs.any { it.id == null }) seriesByName() ?: return null else emptyMap()
+        return refs.groupBy { it.id ?: byName[it.name] }
             .mapNotNull { (id, refs) -> id?.let { CarNode.Series(it, refs.first().name, refs.size) } }
             .sortedWith { a, b -> collator.compare(a.name, b.name) }
     }
+
+    /** The source's series by name, those whose name is theirs alone; null when the list could not be read. */
+    private suspend fun seriesByName(): Map<String, SeriesId>? =
+        (library.series(null, null) as? ApiResult.Success)?.value
+            ?.groupBy { it.name }
+            ?.mapNotNull { (name, series) -> series.singleOrNull()?.let { name to it.id } }
+            ?.toMap()
 
     /** Those of one series, in the series' order. */
     suspend fun ofSeries(id: SeriesId): List<BookSummary>? =

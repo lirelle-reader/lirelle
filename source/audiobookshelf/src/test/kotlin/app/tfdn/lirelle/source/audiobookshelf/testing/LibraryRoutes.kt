@@ -64,13 +64,13 @@ internal fun itemsPath(libraryId: String): String = "/api/libraries/$libraryId/i
  * What the server answers to a page of a library's items out of the recorded list [name], as it pages: `limit` and
  * `page` from the request, `limit=0` for the whole list, the total that of the whole list.
  */
-internal fun pagedItems(name: String, on: RecordedOn = RecordedOn.Latest): (RecordedRequest) -> MockResponse {
-    val all = (Json.parseToJsonElement(fixtureBody(name, on)) as JsonObject).getValue("results").jsonArray
-    return { request ->
-        val limit = request.url.queryParameter("limit")?.toInt() ?: 0
-        val page = request.url.queryParameter("page")?.toInt() ?: 0
-        val shown = if (limit == 0) all else all.drop(page * limit).take(limit)
-        val answer = JsonObject(mapOf("results" to JsonArray(shown), "total" to JsonPrimitive(all.size)))
-        routeAnswer(answer.toString())
-    }
+internal fun pagedItems(name: String, on: RecordedOn = RecordedOn.Latest): (RecordedRequest) -> MockResponse =
+    pagedItems((Json.parseToJsonElement(fixtureBody(name, on)) as JsonObject).getValue("results").jsonArray)
+
+/** What the server answers to a page of a library's items out of [all], as [pagedItems] of a recorded list. */
+internal fun pagedItems(all: JsonArray): (RecordedRequest) -> MockResponse = { request ->
+    val limit = request.url.queryParameter("limit")?.toInt() ?: 0
+    val page = request.url.queryParameter("page")?.toInt() ?: 0
+    val shown = if (limit == 0) all else all.drop(page * limit).take(limit)
+    routeAnswer(JsonObject(mapOf("results" to JsonArray(shown), "total" to JsonPrimitive(all.size))).toString())
 }

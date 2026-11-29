@@ -91,15 +91,26 @@ internal data class StoredSession(
     val activeSeconds: Int,
     val progressDelta: Double? = null,
     val endPercent: Double? = null,
+    val bookId: BookId? = null,
 ) {
     fun queued() = QueuedSession(
         fileId,
         ReadingSessionReport(sessionId, startedAt, endedAt, activeSeconds, progressDelta, endPercent),
+        bookId,
     )
 
     companion object {
         fun of(session: QueuedSession) = with(session.report) {
-            StoredSession(session.fileId, sessionId, startedAt, endedAt, activeSeconds, progressDelta, endPercent)
+            StoredSession(
+                session.fileId,
+                sessionId,
+                startedAt,
+                endedAt,
+                activeSeconds,
+                progressDelta,
+                endPercent,
+                session.bookId,
+            )
         }
     }
 }

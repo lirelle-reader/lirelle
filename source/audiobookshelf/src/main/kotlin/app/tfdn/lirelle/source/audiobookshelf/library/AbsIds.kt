@@ -58,7 +58,7 @@ internal fun ShelfId.absShelf(): AbsShelf? {
 }
 
 /** This text as one of Audiobookshelf's ids: not blank, and no path of its own in a route. */
-private fun String.absUuid(): String? = takeIf { it.isNotBlank() && '/' !in it }
+internal fun String.absUuid(): String? = takeIf { it.isNotBlank() && '/' !in it }
 
 private const val CollectionPrefix = "c:"
 private const val PlaylistPrefix = "p:"

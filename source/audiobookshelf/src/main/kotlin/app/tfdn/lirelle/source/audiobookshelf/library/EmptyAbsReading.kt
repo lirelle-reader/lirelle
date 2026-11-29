@@ -5,22 +5,14 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.MarkId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
-import app.tfdn.lirelle.core.library.AudioBookmarkRepository
-import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
-import app.tfdn.lirelle.core.library.model.AudioBookmark
-import app.tfdn.lirelle.core.library.model.AudioManifest
-import app.tfdn.lirelle.core.library.model.BookmarkCreateResult
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.library.model.FinishedReading
 import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.library.model.NewHighlight
 import app.tfdn.lirelle.core.library.model.NextVolume
-import app.tfdn.lirelle.core.library.model.PlaybackState
-import app.tfdn.lirelle.core.library.model.PlaybackWrite
-import app.tfdn.lirelle.core.library.model.PlaybackWriteResult
 import app.tfdn.lirelle.core.library.model.ReadAlongPlaylist
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
@@ -42,7 +34,9 @@ internal fun <T> none(): ApiResult<List<T>> = ApiResult.Success(emptyList())
 
 /**
  * An Audiobookshelf profile's reading until its books are read (#69): no file, no position, nothing to save to — and
- * the library has no book to open. The server is asked nothing.
+ * the library has no book to open. A reading session is accepted and dropped: the reading sessions are on for the
+ * listening sittings (spec 2026-11-28-068, §2), and Audiobookshelf keeps no trace of reading (#69 confirms). The
+ * server is asked nothing.
  */
 internal class EmptyAbsReader : ReaderRepository {
     override suspend fun position(fileId: FileId): ApiResult<ReadingPosition> = NotFound
@@ -62,7 +56,8 @@ internal class EmptyAbsReader : ReaderRepository {
         editedAt: Instant?,
     ): ApiResult<SavedPosition> = NotFound
 
-    override suspend fun saveSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> = NotFound
+    override suspend fun saveSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> =
+        ApiResult.Success(Unit)
 
     override suspend fun finishedReading(bookId: BookId): ApiResult<FinishedReading?> = ApiResult.Success(null)
 
@@ -79,36 +74,6 @@ internal class EmptyAbsReader : ReaderRepository {
         sink: OutputStream,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> = NotFound
-}
-
-/** An Audiobookshelf profile's listening until its audiobooks are played (#68): nothing to play, nothing saved. */
-internal class EmptyAbsAudio : AudioRepository {
-    override suspend fun manifest(bookId: BookId): ApiResult<AudioManifest> = NotFound
-
-    override fun assetUrl(bookId: BookId, assetId: String): String? = null
-
-    override suspend fun playbackState(bookId: BookId): ApiResult<PlaybackState?> = ApiResult.Success(null)
-
-    override suspend fun savePlaybackState(bookId: BookId, write: PlaybackWrite): ApiResult<PlaybackWriteResult> =
-        NotFound
-
-    override suspend fun saveListeningSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> =
-        NotFound
-
-    override suspend fun nextAudioVolume(seriesId: SeriesId, bookId: BookId): ApiResult<NextVolume?> =
-        ApiResult.Success(null)
-}
-
-/** An Audiobookshelf profile's audio bookmarks until its audiobooks are played (#68): none is kept, none is made. */
-internal class EmptyAbsAudioBookmarks : AudioBookmarkRepository {
-    override suspend fun list(bookId: BookId): ApiResult<List<AudioBookmark>> = none()
-
-    override suspend fun create(bookId: BookId, bookmark: AudioBookmark): ApiResult<BookmarkCreateResult> = NotFound
-
-    override suspend fun edit(bookId: BookId, id: String, title: String, note: String?): ApiResult<AudioBookmark> =
-        NotFound
-
-    override suspend fun delete(bookId: BookId, id: String): ApiResult<Unit> = NotFound
 }
 
 /** An Audiobookshelf profile's marks until its books are read (#69): none is kept, none is made. */

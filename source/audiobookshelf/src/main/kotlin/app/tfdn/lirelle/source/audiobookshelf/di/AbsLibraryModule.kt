@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.source.audiobookshelf.di
 
 import app.tfdn.lirelle.core.history.HistoryRepository
+import app.tfdn.lirelle.core.history.ReadRecordCache
 import app.tfdn.lirelle.core.library.AudioBookmarkRepository
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
@@ -19,16 +20,18 @@ import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.core.session.profile.SourceOf
-import app.tfdn.lirelle.source.audiobookshelf.history.EmptyAbsHistory
+import app.tfdn.lirelle.source.audiobookshelf.history.AbsHistory
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibrary
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsWholeLibrary
-import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsAudio
-import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsAudioBookmarks
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsMarks
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsReadAlong
 import app.tfdn.lirelle.source.audiobookshelf.library.EmptyAbsReader
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudio
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarks
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -40,20 +43,21 @@ import dagger.hilt.InstallIn
  * format. Its Library opens on its books and always shows one library, as Audiobookshelf lists nothing across its
  * libraries: its selector offers no "All".
  *
- * Read-along and ratings stay off for good: Audiobookshelf aligns no narration with a book's text, and rates nothing.
- * Listening (#68) turns on audiobooks, their bookmarks, the reading sessions and the History; reading (#69) decides
- * the annotations.
+ * It can be listened to (spec 2026-11-28-068, §2): audiobooks, their bookmarks, which have a title and no note, the
+ * reading sessions (the listening sittings; an ebook's reading sessions are accepted and dropped, the server keeps no
+ * trace of reading) and the History of finished books. Read-along and ratings stay off for good: Audiobookshelf
+ * aligns no narration with a book's text, and rates nothing. Reading (#69) decides the annotations.
  */
 private val AbsCapabilities = SourceCapabilities(
-    audiobooks = false,
+    audiobooks = true,
     readAlong = false,
     annotations = false,
-    audioBookmarks = false,
+    audioBookmarks = true,
     ratings = false,
-    readingSessions = false,
+    readingSessions = true,
     genres = true,
     authors = true,
-    history = false,
+    history = true,
     homeRows = setOf(HomeRowKind.Continue, HomeRowKind.UpNext, HomeRowKind.RecentlyAdded),
     shelfKinds = setOf(ShelfKind.Collection, ShelfKind.Playlist),
     searchKinds = setOf(SearchKind.Books, SearchKind.Series, SearchKind.Authors),
@@ -62,13 +66,14 @@ private val AbsCapabilities = SourceCapabilities(
     formatFilters = setOf(FormatFilter.Audio, FormatFilter.Epub, FormatFilter.Pdf, FormatFilter.Comics),
     libraryStart = LibraryStart.Books,
     libraryAlwaysChosen = true,
+    audioBookmarkNotes = false,
 )
 
 /**
  * What the open profile's Audiobookshelf server says of its books, its readings, its listenings and its history —
- * its library from its server, nothing more until it is listened to (#68) and read (#69): the reader, the audio,
- * the bookmarks, the marks, the read-along and the History are empty until then — and what it can do, the same for
- * every Audiobookshelf server. Made with the profile, and gone with it.
+ * its library, its audiobooks, their bookmarks and the History of finished books from its server; the reader and the
+ * marks stay empty until its books are read (#69), the read-along for good — and what it can do, the same for every
+ * Audiobookshelf server. Made with the profile, and gone with it.
  */
 @Module
 @InstallIn(ProfileComponent::class)
@@ -78,8 +83,12 @@ internal object AbsLibraryModule {
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
-    fun library(server: AbsProfileServer, progress: AbsProgress, whole: AbsWholeLibrary): LibraryRepository =
-        AbsLibrary(server, progress, whole)
+    fun library(
+        server: AbsProfileServer,
+        progress: AbsProgress,
+        whole: AbsWholeLibrary,
+        manifests: AbsManifests,
+    ): LibraryRepository = AbsLibrary(server, progress, whole, manifests)
 
     @Provides
     @ProfileScoped
@@ -89,12 +98,20 @@ internal object AbsLibraryModule {
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
-    fun audio(): AudioRepository = EmptyAbsAudio()
+    fun audio(
+        server: AbsProfileServer,
+        progress: AbsProgress,
+        manifests: AbsManifests,
+        device: AbsDevice,
+    ): AudioRepository = AbsAudio(server, progress, manifests, device)
 
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
-    fun audioBookmarks(): AudioBookmarkRepository = EmptyAbsAudioBookmarks()
+    fun audioBookmarks(
+        server: AbsProfileServer,
+        manifests: AbsManifests,
+    ): AudioBookmarkRepository = AbsBookmarks(server, manifests)
 
     @Provides
     @ProfileScoped
@@ -109,7 +126,7 @@ internal object AbsLibraryModule {
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
-    fun history(): HistoryRepository = EmptyAbsHistory()
+    fun history(server: AbsProfileServer, cache: ReadRecordCache): HistoryRepository = AbsHistory(server, cache)
 
     /** Audiobookshelf's column of the table. */
     @Provides

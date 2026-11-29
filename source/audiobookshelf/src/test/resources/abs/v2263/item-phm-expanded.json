@@ -1,0 +1,854 @@
+{
+ "id": "d8f7e109-7ced-4238-97f9-b56e76e6a2d3",
+ "ino": "3359085228510642632",
+ "oldLibraryItemId": null,
+ "libraryId": "f1546f4b-c414-4f51-b96f-60765f3eb845",
+ "folderId": "3116f1f5-0e24-4835-932e-64661e20d066",
+ "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)",
+ "relPath": "Andy Weir/Project Hail Mary [en] (2021)",
+ "isFile": false,
+ "mtimeMs": 1794401758088,
+ "ctimeMs": 1794624298630,
+ "birthtimeMs": 0,
+ "addedAt": 1795789821002,
+ "updatedAt": 1795789821002,
+ "lastScan": 1795789821001,
+ "scanVersion": "2.26.3",
+ "isMissing": false,
+ "isInvalid": false,
+ "mediaType": "book",
+ "media": {
+  "id": "4a216476-f5d8-4619-b65b-004ed24ea025",
+  "libraryItemId": "d8f7e109-7ced-4238-97f9-b56e76e6a2d3",
+  "metadata": {
+   "title": "Project Hail Mary",
+   "subtitle": null,
+   "authors": [
+    {
+     "id": "73363c79-b316-45ec-814c-229a3a8f493a",
+     "name": "Andy Weir"
+    }
+   ],
+   "narrators": [
+    "Ray Porter"
+   ],
+   "series": [],
+   "genres": [
+    "Science-fiction"
+   ],
+   "publishedYear": "2021-05-04",
+   "publishedDate": null,
+   "publisher": "Random House",
+   "description": "<p>Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…</p>",
+   "isbn": null,
+   "asin": "B08GB66Q3R",
+   "language": "en",
+   "explicit": false,
+   "abridged": false,
+   "titleIgnorePrefix": "Project Hail Mary",
+   "authorName": "Andy Weir",
+   "authorNameLF": "Weir, Andy",
+   "narratorName": "Ray Porter",
+   "seriesName": "",
+   "descriptionPlain": "Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…"
+  },
+  "coverPath": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/cover.jpg",
+  "tags": [],
+  "audioFiles": [
+   {
+    "index": 1,
+    "ino": "-7814180467788904202",
+    "metadata": {
+     "filename": "Project Hail Mary [en] (2021).m4b",
+     "ext": ".m4b",
+     "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/Project Hail Mary [en] (2021).m4b",
+     "relPath": "Project Hail Mary [en] (2021).m4b",
+     "size": 925236258,
+     "mtimeMs": 1794401750805,
+     "ctimeMs": 1794614931605,
+     "birthtimeMs": 0
+    },
+    "addedAt": 1795789820948,
+    "updatedAt": 1795789820948,
+    "trackNumFromMeta": 1,
+    "discNumFromMeta": null,
+    "trackNumFromFilename": null,
+    "discNumFromFilename": null,
+    "manuallyVerified": false,
+    "exclude": false,
+    "error": null,
+    "format": "QuickTime / MOV",
+    "duration": 58253.056667,
+    "bitRate": 125588,
+    "language": null,
+    "codec": "aac",
+    "timeBase": "1/44100",
+    "channels": 2,
+    "channelLayout": "stereo",
+    "chapters": [
+     {
+      "start": 0,
+      "end": 13.307,
+      "title": "Opening Credits",
+      "id": 0
+     },
+     {
+      "start": 13.307,
+      "end": 19.216,
+      "title": "Dedication",
+      "id": 1
+     },
+     {
+      "start": 19.216,
+      "end": 2223.124,
+      "title": "Chapter 1",
+      "id": 2
+     },
+     {
+      "start": 2223.124,
+      "end": 3944.651,
+      "title": "Chapter 2",
+      "id": 3
+     },
+     {
+      "start": 3944.651,
+      "end": 6185.933,
+      "title": "Chapter 3",
+      "id": 4
+     },
+     {
+      "start": 6185.933,
+      "end": 8646.783,
+      "title": "Chapter 4",
+      "id": 5
+     },
+     {
+      "start": 8646.783,
+      "end": 11836.183,
+      "title": "Chapter 5",
+      "id": 6
+     },
+     {
+      "start": 11836.183,
+      "end": 14486.833,
+      "title": "Chapter 6",
+      "id": 7
+     },
+     {
+      "start": 14486.833,
+      "end": 16293.577,
+      "title": "Chapter 7",
+      "id": 8
+     },
+     {
+      "start": 16293.577,
+      "end": 18483.311,
+      "title": "Chapter 8",
+      "id": 9
+     },
+     {
+      "start": 18483.311,
+      "end": 20242.919,
+      "title": "Chapter 9",
+      "id": 10
+     },
+     {
+      "start": 20242.919,
+      "end": 22363.736,
+      "title": "Chapter 10",
+      "id": 11
+     },
+     {
+      "start": 22363.736,
+      "end": 23930.664,
+      "title": "Chapter 11",
+      "id": 12
+     },
+     {
+      "start": 23930.664,
+      "end": 25674.9,
+      "title": "Chapter 12",
+      "id": 13
+     },
+     {
+      "start": 25674.9,
+      "end": 27629.555,
+      "title": "Chapter 13",
+      "id": 14
+     },
+     {
+      "start": 27629.555,
+      "end": 30034.817,
+      "title": "Chapter 14",
+      "id": 15
+     },
+     {
+      "start": 30034.817,
+      "end": 31464.655,
+      "title": "Chapter 15",
+      "id": 16
+     },
+     {
+      "start": 31464.655,
+      "end": 33414.991,
+      "title": "Chapter 16",
+      "id": 17
+     },
+     {
+      "start": 33414.991,
+      "end": 35343.593,
+      "title": "Chapter 17",
+      "id": 18
+     },
+     {
+      "start": 35343.593,
+      "end": 37207.365,
+      "title": "Chapter 18",
+      "id": 19
+     },
+     {
+      "start": 37207.365,
+      "end": 39383.724,
+      "title": "Chapter 19",
+      "id": 20
+     },
+     {
+      "start": 39383.724,
+      "end": 41368.565,
+      "title": "Chapter 20",
+      "id": 21
+     },
+     {
+      "start": 41368.565,
+      "end": 43905.484,
+      "title": "Chapter 21",
+      "id": 22
+     },
+     {
+      "start": 43905.484,
+      "end": 46302.015,
+      "title": "Chapter 22",
+      "id": 23
+     },
+     {
+      "start": 46302.015,
+      "end": 48028.232,
+      "title": "Chapter 23",
+      "id": 24
+     },
+     {
+      "start": 48028.232,
+      "end": 49700.904,
+      "title": "Chapter 24",
+      "id": 25
+     },
+     {
+      "start": 49700.904,
+      "end": 52077.512,
+      "title": "Chapter 25",
+      "id": 26
+     },
+     {
+      "start": 52077.512,
+      "end": 53367.612,
+      "title": "Chapter 26",
+      "id": 27
+     },
+     {
+      "start": 53367.612,
+      "end": 53980.943,
+      "title": "Chapter 27",
+      "id": 28
+     },
+     {
+      "start": 53980.943,
+      "end": 55172.312,
+      "title": "Chapter 28",
+      "id": 29
+     },
+     {
+      "start": 55172.312,
+      "end": 57371.288,
+      "title": "Chapter 29",
+      "id": 30
+     },
+     {
+      "start": 57371.288,
+      "end": 58209.904,
+      "title": "Chapter 30",
+      "id": 31
+     },
+     {
+      "start": 58209.904,
+      "end": 58252.995,
+      "title": "End Credits",
+      "id": 32
+     }
+    ],
+    "embeddedCoverArt": "mjpeg",
+    "metaTags": {
+     "tagAlbum": "Project Hail Mary",
+     "tagArtist": "Andy Weir",
+     "tagGenre": "Science-fiction",
+     "tagTitle": "Project Hail Mary",
+     "tagTrack": "1",
+     "tagAlbumArtist": "Andy Weir",
+     "tagDate": "2021-05-04",
+     "tagComposer": "Ray Porter",
+     "tagPublisher": "Random House",
+     "tagComment": "<p>Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…</p>",
+     "tagDescription": "<p>Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…</p>",
+     "tagEncoder": "Lavf62.3.100",
+     "tagLanguage": "en",
+     "tagASIN": "B08GB66Q3R"
+    },
+    "mimeType": "audio/mp4"
+   }
+  ],
+  "chapters": [
+   {
+    "start": 0,
+    "end": 13.307,
+    "title": "Opening Credits",
+    "id": 0
+   },
+   {
+    "start": 13.307,
+    "end": 19.216,
+    "title": "Dedication",
+    "id": 1
+   },
+   {
+    "start": 19.216,
+    "end": 2223.124,
+    "title": "Chapter 1",
+    "id": 2
+   },
+   {
+    "start": 2223.124,
+    "end": 3944.651,
+    "title": "Chapter 2",
+    "id": 3
+   },
+   {
+    "start": 3944.651,
+    "end": 6185.933,
+    "title": "Chapter 3",
+    "id": 4
+   },
+   {
+    "start": 6185.933,
+    "end": 8646.783,
+    "title": "Chapter 4",
+    "id": 5
+   },
+   {
+    "start": 8646.783,
+    "end": 11836.183,
+    "title": "Chapter 5",
+    "id": 6
+   },
+   {
+    "start": 11836.183,
+    "end": 14486.833,
+    "title": "Chapter 6",
+    "id": 7
+   },
+   {
+    "start": 14486.833,
+    "end": 16293.577,
+    "title": "Chapter 7",
+    "id": 8
+   },
+   {
+    "start": 16293.577,
+    "end": 18483.311,
+    "title": "Chapter 8",
+    "id": 9
+   },
+   {
+    "start": 18483.311,
+    "end": 20242.919,
+    "title": "Chapter 9",
+    "id": 10
+   },
+   {
+    "start": 20242.919,
+    "end": 22363.736,
+    "title": "Chapter 10",
+    "id": 11
+   },
+   {
+    "start": 22363.736,
+    "end": 23930.664,
+    "title": "Chapter 11",
+    "id": 12
+   },
+   {
+    "start": 23930.664,
+    "end": 25674.9,
+    "title": "Chapter 12",
+    "id": 13
+   },
+   {
+    "start": 25674.9,
+    "end": 27629.555,
+    "title": "Chapter 13",
+    "id": 14
+   },
+   {
+    "start": 27629.555,
+    "end": 30034.817,
+    "title": "Chapter 14",
+    "id": 15
+   },
+   {
+    "start": 30034.817,
+    "end": 31464.655,
+    "title": "Chapter 15",
+    "id": 16
+   },
+   {
+    "start": 31464.655,
+    "end": 33414.991,
+    "title": "Chapter 16",
+    "id": 17
+   },
+   {
+    "start": 33414.991,
+    "end": 35343.593,
+    "title": "Chapter 17",
+    "id": 18
+   },
+   {
+    "start": 35343.593,
+    "end": 37207.365,
+    "title": "Chapter 18",
+    "id": 19
+   },
+   {
+    "start": 37207.365,
+    "end": 39383.724,
+    "title": "Chapter 19",
+    "id": 20
+   },
+   {
+    "start": 39383.724,
+    "end": 41368.565,
+    "title": "Chapter 20",
+    "id": 21
+   },
+   {
+    "start": 41368.565,
+    "end": 43905.484,
+    "title": "Chapter 21",
+    "id": 22
+   },
+   {
+    "start": 43905.484,
+    "end": 46302.015,
+    "title": "Chapter 22",
+    "id": 23
+   },
+   {
+    "start": 46302.015,
+    "end": 48028.232,
+    "title": "Chapter 23",
+    "id": 24
+   },
+   {
+    "start": 48028.232,
+    "end": 49700.904,
+    "title": "Chapter 24",
+    "id": 25
+   },
+   {
+    "start": 49700.904,
+    "end": 52077.512,
+    "title": "Chapter 25",
+    "id": 26
+   },
+   {
+    "start": 52077.512,
+    "end": 53367.612,
+    "title": "Chapter 26",
+    "id": 27
+   },
+   {
+    "start": 53367.612,
+    "end": 53980.943,
+    "title": "Chapter 27",
+    "id": 28
+   },
+   {
+    "start": 53980.943,
+    "end": 55172.312,
+    "title": "Chapter 28",
+    "id": 29
+   },
+   {
+    "start": 55172.312,
+    "end": 57371.288,
+    "title": "Chapter 29",
+    "id": 30
+   },
+   {
+    "start": 57371.288,
+    "end": 58209.904,
+    "title": "Chapter 30",
+    "id": 31
+   },
+   {
+    "start": 58209.904,
+    "end": 58252.995,
+    "title": "End Credits",
+    "id": 32
+   }
+  ],
+  "ebookFile": {
+   "ino": "5700820039853335467",
+   "metadata": {
+    "filename": "Project Hail Mary [en] (2021).epub",
+    "ext": ".epub",
+    "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/Project Hail Mary [en] (2021).epub",
+    "relPath": "Project Hail Mary [en] (2021).epub",
+    "size": 2619197,
+    "mtimeMs": 1794401742588,
+    "ctimeMs": 1794614921753,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": null,
+   "addedAt": 1795789767295,
+   "updatedAt": 1795789767295,
+   "fileType": "ebook",
+   "ebookFormat": "epub"
+  },
+  "duration": 58253.056667,
+  "size": 927855455,
+  "tracks": [
+   {
+    "index": 1,
+    "ino": "-7814180467788904202",
+    "metadata": {
+     "filename": "Project Hail Mary [en] (2021).m4b",
+     "ext": ".m4b",
+     "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/Project Hail Mary [en] (2021).m4b",
+     "relPath": "Project Hail Mary [en] (2021).m4b",
+     "size": 925236258,
+     "mtimeMs": 1794401750805,
+     "ctimeMs": 1794614931605,
+     "birthtimeMs": 0
+    },
+    "addedAt": 1795789820948,
+    "updatedAt": 1795789820948,
+    "trackNumFromMeta": 1,
+    "discNumFromMeta": null,
+    "trackNumFromFilename": null,
+    "discNumFromFilename": null,
+    "manuallyVerified": false,
+    "exclude": false,
+    "error": null,
+    "format": "QuickTime / MOV",
+    "duration": 58253.056667,
+    "bitRate": 125588,
+    "language": null,
+    "codec": "aac",
+    "timeBase": "1/44100",
+    "channels": 2,
+    "channelLayout": "stereo",
+    "chapters": [
+     {
+      "start": 0,
+      "end": 13.307,
+      "title": "Opening Credits",
+      "id": 0
+     },
+     {
+      "start": 13.307,
+      "end": 19.216,
+      "title": "Dedication",
+      "id": 1
+     },
+     {
+      "start": 19.216,
+      "end": 2223.124,
+      "title": "Chapter 1",
+      "id": 2
+     },
+     {
+      "start": 2223.124,
+      "end": 3944.651,
+      "title": "Chapter 2",
+      "id": 3
+     },
+     {
+      "start": 3944.651,
+      "end": 6185.933,
+      "title": "Chapter 3",
+      "id": 4
+     },
+     {
+      "start": 6185.933,
+      "end": 8646.783,
+      "title": "Chapter 4",
+      "id": 5
+     },
+     {
+      "start": 8646.783,
+      "end": 11836.183,
+      "title": "Chapter 5",
+      "id": 6
+     },
+     {
+      "start": 11836.183,
+      "end": 14486.833,
+      "title": "Chapter 6",
+      "id": 7
+     },
+     {
+      "start": 14486.833,
+      "end": 16293.577,
+      "title": "Chapter 7",
+      "id": 8
+     },
+     {
+      "start": 16293.577,
+      "end": 18483.311,
+      "title": "Chapter 8",
+      "id": 9
+     },
+     {
+      "start": 18483.311,
+      "end": 20242.919,
+      "title": "Chapter 9",
+      "id": 10
+     },
+     {
+      "start": 20242.919,
+      "end": 22363.736,
+      "title": "Chapter 10",
+      "id": 11
+     },
+     {
+      "start": 22363.736,
+      "end": 23930.664,
+      "title": "Chapter 11",
+      "id": 12
+     },
+     {
+      "start": 23930.664,
+      "end": 25674.9,
+      "title": "Chapter 12",
+      "id": 13
+     },
+     {
+      "start": 25674.9,
+      "end": 27629.555,
+      "title": "Chapter 13",
+      "id": 14
+     },
+     {
+      "start": 27629.555,
+      "end": 30034.817,
+      "title": "Chapter 14",
+      "id": 15
+     },
+     {
+      "start": 30034.817,
+      "end": 31464.655,
+      "title": "Chapter 15",
+      "id": 16
+     },
+     {
+      "start": 31464.655,
+      "end": 33414.991,
+      "title": "Chapter 16",
+      "id": 17
+     },
+     {
+      "start": 33414.991,
+      "end": 35343.593,
+      "title": "Chapter 17",
+      "id": 18
+     },
+     {
+      "start": 35343.593,
+      "end": 37207.365,
+      "title": "Chapter 18",
+      "id": 19
+     },
+     {
+      "start": 37207.365,
+      "end": 39383.724,
+      "title": "Chapter 19",
+      "id": 20
+     },
+     {
+      "start": 39383.724,
+      "end": 41368.565,
+      "title": "Chapter 20",
+      "id": 21
+     },
+     {
+      "start": 41368.565,
+      "end": 43905.484,
+      "title": "Chapter 21",
+      "id": 22
+     },
+     {
+      "start": 43905.484,
+      "end": 46302.015,
+      "title": "Chapter 22",
+      "id": 23
+     },
+     {
+      "start": 46302.015,
+      "end": 48028.232,
+      "title": "Chapter 23",
+      "id": 24
+     },
+     {
+      "start": 48028.232,
+      "end": 49700.904,
+      "title": "Chapter 24",
+      "id": 25
+     },
+     {
+      "start": 49700.904,
+      "end": 52077.512,
+      "title": "Chapter 25",
+      "id": 26
+     },
+     {
+      "start": 52077.512,
+      "end": 53367.612,
+      "title": "Chapter 26",
+      "id": 27
+     },
+     {
+      "start": 53367.612,
+      "end": 53980.943,
+      "title": "Chapter 27",
+      "id": 28
+     },
+     {
+      "start": 53980.943,
+      "end": 55172.312,
+      "title": "Chapter 28",
+      "id": 29
+     },
+     {
+      "start": 55172.312,
+      "end": 57371.288,
+      "title": "Chapter 29",
+      "id": 30
+     },
+     {
+      "start": 57371.288,
+      "end": 58209.904,
+      "title": "Chapter 30",
+      "id": 31
+     },
+     {
+      "start": 58209.904,
+      "end": 58252.995,
+      "title": "End Credits",
+      "id": 32
+     }
+    ],
+    "embeddedCoverArt": "mjpeg",
+    "metaTags": {
+     "tagAlbum": "Project Hail Mary",
+     "tagArtist": "Andy Weir",
+     "tagGenre": "Science-fiction",
+     "tagTitle": "Project Hail Mary",
+     "tagTrack": "1",
+     "tagAlbumArtist": "Andy Weir",
+     "tagDate": "2021-05-04",
+     "tagComposer": "Ray Porter",
+     "tagPublisher": "Random House",
+     "tagComment": "<p>Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…</p>",
+     "tagDescription": "<p>Ryland Grace is the sole survivor on a desperate, last-chance mission—and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. H…</p>",
+     "tagEncoder": "Lavf62.3.100",
+     "tagLanguage": "en",
+     "tagASIN": "B08GB66Q3R"
+    },
+    "mimeType": "audio/mp4",
+    "title": "Project Hail Mary [en] (2021).m4b",
+    "startOffset": 0,
+    "contentUrl": "/api/items/d8f7e109-7ced-4238-97f9-b56e76e6a2d3/file/-7814180467788904202"
+   }
+  ]
+ },
+ "libraryFiles": [
+  {
+   "ino": "5700820039853335467",
+   "metadata": {
+    "filename": "Project Hail Mary [en] (2021).epub",
+    "ext": ".epub",
+    "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/Project Hail Mary [en] (2021).epub",
+    "relPath": "Project Hail Mary [en] (2021).epub",
+    "size": 2619197,
+    "mtimeMs": 1794401742588,
+    "ctimeMs": 1794614921753,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": false,
+   "addedAt": 1795789767295,
+   "updatedAt": 1795789767295,
+   "fileType": "ebook"
+  },
+  {
+   "ino": "-7814180467788904202",
+   "metadata": {
+    "filename": "Project Hail Mary [en] (2021).m4b",
+    "ext": ".m4b",
+    "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/Project Hail Mary [en] (2021).m4b",
+    "relPath": "Project Hail Mary [en] (2021).m4b",
+    "size": 925236258,
+    "mtimeMs": 1794401750805,
+    "ctimeMs": 1794614931605,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": null,
+   "addedAt": 1795789767295,
+   "updatedAt": 1795789767295,
+   "fileType": "audio"
+  },
+  {
+   "ino": "-829116838857807352",
+   "metadata": {
+    "filename": "Project Hail Mary [en] (2021).readaloud.epub",
+    "ext": ".epub",
+    "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/Project Hail Mary [en] (2021).readaloud.epub",
+    "relPath": "Project Hail Mary [en] (2021).readaloud.epub",
+    "size": 930359270,
+    "mtimeMs": 1794401758088,
+    "ctimeMs": 1794614941484,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": true,
+   "addedAt": 1795789767295,
+   "updatedAt": 1795789767295,
+   "fileType": "ebook"
+  },
+  {
+   "ino": "1740170178319678510",
+   "metadata": {
+    "filename": "cover.jpg",
+    "ext": ".jpg",
+    "path": "/library/books/Andy Weir/Project Hail Mary [en] (2021)/cover.jpg",
+    "relPath": "cover.jpg",
+    "size": 846497,
+    "mtimeMs": 1632829946233,
+    "ctimeMs": 1794375460496,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": null,
+   "addedAt": 1795789767295,
+   "updatedAt": 1795789767295,
+   "fileType": "image"
+  }
+ ],
+ "size": 1859061222
+}

@@ -6,9 +6,21 @@ import kotlinx.serialization.json.JsonObject
 // What Audiobookshelf answers about the account's progress, its series, authors, collections and playlists, Home's
 // shelves, a search and a library's genres, of which the app reads only these fields.
 
-/** The account's progress, all of it (`GET api/me`): the rest of the account is read elsewhere. */
+/** The account's progress and bookmarks, all of them (`GET api/me`): the rest of the account is read elsewhere. */
 @Serializable
-internal data class AbsMeDto(val mediaProgress: List<AbsMediaProgressDto> = emptyList())
+internal data class AbsMeDto(
+    val mediaProgress: List<AbsMediaProgressDto> = emptyList(),
+    val bookmarks: List<AbsBookmarkDto> = emptyList(),
+)
+
+/** A bookmark is keyed by its item and its time, in seconds; it has a title and no note. */
+@Serializable
+internal data class AbsBookmarkDto(
+    val libraryItemId: String,
+    val time: Double,
+    val title: String = "",
+    val createdAt: Long? = null,
+)
 
 /**
  * The account's progress in one item: a book's, or a podcast episode's ([episodeId] set).
@@ -28,6 +40,7 @@ internal data class AbsMediaProgressDto(
     val duration: Double? = null,
     val lastUpdate: Long? = null,
     val startedAt: Long? = null,
+    val finishedAt: Long? = null,
 )
 
 /** The items the account has started, of every library, the latest first (`GET api/me/items-in-progress`). */

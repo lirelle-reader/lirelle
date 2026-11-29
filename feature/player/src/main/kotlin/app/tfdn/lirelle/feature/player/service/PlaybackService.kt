@@ -348,8 +348,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun newLoop(sleep: SleepDriver): PlaybackSessionLoop {
-        val sessions = ListeningSessions(parts.clocks.sessions::create) { fileId, report ->
-            lasting.launch { parts.listening.sessions.send(fileId, report) }
+        val sessions = ListeningSessions(parts.clocks.sessions::create) { bookId, fileId, report ->
+            lasting.launch { parts.listening.sessions.send(bookId, fileId, report) }
         }
         val events = object : PlaybackSessionLoop.Events {
             override fun onTick() {

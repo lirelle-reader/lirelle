@@ -97,13 +97,15 @@ class ListeningConflictsTest {
     }
 
     @Test
-    fun `following the server makes its version known and writes nothing`() = runTest {
+    fun `following the server makes its version known, writes nothing, and has the held sittings sent`() = runTest {
         droppedAt(0)
+        val before = kicks
 
         conflicts.followServer(SampleBook, version = "v5")
 
         assertThat(store.knownVersion(SampleBook)).isEqualTo("v5")
         assertThat(outbox.positions).isEmpty()
+        assertThat(kicks).isEqualTo(before + 1)
         assertThat(conflicts.standing.value).isEmpty()
     }
 

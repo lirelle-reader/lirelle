@@ -50,6 +50,7 @@ internal fun BookmarkEditing(state: PlayerUiState, bookmarks: PlayerBookmarks, a
         BookmarkDialog(
             bookmark = bookmark,
             place = BookmarkPlace.of(bookmark.positionMs, state.chapters).text,
+            notes = state.capabilities.audioBookmarkNotes,
             onSave = { title, note ->
                 actions.editBookmark(bookmark, title, note)
                 bookmarks.editing = null
@@ -61,12 +62,14 @@ internal fun BookmarkEditing(state: PlayerUiState, bookmarks: PlayerBookmarks, a
 
 /**
  * "Edit the bookmark": where it is, its title (needed, [TitleMax] characters at most) and its note (optional,
- * [NoteMax] at most), each with its label above it. What is typed or pasted past the limits is left out.
+ * [NoteMax] at most, when the source keeps one: [notes]), each with its label above it. What is typed or pasted
+ * past the limits is left out. Without [notes] the note field is not composed and Save sends no note.
  */
 @Composable
 private fun BookmarkDialog(
     bookmark: AudioBookmark,
     place: String,
+    notes: Boolean,
     onSave: (title: String, note: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -96,21 +99,26 @@ private fun BookmarkDialog(
                     isError = blank,
                     supportingText = if (blank) ({ Text(needed) }) else null,
                 )
-                OutlinedTextField(
-                    state = note,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(BookmarkNoteFieldTag),
-                    labelPosition = TextFieldLabelPosition.Above(),
-                    label = { Text(stringResource(R.string.player_bookmark_note)) },
-                    inputTransformation = KeptUnder(NoteMax),
-                    lineLimits = TextFieldLineLimits.MultiLine(NoteMinLines, NoteMaxLines),
-                    placeholder = { Text(stringResource(R.string.player_bookmark_note_hint)) },
-                )
+                if (notes) {
+                    OutlinedTextField(
+                        state = note,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(BookmarkNoteFieldTag),
+                        labelPosition = TextFieldLabelPosition.Above(),
+                        label = { Text(stringResource(R.string.player_bookmark_note)) },
+                        inputTransformation = KeptUnder(NoteMax),
+                        lineLimits = TextFieldLineLimits.MultiLine(NoteMinLines, NoteMaxLines),
+                        placeholder = { Text(stringResource(R.string.player_bookmark_note_hint)) },
+                    )
+                }
             }
         },
         confirmButton = {
-            val save = { onSave(title.text.trim().toString(), note.text.trim().toString().ifEmpty { null }) }
+            val save = {
+                val kept = if (notes) note.text.trim().toString().ifEmpty { null } else null
+                onSave(title.text.trim().toString(), kept)
+            }
             TextButton(onClick = save, enabled = !blank) {
                 SingleLineLabel(stringResource(R.string.player_bookmark_save))
             }

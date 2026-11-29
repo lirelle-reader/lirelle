@@ -31,6 +31,9 @@ abstract class FlusherRig {
     protected val manifestChanges = mutableListOf<BookId>()
     protected val sessions = InMemorySessionQueue()
 
+    /** The books whose positions [writes] holds back: a state written elsewhere stands, unanswered. */
+    protected val held = mutableSetOf<BookId>()
+
     /** What the flusher told of each write: "written <op> <acknowledged>", "dropped <op> <version>". */
     protected val writeEvents = mutableListOf<String>()
     protected val writes = object : PlaybackWriteEvents {
@@ -42,6 +45,8 @@ abstract class FlusherRig {
             writeEvents += "dropped ${position.operationId} ${server?.version}"
             conflicts += position.bookId
         }
+
+        override suspend fun holds(bookId: BookId): Boolean = bookId in held
     }
     private val policy = RetryPolicy(firstWait = 5.seconds, longestWait = 40.seconds, unclearAttempts = 3)
 

@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.RelatedBook
 import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 
 /**
  * A book's page, asked of [server] (spec §5): the book's whole item (`GET api/items/:id?expanded=1`) in its library,
@@ -17,13 +18,19 @@ internal class AbsBookPages(
     private val server: AbsProfileServer,
     private val progress: AbsProgress,
     private val whole: AbsWholeLibrary,
+    private val manifests: AbsManifests,
 ) {
 
-    /** The book's page. Its files are not listed until its books are listened to and read (#68, #69). */
+    /**
+     * The book's page. Its audio files are listed (its ebook comes with #69), and the manifest read from the item is
+     * kept, so that the player's state read right after the page needs no second reading of the item. The item is
+     * read with the [manifests]: the player asks the page, the manifest and the state at the same time, and they
+     * share one reading.
+     */
     suspend fun book(bookId: BookId): ApiResult<BookDetail> {
         val id = bookId.absId ?: return NotFound
         return server.call { remote ->
-            val item = remote.api.item(id)
+            val item = manifests.item(remote, id)
             val readings = progress.readings()
             val libraries = whole.libraries(remote, refresh = null)
             val libraryName = libraries.firstOrNull { it.id == item.libraryId }?.name.orEmpty()
