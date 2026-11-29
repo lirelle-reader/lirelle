@@ -35,18 +35,19 @@ internal val AbsMediaProgressDto.hasEbookPlace: Boolean
 /**
  * The ebook's place this record holds, for the file [fileId]: an EPUB's CFI (a location starting with `epubcfi`, as
  * Audiobookshelf's web reader reads one back), or a PDF's page from 1; its percentage, the ebook's progress (100
- * for a book finished); its date, when the record last moved, which an audio write moves too (the reader offers a
- * place only when it is somewhere else as well). A location of neither kind leaves the percentage, which the reader
- * opens at. No record, or one without an ebook place (an audio-only reading, an ebook never opened): at 0, with no
- * place and no date, as a file never opened.
+ * for a book finished); its date [since], when this version of the place stands from as far as this profile knows
+ * ([AbsEbookSight.since]), not the record's date, which an audio write moves too: a listening does not make the
+ * place newer. A location of neither kind leaves the percentage, which the reader opens at. No record, or one
+ * without an ebook place (an audio-only reading, an ebook never opened): at 0, with no place and no date, as a file
+ * never opened.
  */
-internal fun AbsMediaProgressDto?.readingPosition(fileId: FileId): ReadingPosition {
+internal fun AbsMediaProgressDto?.readingPosition(fileId: FileId, since: Instant): ReadingPosition {
     if (this == null || !hasEbookPlace) return ReadingPosition(fileId, cfi = null, percent = 0.0, updatedAt = null)
     val location = ebookLocation?.trim().orEmpty()
     val cfi = location.takeIf { it.startsWith(CfiPrefix) }
     val page = location.takeIf { cfi == null }?.toIntOrNull()?.takeIf { it >= 1 }
     val percent = if (isFinished) Percent else ((ebookProgress ?: 0.0) * Percent).coerceIn(0.0, Percent)
-    return ReadingPosition(fileId, cfi, percent, lastUpdate?.let(Instant::ofEpochMilli), page = page)
+    return ReadingPosition(fileId, cfi, percent, since, page = page)
 }
 
 /**

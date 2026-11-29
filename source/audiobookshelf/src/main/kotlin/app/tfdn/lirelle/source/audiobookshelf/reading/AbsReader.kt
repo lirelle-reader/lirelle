@@ -45,14 +45,16 @@ internal class AbsReader(
     private val versions = AbsEbookVersions(now)
     private val writes = AbsEbookWrites(progress, versions, now)
 
-    /** The place the record holds; its ebook version is the one a place sent late is then written over. */
+    /**
+     * The place the record holds, dated when its ebook version stands from; that version is the one a place sent late
+     * is then written over.
+     */
     override suspend fun position(fileId: FileId): ApiResult<ReadingPosition> {
         val file = fileId.absItemFile() ?: return NotFound
         return server.call { remote ->
             val ticket = versions.ticket(file.itemId)
             val record = remote.progressOrNull(file.itemId)
-            versions.saw(file.itemId, record, ticket)
-            record.readingPosition(fileId)
+            record.readingPosition(fileId, versions.saw(file.itemId, record, ticket).since)
         }
     }
 

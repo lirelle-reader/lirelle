@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.testing.H2g2Id
 import app.tfdn.lirelle.source.audiobookshelf.testing.IndesNoiresId
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
+import app.tfdn.lirelle.source.audiobookshelf.testing.ProgressRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.ReadingRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.RecordedOn
 import app.tfdn.lirelle.source.audiobookshelf.testing.ebookFileId
@@ -94,6 +95,17 @@ class AbsReaderPositionTest {
         routes.answer(progressPath(H2g2Id), fixtureBody("progress-h2g2"))
         val h2g2 = ebookFileId("item-h2g2-expanded")
         assertThat(read(h2g2)).isEqualTo(ReadingPosition(h2g2, cfi = null, percent = 0.0, updatedAt = null))
+    }
+
+    @Test
+    fun `a listening after the ebook was read leaves its place's date as it was`() {
+        val progress = ProgressRecord(routes, H2g2Id, recordedRecord("progress-h2g2-ebook"))
+        val h2g2 = ebookFileId("item-h2g2-expanded")
+        val opened = read(h2g2).updatedAt
+        // Seen on the test server: an audio write moves the record's date and leaves the ebook's fields as they were.
+        progress.record = recordedRecord("progress-h2g2-audio-between")
+
+        assertThat(read(h2g2).updatedAt).isEqualTo(opened)
     }
 
     @Test
