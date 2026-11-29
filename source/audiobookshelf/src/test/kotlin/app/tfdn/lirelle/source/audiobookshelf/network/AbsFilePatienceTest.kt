@@ -35,10 +35,18 @@ class AbsFilePatienceTest {
     private fun get(path: String) = client.newCall(Request.Builder().url(server.url(path)).build()).execute()
 
     @Test
-    fun `an audio file is waited for, however long the server takes to send it`() {
+    fun `an audio file and a kept file download are waited for, however long the server takes to send them`() {
+        server.enqueue(slow())
+        server.enqueue(slow())
         server.enqueue(slow())
 
         get("/api/items/$Item/file/1360199817263853990").use { assertThat(it.body.string()).isEqualTo("sound") }
+        get("/api/items/$Item/file/1360199817263853990/download").use {
+            assertThat(it.body.string()).isEqualTo("sound")
+        }
+        get("/audiobookshelf/api/items/$Item/file/1360199817263853990/download").use {
+            assertThat(it.body.string()).isEqualTo("sound")
+        }
     }
 
     @Test

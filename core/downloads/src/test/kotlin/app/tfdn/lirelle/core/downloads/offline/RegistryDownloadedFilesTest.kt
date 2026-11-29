@@ -12,6 +12,8 @@ import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.testing.FakeAudioRepository
+import app.tfdn.lirelle.core.testing.FakeReadAlongRepository
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.time.Instant
@@ -225,4 +227,35 @@ class RegistryDownloadedFilesTest {
         assertThat(downloaded.audio("https://books.example/a")).isNull()
         assertThat(downloaded.audio("https://books.example/b")).isNotNull()
     }
+
+    @Test
+    fun `injected downloaded files answer the streaming addresses of the player and narrator, not download routes`() =
+        runTest {
+            val audioRepo = FakeAudioRepository().apply { serverUrl = "https://abs.example" }
+            val readAlongRepo = FakeReadAlongRepository().apply { serverUrl = "https://abs.example" }
+            val asset = PlannedFile("1-ino42", FileSource.AudioAsset("ino42"), "v1", 10, true, FileKind.Audio)
+            val narrationTrack = PlannedFile(
+                "000-one.mp3",
+                FileSource.ReadAlongTrack(FileId("12"), "audio/one.mp3"),
+                "v1",
+                10,
+                true,
+                FileKind.Audio,
+            )
+            keep(
+                Book7,
+                record(DownloadFormat.Audiobook, complete, asset),
+                record(DownloadFormat.Narration, complete, epub(FileId("12")), narrationTrack),
+            )
+            val injected = RegistryDownloadedFiles(registry, files, audioRepo, readAlongRepo).also {
+                it.start(backgroundScope)
+                runCurrent()
+            }
+
+            assertThat(injected.audio("https://abs.example/audio/7/ino42"))
+                .isEqualTo(files.file(Book7, DownloadFormat.Audiobook, "1-ino42"))
+            assertThat(injected.audio("https://abs.example/audio/7/ino42/download")).isNull()
+            assertThat(injected.audio("https://abs.example/narration/7/12/audio/one.mp3"))
+                .isEqualTo(files.file(Book7, DownloadFormat.Narration, "000-one.mp3"))
+        }
 }

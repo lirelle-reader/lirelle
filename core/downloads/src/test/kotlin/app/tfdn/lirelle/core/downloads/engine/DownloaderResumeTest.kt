@@ -119,6 +119,20 @@ class DownloaderResumeTest {
         assertThat(fixture.target(file).exists()).isFalse()
     }
 
+    // Audiobookshelf answers a range past the end with 500 and `Content-Range: bytes */<size>`, not 416.
+    @Test
+    fun `a 500 carrying an unsatisfiable content range discards what was received too`() = runBlocking {
+        val file = fixture.audio()
+        fixture.leavePart(file, bytes(1_000))
+        server.enqueue(MockResponse.Builder().code(500).addHeader("content-range", "bytes */800").build())
+
+        val result = fixture.fetch(file)
+
+        assertThat(result).isEqualTo(FetchResult.Cut(0, ApiError.Unexpected))
+        assertThat(fixture.part(file).exists()).isFalse()
+        assertThat(fixture.target(file).exists()).isFalse()
+    }
+
     @Test
     fun `an answer that starts elsewhere than asked is not appended`() = runBlocking {
         val file = fixture.audio()

@@ -15,8 +15,8 @@ import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.audiobookshelf.comics.NoAbsPages
+import app.tfdn.lirelle.source.audiobookshelf.downloads.AbsDownloadLocations
 import app.tfdn.lirelle.source.audiobookshelf.downloads.AbsDownloadRefusals
-import app.tfdn.lirelle.source.audiobookshelf.downloads.NoAbsDownloadLocations
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryApi
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsAccountApi
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsAccountPictures
@@ -100,7 +100,8 @@ internal object AbsNetworkProfileModule {
     /** Made for each object that takes it, as the other sources': it holds nothing. */
     @Provides
     @SourceOf(ServerKind.Audiobookshelf)
-    fun downloadLocations(): DownloadLocations = NoAbsDownloadLocations()
+    fun downloadLocations(session: ProfileSession): DownloadLocations =
+        AbsDownloadLocations { session.session.value.serverUrl }
 
     @Provides
     @SourceOf(ServerKind.Audiobookshelf)

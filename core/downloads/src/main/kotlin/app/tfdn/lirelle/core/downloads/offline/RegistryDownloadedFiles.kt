@@ -1,17 +1,20 @@
 package app.tfdn.lirelle.core.downloads.offline
 
 import app.tfdn.lirelle.core.downloads.DownloadLocations
-import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.downloads.engine.pageName
 import app.tfdn.lirelle.core.downloads.engine.wholeFileOf
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.model.FileKind
+import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
+import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.library.AudioRepository
+import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.library.offline.KeptPages
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
@@ -24,16 +27,35 @@ import kotlinx.coroutines.launch
  * The files of the formats the registry says complete, and not being deleted. A file that is no longer on the
  * device is not given.
  *
- * The audio files are found in memory, by their address, which the player asks them by: the registry keeps
- * none, and each is asked of [locations] as the registry changes. Nothing is known of them until [start] has
- * read the registry once, which is done as the profile opens.
+ * The audio files are found in memory, by the address the player and the narrator ask for them, which may differ
+ * from the route a download fetches them from (on Audiobookshelf, `/download` checks the account's right while
+ * `/file/:ino` streams): the registry keeps none, and each is asked as the registry changes. Nothing is known of
+ * them until [start] has read the registry once, which is done as the profile opens.
  */
 @ProfileScoped
-class RegistryDownloadedFiles @Inject constructor(
+class RegistryDownloadedFiles internal constructor(
     private val registry: DownloadRegistry,
     private val files: DownloadFiles,
     private val locations: DownloadLocations,
 ) : DownloadedFiles {
+
+    @Inject
+    constructor(
+        registry: DownloadRegistry,
+        files: DownloadFiles,
+        audio: AudioRepository,
+        readAlong: ReadAlongRepository,
+    ) : this(
+        registry = registry,
+        files = files,
+        locations = DownloadLocations { bookId, source ->
+            when (source) {
+                is FileSource.AudioAsset -> audio.assetUrl(bookId, source.assetId)
+                is FileSource.ReadAlongTrack -> readAlong.trackUrl(bookId, source.fileId, source.href)
+                is FileSource.Whole, is FileSource.Audioless, is FileSource.Page -> null
+            }
+        },
+    )
     @Volatile
     private var audio: Map<String, File> = emptyMap()
 

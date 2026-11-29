@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
+import app.tfdn.lirelle.core.downloads.engine.offeredFormats
+import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookFileKind
@@ -110,7 +112,10 @@ class AbsBookPagesTest {
                 val audio = page.files.filter { it.kind == BookFileKind.Audio }
                 assertThat(audio).hasSize(37)
                 assertThat(audio.map { it.format }.distinct()).containsExactly("MP3")
-                assertThat(page.files.none { it.keepable }).isTrue()
+                assertThat(page.files.all { it.keepable }).isTrue()
+                assertThat(page.offeredFormats().map { it.format })
+                    .containsExactly(DownloadFormat.Text, DownloadFormat.Audiobook)
+                    .inOrder()
                 assertThat(page.readerFile?.format).isEqualTo("EPUB")
                 assertThat(page.hasAudioFiles).isTrue()
                 val asked = routes.requests("/api/items/$id").single().url
@@ -131,6 +136,7 @@ class AbsBookPagesTest {
         assertThat(phmAudio.single().chapterCount).isEqualTo(33)
         assertThat(asterix.files).isEmpty()
         assertThat(asterix.hasAudioFiles).isFalse()
+        assertThat(asterix.offeredFormats()).isEmpty()
     }
 
     @Test

@@ -48,7 +48,7 @@ class AbsEbookFilesTest {
             assertThat(file.format).isEqualTo("EPUB")
             assertThat(file.sizeBytes).isEqualTo(ebook.metadata.size)
             assertThat(file.isPrimary).isTrue()
-            assertThat(file.keepable).isFalse()
+            assertThat(file.keepable).isTrue()
             assertThat(file.narrationSeconds).isNull()
             assertThat(file.contentVersion)
                 .isEqualTo(ebook.ino + ":" + ebook.metadata.size + ":" + ebook.metadata.mtimeMs)
