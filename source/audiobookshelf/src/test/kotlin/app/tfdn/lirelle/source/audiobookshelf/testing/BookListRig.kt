@@ -1,11 +1,14 @@
 package app.tfdn.lirelle.source.audiobookshelf.testing
 
+import androidx.paging.PagingData
+import androidx.paging.testing.asSnapshot
 import app.tfdn.lirelle.core.ids.LibraryId
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsBookList
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsWholeLibrary
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
 import mockwebserver3.MockWebServer
 
 /** The recorded server's library of books. */
@@ -40,4 +43,16 @@ internal fun answerRecordedLibrary(routes: LibraryRoutes) {
     routes.answer(libraryPath(BdId), """{"filterdata": {"genres": ["Humour", "Bande dessinée"]}}""")
     routes.answer(itemsPath(LivresId), pagedItems("items-livres-all"))
     routes.answer(itemsPath(BdId), pagedItems("items-bd-added"))
+}
+
+/**
+ * The list once pulled to refresh, then read to its end. `asSnapshot { refresh() }` alone may wait forever: on the
+ * new generation, paging-testing reads an item in a coroutine of its own and waits for the list to be idle there.
+ * That read may ask the next page just after the snapshot found the list idle and stopped collecting it, so the
+ * page's end is never seen and the snapshot waits for that coroutine forever (seen now and then on a cold start;
+ * paging-testing 3.5.3). Read to its end, the list has no page left for that read to ask.
+ */
+internal suspend fun <T : Any> Flow<PagingData<T>>.refreshedSnapshot(): List<T> = asSnapshot {
+    refresh()
+    appendScrollWhile { true }
 }

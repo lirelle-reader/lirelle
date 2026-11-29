@@ -22,6 +22,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.bookListOn
 import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.itemsPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.pagedItems
+import app.tfdn.lirelle.source.audiobookshelf.testing.refreshedSnapshot
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -178,7 +179,7 @@ class AbsBookListTest {
 
         // The screens keep a list's pages while they show it: its pager is collected once, and loads again on a
         // pull to refresh.
-        list.books(pdf).items.asSnapshot { refresh() }
+        list.books(pdf).items.refreshedSnapshot()
 
         assertThat(routes.requests(itemsPath(LivresId))).hasSize(2)
         assertThat(routes.requests(itemsPath(LivresId)).last().url.queryParameter("limit")).isEqualTo("0")
@@ -194,7 +195,7 @@ class AbsBookListTest {
             assertThat(wholeLists()).hasSize(1)
 
             // The filter cleared: the server pages the list, which is pulled to refresh.
-            list.books(BookListRequest(library = Livres)).items.asSnapshot { refresh() }
+            list.books(BookListRequest(library = Livres)).items.refreshedSnapshot()
             assertThat(wholeLists()).hasSize(1)
 
             list.books(read).items.asSnapshot()
@@ -208,10 +209,10 @@ class AbsBookListTest {
         list.books(BookListRequest(library = Livres)).items.asSnapshot { appendScrollWhile { true } }
         assertThat(routes.requests("/api/me")).hasSize(1)
 
-        list.books(BookListRequest(library = Livres)).items.asSnapshot { refresh() }
+        list.books(BookListRequest(library = Livres)).items.refreshedSnapshot()
         assertThat(routes.requests("/api/me")).hasSize(2)
 
-        list.books(pdf).items.asSnapshot { refresh() }
+        list.books(pdf).items.refreshedSnapshot()
         assertThat(routes.requests("/api/me")).hasSize(3)
     }
 
