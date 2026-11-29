@@ -23,6 +23,9 @@ private const val ProgressEveryMillis = 250L
 /** `bytes <from>-<to>/<total>`, the total being `*` when the server does not know it. */
 private val ContentRange = Regex("""bytes (\d+)-\d+/(\d+|\*)""")
 
+// `bytes */<total>`, which servers such as Audiobookshelf send with 500 instead of 416 when asked past the end.
+private val UnsatisfiableRange = Regex("""bytes \*/\d+""")
+
 /**
  * A file while it is received: [part], beside its place [target], and beside the part a small file
  * holding the version the part belongs to. A file with the target's name is always a whole file.
@@ -86,7 +89,8 @@ internal fun Response.bodyStart(asked: Long): BodyStart? {
 }
 
 /** The server has nothing from where the part ends: the part is not of the file it has now. */
-internal val Response.refusesRange: Boolean get() = code == RangeNotSatisfiable
+internal val Response.refusesRange: Boolean
+    get() = code == RangeNotSatisfiable || header("Content-Range")?.trim()?.matches(UnsatisfiableRange) == true
 
 /**
  * Runs [block], which uses this call on a thread it blocks, and cancels the call as soon as the
