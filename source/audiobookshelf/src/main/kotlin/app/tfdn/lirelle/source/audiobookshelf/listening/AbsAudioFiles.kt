@@ -9,8 +9,8 @@ import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 internal object AbsAudioFiles {
 
     /**
-     * One file per track of [manifest]: Listen is enabled from them, and the page shows the duration and formats.
-     * They are not offered to keep ([BookFile.keepable] is false) until the downloads of audiobooks come (#70).
+     * One file per track of [manifest]: Listen and keeping the audiobook offline are offered from them, and the page
+     * shows the duration and formats.
      */
     fun of(item: AbsItemDto, manifest: AbsManifest?): List<BookFile> {
         manifest ?: return emptyList()
@@ -25,7 +25,7 @@ internal object AbsAudioFiles {
                 narrationSeconds = asset.durationMs?.let { (it / MillisPerSecond.toDouble()).let(Math::round) },
                 chapterCount = chapters,
                 contentVersion = manifest.audio.contentVersion,
-                keepable = false,
+                keepable = true,
             )
         }
     }

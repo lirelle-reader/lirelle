@@ -12,9 +12,10 @@ private val DefaultPatience = 5.minutes
 
 /**
  * The routes of an item's files, by the end of their path (a server may be served under a path of its own): an
- * audio file (`api/items/:id/file/:ino`) and the primary ebook (`api/items/:id/ebook`).
+ * audio file (`api/items/:id/file/:ino`), a kept file (`api/items/:id/file/:ino/download`), and the primary ebook
+ * (`api/items/:id/ebook`).
  */
-private val LongFilePath = Regex(".*/api/items/[^/]+/(file/[^/]+|ebook)")
+private val LongFilePath = Regex(".*/api/items/[^/]+/(file/[^/]+(/download)?|ebook)")
 
 /** An Audiobookshelf account has no picture the app shows: the profile's avatar is its initial. */
 internal object AbsAccountPictures : AccountPictures {

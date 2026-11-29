@@ -9,19 +9,18 @@ import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsEbookFileDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 
 /**
- * The ebook of an item, as its book page lists it (spec 2026-11-29-069, §2): its primary ebook alone, when Lirelle
- * reads its format ([AbsFormats.ReadEbooks]). A comic (CBZ, CBR) is not offered: Audiobookshelf makes one item of
- * a series folder, serves only the whole archive of its first album and keeps one place per item, while Lirelle
- * reads comics page by page from the server. The supplementary ebooks (a read-aloud EPUB, the other albums, a
- * MOBI beside an EPUB) are not offered either. The ebook is not offered to keep ([BookFile.keepable] false) until
- * the downloads come (#70).
+ * The ebook of an item, as its book page lists it (spec 2026-11-29-069, §2; spec 2026-11-29-070, §2): its primary
+ * ebook alone, when Lirelle reads its format ([AbsFormats.ReadEbooks]), kept whole when downloaded. A comic (CBZ, CBR)
+ * is not offered: Audiobookshelf makes one item of a series folder, serves only the whole archive of its first album
+ * and keeps one place per item, while Lirelle reads comics page by page from the server. The supplementary ebooks (a
+ * read-aloud EPUB, the other albums, a MOBI beside an EPUB) are not offered either.
  */
 internal object AbsEbookFiles {
 
     /**
      * The primary ebook of [item] as a book file, in a list of one; none for an item without one, or with one of a
-     * format Lirelle does not read. Its content version is its file's inode, size and date: the reader keeps a file
-     * fetched by it, and a file replaced on the server is fetched again.
+     * format Lirelle does not read. Its content version is its file's inode, size and date: the reader and the
+     * downloads keep a file fetched by it, and a file replaced on the server is offered as an update.
      */
     fun of(item: AbsItemDto): List<BookFile> {
         val ebook = item.media.ebookFile ?: return emptyList()
@@ -38,7 +37,7 @@ internal object AbsEbookFiles {
                 narrationSeconds = null,
                 chapterCount = null,
                 contentVersion = "$ino:${size ?: ""}:${ebook.metadata.mtimeMs ?: ""}",
-                keepable = false,
+                keepable = true,
             ),
         )
     }
