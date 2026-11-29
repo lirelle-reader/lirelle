@@ -3,28 +3,15 @@ package app.tfdn.lirelle.source.audiobookshelf.library
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.MarkId
-import app.tfdn.lirelle.core.ids.ReadId
-import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.library.ReadAlongRepository
-import app.tfdn.lirelle.core.library.ReaderRepository
-import app.tfdn.lirelle.core.library.model.DownloadProgress
-import app.tfdn.lirelle.core.library.model.FinishedReading
-import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.library.model.NewHighlight
-import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.ReadAlongPlaylist
-import app.tfdn.lirelle.core.library.model.ReadingPosition
-import app.tfdn.lirelle.core.library.model.ReadingSessionReport
-import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.library.model.ServerBookmark
 import app.tfdn.lirelle.core.library.model.ServerHighlight
 import app.tfdn.lirelle.core.library.model.SpineEntry
-import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.OutputStream
-import java.time.Instant
 
 /** Nothing of that id: what a library that shows nothing answers to what is asked by its id. */
 internal val NotFound = ApiResult.Failure(ApiError.NotFound)
@@ -33,50 +20,9 @@ internal val NotFound = ApiResult.Failure(ApiError.NotFound)
 internal fun <T> none(): ApiResult<List<T>> = ApiResult.Success(emptyList())
 
 /**
- * An Audiobookshelf profile's reading until its books are read (#69): no file, no position, nothing to save to — and
- * the library has no book to open. A reading session is accepted and dropped: the reading sessions are on for the
- * listening sittings (spec 2026-11-28-068, §2), and Audiobookshelf keeps no trace of reading (#69 confirms). The
- * server is asked nothing.
+ * An Audiobookshelf profile's marks: Audiobookshelf keeps no bookmark, highlight nor note of an ebook (study §9), so
+ * none is kept and none is made.
  */
-internal class EmptyAbsReader : ReaderRepository {
-    override suspend fun position(fileId: FileId): ApiResult<ReadingPosition> = NotFound
-
-    override suspend fun savePosition(
-        fileId: FileId,
-        cfi: String?,
-        percent: Double,
-        editedAt: Instant?,
-        page: Int?,
-    ): ApiResult<SavedPosition> = NotFound
-
-    override suspend fun saveNarration(
-        fileId: FileId,
-        place: NarrationPlace,
-        percent: Double,
-        editedAt: Instant?,
-    ): ApiResult<SavedPosition> = NotFound
-
-    override suspend fun saveSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> =
-        ApiResult.Success(Unit)
-
-    override suspend fun finishedReading(bookId: BookId): ApiResult<FinishedReading?> = ApiResult.Success(null)
-
-    override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = NotFound
-
-    override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
-        ApiResult.Success(null)
-
-    override fun fileUrl(fileId: FileId, audioless: Boolean): String? = null
-
-    override suspend fun download(
-        fileId: FileId,
-        audioless: Boolean,
-        sink: OutputStream,
-        onProgress: (DownloadProgress) -> Unit,
-    ): ApiResult<Unit> = NotFound
-}
-
-/** An Audiobookshelf profile's marks until its books are read (#69): none is kept, none is made. */
 internal class EmptyAbsMarks : MarksRepository {
     override suspend fun bookmarks(bookId: BookId, fileId: FileId): ApiResult<List<ServerBookmark>> = none()
 

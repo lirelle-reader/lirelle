@@ -15,12 +15,13 @@ import org.junit.Test
  * What Audiobookshelf can do once its profile can be browsed (spec 067, §9) and listened to (spec 068, §2): genres,
  * authors, Home's rows, its collections and playlists, Search, the Books list's sorts and filters, a Library that
  * opens on its books and always shows one library; audiobooks, their bookmarks without a note, the reading sessions
- * and the History. Read-along and ratings stay off for good (Audiobookshelf has neither); annotations as #69 decides.
+ * and the History. Read-along and ratings stay off for good (Audiobookshelf has neither), and so do the
+ * annotations: it keeps none of an ebook (spec 069, §5).
  */
 class AbsCapabilitiesTest {
 
     @Test
-    fun `Audiobookshelf declares what specs 067 and 068 turn on, and nothing of reading`() {
+    fun `Audiobookshelf declares what specs 067, 068 and 069 turn on, and no annotations`() {
         assertThat(AbsLibraryModule.capabilities()).isEqualTo(
             SourceCapabilities(
                 audiobooks = true,

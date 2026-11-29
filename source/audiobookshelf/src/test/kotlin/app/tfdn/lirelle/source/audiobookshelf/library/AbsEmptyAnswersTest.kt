@@ -4,9 +4,7 @@ import app.tfdn.lirelle.core.comics.PageSink
 import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
-import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.PagedKind
-import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.comics.NoAbsPages
@@ -14,7 +12,6 @@ import app.tfdn.lirelle.source.audiobookshelf.downloads.AbsDownloadRefusals
 import app.tfdn.lirelle.source.audiobookshelf.downloads.NoAbsDownloadLocations
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
-import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import okhttp3.Protocol
 import okhttp3.Request
@@ -29,37 +26,11 @@ private val NotFound = ApiResult.Failure(ApiError.NotFound)
 private val Nothing = ApiResult.Success(emptyList<Any>())
 
 /**
- * Until its books are read (#69), an Audiobookshelf profile's server has nothing to read: everything asked for by its
- * id is not found, every write is refused but the reading sessions, which are accepted and dropped, nothing is served
- * — and nothing is asked of the server.
+ * What an Audiobookshelf profile's server keeps none of: an ebook's marks (Audiobookshelf keeps no highlight, note nor
+ * bookmark of an ebook), pages served one by one (a comic is not read, a PDF is read from its whole file), a
+ * read-along, and kept files until #70 — and nothing is asked of the server.
  */
 class AbsEmptyAnswersTest {
-
-    @Test
-    fun `no file is read, no place is kept and none is saved`() = runBlocking {
-        val reader = EmptyAbsReader()
-
-        assertThat(reader.fileUrl(File, audioless = false)).isNull()
-        assertThat(reader.position(File)).isEqualTo(NotFound)
-        assertThat(reader.savePosition(File, cfi = null, percent = 50.0, page = 3)).isEqualTo(NotFound)
-        assertThat(reader.finishedReading(Book)).isEqualTo(ApiResult.Success(null))
-        assertThat(reader.nextVolume(SeriesId("ser_1"), Book)).isEqualTo(ApiResult.Success(null))
-        assertThat(reader.download(File, audioless = false, ByteArrayOutputStream()) {}).isEqualTo(NotFound)
-    }
-
-    @Test
-    fun `a reading session is accepted and dropped, as the server keeps no trace of reading`() = runBlocking {
-        val session = ReadingSessionReport(
-            sessionId = "s_1",
-            startedAt = Instant.parse("2026-11-28T20:00:00Z"),
-            endedAt = Instant.parse("2026-11-28T20:30:00Z"),
-            activeSeconds = 1800,
-            progressDelta = 4.0,
-            endPercent = 12.0,
-        )
-
-        assertThat(EmptyAbsReader().saveSession(File, session)).isEqualTo(ApiResult.Success(Unit))
-    }
 
     @Test
     fun `no page and no marks are served`() = runBlocking {
