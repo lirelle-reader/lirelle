@@ -118,16 +118,38 @@ class KeySignInScreenTest {
     }
 
     @Test
-    fun `a Komga server offers no key`() {
+    fun `a Komga server offers the key block with its own sentence, under the email and provider`() {
         val komga = LoginOptions(
             passwordEnabled = true,
             oidcProviders = listOf(provider),
             identifier = SignInIdentifier.Email,
+            keyEntry = true,
         )
         show(kavita().copy(kind = ServerKind.Komga, options = komga))
 
-        assertNoKeyBlock()
-        compose.onNodeWithText(text(R.string.sign_in_email)).assertExists()
+        val email = compose.onNodeWithText(text(R.string.sign_in_email))
+        val komgaSentence = compose.onNodeWithText(
+            "Make one in Komga: My Account, then “API Keys”.",
+            useUnmergedTree = true,
+        )
+        val tops = listOf(email, password(), signIn(), providerButton(), or(), keyField(), komgaSentence, keyButton())
+            .map { it.top() }
+        assertThat(tops).isInStrictOrder()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `in French, Komga says where to make an API key`() {
+        val komga = LoginOptions(
+            passwordEnabled = true,
+            oidcProviders = listOf(provider),
+            identifier = SignInIdentifier.Email,
+            keyEntry = true,
+        )
+        show(kavita().copy(kind = ServerKind.Komga, options = komga))
+
+        compose.onNodeWithText("À créer dans Komga : Mon Compte, puis « Clés API ».", useUnmergedTree = true)
+            .assertExists()
     }
 
     @Test
@@ -179,10 +201,11 @@ class KeySignInScreenTest {
 
     @Test
     fun `a kind with no sentence yet shows none`() {
-        show(kavita().copy(kind = ServerKind.Komga))
+        show(kavita().copy(kind = ServerKind.BookOrbit))
 
         keyField().assertExists()
         sentence().assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.sign_in_key_where_komga), useUnmergedTree = true).assertDoesNotExist()
         keyButton().assertExists()
     }
 

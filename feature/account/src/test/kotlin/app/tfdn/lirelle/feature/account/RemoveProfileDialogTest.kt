@@ -126,15 +126,17 @@ class RemoveProfileDialogTest {
 
     @Test
     fun `for a profile whose key the user pasted it never says the key will be revoked, current or not`() {
-        val pasted = kavitaRow("p4", "ann", "bd.example.org", usersOwnKey = true)
+        val pastedKavita = kavitaRow("p4", "ann", "bd.example.org", usersOwnKey = true)
+        val pastedKomga = komga.copy(usersOwnKey = true)
 
-        listOf(pasted, pasted.copy(current = true)).forEach { profile ->
-            assertThat(string(removalBody(profile))).isEqualTo(
-                "Everything the device keeps for this profile will be erased. " +
-                    "The key you provided stays valid on the server.",
-            )
-        }
-        show(RemovalCost.NotCounted, pasted)
+        listOf(pastedKavita, pastedKavita.copy(current = true), pastedKomga, pastedKomga.copy(current = true))
+            .forEach { profile ->
+                assertThat(string(removalBody(profile))).isEqualTo(
+                    "Everything the device keeps for this profile will be erased. " +
+                        "The key you provided stays valid on the server.",
+                )
+            }
+        show(RemovalCost.NotCounted, pastedKomga)
         compose.onNodeWithText(string(R.string.profiles_remove_body_own_key)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.profiles_remove_body_sleeping_key)).assertDoesNotExist()
     }

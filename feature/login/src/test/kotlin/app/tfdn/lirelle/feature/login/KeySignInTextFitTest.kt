@@ -48,13 +48,18 @@ class KeySignInTextFitTest(
 
     private val provider = OidcProvider("oidc", "Authentik", "", "", ProviderFlow.WebView)
 
-    private fun show(passwords: Boolean, providers: List<OidcProvider>, keyError: ApiError? = null) {
+    private fun show(
+        passwords: Boolean,
+        providers: List<OidcProvider>,
+        keyError: ApiError? = null,
+        kind: ServerKind = ServerKind.Kavita,
+    ) {
         compose.setContent {
             LirelleTheme {
                 SignInScreen(
                     state = SignInUiState(
                         serverUrl = KavitaServer,
-                        kind = ServerKind.Kavita,
+                        kind = kind,
                         isLoadingOptions = false,
                         options = LoginOptions(passwordEnabled = passwords, oidcProviders = providers, keyEntry = true),
                         keyError = keyError,
@@ -73,14 +78,14 @@ class KeySignInTextFitTest(
     }
 
     /** Everything fits, with the key's texts among it; [or] tells whether the line above the key is there. */
-    private fun assertKeyFits(or: Boolean) {
+    private fun assertKeyFits(or: Boolean, whereId: Int = R.string.sign_in_key_where_kavita) {
         val keyButton = text(R.string.sign_in_with_key)
         val texts = compose.assertAllTextFits(unbreakable = setOf(KavitaServer), wrappingLabels = setOf(keyButton))
 
         val shown = texts.map { it.text }
         assertThat(shown).containsAtLeast(
             text(R.string.sign_in_key),
-            text(R.string.sign_in_key_where_kavita),
+            text(whereId),
             keyButton,
         )
         assertThat(text(R.string.sign_in_or) in shown).isEqualTo(or)
@@ -98,6 +103,13 @@ class KeySignInTextFitTest(
         show(passwords = true, providers = listOf(provider))
 
         assertKeyFits(or = true)
+    }
+
+    @Test
+    fun `Komga's key block fits under the password and the provider`() {
+        show(passwords = true, providers = listOf(provider), kind = ServerKind.Komga)
+
+        assertKeyFits(or = true, whereId = R.string.sign_in_key_where_komga)
     }
 
     @Test
