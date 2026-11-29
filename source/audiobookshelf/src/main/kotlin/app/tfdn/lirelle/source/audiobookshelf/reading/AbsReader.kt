@@ -1,0 +1,77 @@
+package app.tfdn.lirelle.source.audiobookshelf.reading
+
+import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.ids.SeriesId
+import app.tfdn.lirelle.core.library.ReaderRepository
+import app.tfdn.lirelle.core.library.model.DownloadProgress
+import app.tfdn.lirelle.core.library.model.FinishedReading
+import app.tfdn.lirelle.core.library.model.NarrationPlace
+import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.library.model.ReadingPosition
+import app.tfdn.lirelle.core.library.model.ReadingSessionReport
+import app.tfdn.lirelle.core.library.model.SavedPosition
+import app.tfdn.lirelle.core.library.model.VolumeGroup
+import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
+import app.tfdn.lirelle.source.audiobookshelf.library.NotFound
+import app.tfdn.lirelle.source.audiobookshelf.library.absItemFile
+import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
+import java.io.OutputStream
+import java.time.Instant
+
+/**
+ * An Audiobookshelf profile's reading of its ebooks, on its [server] (spec 2026-11-29-069): the place of an item's
+ * primary ebook, read from the account's progress record, which #68's audio shares. Audiobookshelf keeps no reading
+ * session (a session is accepted and dropped), no narration, no rating, and the reader's next volume is not asked.
+ */
+internal class AbsReader(private val server: AbsProfileServer) : ReaderRepository {
+
+    private val versions = AbsEbookVersions()
+
+    /** The place the record holds; its ebook version is the one a place sent late is then written over. */
+    override suspend fun position(fileId: FileId): ApiResult<ReadingPosition> {
+        val file = fileId.absItemFile() ?: return NotFound
+        return server.call { remote ->
+            val record = remote.progressOrNull(file.itemId)
+            versions.saw(file.itemId, record)
+            record.readingPosition(fileId)
+        }
+    }
+
+    override suspend fun savePosition(
+        fileId: FileId,
+        cfi: String?,
+        percent: Double,
+        editedAt: Instant?,
+        page: Int?,
+    ): ApiResult<SavedPosition> = NotFound
+
+    override suspend fun saveNarration(
+        fileId: FileId,
+        place: NarrationPlace,
+        percent: Double,
+        editedAt: Instant?,
+    ): ApiResult<SavedPosition> = NotFound
+
+    /** Accepted and dropped: Audiobookshelf keeps no trace of reading, and the sessions are on for listening. */
+    override suspend fun saveSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> =
+        ApiResult.Success(Unit)
+
+    override suspend fun finishedReading(bookId: BookId): ApiResult<FinishedReading?> = ApiResult.Success(null)
+
+    override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = NotFound
+
+    override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
+        ApiResult.Success(null)
+
+    override fun fileUrl(fileId: FileId, audioless: Boolean): String? = null
+
+    override suspend fun download(
+        fileId: FileId,
+        audioless: Boolean,
+        sink: OutputStream,
+        onProgress: (DownloadProgress) -> Unit,
+    ): ApiResult<Unit> = NotFound
+}

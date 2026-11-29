@@ -28,6 +28,8 @@ internal data class AbsBookmarkDto(
  * @property progress the audio's, 0 to 1.
  * @property ebookProgress the ebook's, 0 to 1.
  * @property lastUpdate when it last moved, [startedAt] when it began, in milliseconds since the epoch.
+ * @property ebookLocation the ebook's place as Audiobookshelf's readers write it: an EPUB's CFI, a PDF's or a comic's
+ *   page from 1, as text; null when the ebook was never opened.
  */
 @Serializable
 internal data class AbsMediaProgressDto(
@@ -41,6 +43,7 @@ internal data class AbsMediaProgressDto(
     val lastUpdate: Long? = null,
     val startedAt: Long? = null,
     val finishedAt: Long? = null,
+    val ebookLocation: String? = null,
 )
 
 /** The items the account has started, of every library, the latest first (`GET api/me/items-in-progress`). */
