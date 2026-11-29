@@ -14,7 +14,8 @@ private const val ReadAlongFormat = "epub:readalong"
 
 /**
  * Builds the body of a book query (`BookQuery` in the server's types).
- * Linked copies of one work are always folded into one item; series are never folded.
+ * Linked copies of one work are folded into one item unless the
+ * request asks every edition; series are never folded.
  * The request's library is said by its name, the one thing the server's `library` rule matches.
  */
 internal fun buildBookQuery(request: BookListRequest, page: Int, size: Int): JsonObject = buildJsonObject {
@@ -39,7 +40,7 @@ internal fun buildBookQuery(request: BookListRequest, page: Int, size: Int): Jso
             put("size", size)
         },
     )
-    put("collapseLinked", true)
+    put("collapseLinked", request.foldEditions)
     request.text?.trim()?.takeIf { it.isNotEmpty() }?.let { put("q", it) }
     val rules = rulesOf(request.filters) + listOfNotNull(
         request.genre?.let { includesAny("genre", listOf(it)) },
