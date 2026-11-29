@@ -8,8 +8,8 @@ import kotlinx.serialization.Serializable
 /**
  * The ebook's part of a progress record, and nothing else: the audio's place in the same record is left alone. The
  * location is an EPUB's CFI or a PDF's page from 1, as text; the progress from 0 to 1; the date in milliseconds since
- * the epoch, which the server keeps as the record's. [isFinished] is sent only to change the finished mark: `true`
- * at the end of the book; `false` to clear the mark of a book read again.
+ * the epoch, which the server keeps as the record's. [isFinished] is sent only at the end of a book not finished
+ * yet, `true`: the reader never clears the mark.
  */
 @Serializable
 internal data class AbsEbookWriteDto(

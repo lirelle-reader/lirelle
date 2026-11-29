@@ -66,8 +66,7 @@ internal class ListeningRig(server: MockWebServer) {
  * The account's progress record of the item [itemId] on a server answering by [routes], as Audiobookshelf keeps it:
  * `GET` answers it, or 404 while there is none; `PATCH` writes the fields it is sent and no other, keeps the
  * `lastUpdate` sent, and answers `OK` — except that a write creating the record is dated [createdAt], the server's
- * now. A finished mark is cleared by an audio place short of the end, or by `isFinished: false`, which also puts the
- * audio's place back at 0 and keeps the ebook's fields sent with it; an ebook place alone leaves it as it was.
+ * now. A finished mark is cleared by an audio place short of the end; an ebook place alone leaves it as it was.
  * `isFinished: true` sets it with a progress of 1 and a date ([createdAt]). The test sets [record] itself for what
  * another app, or a sitting, did meanwhile.
  */
@@ -116,13 +115,9 @@ internal class ProgressRecord(
         if (progress != null && progress < 1.0) {
             after = after.with("isFinished", JsonPrimitive(false)).with("finishedAt", JsonNull)
         }
-        // Seen on the test server (plan 069, Task 0): the mark set with a progress of 1 and its date; cleared with
-        // the audio's place back at 0.
-        when (sent["isFinished"]?.jsonPrimitive?.booleanOrNull) {
-            true -> after = after.with("progress", JsonPrimitive(1.0)).with("finishedAt", JsonPrimitive(createdAt))
-            false -> after = after.with("currentTime", JsonPrimitive(0.0)).with("progress", JsonPrimitive(0.0))
-                .with("finishedAt", JsonNull)
-            null -> Unit
+        // Seen on the test server (plan 069, Task 0): the mark set with a progress of 1 and its date.
+        if (sent["isFinished"]?.jsonPrimitive?.booleanOrNull == true) {
+            after = after.with("progress", JsonPrimitive(1.0)).with("finishedAt", JsonPrimitive(createdAt))
         }
         return after
     }

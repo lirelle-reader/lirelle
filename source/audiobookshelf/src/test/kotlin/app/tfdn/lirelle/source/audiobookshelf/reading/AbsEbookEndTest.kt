@@ -24,7 +24,7 @@ import org.junit.Test
 
 /**
  * The end of the book marks it finished on the server, as Lirelle's other sources do (Audiobookshelf's web reader
- * never does); read again later, the book reads as in progress once a place short of the end is written.
+ * never does); read again later, the book stays finished, as Audiobookshelf's web reader leaves it.
  */
 class AbsEbookEndTest {
 
@@ -98,18 +98,18 @@ class AbsEbookEndTest {
     }
 
     @Test
-    fun `a place short of the end of a finished book leaves it in progress`() {
+    fun `a place short of the end of a finished book keeps it finished, as Audiobookshelf's web reader does`() {
         val progress = record(finished = true)
         runBlocking { rig.browse.progress.readings() }
 
         save(percent = 5.0, cfi = "epubcfi(/6/8!/4/2/1:0)")
 
-        // Audiobookshelf keeps a book finished under an ebook place alone (plan 069, Task 0): the place goes with
-        // the mark cleared, in one write, and the server keeps the ebook's fields sent with it.
-        assertThat(progress.writes.single().getValue("isFinished")).isEqualTo(JsonPrimitive(false))
-        assertThat(progress.record!!.getValue("isFinished")).isEqualTo(JsonPrimitive(false))
+        // Re-reading a finished book never clears its mark: only the ebook's fields are written, and the server
+        // changes nothing else of the record, so it is not read again.
+        assertThat(progress.writes.single().keys).containsExactly("ebookLocation", "ebookProgress", "lastUpdate")
+        assertThat(progress.record!!.getValue("isFinished")).isEqualTo(JsonPrimitive(true))
         assertThat(progress.record!!.getValue("ebookLocation")).isEqualTo(JsonPrimitive("epubcfi(/6/8!/4/2/1:0)"))
-        assertThat(methods().last()).isEqualTo("GET")
-        assertThat(state()).isEqualTo(ReadState.Reading)
+        assertThat(methods()).containsExactly("GET", "PATCH").inOrder()
+        assertThat(state()).isEqualTo(ReadState.Read)
     }
 }
