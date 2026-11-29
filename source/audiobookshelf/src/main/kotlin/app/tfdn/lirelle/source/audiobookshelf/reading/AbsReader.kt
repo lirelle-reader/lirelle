@@ -34,15 +34,17 @@ import java.time.Instant
  * asking reader opens.
  *
  * @param progress the account's progress, which follows each place written.
+ * @param sights where the profile keeps what it knows of its ebooks' places, between two openings.
  * @param now when the device says it is: the date of the place the user is at.
  */
 internal class AbsReader(
     private val server: AbsProfileServer,
     progress: AbsProgress,
+    sights: AbsEbookSightStore,
     now: () -> Instant = Instant::now,
 ) : ReaderRepository {
 
-    private val versions = AbsEbookVersions(now)
+    private val versions = AbsEbookVersions(sights, now)
     private val writes = AbsEbookWrites(progress, versions, now)
 
     /**

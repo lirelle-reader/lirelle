@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.testing.EsperantoId
+import app.tfdn.lirelle.source.audiobookshelf.testing.H2g2Id
 import app.tfdn.lirelle.source.audiobookshelf.testing.IndesNoiresId
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.ProgressRecord
@@ -230,6 +231,23 @@ class AbsEbookWritesTest {
             assertWithMessage(on.name).that(progress.writes).hasSize(1)
             assertWithMessage(on.name).that(answer).isEqualTo(saved(Late.toEpochMilli()))
         }
+    }
+
+    @Test
+    fun `a listening between does not set a late reading aside after a restart either`() {
+        val progress = record("progress-h2g2-ebook", H2g2Id)
+        val h2g2 = ebookFileId("item-h2g2-expanded")
+        rig.now = Late.minus(Duration.ofMinutes(5))
+        read(h2g2)
+        rig.now = ReadingNow
+        // The process dies; the outbox sends its place after a listening elsewhere moved the record's date.
+        val restarted = rig.restarted()
+        progress.record = recordedRecord("progress-h2g2-audio-between")
+
+        val answer = runBlocking { restarted.savePosition(h2g2, Cfi, 47.0, Late, page = null) }
+
+        assertThat(progress.writes).hasSize(1)
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
     }
 
     @Test

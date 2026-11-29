@@ -40,10 +40,15 @@ internal val ReadingNow: Instant = Instant.parse("2026-11-29T10:00:00.250Z")
 
 /**
  * What reading is made with on the profile's server on [server]: the series' rig (its way to the server and the
- * account's progress) and the reader over it, dated by [now].
+ * account's progress), the profile's storage of what it knows of its ebooks' places, and the reader over them, dated
+ * by [now].
  */
 internal class ReadingRig(server: MockWebServer) {
     val browse = BrowseRig(server)
+    val sights = MemoryEbookSights()
     var now: Instant = ReadingNow
-    val reader = AbsReader(browse.profileServer, browse.progress, now = { now })
+    val reader = restarted()
+
+    /** A reader made again over the same storage, as after the process died. */
+    fun restarted() = AbsReader(browse.profileServer, browse.progress, sights, now = { now })
 }

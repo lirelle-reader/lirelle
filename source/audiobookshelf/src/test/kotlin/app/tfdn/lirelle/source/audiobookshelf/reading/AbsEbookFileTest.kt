@@ -8,6 +8,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.testing.FakeProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.testing.IndesNoiresId
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
+import app.tfdn.lirelle.source.audiobookshelf.testing.MemoryEbookSights
 import app.tfdn.lirelle.source.audiobookshelf.testing.ReadingRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.absSession
 import app.tfdn.lirelle.source.audiobookshelf.testing.ebookFileId
@@ -112,7 +113,11 @@ class AbsEbookFileTest {
     @Test
     fun `a server kept under a path keeps it in the file's address`() {
         val session = FakeProfileSession(absSession("https://host.example/audiobookshelf"))
-        val reader = AbsReader(libraryServer(server, session), AbsProgress({ emptyList() }, Instant::now))
+        val reader = AbsReader(
+            libraryServer(server, session),
+            AbsProgress({ emptyList() }, Instant::now),
+            MemoryEbookSights(),
+        )
 
         assertThat(reader.fileUrl(file, audioless = false))
             .isEqualTo("https://host.example/audiobookshelf/api/items/$IndesNoiresId/ebook")
