@@ -15,6 +15,7 @@ import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.NotFound
 import app.tfdn.lirelle.source.audiobookshelf.library.absItemFile
 import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
@@ -23,12 +24,22 @@ import java.time.Instant
 
 /**
  * An Audiobookshelf profile's reading of its ebooks, on its [server] (spec 2026-11-29-069): the place of an item's
- * primary ebook, read from the account's progress record, which #68's audio shares. Audiobookshelf keeps no reading
- * session (a session is accepted and dropped), no narration, no rating, and the reader's next volume is not asked.
+ * primary ebook, read from the account's progress record, which #68's audio shares, and written there as
+ * Audiobookshelf's web reader writes it, read first: a place sent late is written only over the ebook version it was
+ * made on. Audiobookshelf keeps no reading session (a session is accepted and dropped), no narration, no rating, and
+ * the reader's next volume is not asked.
+ *
+ * @param progress the account's progress, which follows each place written.
+ * @param now when the device says it is: the date of the place the user is at.
  */
-internal class AbsReader(private val server: AbsProfileServer) : ReaderRepository {
+internal class AbsReader(
+    private val server: AbsProfileServer,
+    progress: AbsProgress,
+    now: () -> Instant = Instant::now,
+) : ReaderRepository {
 
     private val versions = AbsEbookVersions()
+    private val writes = AbsEbookWrites(progress, versions, now)
 
     /** The place the record holds; its ebook version is the one a place sent late is then written over. */
     override suspend fun position(fileId: FileId): ApiResult<ReadingPosition> {
@@ -40,13 +51,21 @@ internal class AbsReader(private val server: AbsProfileServer) : ReaderRepositor
         }
     }
 
+    /**
+     * The place, written as Audiobookshelf's web readers write it ([AbsEbookPlace]) after the record is read
+     * ([AbsEbookWrites]). A place with neither a CFI nor a page is none the server can keep: not found, and dropped.
+     */
     override suspend fun savePosition(
         fileId: FileId,
         cfi: String?,
         percent: Double,
         editedAt: Instant?,
         page: Int?,
-    ): ApiResult<SavedPosition> = NotFound
+    ): ApiResult<SavedPosition> {
+        val file = fileId.absItemFile() ?: return NotFound
+        val place = AbsEbookPlace.of(cfi, percent, page) ?: return NotFound
+        return server.call { remote -> writes.save(remote, file.itemId, place, editedAt) }
+    }
 
     override suspend fun saveNarration(
         fileId: FileId,

@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.audiobookshelf.testing
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFiles
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsReader
+import java.time.Instant
 import mockwebserver3.MockWebServer
 
 /** Les Indes noires as recorded on 2.38.0: an EPUB alone, lecteur at 44 %. */
@@ -34,8 +35,15 @@ internal fun h2g2Id(on: RecordedOn): String = if (on == RecordedOn.Latest) H2g2I
 internal fun ebookFileId(name: String, on: RecordedOn = RecordedOn.Latest): FileId =
     AbsEbookFiles.of(expandedItem(name, on)).single().id
 
-/** What reading is made with on the profile's server on [server]: the series' rig and the reader over it. */
+/** When the tests' places are reached, unless a test says otherwise. */
+internal val ReadingNow: Instant = Instant.parse("2026-11-29T10:00:00.250Z")
+
+/**
+ * What reading is made with on the profile's server on [server]: the series' rig (its way to the server and the
+ * account's progress) and the reader over it, dated by [now].
+ */
 internal class ReadingRig(server: MockWebServer) {
     val browse = BrowseRig(server)
-    val reader = AbsReader(browse.profileServer)
+    var now: Instant = ReadingNow
+    val reader = AbsReader(browse.profileServer, browse.progress, now = { now })
 }

@@ -48,3 +48,30 @@ internal fun AbsMediaProgressDto?.readingPosition(fileId: FileId): ReadingPositi
     val percent = if (isFinished) Percent else ((ebookProgress ?: 0.0) * Percent).coerceIn(0.0, Percent)
     return ReadingPosition(fileId, cfi, percent, lastUpdate?.let(Instant::ofEpochMilli), page = page)
 }
+
+/**
+ * An ebook's place to write, as Audiobookshelf's web readers write it (study §7), so that each app resumes the
+ * other: an EPUB's CFI and the reader's fraction; a PDF's page from 1, as text, and the share of the pages before
+ * it, `(page − 1) / pages`. The page reader gives a page's fraction as the pages shown over the pages, `page / pages`
+ * for a page shown alone: the share before it is that fraction times `(page − 1) / page`, without the page count,
+ * which the source does not know (a spread of two counts its second page: a little ahead). [end] is the end of the
+ * book (100 %).
+ */
+internal data class AbsEbookPlace(val location: String, val progress: Double, val end: Boolean) {
+
+    /** The version the record holds once this place is written. */
+    val version: String get() = placeVersion(location, progress)
+
+    companion object {
+        /** The place of [page], else of [cfi], at [percent] (0 to 100); null for a place with neither. */
+        fun of(cfi: String?, percent: Double, page: Int?): AbsEbookPlace? {
+            val fraction = (percent / Percent).coerceIn(0.0, 1.0)
+            val end = percent >= Percent
+            if (page != null) {
+                val number = page.coerceAtLeast(1)
+                return AbsEbookPlace(number.toString(), fraction * (number - 1) / number, end)
+            }
+            return cfi?.takeIf { it.startsWith(CfiPrefix) }?.let { AbsEbookPlace(it, fraction, end) }
+        }
+    }
+}
