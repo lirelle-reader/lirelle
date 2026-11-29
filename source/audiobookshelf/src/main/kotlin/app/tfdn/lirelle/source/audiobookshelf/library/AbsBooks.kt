@@ -41,6 +41,7 @@ internal class AbsBooks(serverUrl: String) {
             progressPercent = reading?.percent,
             lastActivityAt = reading?.lastUpdate,
             pagedKind = AbsFormats.pagedKind(item),
+            readable = AbsFormats.readable(item),
         )
     }
 
@@ -80,6 +81,7 @@ internal class AbsBooks(serverUrl: String) {
             files = AbsEbookFiles.of(item) + AbsAudioFiles.of(item, AbsManifest.of(item)),
             readState = readings.state(item.id),
             startedAt = readings.of(item.id)?.startedAt,
+            readable = AbsFormats.readable(item),
         )
     }
 }

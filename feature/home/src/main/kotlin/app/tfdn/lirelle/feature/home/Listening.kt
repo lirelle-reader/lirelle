@@ -53,16 +53,17 @@ internal class ListeningLookup(private val audio: AudioRepository) {
 }
 
 /**
- * The medium the user went on with last: the only one a book has, or for a book with both the more recent of
- * its reading ([BookSummary.lastActivityAt]) and its [listening]. Null while the listening of such a book is not
- * known. A read-along EPUB without an audio file was read: its narration is heard in the reader, and Home does
- * not know its listening.
+ * The medium the user went on with last: the only one a book has (a book with nothing Lirelle reads has only its
+ * audiobook), or for a book with both the more recent of its reading ([BookSummary.lastActivityAt]) and its
+ * [listening]. Null while the listening of such a book is not known. A read-along EPUB without an audio file was
+ * read: its narration is heard in the reader, and Home does not know its listening.
  */
 internal fun BookSummary.lastMedium(listening: BookListening?): BookMedium? {
     val listenedAt = listening?.listenedAt
     val readAt = lastActivityAt
     return when {
         !hasAudioFiles -> BookMedium.Read
+        !readable -> BookMedium.Listen
         media == MediaProfile.AudioOnly -> BookMedium.Listen
         listening == null -> null
         listenedAt == null -> BookMedium.Read

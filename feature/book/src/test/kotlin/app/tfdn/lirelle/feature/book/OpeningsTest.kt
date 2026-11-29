@@ -58,4 +58,12 @@ class OpeningsTest {
             assertThat(Openings(book, kept = emptySet()).read).isFalse()
         }
     }
+
+    @Test
+    fun `a book with nothing Lirelle reads is never read, with the server or without`() {
+        val unreadable = paged("CBZ").copy(readable = false)
+
+        assertThat(Openings(unreadable, kept = null).read).isFalse()
+        assertThat(Openings(unreadable, kept = setOf(DownloadFormat.Text)).read).isFalse()
+    }
 }

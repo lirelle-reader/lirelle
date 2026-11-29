@@ -128,13 +128,27 @@ class AbsBooksTest {
     }
 
     @Test
-    fun `an audiobook with an EPUB is text and audio, a comic is read by pages`() {
+    fun `an audiobook with an EPUB is text and audio and read, a comic is paged and not read`() {
         val harmless = books.summary(recordedItem("Mostly Harmless"), AbsReadings.None)
         val comic = books.summary(recordedItems("items-bd-added").first(), AbsReadings.None)
 
         assertThat(harmless.media).isEqualTo(MediaProfile.TextAndAudio)
         assertThat(harmless.hasAudioFiles).isTrue()
         assertThat(comic.pagedKind).isEqualTo(PagedKind.Comic)
+        assertThat(harmless.readable).isTrue()
+        assertThat(comic.readable).isFalse()
+    }
+
+    @Test
+    fun `a comic's page is not read, a book's or an audiobook's is, on both versions`() {
+        RecordedOn.entries.forEach { on ->
+            val detail = { name: String -> books.detail(expandedItem(name, on), AbsReadings.None, "") }
+
+            assertThat(detail("item-asterix-expanded").readable).isFalse()
+            assertThat(detail("item-indes-noires-expanded").readable).isTrue()
+            assertThat(detail("item-esperanto-expanded").readable).isTrue()
+            assertThat(detail("item-phm-expanded").readable).isTrue()
+        }
     }
 
     @Test

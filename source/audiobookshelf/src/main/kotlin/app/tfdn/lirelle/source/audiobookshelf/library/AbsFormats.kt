@@ -29,6 +29,13 @@ internal object AbsFormats {
     /** The format of the item's ebook, in lower case; null for an item without one. */
     fun ebookFormat(item: AbsItemDto): String? = item.media.ebookFormat()
 
+    /**
+     * Whether Lirelle reads the item's ebook, when it has one: false for an ebook of another format (a comic: CBZ,
+     * CBR, spec 2026-11-29-069, §2), so that Read is offered nowhere for it; true for an item without an ebook,
+     * whose media say the rest.
+     */
+    fun readable(item: AbsItemDto): Boolean = ebookFormat(item)?.let { it in ReadEbooks } ?: true
+
     /** The format groups the item is in: an audiobook with an EPUB is in both. */
     fun of(item: AbsItemDto): Set<FormatFilter> = buildSet {
         if (item.media.hasAudio) add(FormatFilter.Audio)

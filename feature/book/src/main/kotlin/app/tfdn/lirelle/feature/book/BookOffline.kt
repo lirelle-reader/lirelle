@@ -103,9 +103,10 @@ internal class Openings(book: BookDetail, private val kept: Set<DownloadFormat>?
     /**
      * A reader opens the book: the book reader its text, or the page reader its pages. Without the server it
      * opens what the device keeps as the book's text: its file, a PDF among them, or the pages of a comic or
-     * of a DjVu, which the server serves page by page.
+     * of a DjVu, which the server serves page by page. Never for a book with nothing Lirelle reads
+     * ([BookDetail.readable] false).
      */
-    val read = book.media != MediaProfile.AudioOnly && when {
+    val read = book.readable && book.media != MediaProfile.AudioOnly && when {
         kept == null -> book.isPaged || book.readerFile != null
         else -> book.textFile != null && has(DownloadFormat.Text)
     }

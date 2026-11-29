@@ -209,4 +209,23 @@ class BookComicTest {
 
         compose.onAllNodesWithTag(ReadingPageTag).assertCountEquals(0)
     }
+
+    @Test
+    fun `a comic its server serves nothing Lirelle reads of has no Read`() {
+        show(BookUiState(Loadable.Ready(comic.copy(readable = false, files = emptyList()))))
+
+        compose.onNodeWithTag(MainActionTag).assertDoesNotExist()
+        compose.onNodeWithTag(ListenActionTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a comic with nothing Lirelle reads but an audiobook is listened to, and not read`() {
+        val audio = sampleBookDetail().files.single { it.kind == BookFileKind.Audio }
+        val unreadable = comic.copy(media = MediaProfile.TextAndAudio, files = listOf(audio), readable = false)
+        show(BookUiState(Loadable.Ready(unreadable), listening = Loadable.Ready(null)))
+
+        compose.onNodeWithTag(MainActionTag).assertDoesNotExist()
+        compose.onNodeWithTag(ListenActionTag).performScrollTo().assertIsEnabled().performClick()
+        assertThat(listened).containsExactly(Album)
+    }
 }
