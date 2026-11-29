@@ -1,0 +1,119 @@
+{
+ "id": "095d4c76-059f-4f1e-8a9d-10f8fd9af406",
+ "ino": "-6713334005729531355",
+ "oldLibraryItemId": null,
+ "libraryId": "e70c1745-3cd9-4d47-bc40-6790ca8174d2",
+ "folderId": "21492865-2e3a-4611-a5bd-3d3758c76b06",
+ "path": "/library/books/Jacques Joguin/Parlons Espéranto [fr] (1998)",
+ "relPath": "Jacques Joguin/Parlons Espéranto [fr] (1998)",
+ "isFile": false,
+ "mtimeMs": 1794402028749,
+ "ctimeMs": 1794624299916,
+ "birthtimeMs": 0,
+ "addedAt": 1795783727176,
+ "updatedAt": 1795783727176,
+ "isMissing": false,
+ "isInvalid": false,
+ "mediaType": "book",
+ "media": {
+  "id": "d9e99e00-e3d7-4f39-8783-2e133c65f977",
+  "metadata": {
+   "title": "Parlons Espéranto [fr] (1998)",
+   "subtitle": null,
+   "authors": [
+    {
+     "id": "b99021c9-0eda-42e1-b143-162aaff80d21",
+     "name": "Jacques Joguin"
+    }
+   ],
+   "narrators": [],
+   "series": [],
+   "genres": [],
+   "publishedYear": null,
+   "publishedDate": null,
+   "publisher": null,
+   "description": null,
+   "isbn": null,
+   "asin": null,
+   "language": null,
+   "explicit": false,
+   "abridged": false,
+   "titleIgnorePrefix": "Parlons Espéranto [fr] (1998)",
+   "authorName": "Jacques Joguin",
+   "authorNameLF": "Joguin, Jacques",
+   "narratorName": "",
+   "seriesName": "",
+   "descriptionPlain": null
+  },
+  "coverPath": "/library/books/Jacques Joguin/Parlons Espéranto [fr] (1998)/cover.jpg",
+  "tags": [],
+  "numTracks": 0,
+  "numAudioFiles": 0,
+  "numChapters": 0,
+  "duration": 0,
+  "size": 9696286,
+  "ebookFormat": "pdf",
+  "libraryItemId": "095d4c76-059f-4f1e-8a9d-10f8fd9af406",
+  "audioFiles": [],
+  "chapters": [],
+  "ebookFile": {
+   "ino": "-1651370672675071694",
+   "metadata": {
+    "filename": "Parlons Espéranto [fr] (1998).pdf",
+    "ext": ".pdf",
+    "path": "/library/books/Jacques Joguin/Parlons Espéranto [fr] (1998)/Parlons Espéranto [fr] (1998).pdf",
+    "relPath": "Parlons Espéranto [fr] (1998).pdf",
+    "size": 9696286,
+    "mtimeMs": 1794402028749,
+    "ctimeMs": 1794615942035,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": null,
+   "addedAt": 1795783700801,
+   "updatedAt": 1795783700801,
+   "fileType": "ebook",
+   "ebookFormat": "pdf"
+  },
+  "tracks": []
+ },
+ "numFiles": 2,
+ "size": 9727870,
+ "lastScan": 1795783727176,
+ "scanVersion": "2.38.0",
+ "libraryFiles": [
+  {
+   "ino": "-1651370672675071694",
+   "metadata": {
+    "filename": "Parlons Espéranto [fr] (1998).pdf",
+    "ext": ".pdf",
+    "path": "/library/books/Jacques Joguin/Parlons Espéranto [fr] (1998)/Parlons Espéranto [fr] (1998).pdf",
+    "relPath": "Parlons Espéranto [fr] (1998).pdf",
+    "size": 9696286,
+    "mtimeMs": 1794402028749,
+    "ctimeMs": 1794615942035,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": false,
+   "addedAt": 1795783700801,
+   "updatedAt": 1795783700801,
+   "fileType": "ebook"
+  },
+  {
+   "ino": "8089705945813272317",
+   "metadata": {
+    "filename": "cover.jpg",
+    "ext": ".jpg",
+    "path": "/library/books/Jacques Joguin/Parlons Espéranto [fr] (1998)/cover.jpg",
+    "relPath": "cover.jpg",
+    "size": 31584,
+    "mtimeMs": 1614263374020,
+    "ctimeMs": 1794375460970,
+    "birthtimeMs": 0
+   },
+   "isSupplementary": null,
+   "addedAt": 1795783700801,
+   "updatedAt": 1795783700801,
+   "fileType": "image"
+  }
+ ]
+}
