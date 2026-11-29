@@ -6,9 +6,14 @@ import kotlinx.serialization.json.JsonObject
 // What Audiobookshelf answers about the account's progress, its series, authors, collections and playlists, Home's
 // shelves, a search and a library's genres, of which the app reads only these fields.
 
-/** The account's progress and bookmarks, all of them (`GET api/me`): the rest of the account is read elsewhere. */
+/**
+ * The account's progress and bookmarks, all of them (`GET api/me`): the rest of the account is read elsewhere. A
+ * progress record that cannot be read is left out ([AbsProgressRecordsSerializer]): one book's record never takes
+ * the whole progress down.
+ */
 @Serializable
 internal data class AbsMeDto(
+    @Serializable(with = AbsProgressRecordsSerializer::class)
     val mediaProgress: List<AbsMediaProgressDto> = emptyList(),
     val bookmarks: List<AbsBookmarkDto> = emptyList(),
 )
@@ -29,7 +34,8 @@ internal data class AbsBookmarkDto(
  * @property ebookProgress the ebook's, 0 to 1.
  * @property lastUpdate when it last moved, [startedAt] when it began, in milliseconds since the epoch.
  * @property ebookLocation the ebook's place as Audiobookshelf's readers write it: an EPUB's CFI, a PDF's or a comic's
- *   page from 1, as text; null when the ebook was never opened.
+ *   page from 1; null when the ebook was never opened. Read as text whatever was written: the web PDF and comic
+ *   readers write the page as a number, the column keeps it as it came ([AbsEbookLocationSerializer]).
  */
 @Serializable
 internal data class AbsMediaProgressDto(
@@ -43,6 +49,7 @@ internal data class AbsMediaProgressDto(
     val lastUpdate: Long? = null,
     val startedAt: Long? = null,
     val finishedAt: Long? = null,
+    @Serializable(with = AbsEbookLocationSerializer::class)
     val ebookLocation: String? = null,
 )
 

@@ -59,6 +59,7 @@ class AbsEbookWritesTest {
     private lateinit var routes: LibraryRoutes
     private lateinit var rig: ReadingRig
     private val file = ebookFileId("item-indes-noires-expanded")
+    private val esperanto = ebookFileId("item-esperanto-expanded")
 
     @Before
     fun setUp() {
@@ -259,6 +260,17 @@ class AbsEbookWritesTest {
 
         assertThat(progress.writes).isEmpty()
         assertThat(answer).isEqualTo(saved(lastUpdateOf(progress.record)))
+    }
+
+    @Test
+    fun `a page the web reader wrote as a number is the same place as the page sent late as text`() {
+        val progress = ProgressRecord(routes, EsperantoId, recordedRecord("progress-esperanto-web-pdf"))
+        val lastUpdate = lastUpdateOf(progress.record)
+
+        val answer = save(cfi = null, percent = 89 * 100.0 / 303, page = 89, editedAt = Late, fileId = esperanto)
+
+        assertThat(progress.writes).isEmpty()
+        assertThat(answer).isEqualTo(saved(lastUpdate))
     }
 
     @Test

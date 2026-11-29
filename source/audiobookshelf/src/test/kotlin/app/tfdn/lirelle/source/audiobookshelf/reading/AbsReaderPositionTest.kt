@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.testing.EsperantoId
 import app.tfdn.lirelle.source.audiobookshelf.testing.H2g2Id
 import app.tfdn.lirelle.source.audiobookshelf.testing.IndesNoiresId
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
@@ -85,6 +86,16 @@ class AbsReaderPositionTest {
             assertThat(place.page).isEqualTo(87)
             assertThat(place.percent).isWithin(1e-9).of(0.2838283828382838 * 100)
         }
+    }
+
+    @Test
+    fun `a PDF's page the web reader wrote as a number is its page`() {
+        routes.answer(progressPath(EsperantoId), fixtureBody("progress-esperanto-web-pdf"))
+
+        val place = read(ebookFileId("item-esperanto-expanded"))
+
+        assertThat(place.page).isEqualTo(89)
+        assertThat(place.percent).isWithin(1e-9).of(0.29042904290429045 * 100)
     }
 
     @Test
