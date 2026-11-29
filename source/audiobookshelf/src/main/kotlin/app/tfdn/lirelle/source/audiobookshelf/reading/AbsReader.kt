@@ -26,8 +26,8 @@ import java.time.Instant
  * An Audiobookshelf profile's reading of its ebooks, on its [server] (spec 2026-11-29-069): the place of an item's
  * primary ebook, read from the account's progress record, which #68's audio shares, and written there as
  * Audiobookshelf's web reader writes it, read first: a place sent late is written only over the ebook version it was
- * made on. Audiobookshelf keeps no reading session (a session is accepted and dropped), no narration, no rating, and
- * the reader's next volume is not asked.
+ * made on. Its file is the item's primary ebook, fetched whole. Audiobookshelf keeps no reading session (a session is
+ * accepted and dropped), no narration, no rating, and the reader's next volume is not asked.
  *
  * @param progress the account's progress, which follows each place written.
  * @param now when the device says it is: the date of the place the user is at.
@@ -85,12 +85,22 @@ internal class AbsReader(
     override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
         ApiResult.Success(null)
 
-    override fun fileUrl(fileId: FileId, audioless: Boolean): String? = null
+    /**
+     * The item's ebook route on the session's server, where the profile's authorizer gives the bearer; no token in
+     * it. There is no read-along: [audioless] changes nothing.
+     */
+    override fun fileUrl(fileId: FileId, audioless: Boolean): String? {
+        val file = fileId.absItemFile() ?: return null
+        return server.serverUrl() + "/api/items/" + file.itemId + "/ebook"
+    }
 
     override suspend fun download(
         fileId: FileId,
         audioless: Boolean,
         sink: OutputStream,
         onProgress: (DownloadProgress) -> Unit,
-    ): ApiResult<Unit> = NotFound
+    ): ApiResult<Unit> {
+        val file = fileId.absItemFile() ?: return NotFound
+        return server.call { remote -> AbsEbookDownload.fetch(remote, file.itemId, sink, onProgress) }
+    }
 }

@@ -15,7 +15,7 @@ import org.junit.Test
 
 private const val Item = "4c18e748-4cde-4876-8cac-4d20a40e0da7"
 
-/** Audiobookshelf's audio files are waited for longer than an ordinary answer; its other answers are not. */
+/** Audiobookshelf's audio files and ebooks are waited for longer than an ordinary answer; its other answers are not. */
 class AbsFilePatienceTest {
 
     private val server = MockWebServer()
@@ -39,6 +39,15 @@ class AbsFilePatienceTest {
         server.enqueue(slow())
 
         get("/api/items/$Item/file/1360199817263853990").use { assertThat(it.body.string()).isEqualTo("sound") }
+    }
+
+    @Test
+    fun `an ebook is waited for, under a path of its own too`() {
+        server.enqueue(slow())
+        server.enqueue(slow())
+
+        get("/api/items/$Item/ebook").use { assertThat(it.body.string()).isEqualTo("sound") }
+        get("/audiobookshelf/api/items/$Item/ebook").use { assertThat(it.body.string()).isEqualTo("sound") }
     }
 
     @Test

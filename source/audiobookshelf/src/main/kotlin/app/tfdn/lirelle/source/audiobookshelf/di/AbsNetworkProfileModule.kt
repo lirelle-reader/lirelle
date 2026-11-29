@@ -37,8 +37,8 @@ import okhttp3.OkHttpClient
 /**
  * What speaks to the open profile's Audiobookshelf server as its account: its tokens and their renewal, which the
  * authenticated client of `core/network` asks for, what is asked about the account itself, where its picture is
- * (nowhere), its pages and kept files (none until #69 and #70), and which of its requests are long transfers: its
- * audio files.
+ * (nowhere), its pages (none) and kept files (none until #70), and which of its requests are long transfers: its
+ * audio files and its ebooks.
  */
 @Module
 @InstallIn(ProfileComponent::class)
