@@ -26,7 +26,8 @@ private val SameMoment = Duration.ofMinutes(2)
  *
  * @property timeLeftSeconds at normal speed; null when the length of the book is not known, and for a book
  *   the server says was listened to the end, wherever its position stopped.
- * @property listenedAt when the position was taken; null for a book never listened to.
+ * @property listenedAt when the position was taken; null for a book never listened to, or whose position is still
+ *   at its very start.
  */
 data class BookListening(val timeLeftSeconds: Long?, val listenedAt: Instant?)
 
@@ -48,7 +49,10 @@ internal class ListeningLookup(private val audio: AudioRepository) {
         val playback = (state.await() as? ApiResult.Success ?: return@coroutineScope null).value
         val left = length?.takeUnless { playback?.completed == true }
             ?.let { (it * (WholeBook - (playback?.percentage ?: 0.0)) / WholeBook).toLong() }
-        BookListening(left?.coerceAtLeast(0)?.div(MillisPerSecond), playback?.capturedAt)
+        // A place still at the very start is no listening: a server that keeps one record for a book's audio and
+        // its text (Audiobookshelf) dates it by a reading too, which would pass for a listening.
+        val listenedAt = playback?.takeIf { it.completed || it.percentage > 0.0 }?.capturedAt
+        BookListening(left?.coerceAtLeast(0)?.div(MillisPerSecond), listenedAt)
     }
 }
 
