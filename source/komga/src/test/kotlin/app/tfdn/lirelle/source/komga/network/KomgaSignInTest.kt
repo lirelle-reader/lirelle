@@ -271,22 +271,24 @@ class KomgaSignInTest {
     }
 
     @Test
-    fun `the options take an email address, and offer each provider through a WebView`() = runBlocking {
-        server.enqueueJson("""[{"name":"Authentik","registrationId":"authentik"}]""")
+    fun `the options take an email address, offer each provider through a WebView, and take a pasted key`() =
+        runBlocking {
+            server.enqueueJson("""[{"name":"Authentik","registrationId":"authentik"}]""")
 
-        val options = signIn.loginOptions(url)
+            val options = signIn.loginOptions(url)
 
-        assertThat(options).isEqualTo(
-            ApiResult.Success(
-                LoginOptions(
-                    passwordEnabled = true,
-                    oidcProviders = listOf(OidcProvider("authentik", "Authentik", "", "", ProviderFlow.WebView)),
-                    identifier = SignInIdentifier.Email,
+            assertThat(options).isEqualTo(
+                ApiResult.Success(
+                    LoginOptions(
+                        passwordEnabled = true,
+                        oidcProviders = listOf(OidcProvider("authentik", "Authentik", "", "", ProviderFlow.WebView)),
+                        identifier = SignInIdentifier.Email,
+                        keyEntry = true,
+                    ),
                 ),
-            ),
-        )
-        assertThat(server.takeRequest().pathText()).isEqualTo("/api/v1/oauth2/providers")
-    }
+            )
+            assertThat(server.takeRequest().pathText()).isEqualTo("/api/v1/oauth2/providers")
+        }
 
     @Test
     fun `a provider's sign-in begins at Komga's own address for it, under the base path, and no redirect returns`() =

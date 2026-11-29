@@ -4,7 +4,6 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.network.LoginOptions
-import app.tfdn.lirelle.core.network.NoPastedKey
 import app.tfdn.lirelle.core.network.OidcProvider
 import app.tfdn.lirelle.core.network.OidcStart
 import app.tfdn.lirelle.core.network.PastedKeySignIn
@@ -15,10 +14,8 @@ import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
-import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.core.session.awaitLoaded
 import app.tfdn.lirelle.source.komga.network.dto.OAuth2ProviderDto
-import app.tfdn.lirelle.source.komga.network.dto.UserDto
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -29,25 +26,18 @@ import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import retrofit2.HttpException
 
-/**
- * The roles a download needs: the administrator's consent to downloads, and the pages it fetches. Komga has no
- * role hierarchy: `ADMIN` implies neither.
- */
-private val DownloadRoles = setOf("FILE_DOWNLOAD", "PAGE_STREAMING")
-
 /** When a key was made, as its comment says it: to the second, which keeps two keys of one device apart. */
 private val CommentTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
 /**
- * Signing in to a Komga server, and out of a Komga profile. Komga has no token for an app: whichever way the
- * account signs in, the app makes a key of its own with the session that sign-in opened, ends that session, and
- * the profile holds the key ([KomgaKeys]). By email and password (HTTP Basic), the password kept nowhere; or
- * through the server's identity provider in a WebView: its address begun here, its pages shown by the app's
- * screen, which hands over the session cookie the flow ended with.
+ * Signing in to a Komga server, and out of a Komga profile. Komga has no token for an app: by email and password
+ * (HTTP Basic, password kept nowhere) or through the server's identity provider in a WebView, the app makes a key
+ * of its own with the session that sign-in opened, ends that session, and the profile holds the key ([KomgaKeys]).
+ * Or the user pastes a key they created in Komga's web interface, which is kept as it is ([KomgaPastedKey]).
  *
- * A key the app lets go of is revoked ([revocation]): the current profile's when it is signed out of, the key of
- * an account added again ([KomgaKeys]), and the key of a profile removed while it slept ([endCredential]). The
- * key is always the app's own: one the user pasted is not taken ([NoPastedKey]).
+ * A key the app made is revoked whenever the app lets go of it ([revocation]): the current profile's when it is
+ * signed out of, the key of an account added again ([KomgaProfiles]), and the key of a profile removed while it
+ * slept ([endCredential]). A key the user pasted is theirs and is never revoked.
  *
  * @param now and [zone] say when a key is made, in its comment.
  */
@@ -60,11 +50,14 @@ internal class KomgaSignIn(
     now: () -> Instant = Instant::now,
     zone: () -> ZoneId = ZoneId::systemDefault,
 ) : SourceSignIn,
-    PastedKeySignIn by NoPastedKey {
+    PastedKeySignIn by KomgaPastedKey(api, errors, KomgaProfiles(store, revocation)) {
 
-    private val keys = KomgaKeys(store, revocation, errors, deviceLabel, now, zone)
+    private val keys = KomgaKeys(KomgaProfiles(store, revocation), errors, deviceLabel, now, zone)
 
-    /** An email and a password, and each provider through a WebView: Komga's flow ends in a session cookie. */
+    /**
+     * An email and a password, each provider through a WebView (Komga's flow ends in a session cookie), and a key
+     * the user made in Komga's settings and pastes here.
+     */
     override suspend fun loginOptions(serverUrl: String): ApiResult<LoginOptions> = errors.call(KomgaCall.Other) {
         val answer = api.forServer(serverUrl).providers()
         if (!answer.isSuccessful) throw HttpException(answer)
@@ -75,6 +68,7 @@ internal class KomgaSignIn(
                 OidcProvider(it.registrationId, it.name, clientId = "", scopes = "", ProviderFlow.WebView)
             },
             identifier = SignInIdentifier.Email,
+            keyEntry = true,
         )
     }
 
@@ -152,13 +146,3 @@ internal class KomgaSignIn(
  */
 internal fun keyComment(deviceName: String, madeAt: LocalDateTime): String =
     "Lirelle — $deviceName — ${madeAt.format(CommentTime)}"
-
-/** The account as the app keeps it: Komga names its accounts by their email, and gives them no picture. */
-internal fun UserDto.toProfile() = UserProfile(
-    id = id,
-    username = email,
-    name = email,
-    email = email,
-    canDownload = roles.containsAll(DownloadRoles),
-    avatarUrl = null,
-)

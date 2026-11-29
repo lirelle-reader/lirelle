@@ -53,6 +53,10 @@ internal interface KomgaPublicApi {
         @Header("Cookie") cookie: String? = null,
     ): Response<UserDto>
 
+    /** Reads the account proven by a key the user pasted: Komga creates no session for it. */
+    @GET(AccountRoute)
+    suspend fun accountWithKey(@Header(ApiKeyHeader) key: String): Response<UserDto>
+
     @POST("api/v2/users/me/api-keys")
     suspend fun createKey(
         @Header("Authorization") authorization: String?,
