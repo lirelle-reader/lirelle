@@ -36,18 +36,18 @@ class AbsIdsTest {
     }
 
     @Test
-    fun `an audio file's id carries its item and its inode, and back`() {
-        val id = Uuid.asAudioFileId("1360199817263853990")
+    fun `a file's id carries its item and its inode, and back`() {
+        val id = Uuid.asItemFileId("1360199817263853990")
         assertThat(id).isEqualTo(FileId("$Uuid:1360199817263853990"))
-        assertThat(id.absAudioFile()).isEqualTo(AbsAudioFile(Uuid, "1360199817263853990"))
+        assertThat(id.absItemFile()).isEqualTo(AbsItemFile(Uuid, "1360199817263853990"))
         assertThat(Uuid.asReadId()).isEqualTo(ReadId(Uuid))
     }
 
     @Test
-    fun `a file id that is not an audio file's is none`() {
-        assertThat(FileId(Uuid).absAudioFile()).isNull()
-        assertThat(FileId("$Uuid:").absAudioFile()).isNull()
-        assertThat(FileId("$Uuid:1/2").absAudioFile()).isNull()
-        assertThat(FileId(":12").absAudioFile()).isNull()
+    fun `a file id that is not one of an item's files is none`() {
+        assertThat(FileId(Uuid).absItemFile()).isNull()
+        assertThat(FileId("$Uuid:").absItemFile()).isNull()
+        assertThat(FileId("$Uuid:1/2").absItemFile()).isNull()
+        assertThat(FileId(":12").absItemFile()).isNull()
     }
 }

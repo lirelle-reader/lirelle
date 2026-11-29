@@ -2,7 +2,7 @@ package app.tfdn.lirelle.source.audiobookshelf.listening
 
 import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.BookFileKind
-import app.tfdn.lirelle.source.audiobookshelf.library.asAudioFileId
+import app.tfdn.lirelle.source.audiobookshelf.library.asItemFileId
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 
 /** The audio files of an item, as its book page lists them. */
@@ -17,7 +17,7 @@ internal object AbsAudioFiles {
         val chapters = manifest.audio.chapters.size.takeIf { it > 0 }
         return manifest.audio.assets.map { asset ->
             BookFile(
-                id = item.id.asAudioFileId(asset.assetId),
+                id = item.id.asItemFileId(asset.assetId),
                 kind = BookFileKind.Audio,
                 format = asset.format.ifEmpty { mimeFormat(item, asset.assetId) },
                 sizeBytes = asset.sizeBytes,
