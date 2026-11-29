@@ -126,11 +126,12 @@ class AbsShelvesTest {
     fun `the collections are asked of each book library, whole, and of no podcast library`() = runBlocking<Unit> {
         shelvesOf().shelves()
 
+        // The libraries are asked at once: their requests come in any order.
         val asked = routes.requests().filter { it.url.encodedPath.endsWith("/collections") }
         assertThat(asked.map { it.url.encodedPath }).containsExactly(
             "/api/libraries/$LivresId/collections",
             "/api/libraries/$BdId/collections",
-        ).inOrder()
+        )
         assertThat(asked.map { it.url.queryParameter("limit") }.distinct()).containsExactly("0")
     }
 

@@ -7,7 +7,10 @@ import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 
-/** An Audiobookshelf profile's pages until its books are read (#69): none is served. The server is asked nothing. */
+/**
+ * An Audiobookshelf profile's pages: none is served one by one. A comic is not read (spec 2026-11-29-069, §2), and a
+ * PDF is read from its whole file. The server is asked nothing.
+ */
 internal class NoAbsPages : PageSource {
     override fun servesByPages(kind: PagedKind): Boolean = false
 

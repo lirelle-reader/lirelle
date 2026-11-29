@@ -192,6 +192,19 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `a listening still at its very start is no listening, whatever its date`() = runTest(mainRule.dispatcher) {
+        // A server keeping one record for the book and its text (Audiobookshelf) dates it by its reading too.
+        continueWith(sampleBook("2", media = MediaProfile.TextAndAudio))
+        audio.playbackStates = mapOf(BookId("2") to playback(0.0))
+        audio.manifests = mapOf(BookId("2") to manifest("2", totalMs = 90 * 60_000L))
+
+        val state = viewModel().state.value
+
+        assertThat(state.listening)
+            .containsExactly(BookId("2"), BookListening(timeLeftSeconds = 90 * 60L, listenedAt = null))
+    }
+
+    @Test
     fun `a book listened to the end has no time left, wherever its position stopped`() = runTest(mainRule.dispatcher) {
         continueWith(sampleBook("2", media = MediaProfile.AudioOnly))
         audio.playbackStates = mapOf(BookId("2") to ApiResult.Success(playback(96.0).value.copy(completed = true)))

@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.model.AudioManifest
+import app.tfdn.lirelle.core.library.model.FormatFilter
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.PlaybackWrite
@@ -13,10 +14,11 @@ import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsFormats
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.NotFound
-import app.tfdn.lirelle.source.audiobookshelf.library.absAudioFile
+import app.tfdn.lirelle.source.audiobookshelf.library.absItemFile
 import app.tfdn.lirelle.source.audiobookshelf.library.absId
 import app.tfdn.lirelle.source.audiobookshelf.library.absUuid
 
@@ -64,13 +66,15 @@ internal class AbsAudio(
 
     /** A sitting is told to the server as a local session of the file's item, which feeds its history. */
     override suspend fun saveListeningSession(fileId: FileId, session: ReadingSessionReport): ApiResult<Unit> {
-        val file = fileId.absAudioFile() ?: return NotFound
+        val file = fileId.absItemFile() ?: return NotFound
         return server.call { remote -> sittings.send(remote, file.itemId, session) }
     }
 
     override suspend fun nextAudioVolume(seriesId: SeriesId, bookId: BookId): ApiResult<NextVolume?> {
         val series = seriesId.absId ?: return NotFound
         val itemId = bookId.absId ?: return NotFound
-        return server.call { remote -> AbsNextVolume.of(remote, series, itemId) }
+        return server.call { remote ->
+            AbsNextVolume.of(remote, series, itemId) { FormatFilter.Audio in AbsFormats.of(it) }
+        }
     }
 }

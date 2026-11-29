@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.SeriesRef
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaDto
+import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMetadataDto
 import app.tfdn.lirelle.source.audiobookshelf.testing.RecordedOn
 import app.tfdn.lirelle.source.audiobookshelf.testing.expandedItem
@@ -119,8 +120,8 @@ class AbsBooksTest {
             val prince = books.summary(recordedItem("Le Petit Prince", on = on), readings)
 
             assertWithMessage(on.name).that(guide.readState).isEqualTo(ReadState.Reading)
-            assertWithMessage(on.name).that(guide.progressPercent).isEqualTo(92)
-            assertWithMessage(on.name).that(guide.isInProgress).isTrue()
+            // Listened to 92 %, its EPUB never opened: its progress is its ebook's, as the Read button shows it.
+            assertWithMessage(on.name).that(guide.progressPercent).isNull()
             assertWithMessage(on.name).that(guide.lastActivityAt).isNotNull()
             assertWithMessage(on.name).that(prince.readState).isEqualTo(ReadState.Read)
             assertWithMessage(on.name).that(prince.isRead).isTrue()
@@ -128,13 +129,45 @@ class AbsBooksTest {
     }
 
     @Test
-    fun `an audiobook with an EPUB is text and audio, a comic is read by pages`() {
+    fun `an audiobook with an EPUB is text and audio and read, a comic is paged and not read`() {
         val harmless = books.summary(recordedItem("Mostly Harmless"), AbsReadings.None)
         val comic = books.summary(recordedItems("items-bd-added").first(), AbsReadings.None)
 
         assertThat(harmless.media).isEqualTo(MediaProfile.TextAndAudio)
         assertThat(harmless.hasAudioFiles).isTrue()
         assertThat(comic.pagedKind).isEqualTo(PagedKind.Comic)
+        assertThat(harmless.readable).isTrue()
+        assertThat(comic.readable).isFalse()
+    }
+
+    @Test
+    fun `a comic's page is not read, a book's or an audiobook's is, on both versions`() {
+        RecordedOn.entries.forEach { on ->
+            val detail = { name: String -> books.detail(expandedItem(name, on), AbsReadings.None, "") }
+
+            assertThat(detail("item-asterix-expanded").readable).isFalse()
+            assertThat(detail("item-indes-noires-expanded").readable).isTrue()
+            assertThat(detail("item-esperanto-expanded").readable).isTrue()
+            assertThat(detail("item-phm-expanded").readable).isTrue()
+        }
+    }
+
+    @Test
+    fun `a book's progress is its ebook's when Lirelle reads its ebook, else the furthest of its record`() {
+        val guide = recordedItem("The Hitchhiker's Guide to the Galaxy")
+        val einstein = recordedItem("Albert Einstein. L'homme le plus surveillé d'Amérique")
+        val asterix = recordedItems("items-bd-added").first()
+        val readings = AbsReadings.of(
+            listOf(
+                AbsMediaProgressDto(guide.id, progress = 0.92, ebookProgress = 0.1, currentTime = 16432.3),
+                AbsMediaProgressDto(einstein.id, progress = 0.3, currentTime = 100.0),
+                AbsMediaProgressDto(asterix.id, ebookProgress = 0.35),
+            ),
+        )
+
+        assertThat(books.summary(guide, readings).progressPercent).isEqualTo(10)
+        assertThat(books.summary(einstein, readings).progressPercent).isEqualTo(30)
+        assertThat(books.summary(asterix, readings).progressPercent).isEqualTo(35)
     }
 
     @Test

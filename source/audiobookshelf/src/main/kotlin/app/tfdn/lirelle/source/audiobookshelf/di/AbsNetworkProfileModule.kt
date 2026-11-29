@@ -27,6 +27,7 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsFilePatience
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsTokenRefresher
 import app.tfdn.lirelle.source.audiobookshelf.network.absRefreshApi
+import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,8 +38,8 @@ import okhttp3.OkHttpClient
 /**
  * What speaks to the open profile's Audiobookshelf server as its account: its tokens and their renewal, which the
  * authenticated client of `core/network` asks for, what is asked about the account itself, where its picture is
- * (nowhere), its pages and kept files (none until #69 and #70), and which of its requests are long transfers: its
- * audio files.
+ * (nowhere), its pages (none) and kept files (none until #70), and which of its requests are long transfers: its
+ * audio files and its ebooks.
  */
 @Module
 @InstallIn(ProfileComponent::class)
@@ -62,6 +63,18 @@ internal object AbsNetworkProfileModule {
     fun libraryApi(@AuthenticatedClient client: OkHttpClient): AbsApis<AbsLibraryApi> =
         AbsApis(client, AbsJson, AbsLibraryApi::class.java)
 
+    /**
+     * The ebooks' files, on the profile's client with Audiobookshelf's patience for long transfers: a whole ebook can
+     * take longer to come than an ordinary answer is waited for.
+     */
+    @Provides
+    @ProfileScoped
+    fun ebookFileApi(
+        @AuthenticatedClient client: OkHttpClient,
+        @LongTransferOf(ServerKind.Audiobookshelf) patience: Interceptor,
+    ): AbsApis<AbsEbookFileApi> =
+        AbsApis(client.newBuilder().addInterceptor(patience).build(), AbsJson, AbsEbookFileApi::class.java)
+
     /** The account is read with the profile's client: a session the server refuses to renew marks the profile there. */
     @Provides
     @ProfileScoped
@@ -73,7 +86,7 @@ internal object AbsNetworkProfileModule {
     @SourceOf(ServerKind.Audiobookshelf)
     fun accountPictures(): AccountPictures = AbsAccountPictures
 
-    /** Audiobookshelf's audio files, told by their paths: one instance for every client that installs it. */
+    /** Audiobookshelf's audio files and ebooks, told by their paths: one instance for every client that installs it. */
     @Provides
     @ProfileScoped
     @LongTransferOf(ServerKind.Audiobookshelf)

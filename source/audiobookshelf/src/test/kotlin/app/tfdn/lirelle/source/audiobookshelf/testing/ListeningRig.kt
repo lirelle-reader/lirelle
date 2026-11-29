@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -65,7 +66,9 @@ internal class ListeningRig(server: MockWebServer) {
  * The account's progress record of the item [itemId] on a server answering by [routes], as Audiobookshelf keeps it:
  * `GET` answers it, or 404 while there is none; `PATCH` writes the fields it is sent and no other, keeps the
  * `lastUpdate` sent, and answers `OK` — except that a write creating the record is dated [createdAt], the server's
- * now. The test sets [record] itself for what another app, or a sitting, did meanwhile.
+ * now. A finished mark is cleared by an audio place short of the end; an ebook place alone leaves it as it was.
+ * `isFinished: true` sets it with a progress of 1 and a date ([createdAt]). The test sets [record] itself for what
+ * another app, or a sitting, did meanwhile.
  */
 internal class ProgressRecord(
     routes: LibraryRoutes,
@@ -76,6 +79,13 @@ internal class ProgressRecord(
     /** The bodies of the writes, as they came. */
     val writes = CopyOnWriteArrayList<JsonObject>()
 
+    /**
+     * What a `GET` answers of the record it found as it came: the record itself, unless a test holds it back, as a
+     * slow answer still on its way while a write lands.
+     */
+    @Volatile
+    var answerRead: (JsonObject?) -> JsonObject? = { it }
+
     /** What [record] becomes after a `PATCH`, from what was written: null when the record is gone at once. */
     @Volatile
     var afterWrite: (JsonObject) -> JsonObject? = { it }
@@ -83,7 +93,8 @@ internal class ProgressRecord(
     init {
         routes.answer(progressPath(itemId)) { request ->
             when (request.method) {
-                "GET" -> record?.let { routeAnswer(it.toString()) } ?: MockResponse(code = 404, body = "Not Found")
+                "GET" -> answerRead(record)?.let { routeAnswer(it.toString()) }
+                    ?: MockResponse(code = 404, body = "Not Found")
                 "PATCH" -> {
                     val sent = Json.parseToJsonElement(request.body?.utf8().orEmpty()).jsonObject
                     writes += sent
@@ -111,6 +122,10 @@ internal class ProgressRecord(
         val progress = sent["progress"]?.jsonPrimitive?.doubleOrNull
         if (progress != null && progress < 1.0) {
             after = after.with("isFinished", JsonPrimitive(false)).with("finishedAt", JsonNull)
+        }
+        // Seen on the test server (plan 069, Task 0): the mark set with a progress of 1 and its date.
+        if (sent["isFinished"]?.jsonPrimitive?.booleanOrNull == true) {
+            after = after.with("progress", JsonPrimitive(1.0)).with("finishedAt", JsonPrimitive(createdAt))
         }
         return after
     }

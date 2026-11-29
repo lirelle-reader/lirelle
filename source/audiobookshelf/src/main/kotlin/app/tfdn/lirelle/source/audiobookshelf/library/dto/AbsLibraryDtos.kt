@@ -114,9 +114,17 @@ internal data class AbsNamedDto(val id: String, val name: String = "")
 @Serializable
 internal data class AbsSeriesRefDto(val id: String, val name: String = "", val sequence: String? = null)
 
-/** An item's ebook file, of which its format is read: `epub`, `pdf`, `cbz`, `cbr`, `mobi`, `azw3`… */
+/**
+ * An item's primary ebook: its [ino], which names it among the item's files, its format (`epub`, `pdf`, `cbz`,
+ * `cbr`, `mobi`, `azw3`…) and what is read of its file's metadata (its extension, its size, when it last changed).
+ * Its path and its file name are never read.
+ */
 @Serializable
-internal data class AbsEbookFileDto(val ebookFormat: String? = null)
+internal data class AbsEbookFileDto(
+    val ino: String? = null,
+    val ebookFormat: String? = null,
+    val metadata: AbsFileMetadataDto = AbsFileMetadataDto(),
+)
 
 /**
  * One of an item's audio files, or one of its tracks: the same file, a track being placed on the book's time. A

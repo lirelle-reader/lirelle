@@ -156,7 +156,7 @@ internal fun ringActions(
     }
 }
 
-/** Read, for a book that has a text: see [ActionsBlock]. */
+/** Read, for a book that has a text Lirelle reads: see [ActionsBlock]. */
 private fun readAction(
     book: BookDetail,
     reading: BookReading?,
@@ -164,7 +164,7 @@ private fun readAction(
     starts: BookStarts,
     download: DownloadPart,
 ): RingAction? {
-    if (book.media == MediaProfile.AudioOnly) return null
+    if (book.media == MediaProfile.AudioOnly || !book.readable) return null
     val finished = book.readState == ReadState.Read
     val status = readStatus(openings.read, finished, reading?.progressPercent ?: 0)
     val ring = actionRing(ActionKind.Read, openings.read, status, download.kept, download.gone)

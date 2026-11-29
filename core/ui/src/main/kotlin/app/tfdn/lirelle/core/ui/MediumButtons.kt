@@ -49,12 +49,13 @@ fun mediumButtonTag(medium: BookMedium, bookId: BookId): String = "continue-${me
 
 /**
  * One button per medium the book has, sharing the width of the card while their values fit side by
- * side; one above the other, each as wide as the card, when they do not (large text).
+ * side; one above the other, each as wide as the card, when they do not (large text). A book with nothing
+ * Lirelle reads ([BookSummary.readable] false) has no reading button.
  */
 @Composable
 internal fun MediumButtons(book: BookSummary, onRead: () -> Unit, onListen: () -> Unit, lastMedium: BookMedium?) {
     SideBySideOrStacked(ButtonGap) {
-        if (book.media != MediaProfile.AudioOnly) {
+        if (book.media != MediaProfile.AudioOnly && book.readable) {
             val percent = book.progressPercent ?: 0
             MediumButton(
                 icon = Icons.AutoMirrored.Outlined.MenuBook,

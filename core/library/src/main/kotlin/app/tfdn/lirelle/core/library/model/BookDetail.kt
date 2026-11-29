@@ -91,6 +91,12 @@ data class BookDetail(
      * edition, or when its source has none (Komga).
      */
     val editions: List<BookEdition> = emptyList(),
+    /**
+     * Whether Lirelle reads the book's text, when it has one: false when its source serves nothing Lirelle reads
+     * (an Audiobookshelf comic, whose server serves only the whole archive of a series' first album). No Read is
+     * then offered for it anywhere; its page still opens. True unless the source says so, whatever [media] says.
+     */
+    val readable: Boolean = true,
 ) {
     /**
      * Whether the book has an audio file to play: an audiobook file of its own, not only the narration

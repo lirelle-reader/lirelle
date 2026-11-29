@@ -43,6 +43,12 @@ data class BookSummary(
     val hasAudioFiles: Boolean = media == MediaProfile.AudioOnly || media == MediaProfile.TextAndAudio,
     /** What the pages of the file to read are, for a book read in the page reader; null for any other. */
     val pagedKind: PagedKind? = null,
+    /**
+     * Whether Lirelle reads the book's text, when it has one: false when its source serves nothing Lirelle reads
+     * (an Audiobookshelf comic, whose server serves only the whole archive of a series' first album). No Read is
+     * then offered for it anywhere; its page still opens. True unless the source says so, whatever [media] says.
+     */
+    val readable: Boolean = true,
 ) {
     /** Whether the book is read in the page reader: its file to read is a PDF, a comic or a DjVu. */
     val isPaged: Boolean get() = pagedKind != null

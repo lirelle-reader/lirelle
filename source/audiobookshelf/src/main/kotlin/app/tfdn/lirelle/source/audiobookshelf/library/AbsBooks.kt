@@ -8,6 +8,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMetadataDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudioFiles
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifest
+import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFiles
 import java.time.Instant
 
 /**
@@ -37,16 +38,17 @@ internal class AbsBooks(serverUrl: String) {
             coverShape = AbsFormats.coverShape(item),
             media = AbsFormats.media(item),
             readState = readings.state(item.id),
-            progressPercent = reading?.percent,
+            progressPercent = reading?.percentOf(item),
             lastActivityAt = reading?.lastUpdate,
             pagedKind = AbsFormats.pagedKind(item),
+            readable = AbsFormats.readable(item),
         )
     }
 
     /**
      * A whole item (`GET api/items/:id?expanded=1`) as a book's page, in its library [libraryName]. The description
-     * is the server's HTML, which the page shows as simple text with its paragraphs. Its audio files are listed; its
-     * ebook comes with #69.
+     * is the server's HTML, which the page shows as simple text with its paragraphs. Its primary ebook, when Lirelle
+     * reads its format, is listed first, then its audio files.
      */
     fun detail(
         item: AbsItemDto,
@@ -76,9 +78,10 @@ internal class AbsBooks(serverUrl: String) {
             addedAt = item.addedAt?.let(Instant::ofEpochMilli),
             narrators = metadata.narrators.ifEmpty { metadata.narratorName.names() },
             collections = emptyList(),
-            files = AbsAudioFiles.of(item, AbsManifest.of(item)),
+            files = AbsEbookFiles.of(item) + AbsAudioFiles.of(item, AbsManifest.of(item)),
             readState = readings.state(item.id),
             startedAt = readings.of(item.id)?.startedAt,
+            readable = AbsFormats.readable(item),
         )
     }
 }

@@ -3,6 +3,8 @@ package app.tfdn.lirelle.source.audiobookshelf.di
 import android.os.Build
 import app.tfdn.lirelle.core.network.di.AppVersion
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.ProfileFolders
+import app.tfdn.lirelle.core.session.profile.ProfileLife
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryApi
@@ -13,10 +15,14 @@ import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
+import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightStore
+import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightsFile
+import app.tfdn.lirelle.source.audiobookshelf.reading.DataStoreAbsEbookSights
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
 
 /** What the device's id begins with, as Komga's: the rest is the profile's id, drawn at random when it was made. */
 private const val DevicePrefix = "lirelle-"
@@ -24,8 +30,8 @@ private const val DevicePrefix = "lirelle-"
 /**
  * What the open Audiobookshelf profile holds of its server for as long as it is open, one of each for the profile:
  * its way to the server, the account's progress, the libraries and whole lists it keeps, the audiobooks' manifests,
- * the bookmarks it created and the device its sittings are heard on. Every list and page of the profile reads them
- * through these, so that a screen's load asks the server once for each.
+ * the bookmarks it created, what it knows of its ebooks' places and the device its sittings are heard on. Every list
+ * and page of the profile reads them through these, so that a screen's load asks the server once for each.
  */
 @Module
 @InstallIn(ProfileComponent::class)
@@ -47,6 +53,15 @@ internal object AbsLibraryStateModule {
     @Provides
     @ProfileScoped
     fun wholeLibrary(): AbsWholeLibrary = AbsWholeLibrary(now = Instant::now)
+
+    /**
+     * What the profile knows of its ebooks' places, in a file of its own folder, so that it outlives the process:
+     * let go of when the profile closes.
+     */
+    @Provides
+    @ProfileScoped
+    fun ebookSights(folders: ProfileFolders, @ProfileLife life: CoroutineScope): AbsEbookSightStore =
+        DataStoreAbsEbookSights(folders.newDataStore(AbsEbookSightsFile, life))
 
     /** The audiobooks' manifests the profile has met, kept so that a book is read once for its page and its player. */
     @Provides

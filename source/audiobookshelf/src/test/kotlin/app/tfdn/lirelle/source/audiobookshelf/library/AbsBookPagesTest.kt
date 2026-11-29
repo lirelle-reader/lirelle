@@ -106,10 +106,12 @@ class AbsBookPagesTest {
                 assertThat(page.libraryName).isEqualTo("Livres")
                 assertThat(page.readState).isEqualTo(ReadState.Reading)
                 assertThat(page.coverUrl).contains("/api/items/$id/cover")
-                assertThat(page.files).hasSize(37)
-                assertThat(page.files.map { it.kind }.distinct()).containsExactly(BookFileKind.Audio)
-                assertThat(page.files.map { it.format }.distinct()).containsExactly("MP3")
+                assertThat(page.files).hasSize(38)
+                val audio = page.files.filter { it.kind == BookFileKind.Audio }
+                assertThat(audio).hasSize(37)
+                assertThat(audio.map { it.format }.distinct()).containsExactly("MP3")
                 assertThat(page.files.none { it.keepable }).isTrue()
+                assertThat(page.readerFile?.format).isEqualTo("EPUB")
                 assertThat(page.hasAudioFiles).isTrue()
                 val asked = routes.requests("/api/items/$id").single().url
                 assertThat(asked.queryParameter("expanded")).isEqualTo("1")
@@ -117,15 +119,16 @@ class AbsBookPagesTest {
         }
 
     @Test
-    fun `an audiobook of one file lists it, and a book without audio lists none`() = runBlocking<Unit> {
+    fun `an audiobook of one file lists it beside its EPUB, and a comic lists nothing`() = runBlocking<Unit> {
         routes.answer("/api/items/$PhmId", fixtureBody("item-phm-expanded"))
         routes.answer("/api/items/$AsterixId", fixtureBody("item-asterix-expanded"))
 
         val phm = (pages().book(BookId(PhmId)) as ApiResult.Success<BookDetail>).value
         val asterix = (pages().book(BookId(AsterixId)) as ApiResult.Success<BookDetail>).value
 
-        assertThat(phm.files.map { it.format }).containsExactly("M4B")
-        assertThat(phm.files.single().chapterCount).isEqualTo(33)
+        val phmAudio = phm.files.filter { it.kind == BookFileKind.Audio }
+        assertThat(phmAudio.map { it.format }).containsExactly("M4B")
+        assertThat(phmAudio.single().chapterCount).isEqualTo(33)
         assertThat(asterix.files).isEmpty()
         assertThat(asterix.hasAudioFiles).isFalse()
     }
@@ -151,10 +154,11 @@ class AbsBookPagesTest {
     }
 
     @Test
-    fun `the account's reading of a book is its progress, the furthest of audio and ebook`() = runBlocking<Unit> {
+    fun `the account's reading of a book with an EPUB is its ebook's progress, not its audio's`() = runBlocking<Unit> {
         val reading = (pages().bookReading(BookId(H2g2)) as ApiResult.Success<BookReading>).value
 
-        assertThat(reading.progressPercent).isEqualTo(92)
+        // Listened to 92 %, its EPUB never opened: the Read ring starts it.
+        assertThat(reading.progressPercent).isNull()
         assertThat(reading.lastReadAt).isEqualTo(Instant.ofEpochMilli(1795697669090))
         // Audiobookshelf keeps no reading sessions that Lirelle reads.
         assertThat(reading.sessionCount).isEqualTo(0)

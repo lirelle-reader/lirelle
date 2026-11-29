@@ -9,7 +9,7 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsCall
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import okhttp3.Response
 
-/** Where an Audiobookshelf profile's server serves its files, until its books are kept (#68, #69): nowhere. */
+/** Where an Audiobookshelf profile's server serves its files, until its books are kept (#70): nowhere. */
 internal class NoAbsDownloadLocations : DownloadLocations {
     override fun url(bookId: BookId, source: FileSource): String? = null
 }

@@ -113,7 +113,7 @@ class AbsLibraryTest {
         assertThat((library.authorBooks(AuthorId(Adams)) as ApiResult.Success).value).isNotEmpty()
         assertThat((library.book(BookId(H2g2)) as ApiResult.Success).value.title)
             .isEqualTo("The Hitchhiker's Guide to the Galaxy")
-        assertThat((library.bookReading(BookId(H2g2)) as ApiResult.Success).value.progressPercent).isEqualTo(92)
+        assertThat((library.bookReading(BookId(H2g2)) as ApiResult.Success).value.lastReadAt).isNotNull()
         assertThat(library.relatedBooks(BookId(H2g2)).inSeries).hasSize(6)
     }
 

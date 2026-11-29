@@ -1,10 +1,16 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
 import app.tfdn.lirelle.core.library.model.ReadState
+import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMeDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
+import app.tfdn.lirelle.source.audiobookshelf.testing.EsperantoId
 import app.tfdn.lirelle.source.audiobookshelf.testing.RecordedOn
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedItem
+import app.tfdn.lirelle.source.audiobookshelf.testing.recordedObject
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedReadings
+import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
+import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.time.Instant
@@ -13,6 +19,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 
 private val Start: Instant = Instant.parse("2026-11-28T10:00:00Z")
@@ -38,6 +49,26 @@ class AbsProgressTest {
             assertWithMessage(on.name).that(guide.state).isEqualTo(ReadState.Reading)
             assertWithMessage(on.name).that(guide.percent).isEqualTo(92)
         }
+    }
+
+    @Test
+    fun `a page the web PDF reader wrote as a number is read, and a record that cannot be read leaves the others`() {
+        val me = recordedObject("me")
+        val records = me.getValue("mediaProgress").jsonArray.map { record ->
+            if (record.jsonObject.getValue("libraryItemId") == JsonPrimitive(EsperantoId)) {
+                recordedRecord("progress-esperanto-web-pdf")
+            } else {
+                record
+            }
+        } + JsonObject(mapOf("libraryItemId" to JsonPrimitive("broken"), "ebookProgress" to JsonObject(emptyMap())))
+        val answer = me.with("mediaProgress", JsonArray(records))
+
+        val read = AbsJson.decodeFromString<AbsMeDto>(answer.toString()).mediaProgress
+
+        assertThat(read.single { it.libraryItemId == EsperantoId }.ebookLocation).isEqualTo("89")
+        assertThat(read.map { it.libraryItemId }).doesNotContain("broken")
+        assertThat(read).hasSize(records.size - 1)
+        assertThat(AbsReadings.of(read).of(EsperantoId)!!.ebookPercent).isEqualTo(29)
     }
 
     @Test

@@ -22,6 +22,13 @@ class LastMediumTest {
     }
 
     @Test
+    fun `a book with nothing Lirelle reads but an audiobook went on with listening`() {
+        val comicAndAudio = sampleBook("1", media = MediaProfile.TextAndAudio).copy(readable = false)
+
+        assertThat(comicAndAudio.lastMedium(null)).isEqualTo(BookMedium.Listen)
+    }
+
+    @Test
     fun `a book with both is not said while its listening is not known`() {
         assertThat(both.lastMedium(null)).isNull()
     }

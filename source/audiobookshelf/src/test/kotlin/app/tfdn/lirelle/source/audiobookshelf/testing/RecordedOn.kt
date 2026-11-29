@@ -9,6 +9,11 @@ package app.tfdn.lirelle.source.audiobookshelf.testing
  * `progress-near-end`, `progress-after-sitting`, `local-all-*` and `bookmark-*` are vierge's writes (database only,
  * never saved), the others lecteur's reads. In `listening-stats` every address is 192.0.2.1 and every device id
  * `device-1`.
+ *
+ * The ebook answers (#69) were recorded on 2026-11-29: `ebook-progress-*`, `progress-h2g2-ebook*` and
+ * `progress-h2g2-audio-between` are vierge's writes (database only, never saved), the items and the other
+ * `progress-*` lecteur's reads. `progress-esperanto-web-pdf` is lecteur's record of Parlons Espéranto after
+ * Audiobookshelf's web PDF reader wrote it, as seen on the device smoke: its page a JSON number.
  */
 internal enum class RecordedOn(val folder: String) {
     /** 2.38.0, the latest release. */

@@ -199,6 +199,24 @@ class HomePiecesTest {
     }
 
     @Test
+    fun `a book with nothing Lirelle reads has no reading button, and its card still opens its page`() {
+        showCard(readingBook(now).copy(media = MediaProfile.TextOnly, hasAudioFiles = false, readable = false))
+
+        button(BookMedium.Read).assertDoesNotExist()
+        button(BookMedium.Listen).assertDoesNotExist()
+        compose.onNodeWithTag("continue-open-7").performClick()
+        assertThat(done).containsExactly("page")
+    }
+
+    @Test
+    fun `a book with nothing Lirelle reads but an audiobook has the listening button only`() {
+        showCard(readingBook(now).copy(media = MediaProfile.TextAndAudio, readable = false))
+
+        button(BookMedium.Read).assertDoesNotExist()
+        button(BookMedium.Listen).assertIsDisplayed()
+    }
+
+    @Test
     fun `a read-along book without an audio file has a listening button, for its narration, the headphones alone`() {
         showCard(readingBook(now).copy(hasAudioFiles = false))
 

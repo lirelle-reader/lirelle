@@ -3,7 +3,7 @@ package app.tfdn.lirelle.source.audiobookshelf.listening
 import app.tfdn.lirelle.core.library.model.AudioAsset
 import app.tfdn.lirelle.core.library.model.AudioChapter
 import app.tfdn.lirelle.core.library.model.AudioManifest
-import app.tfdn.lirelle.source.audiobookshelf.library.asAudioFileId
+import app.tfdn.lirelle.source.audiobookshelf.library.asItemFileId
 import app.tfdn.lirelle.source.audiobookshelf.library.asBookId
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import java.security.MessageDigest
@@ -32,7 +32,7 @@ internal class AbsManifest(val audio: AudioManifest, val timeline: AbsTimeline) 
                 val sequence = sequences.getValue(track.ino)
                 AudioAsset(
                     assetId = track.ino,
-                    fileId = item.id.asAudioFileId(track.ino),
+                    fileId = item.id.asItemFileId(track.ino),
                     sequence = sequence,
                     format = track.ext?.removePrefix(".")?.uppercase().orEmpty(),
                     durationMs = track.durationMs,
