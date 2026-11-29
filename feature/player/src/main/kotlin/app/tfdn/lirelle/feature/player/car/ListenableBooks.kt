@@ -42,6 +42,8 @@ private const val PageBound = 2 * ListenableBound / BatchSize
 /**
  * The books of the server that can be listened to. Every answer is null when the server could not be had:
  * a list is whole or it is not shown.
+ * Each edition of a linked work is its own book here: a tap in the car plays at once, so a work folded into its
+ * main edition would leave the others out of reach (#75).
  */
 internal class ListenableBooks(
     private val library: LibraryRepository,
@@ -123,13 +125,18 @@ internal class ListenableBooks(
      * the server finds first do not take the place of a book to listen to.
      */
     suspend fun matching(text: String): List<BookSummary>? = ofEachKind { filters ->
-        (library.bookPage(BookListRequest(filters = filters, text = text), 0, BatchSize) as? ApiResult.Success)
-            ?.value?.items
+        val request = BookListRequest(filters = filters, text = text, foldEditions = false)
+        (library.bookPage(request, 0, BatchSize) as? ApiResult.Success)?.value?.items
     }
 
     /** Every page of the books [filters] keep, by title, up to [ListenableBound] books. */
     private suspend fun whole(filters: BookFilters): List<BookSummary>? {
-        val request = BookListRequest(sort = BookSort.Title, direction = SortDirection.Ascending, filters = filters)
+        val request = BookListRequest(
+            sort = BookSort.Title,
+            direction = SortDirection.Ascending,
+            filters = filters,
+            foldEditions = false,
+        )
         val all = mutableListOf<BookSummary>()
         var page = 0
         do {

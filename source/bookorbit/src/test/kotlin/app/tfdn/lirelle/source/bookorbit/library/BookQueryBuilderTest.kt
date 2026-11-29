@@ -34,6 +34,13 @@ class BookQueryBuilderTest {
     }
 
     @Test
+    fun `a request for every edition does not fold linked copies`() {
+        val query = build(BookListRequest(foldEditions = false))
+
+        assertThat(query["collapseLinked"]).isEqualTo(JsonPrimitive(false))
+    }
+
+    @Test
     fun `page and size are passed through`() {
         val query = build(BookListRequest(), page = 3, size = 25)
 

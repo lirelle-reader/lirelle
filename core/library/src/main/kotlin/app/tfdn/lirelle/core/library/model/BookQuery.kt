@@ -44,6 +44,12 @@ data class BookListRequest(
     val genre: String? = null,
     /** Narrows the whole library's books to one library of the server; null for all. Ignored by a shelf's books. */
     val library: ServerLibrary? = null,
+    /**
+     * The linked editions of one work as one item, its main edition (the lists the phone shows: the book page
+     * offers the others), or each edition as its own (the car, where a tap plays at once). Ignored by a source
+     * without linked editions.
+     */
+    val foldEditions: Boolean = true,
 )
 
 /** Where a paged list of books comes from. */

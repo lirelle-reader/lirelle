@@ -287,7 +287,11 @@ class CarLibraryTest {
 
         car().nodes(CarPlace.Tab.Audiobooks)
 
-        val byTitle = BookListRequest(sort = BookSort.Title, direction = SortDirection.Ascending)
+        val byTitle = BookListRequest(
+            sort = BookSort.Title,
+            direction = SortDirection.Ascending,
+            foldEditions = false,
+        )
         assertThat(library.bookPageRequests.map { it.first }).containsExactly(
             byTitle.copy(filters = BookFilters(formats = setOf(FormatFilter.Audio))),
             byTitle.copy(filters = BookFilters(readAlongOnly = true)),
@@ -549,6 +553,17 @@ class CarLibraryTest {
     // --- search
 
     @Test
+    fun `every list of the car asks each edition of a linked work, not its main one only`() = runTest {
+        served()
+
+        val car = car()
+        car.nodes(CarPlace.Tab.Audiobooks)
+        car.search("potter")
+
+        assertThat(library.bookPageRequests.map { it.first.foldEditions }.distinct()).containsExactly(false)
+    }
+
+    @Test
     fun `a search asks each kind of book to listen to for the text, and merges what is found`() = runTest {
         // A read-aloud book with an audio file is found twice; a text the server lists all the same is left out.
         served(audio = listOf(audiobook("1"), sampleBook("2"), readAloud("3")), readAloud = listOf(readAloud("3")))
@@ -560,8 +575,16 @@ class CarLibraryTest {
             CarNode.Book(BookId("3"), "Book 3", CarLine.Author("Author 3")),
         ).inOrder()
         assertThat(library.bookPageRequests).containsExactly(
-            BookListRequest(text = "road", filters = BookFilters(formats = setOf(FormatFilter.Audio))) to 0,
-            BookListRequest(text = "road", filters = BookFilters(readAlongOnly = true)) to 0,
+            BookListRequest(
+                text = "road",
+                filters = BookFilters(formats = setOf(FormatFilter.Audio)),
+                foldEditions = false,
+            ) to 0,
+            BookListRequest(
+                text = "road",
+                filters = BookFilters(readAlongOnly = true),
+                foldEditions = false,
+            ) to 0,
         )
     }
 
