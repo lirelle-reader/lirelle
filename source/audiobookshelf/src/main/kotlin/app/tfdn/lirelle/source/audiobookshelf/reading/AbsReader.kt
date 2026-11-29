@@ -14,10 +14,13 @@ import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsFormats
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.NotFound
+import app.tfdn.lirelle.source.audiobookshelf.library.absId
 import app.tfdn.lirelle.source.audiobookshelf.library.absItemFile
+import app.tfdn.lirelle.source.audiobookshelf.listening.AbsNextVolume
 import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
 import java.io.OutputStream
 import java.time.Instant
@@ -27,7 +30,8 @@ import java.time.Instant
  * primary ebook, read from the account's progress record, which #68's audio shares, and written there as
  * Audiobookshelf's web reader writes it, read first: a place sent late is written only over the ebook version it was
  * made on. Its file is the item's primary ebook, fetched whole. Audiobookshelf keeps no reading session (a session is
- * accepted and dropped), no narration, no rating, and the reader's next volume is not asked.
+ * accepted and dropped), no narration, no rating, and the next volume is the series' next book with an ebook the
+ * asking reader opens.
  *
  * @param progress the account's progress, which follows each place written.
  * @param now when the device says it is: the date of the place the user is at.
@@ -82,8 +86,19 @@ internal class AbsReader(
 
     override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = NotFound
 
-    override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
-        ApiResult.Success(null)
+    /**
+     * The next book of the series with an ebook the asking reader opens: the book reader's (EPUB, MOBI, AZW3) at the
+     * end of a book, which opens the next one's page; the page reader's (PDF) at the end of a PDF
+     * ([VolumeGroup.Comics]), which opens the next one in its own place. A comic is never one: it is not read.
+     */
+    override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> {
+        val series = seriesId.absId ?: return NotFound
+        val itemId = bookId.absId ?: return NotFound
+        val formats = if (group == VolumeGroup.Comics) AbsFormats.PagedEbooks else AbsFormats.ReflowableEbooks
+        return server.call { remote ->
+            AbsNextVolume.of(remote, series, itemId) { AbsFormats.ebookFormat(it) in formats }
+        }
+    }
 
     /**
      * The item's ebook route on the session's server, where the profile's authorizer gives the bearer; no token in

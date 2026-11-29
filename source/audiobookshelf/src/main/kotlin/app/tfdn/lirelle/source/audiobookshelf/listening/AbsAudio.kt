@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.model.AudioManifest
+import app.tfdn.lirelle.core.library.model.FormatFilter
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.PlaybackWrite
@@ -13,6 +14,7 @@ import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsFormats
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.NotFound
@@ -71,6 +73,8 @@ internal class AbsAudio(
     override suspend fun nextAudioVolume(seriesId: SeriesId, bookId: BookId): ApiResult<NextVolume?> {
         val series = seriesId.absId ?: return NotFound
         val itemId = bookId.absId ?: return NotFound
-        return server.call { remote -> AbsNextVolume.of(remote, series, itemId) }
+        return server.call { remote ->
+            AbsNextVolume.of(remote, series, itemId) { FormatFilter.Audio in AbsFormats.of(it) }
+        }
     }
 }
