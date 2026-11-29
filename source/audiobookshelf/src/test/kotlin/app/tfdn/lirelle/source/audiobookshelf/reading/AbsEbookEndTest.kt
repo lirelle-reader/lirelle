@@ -13,10 +13,12 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.progressPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Before
@@ -71,6 +73,21 @@ class AbsEbookEndTest {
         assertThat(sent.getValue("isFinished")).isEqualTo(JsonPrimitive(true))
         assertThat(sent.getValue("ebookProgress").jsonPrimitive.double).isEqualTo(1.0)
         assertThat(methods()).containsExactly("GET", "PATCH", "GET").inOrder()
+        assertThat(state()).isEqualTo(ReadState.Read)
+    }
+
+    @Test
+    fun `a late end at the place a record holds without the mark is written, with the mark`() {
+        // Another reader left the last page without marking the book finished.
+        val progress = record()
+        progress.record = progress.record!!.with("ebookLocation", JsonPrimitive("epubcfi(/6/40!/4/2/1:0)"))
+            .with("ebookProgress", JsonPrimitive(1.0))
+        val late = Instant.ofEpochMilli(progress.record!!.getValue("lastUpdate").jsonPrimitive.long).plusSeconds(60)
+        runBlocking { rig.browse.progress.readings() }
+
+        runBlocking { rig.reader.savePosition(file, "epubcfi(/6/40!/4/2/1:0)", 100.0, editedAt = late, page = null) }
+
+        assertThat(progress.writes.single().getValue("isFinished")).isEqualTo(JsonPrimitive(true))
         assertThat(state()).isEqualTo(ReadState.Read)
     }
 
