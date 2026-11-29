@@ -28,8 +28,8 @@ internal object AbsEbookDownload {
         sink: OutputStream,
         onProgress: (DownloadProgress) -> Unit,
     ) {
-        val body = api.ebook(itemId)
-        withContext(Dispatchers.IO) { body.use { copy(it, sink, onProgress) } }
+        // Closed whatever happens, a cancellation before the copy starts included.
+        api.ebook(itemId).use { body -> withContext(Dispatchers.IO) { copy(body, sink, onProgress) } }
     }
 
     /** [onProgress] counts the bytes of the body as they come, against its length when the server says it. */
