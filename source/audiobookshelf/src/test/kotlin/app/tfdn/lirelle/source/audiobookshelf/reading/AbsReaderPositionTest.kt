@@ -134,15 +134,12 @@ class AbsReaderPositionTest {
     }
 
     @Test
-    fun `a book finished without an ebook place is at its end`() {
+    fun `an ebook never opened opens at its start, even of a book finished by listening`() {
         // Le Petit Prince, finished by listening: no ebook place in its record.
         routes.answer(progressPath(PetitPrinceId), fixtureBody("progress-petit-prince"))
+        val file = ebookFileId("item-petit-prince-expanded")
 
-        val place = read(ebookFileId("item-petit-prince-expanded"))
-
-        assertThat(place.percent).isEqualTo(100.0)
-        assertThat(place.cfi).isNull()
-        assertThat(place.page).isNull()
+        assertThat(read(file)).isEqualTo(ReadingPosition(file, cfi = null, percent = 0.0, updatedAt = null))
     }
 
     @Test

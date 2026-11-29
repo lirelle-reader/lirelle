@@ -38,19 +38,12 @@ internal val AbsMediaProgressDto.hasEbookPlace: Boolean
  * finished or not (a book read again keeps its finished mark); its date [since], when this version of the place
  * stands from as far as this profile knows ([AbsEbookSight.since]), not the record's date, which an audio write moves
  * too: a listening does not make the place newer. A location of neither kind leaves the percentage, which the reader
- * opens at. A finished record without an ebook place (finished by listening, or marked by hand) is at the end, 100 %,
- * with no place. No record, or one without an ebook place and not finished (an audio-only reading, an ebook never
- * opened): at 0, with no place and no date, as a file never opened.
+ * opens at. No record, or one without an ebook place (an audio-only reading, an ebook never opened, a book finished
+ * by listening or marked by hand): at 0, with no place and no date, as a file never opened, which the reader opens
+ * at its start whatever the audio says.
  */
 internal fun AbsMediaProgressDto?.readingPosition(fileId: FileId, since: Instant): ReadingPosition {
-    if (this == null) return ReadingPosition(fileId, cfi = null, percent = 0.0, updatedAt = null)
-    if (!hasEbookPlace) {
-        return if (isFinished) {
-            ReadingPosition(fileId, cfi = null, percent = Percent, updatedAt = since)
-        } else {
-            ReadingPosition(fileId, cfi = null, percent = 0.0, updatedAt = null)
-        }
-    }
+    if (this == null || !hasEbookPlace) return ReadingPosition(fileId, cfi = null, percent = 0.0, updatedAt = null)
     val location = ebookLocation?.trim().orEmpty()
     val cfi = location.takeIf { it.startsWith(CfiPrefix) }
     val page = location.takeIf { cfi == null }?.toIntOrNull()?.takeIf { it >= 1 }
