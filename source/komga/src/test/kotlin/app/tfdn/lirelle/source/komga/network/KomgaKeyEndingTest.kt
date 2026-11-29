@@ -47,6 +47,9 @@ private const val TimeoutMillis = 5_000L
 /** The key of the profile the account had before it was added again. */
 private val OldKey = Credential.ApiKey("0ld-k3y", "0LD1D")
 
+/** A key the user created in Komga and pasted: Lirelle never revokes it. */
+private val UsersKey = Credential.ApiKey("p45t3d-k3y-0f-th3-us3r", "pasted-0123456789ab", ownedByApp = false)
+
 /**
  * A Komga key lasts until it is revoked: whenever the app lets go of one, it revokes it on the server with the key
  * itself — signing out of the current profile (after it is removed), the key of an account added again (unless the
@@ -86,10 +89,10 @@ class KomgaKeyEndingTest {
     private fun nextRequest(): RecordedRequest =
         checkNotNull(server.takeRequest(TimeoutMillis, TimeUnit.MILLISECONDS)) { "Nothing was sent" }
 
-    private fun RecordedRequest.assertRevokes(key: Credential.ApiKey) {
+    private fun RecordedRequest.assertRevokes(key: Credential.ApiKey, withKey: String = key.key) {
         assertThat(method).isEqualTo("DELETE")
         assertThat(pathText()).isEqualTo("/api/v2/users/me/api-keys/${key.keyId}")
-        assertThat(headers["X-API-Key"]).isEqualTo(key.key)
+        assertThat(headers["X-API-Key"]).isEqualTo(withKey)
         assertThat(headers["Authorization"]).isNull()
     }
 
@@ -195,6 +198,16 @@ class KomgaKeyEndingTest {
         assertThat(server.requestCount).isEqualTo(0)
     }
 
+    @Test
+    fun `signing out of a profile with a pasted key removes it locally and revokes nothing`() = runBlocking {
+        store.current.value = Profile("p0", ServerKind.Komga, komgaSession(url, UsersKey))
+
+        signIn.signOut("p0")
+
+        assertThat(store.cleared).containsExactly("p0")
+        assertThat(server.requestCount).isEqualTo(0)
+    }
+
     // --- an account added again
 
     private fun enqueueSignIn() {
@@ -213,14 +226,28 @@ class KomgaKeyEndingTest {
 
         assertThat(store.saved.single().first.credential).isEqualTo(Credential.ApiKey(TheKey, TheKeyId))
         repeat(3) { nextRequest() }
-        nextRequest().assertRevokes(OldKey)
+        nextRequest().assertRevokes(OldKey, withKey = TheKey)
         assertThat(server.requestCount).isEqualTo(4)
     }
 
-    /** The server refused that key: it is revoked already, or nothing can be done with it. */
+    /** A 401 may have been transient (proxy): revoking with the new key cleans up an app-owned key all the same. */
     @Test
-    fun `the key of an account added again is not sent when the server had refused it`() = runBlocking {
+    fun `a refused app-owned key is still revoked with the new key when the account signs in again`() = runBlocking {
         store.replaced = ReplacedSession(OldKey, refused = true)
+        enqueueSignIn()
+        server.enqueueJson("""{"status":404}""", code = 404)
+
+        signIn.signInWithPassword(url, "ann@example.com", "secret")
+
+        assertThat(store.saved).hasSize(1)
+        repeat(3) { nextRequest() }
+        nextRequest().assertRevokes(OldKey, withKey = TheKey)
+        assertThat(server.requestCount).isEqualTo(4)
+    }
+
+    @Test
+    fun `an account added again never revokes a key the user pasted`() = runBlocking {
+        store.replaced = ReplacedSession(UsersKey, refused = false)
         enqueueSignIn()
 
         signIn.signInWithPassword(url, "ann@example.com", "secret")
@@ -240,7 +267,7 @@ class KomgaKeyEndingTest {
         signIn.completeWithSession(url, "KOMGA-SESSION=c00k1e")
 
         repeat(3) { nextRequest() }
-        nextRequest().assertRevokes(OldKey)
+        nextRequest().assertRevokes(OldKey, withKey = TheKey)
     }
 
     // --- a profile removed while it slept
@@ -257,6 +284,15 @@ class KomgaKeyEndingTest {
             assertThat(store.cleared).isEmpty()
             assertThat(store.saved).isEmpty()
         }
+
+    @Test
+    fun `removing a sleeping profile with a pasted key sends nothing to the server`() = runBlocking {
+        signIn.endCredential(url, UsersKey)
+
+        assertThat(server.requestCount).isEqualTo(0)
+        assertThat(store.cleared).isEmpty()
+        assertThat(store.saved).isEmpty()
+    }
 
     @Test
     fun `a server that does not answer is given up soon`() = runBlocking {

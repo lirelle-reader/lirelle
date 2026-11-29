@@ -20,6 +20,9 @@ internal enum class KomgaCall {
     /** The account read with its email and password. */
     SignIn,
 
+    /** The account read with a key the user pasted. */
+    Key,
+
     /** The account read with the session a provider's sign-in opened in a WebView. */
     Session,
 
@@ -72,14 +75,20 @@ internal class KomgaErrors(private val log: () -> NetworkLog = { NetworkDiagnost
     fun status(code: Int, kind: KomgaCall): ApiError = when {
         code == TooManyRequests -> ApiError.TooManyAttempts
         code in ServerErrors -> ApiError.ServerFailed
-        kind == KomgaCall.SignIn && code == Unauthorized -> ApiError.InvalidCredentials
-        // A comment the account already gave a key (`ERR_1034`), or an account that may not make keys.
-        kind == KomgaCall.Mint && code in ClientErrors -> ApiError.SignInRefused
-        // The provider's sign-in left no session the server knows, or one it would not let read the account.
-        kind == KomgaCall.Session && code in ClientErrors -> ApiError.SignInRefused
-        kind in Keyed && code == Unauthorized -> ApiError.SessionExpired
+        code == Unauthorized -> unauthorized(kind)
+        // A comment the account already gave a key (`ERR_1034`), an account that may not make keys,
+        // or a provider session the server refused.
+        kind in RefusalClientErrors && code in ClientErrors -> ApiError.SignInRefused
         kind in Keyed && isAbsent(code, kind) -> ApiError.NotFound
         else -> ApiError.Unexpected
+    }
+
+    private fun unauthorized(kind: KomgaCall): ApiError = when (kind) {
+        KomgaCall.SignIn -> ApiError.InvalidCredentials
+        KomgaCall.Key -> ApiError.KeyRefused
+        KomgaCall.Mint, KomgaCall.Session -> ApiError.SignInRefused
+        KomgaCall.Authenticated, KomgaCall.Content -> ApiError.SessionExpired
+        KomgaCall.Probe, KomgaCall.Other -> ApiError.Unexpected
     }
 
     /** An item gone, or (for [KomgaCall.Content]) one the account may not see. */
@@ -88,6 +97,7 @@ internal class KomgaErrors(private val log: () -> NetworkLog = { NetworkDiagnost
 
     private companion object {
         val Keyed = setOf(KomgaCall.Authenticated, KomgaCall.Content)
+        val RefusalClientErrors = setOf(KomgaCall.Mint, KomgaCall.Session)
         const val Unauthorized = 401
         const val Forbidden = 403
         const val NotFound = 404

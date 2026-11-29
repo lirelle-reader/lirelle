@@ -72,8 +72,8 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 - Android 14 or later. Books need Android System WebView 120 or later, which the Play Store keeps up to date.
 - A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), or a Kavita server, 0.8.9 or later
   (tested with Kavita 0.9.1.4). The editions of a book are grouped from BookOrbit 3.10.0.
-- On Kavita, sign in with your password, through the server's identity provider, or with an auth key pasted from
-  Kavita's settings; a passkey cannot be used through the provider inside the app: paste an auth key instead.
+- On Komga and Kavita, sign in with your password, through the server's identity provider, or with a key pasted from
+  the server's settings; a passkey cannot be used through the provider inside the app: paste a key instead.
 
 Each release carries its signed APK on GitHub: download it from the
 [latest release](https://github.com/lirelle-reader/lirelle/releases/latest). To get the new releases as they come, add

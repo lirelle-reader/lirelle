@@ -18,8 +18,9 @@ import okhttp3.OkHttpClient
 private val RevocationTimeout: Duration = Duration.ofSeconds(10)
 
 /**
- * Revokes the device's keys on a Komga server, each with the key itself — whether a profile still holds it or not:
- * a key lasts until it is revoked, and one the app has let go of would otherwise stay valid for ever.
+ * Revokes the device's keys on a Komga server — whether a profile still holds them or not: a key lasts until it is
+ * revoked, and one the app has let go of would otherwise stay valid for ever. Only the keys the app made: one the
+ * user pasted is theirs, and nothing is sent for it.
  *
  * Through the sign-in's client, made from the public one ([komgaSignInClient]): the key goes to its server only,
  * never along a redirect to another; and given up after [timeout].
@@ -38,25 +39,29 @@ internal class KomgaRevocation(
     )
 
     /**
-     * Revokes [key] on [serverUrl], to the end even when the caller goes away, and at best: a server out of reach,
-     * or one that refuses, keeps it, and nothing more can be done — the user can revoke it in Komga's web interface.
-     * A key left valid is told to [log] (nowhere unless a debug build says so): by the answer's status and path, or
-     * by why no answer came; never the key, nor the server.
+     * Revokes [key] on [serverUrl] when the app made it, proven by [with] — the key itself, or another key of the
+     * account — to the end even when the caller goes away, and at best: a server out of reach, or one that refuses,
+     * keeps it, and nothing more can be done — the user can revoke it in Komga's web interface. A key left valid is
+     * told to [log] (nowhere unless a debug build says so): by the answer's status and path, or by why no answer
+     * came; never the key, nor the server.
      */
     @Suppress("TooGenericExceptionCaught") // Nothing the revocation throws may hide why it was made.
-    suspend fun revoke(serverUrl: String, key: Credential.ApiKey) = withContext(NonCancellable) {
-        try {
-            val answer = api.forServer(serverUrl).revokeKey(key.key, key.keyId)
-            answer.errorBody()?.close()
-            if (!answer.isSuccessful) {
-                log().warn("Komga key not revoked: ${answer.code()} on ${answer.raw().request.url.encodedPath}")
+    suspend fun revoke(serverUrl: String, key: Credential.ApiKey, with: String = key.key) {
+        if (!key.ownedByApp) return
+        withContext(NonCancellable) {
+            try {
+                val answer = api.forServer(serverUrl).revokeKey(with, key.keyId)
+                answer.errorBody()?.close()
+                if (!answer.isSuccessful) {
+                    log().warn("Komga key not revoked: ${answer.code()} on ${answer.raw().request.url.encodedPath}")
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Exception) {
+                // Its kind only: an exception's message may name the server.
+                log().warn("Komga key not revoked: ${failure.kindAndFrames()}")
             }
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            // Its kind only: an exception's message may name the server.
-            log().warn("Komga key not revoked: ${failure.kindAndFrames()}")
+            Unit
         }
-        Unit
     }
 }
