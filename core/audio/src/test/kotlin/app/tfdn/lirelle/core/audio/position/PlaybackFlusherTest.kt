@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.core.audio.position
 
+import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.PlaybackWrite
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
@@ -224,5 +226,29 @@ class PlaybackFlusherTest : FlusherRig() {
 
         assertThat(repository.calls).containsExactly("savePlaybackState 12")
         assertThat(outbox.positions).isEmpty()
+    }
+
+    @Test
+    fun `the known version is already updated when the write listener hears of a saved position`() = runTest {
+        repository.saveResults = listOf(saved("v4"))
+        outbox.enqueue(position.copy(baseVersion = "v3"))
+        store.setKnownVersion(SampleBook, "v3")
+        var knownAtNotification: String? = null
+        val flusher = flusher().also {
+            it.writes = object : PlaybackWriteEvents {
+                override suspend fun written(position: LocalPlayback, acknowledged: Boolean) {
+                    knownAtNotification = store.knownVersion(position.bookId)
+                }
+                override suspend fun dropped(position: LocalPlayback, server: PlaybackState?) = Unit
+                override suspend fun holds(bookId: BookId): Boolean = false
+                override suspend fun ticked(bookId: BookId, tickedAt: Long?) = Unit
+                override suspend fun baseFor(position: LocalPlayback, base: String?): String? = base
+            }
+        }
+
+        flusher.kick()
+        runCurrent()
+
+        assertThat(knownAtNotification).isEqualTo("v4")
     }
 }

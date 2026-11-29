@@ -337,8 +337,8 @@ class PlaybackFlusher(
         own.saved(position, base, version)
         signal.saved()
         store.setLastWritten(position.bookId, position.at, WrittenPlace(position.assetId, position.positionMs))
-        writes?.written(position, acknowledged = true)
         if (!learntMeanwhile) store.setKnownVersion(position.bookId, version)
+        writes?.written(position, acknowledged = true)
     }
 
     /** The same place in the book's new set of files, sent at once when the manifest is new indeed. */
