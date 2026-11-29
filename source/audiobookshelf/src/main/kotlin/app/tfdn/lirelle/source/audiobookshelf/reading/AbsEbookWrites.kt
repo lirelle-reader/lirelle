@@ -21,7 +21,8 @@ import java.time.Instant
  *   version is its location and progress, not the record's date, which every audio write moves, so that a
  *   listening does not set a reading aside. A version first seen is dated by the record, as Kavita's: an ebook
  *   place dated after the place sent sets it aside. A record without an ebook place sets nothing aside. The record
- *   holding the very place sent is a write of this device whose answer was lost: saved.
+ *   holding the very place sent, its location and its progress ([AbsEbookPlace.version]), is a write of this
+ *   device whose answer was lost: saved.
  *
  * Only the ebook's fields are sent, dated when the place was reached. The write answers no record: over a record
  * that stood, the server keeps what was sent and the date sent, known without reading it again; a record the write
@@ -79,7 +80,8 @@ internal class AbsEbookWrites(
         val heldAt = standing?.lastUpdate?.let(Instant::ofEpochMilli)
         val sight = versions.saw(itemId, standing, ticket)
         if (standing == null || !standing.hasEbookPlace) return null
-        if (standing.ebookLocation == place.location) return SavedPosition(SaveOutcome.Saved, heldAt)
+        // The very place sent, its location and its progress: a write of this device whose answer was lost.
+        if (standing.ebookVersion == place.version) return SavedPosition(SaveOutcome.Saved, heldAt)
         val elsewhere = !sight.wrote && sight.since.isAfter(editedAt)
         return if (elsewhere) SavedPosition(SaveOutcome.Superseded, heldAt) else null
     }

@@ -59,7 +59,6 @@ class AbsEbookWritesTest {
     private lateinit var routes: LibraryRoutes
     private lateinit var rig: ReadingRig
     private val file = ebookFileId("item-indes-noires-expanded")
-    private val esperanto = ebookFileId("item-esperanto-expanded")
 
     @Before
     fun setUp() {
@@ -263,14 +262,16 @@ class AbsEbookWritesTest {
     }
 
     @Test
-    fun `a page the web reader wrote as a number is the same place as the page sent late as text`() {
-        val progress = ProgressRecord(routes, EsperantoId, recordedRecord("progress-esperanto-web-pdf"))
-        val lastUpdate = lastUpdateOf(progress.record)
+    fun `a place sent late at the record's location but further on is written, not taken for one held`() {
+        // The same CFI, the record at 25 % (another reader's progress), the place sent at 44 %.
+        val progress = record()
+        progress.record = progress.record!!.with("ebookProgress", JsonPrimitive(0.25))
+        val held = progress.record!!.getValue("ebookLocation").jsonPrimitive.content
 
-        val answer = save(cfi = null, percent = 89 * 100.0 / 303, page = 89, editedAt = Late, fileId = esperanto)
+        val answer = save(cfi = held, percent = 44.0, editedAt = Late)
 
-        assertThat(progress.writes).isEmpty()
-        assertThat(answer).isEqualTo(saved(lastUpdate))
+        assertThat(progress.writes).hasSize(1)
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
     }
 
     @Test

@@ -1,7 +1,9 @@
 package app.tfdn.lirelle.source.audiobookshelf.reading
 
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
 import app.tfdn.lirelle.source.audiobookshelf.testing.MemoryEbookSights
+import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -38,6 +40,13 @@ class AbsEbookVersionsTest {
         assertThat(after.saw("a", record("a"), after.ticket("a"))).isEqualTo(seen)
         val written = after.saw("b", record("b", "epubcfi(/6/10!/4/2/1:0)").copy(ebookProgress = 0.2), 0)
         assertThat(written).isEqualTo(AbsEbookSight("epubcfi(/6/10!/4/2/1:0)|0.2", Now, wrote = true))
+    }
+
+    @Test
+    fun `a page the web reader wrote as a number is the same version as the same page as text`() {
+        val record = AbsJson.decodeFromString<AbsMediaProgressDto>(fixtureBody("progress-esperanto-web-pdf"))
+
+        assertThat(record.ebookVersion).isEqualTo(placeVersion("89", record.ebookProgress))
     }
 
     @Test
