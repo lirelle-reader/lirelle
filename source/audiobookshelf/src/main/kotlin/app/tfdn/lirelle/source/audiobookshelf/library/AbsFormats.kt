@@ -12,10 +12,22 @@ import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaDto
 /**
  * What an Audiobookshelf item holds, from whichever shape of it came: audio when it counts tracks or audio files,
  * or lists some (a whole item on 2.26 counts nothing); its ebook's format from the format it names, else from its
- * ebook file. An EPUB, a PDF or a comic (CBZ, CBR) is a format Lirelle reads; another ebook (MOBI, AZW3) is none,
- * and the book is still listed.
+ * ebook file. An EPUB, a MOBI, an AZW3 or a PDF is read (#69); a comic (CBZ, CBR) is listed and filtered as one,
+ * but not read (spec 2026-11-29-069, §2).
  */
 internal object AbsFormats {
+
+    /** The ebooks the book reader lays out: EPUB, MOBI, AZW3. */
+    val ReflowableEbooks = setOf("epub", "mobi", "azw3")
+
+    /** The ebooks the page reader shows: PDF. A comic (CBZ, CBR) is not read (spec 2026-11-29-069, §2). */
+    val PagedEbooks = setOf("pdf")
+
+    /** Every ebook format Lirelle reads, in one reader or the other. */
+    val ReadEbooks = ReflowableEbooks + PagedEbooks
+
+    /** The format of the item's ebook, in lower case; null for an item without one. */
+    fun ebookFormat(item: AbsItemDto): String? = item.media.ebookFormat()
 
     /** The format groups the item is in: an audiobook with an EPUB is in both. */
     fun of(item: AbsItemDto): Set<FormatFilter> = buildSet {
