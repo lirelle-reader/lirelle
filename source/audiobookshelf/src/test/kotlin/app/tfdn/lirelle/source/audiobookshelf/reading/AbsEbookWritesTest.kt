@@ -23,6 +23,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
@@ -214,6 +215,23 @@ class AbsEbookWritesTest {
         val answer = save(cfi = "epubcfi(/6/32!/4/2/1:0)", percent = 49.0, editedAt = Late)
 
         assertThat(progress.writes).hasSize(2)
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
+    }
+
+    @Test
+    fun `a listening elsewhere that creates the record does not set aside a reading begun before it`() {
+        val progress = ProgressRecord(routes, IndesNoiresId, record = null)
+        read()
+        // Another device's listening creates the record: no ebook place in it, as before.
+        progress.record = recordedRecord("progress-indes-noires")
+            .with("ebookLocation", JsonNull)
+            .with("ebookProgress", JsonPrimitive(0))
+            .with("currentTime", JsonPrimitive(120.0))
+            .with("lastUpdate", JsonPrimitive(ReadingNow.toEpochMilli()))
+
+        val answer = save(editedAt = Late)
+
+        assertThat(progress.writes).hasSize(1)
         assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
     }
 

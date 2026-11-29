@@ -29,10 +29,15 @@ internal class AbsEbookVersions {
     fun movedIn(itemId: String, record: AbsMediaProgressDto?): Boolean? =
         byItem[itemId]?.let { it != record.versionText }
 
-    private val AbsMediaProgressDto?.versionText: String get() = this?.ebookVersion ?: NoRecord
+    /**
+     * The ebook version of [this] record: no record and a record without an ebook place (one a listening made) are
+     * the same, no place at all.
+     */
+    private val AbsMediaProgressDto?.versionText: String
+        get() = this?.takeIf { it.hasEbookPlace }?.ebookVersion ?: NoPlace
 
     private companion object {
-        /** The version of no record at all: an ebook version is never empty. */
-        const val NoRecord = ""
+        /** The version of no ebook place: an ebook version of a place is never empty. */
+        const val NoPlace = ""
     }
 }
