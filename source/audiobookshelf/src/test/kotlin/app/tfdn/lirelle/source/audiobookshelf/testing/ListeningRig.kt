@@ -79,6 +79,13 @@ internal class ProgressRecord(
     /** The bodies of the writes, as they came. */
     val writes = CopyOnWriteArrayList<JsonObject>()
 
+    /**
+     * What a `GET` answers of the record it found as it came: the record itself, unless a test holds it back, as a
+     * slow answer still on its way while a write lands.
+     */
+    @Volatile
+    var answerRead: (JsonObject?) -> JsonObject? = { it }
+
     /** What [record] becomes after a `PATCH`, from what was written: null when the record is gone at once. */
     @Volatile
     var afterWrite: (JsonObject) -> JsonObject? = { it }
@@ -86,7 +93,8 @@ internal class ProgressRecord(
     init {
         routes.answer(progressPath(itemId)) { request ->
             when (request.method) {
-                "GET" -> record?.let { routeAnswer(it.toString()) } ?: MockResponse(code = 404, body = "Not Found")
+                "GET" -> answerRead(record)?.let { routeAnswer(it.toString()) }
+                    ?: MockResponse(code = 404, body = "Not Found")
                 "PATCH" -> {
                     val sent = Json.parseToJsonElement(request.body?.utf8().orEmpty()).jsonObject
                     writes += sent

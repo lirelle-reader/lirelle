@@ -22,6 +22,10 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -166,12 +170,58 @@ class AbsEbookWritesTest {
     }
 
     @Test
+    fun `a place sent late over a reading elsewhere seen after it was made is set aside, and nothing is written`() {
+        val progress = record()
+        // Opened before the reading offline began.
+        rig.now = Late.minus(Duration.ofMinutes(5))
+        read()
+        readElsewhere(progress)
+        // Back to the front: the reader reads the other app's place before the outbox sends the late one.
+        rig.now = ReadingNow.plus(Duration.ofMinutes(2))
+        read()
+
+        val answer = save(editedAt = Late)
+
+        assertThat(progress.writes).isEmpty()
+        val heldAt = Instant.ofEpochMilli(lastUpdateOf(progress.record))
+        assertThat(answer).isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Superseded, heldAt)))
+    }
+
+    @Test
+    fun `a reading still on its way while a place is written does not hide that place`() {
+        val progress = record()
+        val asked = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val first = AtomicBoolean(true)
+        progress.answerRead = { held ->
+            if (first.getAndSet(false)) {
+                asked.countDown()
+                release.await(5, TimeUnit.SECONDS)
+            }
+            held
+        }
+        val reading = thread { read() }
+        asked.await(5, TimeUnit.SECONDS)
+        save(editedAt = null)
+        release.countDown()
+        reading.join()
+
+        val answer = save(cfi = "epubcfi(/6/32!/4/2/1:0)", percent = 49.0, editedAt = Late)
+
+        assertThat(progress.writes).hasSize(2)
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
+    }
+
+    @Test
     fun `a listening on the same book between does not set a late reading aside, on both versions`() {
         // The two versions' items have their own ids: both records stand on the one server.
         for (on in RecordedOn.entries) {
             val h2g2 = ebookFileId("item-h2g2-expanded", on)
             val progress = record("progress-h2g2-ebook", h2g2Id(on), on)
+            // Opened before the reading offline began.
+            rig.now = Late.minus(Duration.ofMinutes(5))
             read(h2g2)
+            rig.now = ReadingNow
             // Seen on the test server: an audio write moves `lastUpdate` and leaves the ebook's fields as they were.
             progress.record = recordedRecord("progress-h2g2-audio-between", on)
 
