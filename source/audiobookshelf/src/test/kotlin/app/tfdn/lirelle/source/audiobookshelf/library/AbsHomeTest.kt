@@ -80,7 +80,8 @@ class AbsHomeTest {
         val h2g2 = row.books.first()
         assertThat(h2g2.id).isEqualTo(BookId(H2g2))
         assertThat(h2g2.readState).isEqualTo(ReadState.Reading)
-        assertThat(h2g2.progressPercent).isEqualTo(92)
+        // Listened to 92 %, its EPUB never opened: the Read button's progress is its ebook's.
+        assertThat(h2g2.progressPercent).isNull()
         assertThat(h2g2.lastActivityAt).isEqualTo(Instant.ofEpochMilli(H2g2LastUpdate))
         assertThat(routes.requests(InProgressPath).single().url.queryParameter("limit")).isEqualTo("20")
         assertThat(routes.requests(personalizedPath(LivresId))).isEmpty()
@@ -144,7 +145,8 @@ class AbsHomeTest {
         val row = row(HomeRowKind.Continue)
 
         assertThat(row.books.map { it.title }).hasSize(5)
-        assertThat(row.books.first().progressPercent).isEqualTo(92)
+        assertThat(row.books.first().readState).isEqualTo(ReadState.Reading)
+        assertThat(row.books.first { it.title == "Les Indes noires" }.progressPercent).isEqualTo(44)
     }
 
     @Test

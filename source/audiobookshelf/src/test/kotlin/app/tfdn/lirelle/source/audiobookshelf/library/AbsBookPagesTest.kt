@@ -154,10 +154,11 @@ class AbsBookPagesTest {
     }
 
     @Test
-    fun `the account's reading of a book is its progress, the furthest of audio and ebook`() = runBlocking<Unit> {
+    fun `the account's reading of a book with an EPUB is its ebook's progress, not its audio's`() = runBlocking<Unit> {
         val reading = (pages().bookReading(BookId(H2g2)) as ApiResult.Success<BookReading>).value
 
-        assertThat(reading.progressPercent).isEqualTo(92)
+        // Listened to 92 %, its EPUB never opened: the Read ring starts it.
+        assertThat(reading.progressPercent).isNull()
         assertThat(reading.lastReadAt).isEqualTo(Instant.ofEpochMilli(1795697669090))
         // Audiobookshelf keeps no reading sessions that Lirelle reads.
         assertThat(reading.sessionCount).isEqualTo(0)

@@ -39,15 +39,23 @@ internal class AbsBookPages(
     }
 
     /**
-     * The account's reading of the book: how far it is, the furthest of its audio and its ebook, and when it last
-     * moved. Audiobookshelf's one progress cannot tell reading from listening, and Lirelle reads no sessions of it.
+     * The account's reading of the book: how far it is, as its Read side shows it ([AbsReading.percentOf]: the
+     * ebook's for a book whose ebook Lirelle reads), and when it last moved. Which the book is is asked of its item
+     * only when its audio has moved, the one case where the ebook's and the furthest can differ; the item is read
+     * with the [manifests], with the page asking it at the same time. Audiobookshelf's one record has one date for
+     * reading and listening, and Lirelle reads no sessions of it.
      */
     suspend fun bookReading(bookId: BookId): ApiResult<BookReading> {
         val id = bookId.absId ?: return NotFound
-        return server.call {
+        return server.call { remote ->
             val reading = progress.readings().of(id)
+            val percent = when {
+                reading == null -> null
+                !reading.listened -> reading.percent
+                else -> reading.percentOf(manifests.item(remote, id))
+            }
             BookReading(
-                progressPercent = reading?.percent,
+                progressPercent = percent,
                 lastReadAt = reading?.lastUpdate,
                 totalSeconds = 0,
                 sessionCount = 0,

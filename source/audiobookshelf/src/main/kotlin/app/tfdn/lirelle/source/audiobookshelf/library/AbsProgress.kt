@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
 import app.tfdn.lirelle.core.library.model.ReadState
+import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
 import java.time.Duration
 import java.time.Instant
@@ -12,13 +13,24 @@ import kotlinx.coroutines.sync.withLock
  *
  * @property percent the furthest of the audio's and the ebook's progress, 0 to 100; null when neither has moved.
  * @property lastUpdate when the progress last moved; [startedAt] when the reading began.
+ * @property ebookPercent the ebook's progress alone, 0 to 100; null when the ebook has not moved.
+ * @property listened whether the audio has moved: a place in it, or a progress.
  */
 internal data class AbsReading(
     val state: ReadState,
     val percent: Int?,
     val lastUpdate: Instant?,
     val startedAt: Instant?,
-)
+    val ebookPercent: Int?,
+    val listened: Boolean,
+) {
+    /**
+     * The progress of a book that is [item], as its Read side shows it (the book page's ring, the Continue card's
+     * button, a tile's bar: the primary file's): the ebook's for an item whose ebook Lirelle reads, whatever its
+     * audio says, which its Listen side shows; the furthest of the record for any other (an audiobook, a comic).
+     */
+    fun percentOf(item: AbsItemDto): Int? = if (AbsFormats.readsEbook(item)) ebookPercent else percent
+}
 
 /** The account's readings of its books, by item id. A book with no record of its own is unread. */
 internal class AbsReadings private constructor(private val byItem: Map<String, AbsReading>) {
@@ -101,8 +113,13 @@ private fun AbsMediaProgressDto.reading(): AbsReading {
             moved -> ReadState.Reading
             else -> ReadState.Unread
         },
-        percent = (furthest * FullPercent).toInt().coerceIn(0, FullPercent).takeIf { it > 0 },
+        percent = furthest.percent(),
         lastUpdate = lastUpdate?.let(Instant::ofEpochMilli),
         startedAt = startedAt?.let(Instant::ofEpochMilli),
+        ebookPercent = (ebookProgress ?: 0.0).percent(),
+        listened = (currentTime ?: 0.0) > 0.0 || (progress ?: 0.0) > 0.0,
     )
 }
+
+/** This fraction as a percentage, 0 to 100; null at 0. */
+private fun Double.percent(): Int? = (this * FullPercent).toInt().coerceIn(0, FullPercent).takeIf { it > 0 }

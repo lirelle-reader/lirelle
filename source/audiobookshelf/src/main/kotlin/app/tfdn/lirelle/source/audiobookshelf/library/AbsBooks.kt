@@ -38,7 +38,7 @@ internal class AbsBooks(serverUrl: String) {
             coverShape = AbsFormats.coverShape(item),
             media = AbsFormats.media(item),
             readState = readings.state(item.id),
-            progressPercent = reading?.percent,
+            progressPercent = reading?.percentOf(item),
             lastActivityAt = reading?.lastUpdate,
             pagedKind = AbsFormats.pagedKind(item),
             readable = AbsFormats.readable(item),
