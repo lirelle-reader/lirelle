@@ -25,6 +25,12 @@ import java.time.Instant
  * Only the ebook's fields are sent, dated when the place was reached. The write answers no record: over a record
  * that stood, the server keeps what was sent and the date sent, known without reading it again; a record the write
  * created is dated by the server, and read again. The profile's [progress] follows each write.
+ *
+ * The end of the book (100 %) marks it finished, as Lirelle's other sources do: Audiobookshelf then sets a progress
+ * of 1 and the date it was finished. A place short of the end of a book the record holds finished clears the mark in
+ * the same write, as Audiobookshelf keeps a book finished under an ebook place alone (plan 069, Task 0); clearing it
+ * puts the audio's place back at 0, where a finished book's audio starts anyway. A write that touches the mark, or
+ * goes over a finished record, is followed by a reading of the record, which the server changed on its own.
  */
 internal class AbsEbookWrites(
     private val progress: AbsProgress,
@@ -40,10 +46,12 @@ internal class AbsEbookWrites(
             ebookLocation = place.location,
             ebookProgress = place.progress,
             lastUpdate = (editedAt ?: now()).toEpochMilli(),
+            isFinished = finishedMark(standing, place),
         )
         remote.api.saveEbookProgress(itemId, sent)
         versions.wrote(itemId, place.version)
-        val written = if (standing == null) {
+        // The server dates a record a write creates, and sets or clears the finished mark with a date of its own.
+        val written = if (standing == null || standing.isFinished || sent.isFinished != null) {
             // Taken, and gone before it could be read: neither saved nor set aside, as an answer lost on the way.
             remote.progressOrNull(itemId) ?: throw ApiErrorException(ApiError.Unexpected)
         } else {
@@ -72,6 +80,18 @@ internal class AbsEbookWrites(
             ?: (standing?.hasEbookPlace == true && heldAt?.isAfter(editedAt) == true)
         return if (moved) SavedPosition(SaveOutcome.Superseded, heldAt) else null
     }
+}
+
+/**
+ * What a write says of the finished mark: `true` for the end of a book the record does not hold finished, which
+ * Audiobookshelf then marks with its date and a progress of 1 (its web reader never does; Lirelle's other sources
+ * mark the end); `false` for a place short of the end of a finished book, which Audiobookshelf keeps finished
+ * otherwise (plan 069, Task 0), and which then puts the audio's place back at 0; null otherwise.
+ */
+private fun finishedMark(standing: AbsMediaProgressDto?, place: AbsEbookPlace): Boolean? = when {
+    place.end && standing?.isFinished != true -> true
+    !place.end && standing?.isFinished == true -> false
+    else -> null
 }
 
 /** This record once [sent] was written over it: the ebook's place and the date sent; the audio's as they were. */
