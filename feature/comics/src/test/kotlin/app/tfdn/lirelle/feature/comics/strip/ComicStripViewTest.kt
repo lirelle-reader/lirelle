@@ -142,6 +142,14 @@ class ComicStripViewTest {
 
     private fun page(index: Int): SemanticsNodeInteraction = compose.onNodeWithTag(comicStripPageTag(index))
 
+    /**
+     * Whether the first item of the page [index] is there and [height] pixels high; false while the list has no
+     * such item. For a wait on a slice being decoded off the main thread, which the test does not wait for: a
+     * look at an item that is not there yet would fail the test instead of waiting.
+     */
+    private fun pageIsHigh(index: Int, height: Int): Boolean =
+        compose.onAllNodesWithTag(comicStripPageTag(index)).fetchSemanticsNodes().singleOrNull()?.size?.height == height
+
     private fun list(): SemanticsNodeInteraction = compose.onNodeWithTag(ComicStripTag)
 
     /** A tap at [y] of the height of the window (0 its top, 1 its bottom), at mid-width, and what it started. */
@@ -620,7 +628,7 @@ class ComicStripViewTest {
 
         // Up into its last slice, the third, which cannot be decoded: the page becomes one item.
         scrollBy(-100f)
-        compose.waitUntil(SliceWait) { page(0).drawn().height == 6000f }
+        compose.waitUntil(SliceWait) { pageIsHigh(0, 6000) }
         compose.waitForIdle()
 
         // Not on the third item of the strip, which is now another page: where it was when the page was found
@@ -674,7 +682,7 @@ class ComicStripViewTest {
         val pages = ready(listOf(1)) + (0 to PageState.Ready(unreadable, width = 400, height = 6000))
         show(strip(pageCount = 2, pages = pages))
 
-        compose.waitUntil(SliceWait) { page(0).drawn().height == 6000f }
+        compose.waitUntil(SliceWait) { pageIsHigh(0, 6000) }
 
         compose.onAllNodesWithTag(StripSliceTag).assertCountEquals(0)
     }
