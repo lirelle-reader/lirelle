@@ -4,7 +4,9 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.audiobookshelf.di.AbsNetworkProfileModule
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsFilePatience
 import app.tfdn.lirelle.source.audiobookshelf.testing.FakeProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.testing.IndesNoiresId
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
@@ -13,12 +15,15 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.ReadingRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.absSession
 import app.tfdn.lirelle.source.audiobookshelf.testing.ebookFileId
 import app.tfdn.lirelle.source.audiobookshelf.testing.libraryServer
+import app.tfdn.lirelle.source.audiobookshelf.testing.profileClient
 import app.tfdn.lirelle.source.audiobookshelf.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.time.Instant
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -29,6 +34,10 @@ import org.junit.Test
 
 /** What the server answers for Les Indes noires' ebook: made-up bytes, its type and its length. */
 private const val Book = "PK the whole book, as the server keeps it"
+
+/** An ordinary time-out, shorter than the server takes to start sending the ebook. */
+private const val OrdinaryMillis = 200L
+private const val PreparingMillis = 700L
 
 /**
  * An item's primary ebook is read from its whole file (`GET api/items/:id/ebook`), on the session's server, the
@@ -75,6 +84,29 @@ class AbsEbookFileTest {
     }
 
     @Test
+    fun `the ebook is waited for on the profile's client, however long the server takes to send it`() {
+        routes.answer(ebookPath) {
+            MockResponse.Builder().body(Book).headersDelay(PreparingMillis, TimeUnit.MILLISECONDS).build()
+        }
+        val hurried = profileClient(FakeProfileSession(absSession(server.serverUrl))).newBuilder()
+            .readTimeout(OrdinaryMillis, TimeUnit.MILLISECONDS)
+            .build()
+        val files = AbsNetworkProfileModule.ebookFileApi(hurried, AbsFilePatience(5.seconds))
+        val reader = AbsReader(rig.browse.profileServer, rig.browse.progress, MemoryEbookSights(), files)
+        val sink = ByteArrayOutputStream()
+
+        val answer = runBlocking { reader.download(file, audioless = false, sink) {} }
+
+        assertThat(answer).isEqualTo(ApiResult.Success(Unit))
+        assertThat(sink.toString(Charsets.UTF_8)).isEqualTo(Book)
+    }
+
+    @Test
+    fun `the long-transfer interceptor the source binds is Audiobookshelf's patience`() {
+        assertThat(AbsNetworkProfileModule.longTransfer()).isInstanceOf(AbsFilePatience::class.java)
+    }
+
+    @Test
     fun `an item without an ebook, or one the account may not see, is not found`() {
         routes.fail(ebookPath, 404)
         assertThat((download(ByteArrayOutputStream()) as ApiResult.Failure).error).isEqualTo(ApiError.NotFound)
@@ -117,6 +149,7 @@ class AbsEbookFileTest {
             libraryServer(server, session),
             AbsProgress({ emptyList() }, Instant::now),
             MemoryEbookSights(),
+            rig.files,
         )
 
         assertThat(reader.fileUrl(file, audioless = false))

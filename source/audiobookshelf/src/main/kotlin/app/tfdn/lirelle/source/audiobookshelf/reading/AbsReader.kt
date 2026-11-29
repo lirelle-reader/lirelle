@@ -22,6 +22,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.absId
 import app.tfdn.lirelle.source.audiobookshelf.library.absItemFile
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsNextVolume
 import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import java.io.OutputStream
 import java.time.Instant
 
@@ -35,12 +36,14 @@ import java.time.Instant
  *
  * @param progress the account's progress, which follows each place written.
  * @param sights where the profile keeps what it knows of its ebooks' places, between two openings.
+ * @param files the ebooks' files on the profile's client for long transfers.
  * @param now when the device says it is: the date of the place the user is at.
  */
 internal class AbsReader(
     private val server: AbsProfileServer,
     progress: AbsProgress,
     sights: AbsEbookSightStore,
+    private val files: AbsApis<AbsEbookFileApi>,
     now: () -> Instant = Instant::now,
 ) : ReaderRepository {
 
@@ -121,6 +124,8 @@ internal class AbsReader(
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> {
         val file = fileId.absItemFile() ?: return NotFound
-        return server.call { remote -> AbsEbookDownload.fetch(remote, file.itemId, sink, onProgress) }
+        return server.call {
+            AbsEbookDownload.fetch(files.forServer(server.serverUrl()), file.itemId, sink, onProgress)
+        }
     }
 }

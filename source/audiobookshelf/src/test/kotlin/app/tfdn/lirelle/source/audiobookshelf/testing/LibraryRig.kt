@@ -20,7 +20,11 @@ import okhttp3.OkHttpClient
 internal fun libraryServer(
     server: MockWebServer,
     session: FakeProfileSession = FakeProfileSession(absSession(server.serverUrl)),
-): AbsProfileServer {
+): AbsProfileServer =
+    AbsProfileServer(session, AbsApis(profileClient(session), AbsJson, AbsLibraryApi::class.java), AbsErrors())
+
+/** The profile's client as the source sees it: what the authorizer of [session] gives goes with each call. */
+internal fun profileClient(session: FakeProfileSession): OkHttpClient {
     val authorizer = AbsTokenRefresher(session, absRefreshApi(OkHttpClient())) { SignedInAt }
     val bearing = Interceptor { chain ->
         val header: AuthHeader? = runBlocking { authorizer.header(chain.request().url) }
@@ -28,6 +32,5 @@ internal fun libraryServer(
         header?.let { request.header(it.name, it.value) }
         chain.proceed(request.build())
     }
-    val client = OkHttpClient.Builder().addInterceptor(bearing).build()
-    return AbsProfileServer(session, AbsApis(client, AbsJson, AbsLibraryApi::class.java), AbsErrors())
+    return OkHttpClient.Builder().addInterceptor(bearing).build()
 }

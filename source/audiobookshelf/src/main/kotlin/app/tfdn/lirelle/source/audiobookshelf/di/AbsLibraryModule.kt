@@ -31,6 +31,8 @@ import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudio
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarks
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
+import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightStore
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsReader
 import dagger.Module
@@ -96,14 +98,18 @@ internal object AbsLibraryModule {
     ): LibraryRepository = AbsLibrary(server, progress, whole, manifests)
 
     /**
-     * The reader of the profile's ebooks, from its way to its server, the account's progress and what the profile
-     * keeps of its ebooks' places.
+     * The reader of the profile's ebooks, from its way to its server, the account's progress, what the profile keeps
+     * of its ebooks' places and the ebooks' files on its client for long transfers.
      */
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
-    fun reader(server: AbsProfileServer, progress: AbsProgress, sights: AbsEbookSightStore): ReaderRepository =
-        AbsReader(server, progress, sights)
+    fun reader(
+        server: AbsProfileServer,
+        progress: AbsProgress,
+        sights: AbsEbookSightStore,
+        files: AbsApis<AbsEbookFileApi>,
+    ): ReaderRepository = AbsReader(server, progress, sights, files)
 
     @Provides
     @ProfileScoped

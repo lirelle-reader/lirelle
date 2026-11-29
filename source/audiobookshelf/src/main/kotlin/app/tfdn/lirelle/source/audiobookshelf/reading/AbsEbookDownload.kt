@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.source.audiobookshelf.reading
 
 import app.tfdn.lirelle.core.library.model.DownloadProgress
-import app.tfdn.lirelle.source.audiobookshelf.library.AbsRemote
 import java.io.IOException
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
@@ -22,8 +21,14 @@ private class SinkFailure(cause: IOException) : RuntimeException(cause)
  */
 internal object AbsEbookDownload {
 
-    suspend fun fetch(remote: AbsRemote, itemId: String, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
-        val body = remote.api.ebook(itemId)
+    /** The ebook of [itemId], asked through [api], the profile's client for long transfers. */
+    suspend fun fetch(
+        api: AbsEbookFileApi,
+        itemId: String,
+        sink: OutputStream,
+        onProgress: (DownloadProgress) -> Unit,
+    ) {
+        val body = api.ebook(itemId)
         withContext(Dispatchers.IO) { body.use { copy(it, sink, onProgress) } }
     }
 

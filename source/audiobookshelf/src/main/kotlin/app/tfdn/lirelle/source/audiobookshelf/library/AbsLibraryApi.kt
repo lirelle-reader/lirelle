@@ -28,7 +28,7 @@ import retrofit2.http.QueryMap
  * Audiobookshelf's routes the library reads, relative to the server's address. A list is asked by page, the first
  * being 0, and says its total in its answer; `limit=0` asks for a whole list of items or collections, never of
  * series (the server answers none). Home's shelves, the search and the genres are in [AbsBrowseApi], what listening
- * reads and writes in [AbsListeningApi], what reading writes and fetches in [AbsReadingApi], which it extends.
+ * reads and writes in [AbsListeningApi], what reading writes in [AbsReadingApi], which it extends.
  */
 internal interface AbsLibraryApi : AbsBrowseApi, AbsListeningApi, AbsReadingApi {
 
