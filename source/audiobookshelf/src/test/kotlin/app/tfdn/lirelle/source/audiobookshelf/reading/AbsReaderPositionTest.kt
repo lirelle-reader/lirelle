@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.testing.H2g2Id
 import app.tfdn.lirelle.source.audiobookshelf.testing.IndesNoiresId
 import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
+import app.tfdn.lirelle.source.audiobookshelf.testing.PetitPrinceId
 import app.tfdn.lirelle.source.audiobookshelf.testing.ProgressRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.ReadingRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.RecordedOn
@@ -122,11 +123,26 @@ class AbsReaderPositionTest {
     }
 
     @Test
-    fun `a finished book is at its end`() {
+    fun `a finished book read again is at its ebook's place, its own percentage`() {
         val record = recordedRecord("progress-indes-noires").with("isFinished", JsonPrimitive(true))
         routes.answer(progressPath(IndesNoiresId)) { routeAnswer(record.toString()) }
 
-        assertThat(read(ebookFileId("item-indes-noires-expanded")).percent).isEqualTo(100.0)
+        val place = read(ebookFileId("item-indes-noires-expanded"))
+
+        assertThat(place.cfi).isEqualTo("epubcfi(/6/28!/4/2/2/1:0)")
+        assertThat(place.percent).isWithin(1e-9).of(44.0)
+    }
+
+    @Test
+    fun `a book finished without an ebook place is at its end`() {
+        // Le Petit Prince, finished by listening: no ebook place in its record.
+        routes.answer(progressPath(PetitPrinceId), fixtureBody("progress-petit-prince"))
+
+        val place = read(ebookFileId("item-petit-prince-expanded"))
+
+        assertThat(place.percent).isEqualTo(100.0)
+        assertThat(place.cfi).isNull()
+        assertThat(place.page).isNull()
     }
 
     @Test
