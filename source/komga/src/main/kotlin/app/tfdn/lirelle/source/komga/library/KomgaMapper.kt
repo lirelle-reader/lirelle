@@ -34,8 +34,8 @@ private const val FullPercent = 100
  * Turns Komga's answers into the app's models, against the profile's [serverUrl], so the screens never build a URL.
  * Komga's ids are its own text, used as they are. A cover is the item's thumbnail under one URL, unversioned: Komga
  * keeps an item's `lastModified` when its thumbnail changes, so the cover loader checks it with its `ETag`, as the
- * server's cache headers ask. A comic is offered to the comics reader, as one file read by pages; Komga's PDFs and
- * EPUBs are offered nothing yet.
+ * server's cache headers ask. A comic is offered to the comics reader, a PDF to the page reader, and an EPUB to the
+ * book reader.
  */
 internal class KomgaMapper(private val serverUrl: String) {
 
@@ -51,7 +51,7 @@ internal class KomgaMapper(private val serverUrl: String) {
         progressPercent = percentOf(dto.readProgress, dto.media.pagesCount),
         lastActivityAt = instant(dto.readProgress?.readDate),
         // Ready or not: a card that opened the reader of EPUBs would say the book has none.
-        pagedKind = PagedKind.Comic.takeIf { readsAsPictures(dto) },
+        pagedKind = pagedKindOf(dto),
     )
 
     /**
@@ -80,7 +80,7 @@ internal class KomgaMapper(private val serverUrl: String) {
         addedAt = instant(dto.created),
         narrators = emptyList(),
         collections = emptyList(),
-        files = listOfNotNull(comicFileOf(dto)),
+        files = listOfNotNull(bookFileOf(dto)),
         readState = readStateOf(dto.readProgress),
         startedAt = instant(dto.readProgress?.created),
         pageDirection = pageDirectionOf(series?.metadata?.readingDirection),

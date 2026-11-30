@@ -25,14 +25,17 @@ internal interface KomgaReadingApi {
     @GET("api/v1/books/{bookId}/progression")
     suspend fun progression(@Path("bookId") bookId: String): Response<StoredProgressionDto>
 
+    /** The Readium positions of an EPUB; each entry is a valid locator for [saveProgression]. */
+    @GET("api/v1/books/{bookId}/positions")
+    suspend fun positions(@Path("bookId") bookId: String): PositionsDto
+
     /** The series' next book; 404 after its last. */
     @GET("api/v1/books/{bookId}/next")
     suspend fun next(@Path("bookId") bookId: String): Response<BookDto>
 }
 
 /**
- * A place written to Komga (`R2Progression`): when the page was reached, by which device, and where. Every field is
- * sent, none having a default: Komga requires them all.
+ * A place written to Komga (`R2Progression`): when the place was reached, by which device, and where.
  */
 @Serializable
 internal data class ProgressionDto(val modified: String, val device: DeviceDto, val locator: LocatorDto)
@@ -41,18 +44,43 @@ internal data class ProgressionDto(val modified: String, val device: DeviceDto, 
 @Serializable
 internal data class DeviceDto(val id: String, val name: String)
 
-/** Where in the book (`R2Locator`): the page's address and format. */
+/** Where in the book (`R2Locator`): the page's or resource's address and format. */
 @Serializable
 internal data class LocatorDto(val href: String, val type: String, val locations: LocationsDto)
 
 /**
- * The page from 1 ([position], which Komga takes as the page of a comic) and how far into the book it is, from 0 to
- * 1. Komga requires [fragments], which a page has none of.
+ * Where in the book: the page or position from 1 ([position]), the share within an EPUB resource ([progression],
+ * required by Komga for EPUBs and omitted for comics and PDFs), and how far into the book it is ([totalProgression],
+ * 0 to 1). Komga requires [fragments].
  */
 @Serializable
-internal data class LocationsDto(val fragments: List<String>, val position: Int, val totalProgression: Double)
+internal data class LocationsDto(
+    val fragments: List<String>,
+    val position: Int? = null,
+    val progression: Double? = null,
+    val totalProgression: Double,
+)
 
-/** What the app reads of the place Komga holds: when it was read, on which device, and at which page. */
+/** Komga's Readium positions of an EPUB (`/positions`). */
+@Serializable
+internal data class PositionsDto(val total: Int = 0, val positions: List<PositionLocatorDto> = emptyList())
+
+/** One Readium position of an EPUB: its relative [href], its [type], and its [locations]. */
+@Serializable
+internal data class PositionLocatorDto(
+    val href: String = "",
+    val type: String = "",
+    val locations: PositionLocationsDto = PositionLocationsDto(),
+)
+
+@Serializable
+internal data class PositionLocationsDto(
+    val progression: Double? = null,
+    val position: Int? = null,
+    val totalProgression: Double? = null,
+)
+
+/** What the app reads of the place Komga holds: when it was read, on which device, and where. */
 @Serializable
 internal data class StoredProgressionDto(
     val modified: String? = null,
@@ -64,8 +92,12 @@ internal data class StoredProgressionDto(
 internal data class StoredDeviceDto(val id: String? = null)
 
 @Serializable
-internal data class StoredLocatorDto(val locations: StoredLocationsDto? = null)
+internal data class StoredLocatorDto(val href: String? = null, val locations: StoredLocationsDto? = null)
 
-/** The page from 1 of a comic's place. */
+/** Where in the book: the page/position from 1, the resource progression, and the total progression (0..1). */
 @Serializable
-internal data class StoredLocationsDto(val position: Int? = null)
+internal data class StoredLocationsDto(
+    val position: Int? = null,
+    val progression: Double? = null,
+    val totalProgression: Double? = null,
+)

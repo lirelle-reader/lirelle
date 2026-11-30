@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
+import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.ReadingPosition
@@ -84,14 +85,16 @@ class KomgaReaderTest {
         }
         server.start()
         url = server.serverUrl
+        val client = OkHttpClient()
         reader = KomgaReader(
             session = FakeProfileSession(komgaSession(url)),
-            api = KomgaApis(OkHttpClient(), KomgaJson, KomgaReadingApi::class.java),
+            api = KomgaApis(client, KomgaJson, KomgaReadingApi::class.java),
             errors = KomgaErrors(),
             pageFormats = {
                 formatsAsked++
                 formats()
             },
+            files = KomgaApis(client, KomgaJson, KomgaFileApi::class.java),
             deviceLabel = DeviceLabelProvider { "Galaxy Tab Test (Lirelle)" },
             now = { Now },
         )
@@ -480,22 +483,147 @@ class KomgaReaderTest {
             .isEqualTo(ApiResult.Failure(ApiError.NotFound))
     }
 
+    // EPUB positions, progressions and whole-file downloads.
+
     @Test
-    fun `a place with no page is not one of a comic, and Komga is not asked`(): Unit = runBlocking {
+    fun `an EPUB's position reads totalProgression from Komga's progression, falling back to book progress`():
+        Unit = runBlocking {
+        val epubBook = ReadingBookJson
+            .replace(""""mediaProfile":"DIVINA"""", """"mediaProfile":"EPUB"""")
+            .replace(""""mediaType":"application/zip"""", """"mediaType":"application/epub+zip"""")
+        val epubProgression = """{"modified":"2026-11-22T07:45:10Z","device":{"id":"0WEB","name":"Web"},""" +
+            """"locator":{"href":"epub/text/ch2.xhtml","type":"application/xhtml+xml",""" +
+            """"locations":{"progression":0.5,"position":12,"totalProgression":0.425}}}"""
+        answer("GET /api/v1/books/0BK1A", body = epubBook)
+        answer("GET /api/v1/books/0BK1A/progression", body = epubProgression)
+
+        assertThat(reader.position(Album)).isEqualTo(
+            ApiResult.Success(
+                ReadingPosition(
+                    fileId = Album,
+                    cfi = null,
+                    percent = 42.5,
+                    updatedAt = Instant.parse("2026-11-22T07:45:10Z"),
+                    page = null,
+                ),
+            ),
+        )
+
+        // When /progression has no body (204), falls back to the book's readProgress ratio.
+        answer("GET /api/v1/books/0BK1A/progression", code = 204)
+        val fallback = (reader.position(Album) as ApiResult.Success).value
+        assertThat(fallback.page).isNull()
+        assertThat(fallback.cfi).isNull()
+        assertThat(fallback.percent).isWithin(0.1).of(25.0)
+    }
+
+    @Test
+    fun `a finished EPUB's position is 100 percent without asking progression`(): Unit = runBlocking {
+        val finishedEpub = ReadVolumeJson
+            .replace(""""mediaProfile":"DIVINA"""", """"mediaProfile":"EPUB"""")
+        answer("GET /api/v1/books/0BK1A", body = finishedEpub)
+
+        val result = (reader.position(Album) as ApiResult.Success).value
+        assertThat(result.percent).isEqualTo(100.0)
+        assertThat(result.page).isNull()
+        assertThat(result.cfi).isNull()
+        assertThat(requests().map { it.route() }).containsExactly("GET /api/v1/books/0BK1A")
+    }
+
+    @Test
+    fun `an EPUB's place picks the closest Readium position from Komga, caches positions, and finishes at the last`():
+        Unit = runBlocking {
+        val positionsJson = """{"total":3,"positions":[""" +
+            """{"href":"epub/ch1.xhtml","type":"application/xhtml+xml",""" +
+            """"locations":{"progression":0.0,"position":1,"totalProgression":0.3333}},""" +
+            """{"href":"epub/ch2.xhtml","type":"application/xhtml+xml",""" +
+            """"locations":{"progression":0.5,"position":2,"totalProgression":0.6667}},""" +
+            """{"href":"epub/ch3.xhtml","type":"application/xhtml+xml",""" +
+            """"locations":{"progression":0.75,"position":3,"totalProgression":1.0}}]}"""
+        answer("GET /api/v1/books/0BK1A/positions", body = positionsJson)
+        answer("PUT /api/v1/books/0BK1A/progression", code = 204)
+
+        assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/4)", percent = 65.0))
+            .isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.parse("2026-11-23T09:30:00.250Z"))))
+        // Near the end but unfinished: never picks the last position (which would mark the EPUB completed).
+        assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/4)", percent = 95.0))
+            .isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.parse("2026-11-23T09:30:00.250Z"))))
+        assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/6)", percent = 100.0))
+            .isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.parse("2026-11-23T09:30:00.250Z"))))
+
+        val seen = requests()
+        // /positions is fetched once and cached for the next saves.
+        assertThat(seen.map { it.route() }).containsExactly(
+            "GET /api/v1/books/0BK1A/positions",
+            "PUT /api/v1/books/0BK1A/progression",
+            "PUT /api/v1/books/0BK1A/progression",
+            "PUT /api/v1/books/0BK1A/progression",
+        ).inOrder()
+        assertThat(seen[1].bodyText()).contains(""""href":"epub/ch2.xhtml"""")
+        assertThat(seen[1].bodyText()).contains(""""progression":0.5""")
+        assertThat(seen[1].bodyText()).contains(""""position":2""")
+        assertThat(seen[2].bodyText()).contains(""""href":"epub/ch2.xhtml"""")
+        assertThat(seen[2].bodyText()).contains(""""position":2""")
+        assertThat(seen[3].bodyText()).contains(""""href":"epub/ch3.xhtml"""")
+        assertThat(seen[3].bodyText()).contains(""""progression":0.75""")
+        assertThat(seen[3].bodyText()).contains(""""totalProgression":1.0""")
+        assertThat(formatsAsked).isEqualTo(0)
+    }
+
+    @Test
+    fun `an EPUB whose media is not ready fails as retryable, and a missing one as not found`(): Unit = runBlocking {
+        answer("GET /api/v1/books/0BK1A/positions", code = 404)
+        answer("GET /api/v1/books/0BK1A", body = ReadingBookJson.replace(""""READY"""", """"OUTDATED""""))
+        assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/4)", percent = 20.0))
+            .isEqualTo(ApiResult.Failure(ApiError.ServerFailed))
+
+        answer("GET /api/v1/books/0BK1A", code = 404)
         assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/4)", percent = 20.0))
             .isEqualTo(ApiResult.Failure(ApiError.NotFound))
-        assertThat(server.requestCount).isEqualTo(0)
-        assertThat(formatsAsked).isEqualTo(0)
+    }
+
+    @Test
+    fun `a whole file is downloaded with progress, and its URL is the book's file route`(): Unit = runBlocking {
+        val bytes = "hello epub bytes".toByteArray()
+        answers += "GET /api/v1/books/0BK1A/file" to { _ ->
+            MockResponse(
+                code = 200,
+                headers = headersOf("Content-Type", "application/epub+zip"),
+                body = String(bytes),
+            )
+        }
+        val sink = ByteArrayOutputStream()
+        val progress = mutableListOf<DownloadProgress>()
+
+        assertThat(reader.fileUrl(Album, audioless = false)).isEqualTo("$url/api/v1/books/0BK1A/file")
+        assertThat(reader.download(Album, audioless = false, sink) { progress += it })
+            .isEqualTo(ApiResult.Success(Unit))
+        assertThat(sink.toByteArray()).isEqualTo(bytes)
+        assertThat(progress.last()).isEqualTo(DownloadProgress(bytes.size.toLong(), bytes.size.toLong()))
+
+        // 403 (missing FILE_DOWNLOAD role) maps to NotFound.
+        answer("GET /api/v1/books/0BK1A/file", code = 403)
+        assertThat(reader.download(Album, audioless = false, ByteArrayOutputStream()) {})
+            .isEqualTo(ApiResult.Failure(ApiError.NotFound))
     }
 
     // The next volume.
 
     @Test
-    fun `the next volume is the series' next book on Komga`(): Unit = runBlocking {
+    fun `the next volume matches the asking reader's group`(): Unit = runBlocking {
+        val epubNext = UnreadBookJson.replace(""""mediaProfile":"DIVINA"""", """"mediaProfile":"EPUB"""")
         answer("GET /api/v1/books/0BK1A/next", body = UnreadBookJson)
 
         assertThat(reader.nextVolume(SeriesId("0SR1A"), BookId("0BK1A"), VolumeGroup.Comics))
             .isEqualTo(ApiResult.Success(NextVolume(BookId("0BK2B"), title = "Tidewater 04", seriesIndex = "4")))
+        assertThat(reader.nextVolume(SeriesId("0SR1A"), BookId("0BK1A"), VolumeGroup.Epub))
+            .isEqualTo(ApiResult.Success(null))
+
+        answer("GET /api/v1/books/0BK1A/next", body = epubNext)
+        assertThat(reader.nextVolume(SeriesId("0SR1A"), BookId("0BK1A"), VolumeGroup.Epub))
+            .isEqualTo(ApiResult.Success(NextVolume(BookId("0BK2B"), title = "Tidewater 04", seriesIndex = "4")))
+        assertThat(reader.nextVolume(SeriesId("0SR1A"), BookId("0BK1A"), VolumeGroup.Comics))
+            .isEqualTo(ApiResult.Success(null))
     }
 
     @Test
@@ -512,18 +640,14 @@ class KomgaReaderTest {
     // What Komga does not do.
 
     @Test
-    fun `no narration, session, finished reading, rating nor whole file, and Komga is not asked`(): Unit =
-        runBlocking {
-            val session = ReadingSessionReport("s1", TwoDaysAgo, Now, 600, 10.0, 60.0)
+    fun `no narration, session, finished reading nor rating, and Komga is not asked`(): Unit = runBlocking {
+        val session = ReadingSessionReport("s1", TwoDaysAgo, Now, 600, 10.0, 60.0)
 
-            assertThat(reader.saveNarration(Album, NarrationPlace(1.0, "a.html#p1", 0), 10.0))
-                .isEqualTo(ApiResult.Failure(ApiError.NotFound))
-            assertThat(reader.saveSession(Album, session)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
-            assertThat(reader.finishedReading(BookId("0BK1A"))).isEqualTo(ApiResult.Success(null))
-            assertThat(reader.rate(ReadId("1"), 4)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
-            assertThat(reader.fileUrl(Album, audioless = false)).isNull()
-            assertThat(reader.download(Album, audioless = false, ByteArrayOutputStream()) {})
-                .isEqualTo(ApiResult.Failure(ApiError.NotFound))
-            assertThat(server.requestCount).isEqualTo(0)
-        }
+        assertThat(reader.saveNarration(Album, NarrationPlace(1.0, "a.html#p1", 0), 10.0))
+            .isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(reader.saveSession(Album, session)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(reader.finishedReading(BookId("0BK1A"))).isEqualTo(ApiResult.Success(null))
+        assertThat(reader.rate(ReadId("1"), 4)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(server.requestCount).isEqualTo(0)
+    }
 }

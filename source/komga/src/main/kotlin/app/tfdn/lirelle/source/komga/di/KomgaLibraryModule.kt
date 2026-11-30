@@ -32,6 +32,7 @@ import app.tfdn.lirelle.source.komga.library.KomgaLibrary
 import app.tfdn.lirelle.source.komga.library.KomgaLibraryApi
 import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
+import app.tfdn.lirelle.source.komga.reading.KomgaFileApi
 import app.tfdn.lirelle.source.komga.reading.KomgaReader
 import app.tfdn.lirelle.source.komga.reading.KomgaReadingApi
 import dagger.Module
@@ -85,8 +86,9 @@ internal object KomgaLibraryModule {
         session: ProfileSession,
         api: KomgaApis<KomgaReadingApi>,
         pages: KomgaPageSource,
+        files: KomgaApis<KomgaFileApi>,
         deviceLabel: DeviceLabelProvider,
-    ): ReaderRepository = KomgaReader(session, api, KomgaErrors(), pages, deviceLabel)
+    ): ReaderRepository = KomgaReader(session, api, KomgaErrors(), pages, files, deviceLabel)
 
     @Provides
     @ProfileScoped

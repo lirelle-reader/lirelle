@@ -68,7 +68,13 @@ class KomgaDownloadRefusalsTest {
             KomgaErrors(),
         ) { server.serverUrl }
         val files = DownloadFiles(folder.newFolder("downloads"))
-        val downloader = Downloader(OkHttpClient(), files, KomgaDownloadLocations(pages), refusals, Dispatchers.IO)
+        val downloader = Downloader(
+            OkHttpClient(),
+            files,
+            KomgaDownloadLocations(pages) { server.serverUrl },
+            refusals,
+            Dispatchers.IO,
+        )
         val page = PlannedFile(
             name = "0",
             source = FileSource.Page(Album, PagedKind.Comic, 0),

@@ -9,18 +9,23 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
+import app.tfdn.lirelle.source.komga.network.bookFileUrl
 import java.net.HttpURLConnection
 import okhttp3.Response
 
 /**
  * Where a Komga profile's server serves what is kept of its books: a comic's pages, where the comics reader fetches
- * them ([pages], of the profile's server) — a download is the same request as reading it. Nothing else yet: no file
- * is fetched whole (3c), and Komga has no audio nor narration.
+ * them ([pages], of the profile's server), and an EPUB's or a PDF's whole file (`GET api/v1/books/:id/file`, on
+ * [serverUrl]). Komga has no audio nor narration.
  */
-internal class KomgaDownloadLocations(private val pages: PageSource) : DownloadLocations {
+internal class KomgaDownloadLocations(
+    private val pages: PageSource,
+    private val serverUrl: () -> String,
+) : DownloadLocations {
     override fun url(bookId: BookId, source: FileSource): String? = when (source) {
         is FileSource.Page -> pages.pageUrl(source.kind, source.fileId, source.index)
-        is FileSource.Whole, is FileSource.Audioless, is FileSource.AudioAsset, is FileSource.ReadAlongTrack -> null
+        is FileSource.Whole -> bookFileUrl(serverUrl(), source.fileId)
+        is FileSource.Audioless, is FileSource.AudioAsset, is FileSource.ReadAlongTrack -> null
     }
 }
 

@@ -1,4 +1,4 @@
-Lirelle reads, shows and plays the books, comics and audiobooks of your own server — BookOrbit; Komga, for comics; Audiobookshelf, for audiobooks and books; or Kavita, for books, comics and manga. It signs in to a server you or a friend runs; there is no store, no account to create with us, and nothing to buy.
+Lirelle reads, shows and plays the books, comics and audiobooks of your own server — BookOrbit; Komga, for comics, EPUBs and PDFs; Audiobookshelf, for audiobooks and books; or Kavita, for books, comics and manga. It signs in to a server you or a friend runs; there is no store, no account to create with us, and nothing to buy.
 
 <b>Books</b>
 • EPUB, MOBI, AZW/AZW3 and FB2, paged or scrolled

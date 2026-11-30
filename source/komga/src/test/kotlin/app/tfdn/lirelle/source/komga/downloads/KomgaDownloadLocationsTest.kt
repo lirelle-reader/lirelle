@@ -42,14 +42,15 @@ class KomgaDownloadLocationsTest {
         server.start()
         url = server.serverUrl
         pages = KomgaPageSource(KomgaApis(OkHttpClient(), KomgaJson, KomgaPagesApi::class.java), KomgaErrors()) { url }
-        locations = KomgaDownloadLocations(pages)
+        locations = KomgaDownloadLocations(pages) { url }
     }
 
     @After
     fun tearDown() = server.close()
 
     @Test
-    fun `a page is fetched at its address, as a JPEG when the device cannot draw it`(): Unit = runBlocking {
+    fun `a page is fetched at its address, as a JPEG when the device cannot draw it, and a whole file at file`():
+        Unit = runBlocking {
         server.enqueueJson(PagesJson)
         assertThat(pages.pageCount(PagedKind.Comic, Album)).isEqualTo(ApiResult.Success(2))
 
@@ -57,9 +58,10 @@ class KomgaDownloadLocationsTest {
             .isEqualTo("$url/api/v1/books/0BK1A/pages/1")
         assertThat(locations.url(Book, FileSource.Page(Album, PagedKind.Comic, 1)))
             .isEqualTo("$url/api/v1/books/0BK1A/pages/2?convert=jpeg")
-        // Komga serves no pages of a DjVu, nor any file whole, audio or narration.
+        assertThat(locations.url(Book, FileSource.Whole(Album)))
+            .isEqualTo("$url/api/v1/books/0BK1A/file")
+        // Komga serves no pages of a DjVu, nor audioless, audio or narration.
         assertThat(locations.url(Book, FileSource.Page(Album, PagedKind.Djvu, 0))).isNull()
-        assertThat(locations.url(Book, FileSource.Whole(Album))).isNull()
         assertThat(locations.url(Book, FileSource.Audioless(Album))).isNull()
         assertThat(locations.url(Book, FileSource.AudioAsset("a"))).isNull()
         assertThat(locations.url(Book, FileSource.ReadAlongTrack(Album, "a.mp3"))).isNull()
