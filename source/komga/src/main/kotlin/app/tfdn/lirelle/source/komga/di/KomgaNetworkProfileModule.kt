@@ -21,8 +21,8 @@ import app.tfdn.lirelle.source.komga.network.KomgaAccountPictures
 import app.tfdn.lirelle.source.komga.network.KomgaAccountRepository
 import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
+import app.tfdn.lirelle.source.komga.network.KomgaFilePatience
 import app.tfdn.lirelle.source.komga.network.KomgaKeyAuthorizer
-import app.tfdn.lirelle.source.komga.network.PassThrough
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -70,14 +70,17 @@ internal object KomgaNetworkProfileModule {
     fun accountPictures(): AccountPictures = KomgaAccountPictures
 
     @Provides
+    @ProfileScoped
     @LongTransferOf(ServerKind.Komga)
-    fun longTransfer(): Interceptor = PassThrough
+    fun longTransfer(): Interceptor = KomgaFilePatience()
 
-    /** Made for each object that takes it, as BookOrbit's: it holds nothing but the profile's pages. */
+    /** Made for each object that takes it, as BookOrbit's: it holds the profile's pages and server URL. */
     @Provides
     @SourceOf(ServerKind.Komga)
-    fun downloadLocations(@SourceOf(ServerKind.Komga) pages: PageSource): DownloadLocations =
-        KomgaDownloadLocations(pages)
+    fun downloadLocations(
+        session: ProfileSession,
+        @SourceOf(ServerKind.Komga) pages: PageSource,
+    ): DownloadLocations = KomgaDownloadLocations(pages) { session.session.value.serverUrl }
 
     @Provides
     @SourceOf(ServerKind.Komga)

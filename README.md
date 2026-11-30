@@ -24,9 +24,9 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 
 ## What it does
 
-- **Four kinds of servers**: BookOrbit, for everything below; Komga, for comics; Audiobookshelf, for audiobooks and
-  books; Kavita, for books, comics and manga. Each server and account is a profile of its own, and their data are kept
-  apart; you switch from one to the other in two taps, from the profile button of the home screen.
+- **Four kinds of servers**: BookOrbit, for everything below; Komga, for comics, EPUBs and PDFs; Audiobookshelf, for
+  audiobooks and books; Kavita, for books, comics and manga. Each server and account is a profile of its own, and their
+  data are kept apart; you switch from one to the other in two taps, from the profile button of the home screen.
 - **Books**: EPUB, MOBI, AZW/AZW3 and FB2, paged or scrolled, with bookmarks, highlights, notes and search.
 - **A reader to your liking**: themes (light, sepia, dark, black), fonts (serif, sans-serif, one made for dyslexic
   readers, or the book's own), text size, line spacing, margins, alignment and hyphenation, a header and a footer of
@@ -55,7 +55,8 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - It does not read files outside a server, and has no store, no purchases and no DRM.
 - It does not manage the library (metadata, imports): that is the server's job.
 - It does not mix several servers in one library: each profile shows its own.
-- With Komga, it reads comics only: Komga's EPUBs and PDFs are not opened yet.
+- With Komga, there are no audiobooks, no bookmarks, highlights or notes, and no ratings; reading an EPUB or a PDF and
+  downloading need the account's File Download role.
 - With Audiobookshelf, it plays audiobooks and reads books (EPUB, MOBI, AZW3 and PDF): comics (Komga or Kavita are the
   servers for comics), podcasts and supplementary files are not supported; there is no read-along, no bookmarks,
   highlights or notes in books, no notes on audio bookmarks, no ratings, and no server transcoding; listening again to a

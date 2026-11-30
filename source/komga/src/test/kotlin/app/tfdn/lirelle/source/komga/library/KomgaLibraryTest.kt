@@ -175,10 +175,11 @@ class KomgaLibraryTest {
                     readState = ReadState.Read,
                     progressPercent = 100,
                     lastActivityAt = Instant.parse("2026-11-01T22:00:00Z"),
+                    pagedKind = PagedKind.Pdf,
                 ),
             ).inOrder()
-            // A comic's card opens the comics reader; a PDF of Komga's opens nothing yet.
-            assertThat(books.map { it.isPaged }).containsExactly(true, true, false).inOrder()
+            // Comics and PDFs open the page reader.
+            assertThat(books.map { it.isPaged }).containsExactly(true, true, true).inOrder()
         }
 
     @Test
@@ -203,7 +204,7 @@ class KomgaLibraryTest {
         }
 
     @Test
-    fun `a card Komga does not read as pictures is no comic, ready or not`() = runBlocking<Unit> {
+    fun `a card's paged kind matches its Komga profile, ready or not`() = runBlocking<Unit> {
         val epub = UnreadBookJson.replace(""""mediaProfile":"DIVINA"""", """"mediaProfile":"EPUB"""")
         answer(
             "POST /api/v1/books/list",
@@ -218,7 +219,7 @@ class KomgaLibraryTest {
 
         val books = library.books(BookListSource.AllBooks, BookListRequest()).items.asSnapshot()
 
-        assertThat(books.map { it.pagedKind }).containsExactly(null, null, null)
+        assertThat(books.map { it.pagedKind }).containsExactly(null, PagedKind.Pdf, null).inOrder()
     }
 
     @Test
@@ -657,18 +658,34 @@ class KomgaLibraryTest {
     }
 
     @Test
-    fun `a PDF of Komga's has nothing to read yet, and a book not analysed none either`() = runBlocking<Unit> {
+    fun `a PDF and an EPUB of Komga's offer their file once ready, and an unanalysed book none`() = runBlocking<Unit> {
+        val epubJson = UnreadBookJson
+            .replace(""""id":"0BK2B"""", """"id":"0BK4D"""")
+            .replace(""""mediaProfile":"DIVINA"""", """"mediaProfile":"EPUB"""")
+            .replace(
+                """"mediaType":"application/x-rar-compressed; version=5"""",
+                """"mediaType":"application/epub+zip"""",
+            )
         answer("GET /api/v1/books/0BK3C", ReadOneShotJson)
         answer("GET /api/v1/series/0SR2B", UntitledSeriesJson)
+        answer("GET /api/v1/books/0BK4D", epubJson)
+        answer("GET /api/v1/series/0SR1A", UntitledSeriesJson)
         answer("GET /api/v1/books/0BK5E", DeletedBookJson.replace(""""deleted":true""", """"deleted":false"""))
 
         val pdf = (library.book(BookId("0BK3C")) as ApiResult.Success).value
+        val epub = (library.book(BookId("0BK4D")) as ApiResult.Success).value
         val unknown = (library.book(BookId("0BK5E")) as ApiResult.Success).value
 
-        assertThat(pdf.files).isEmpty()
-        assertThat(pdf.isPaged).isFalse()
-        // Komga serves the PDF's file: it is only not read yet.
+        assertThat(pdf.files.map { it.format }).containsExactly("PDF")
+        assertThat(pdf.isPaged).isTrue()
+        assertThat(pdf.pagedKind).isEqualTo(PagedKind.Pdf)
         assertThat(pdf.filesUnavailable).isFalse()
+
+        assertThat(epub.files.map { it.format }).containsExactly("EPUB")
+        assertThat(epub.isPaged).isFalse()
+        assertThat(epub.pagedKind).isNull()
+        assertThat(epub.filesUnavailable).isFalse()
+
         assertThat(unknown.files).isEmpty()
         assertThat(unknown.filesUnavailable).isTrue()
     }

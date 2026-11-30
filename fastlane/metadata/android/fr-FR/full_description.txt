@@ -1,4 +1,4 @@
-Lirelle lit, affiche et fait écouter les livres, BD et livres audio de votre propre serveur — BookOrbit ; Komga, pour les BD ; Audiobookshelf, pour les livres audio et les livres ; ou Kavita, pour les livres, BD et mangas. Il se connecte à un serveur que vous ou un proche faites tourner : pas de boutique, pas de compte à créer chez nous, rien à acheter.
+Lirelle lit, affiche et fait écouter les livres, BD et livres audio de votre propre serveur — BookOrbit ; Komga, pour les BD, EPUB et PDF ; Audiobookshelf, pour les livres audio et les livres ; ou Kavita, pour les livres, BD et mangas. Il se connecte à un serveur que vous ou un proche faites tourner : pas de boutique, pas de compte à créer chez nous, rien à acheter.
 
 <b>Livres</b>
 • EPUB, MOBI, AZW/AZW3 et FB2, en pages ou en défilement

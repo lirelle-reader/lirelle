@@ -3,25 +3,41 @@ package app.tfdn.lirelle.source.komga.library
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.BookFileKind
+import app.tfdn.lirelle.core.library.model.PagedKind
+import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
 
 /** The media profile of a book Komga reads as pictures (Readium's name for them). */
 private const val DivinaProfile = "DIVINA"
 
-/** The status of a book's media Komga serves the pages of. */
+/** The media profile of a PDF on Komga. */
+private const val PdfProfile = "PDF"
+
+/** The media profile of an EPUB on Komga. */
+private const val EpubProfile = "EPUB"
+
+/** The status of a book's media once Komga has analysed it and serves its file or pages. */
 private const val ReadyStatus = "READY"
 
 /**
- * Whether Komga reads the book's file as an album of pictures, whatever the state of its media: its card opens the
- * comics reader, which reads the copy the device keeps while Komga serves no page of it, or says there is no comic.
+ * The paged reader a book's card opens, whatever the state of its media: a comic (`DIVINA`) or a PDF (`PDF`), whose
+ * reader reads a kept copy while Komga serves none of it, or says it is unavailable. Null for an EPUB (which opens
+ * the book reader) and for a book whose profile Komga does not know yet.
  */
-internal fun readsAsPictures(dto: BookDto): Boolean = dto.media.mediaProfile == DivinaProfile
+internal fun pagedKindOf(dto: BookDto): PagedKind? = when (dto.media.mediaProfile) {
+    DivinaProfile -> PagedKind.Comic
+    PdfProfile -> PagedKind.Pdf
+    else -> null
+}
 
-/**
- * Whether Komga reads the book's file as an album of pictures and serves its pages: a comic with a file the comics
- * reader opens. A book Komga has not analysed, or whose file changed since (its media not ready), has none yet.
- */
-internal fun isComic(dto: BookDto): Boolean = readsAsPictures(dto) && dto.media.status == ReadyStatus
+/** Whether Komga reads the book's file as an EPUB. */
+internal fun isEpub(dto: BookDto): Boolean = dto.media.mediaProfile == EpubProfile
+
+/** Whether [dto] opens in the reader of [group]: comics and PDFs in the page reader, EPUBs in the book reader. */
+internal fun matchesGroup(dto: BookDto, group: VolumeGroup): Boolean = when (group) {
+    VolumeGroup.Comics -> pagedKindOf(dto) != null
+    VolumeGroup.Epub -> isEpub(dto)
+}
 
 /**
  * Whether Komga holds the book's file but serves none of it for now: its media is not ready, as Komga has not
@@ -30,17 +46,22 @@ internal fun isComic(dto: BookDto): Boolean = readsAsPictures(dto) && dto.media.
 internal fun filesUnavailable(dto: BookDto): Boolean = dto.media.status != ReadyStatus
 
 /**
- * The book's one file when it is a comic, which the comics reader opens by its pages: its id is the book's, its
- * format named by its archive (CBZ when the app has no name for it), its version the date of its file on the
- * server's disk. Null for a PDF or an EPUB of Komga's, not read yet, and for a book Komga has not analysed, or
- * whose file changed since (its media not ready: Komga serves none of its pages).
+ * The book's one file once Komga has analysed it (`READY`): a comic (`DIVINA`), a PDF (`PDF`), or an EPUB (`EPUB`).
+ * Its id is the book's, its version the date of its file on the server's disk. Null for a book Komga has not
+ * analysed, whose file changed since (`OUTDATED`), or whose profile the app does not read.
  */
-internal fun comicFileOf(dto: BookDto): BookFile? {
-    if (!isComic(dto)) return null
+internal fun bookFileOf(dto: BookDto): BookFile? {
+    if (dto.media.status != ReadyStatus) return null
+    val format = when (dto.media.mediaProfile) {
+        DivinaProfile -> archiveFormatOf(dto.media.mediaType)
+        PdfProfile -> "PDF"
+        EpubProfile -> "EPUB"
+        else -> return null
+    }
     return BookFile(
         id = FileId(dto.id),
         kind = BookFileKind.Text,
-        format = archiveFormatOf(dto.media.mediaType),
+        format = format,
         sizeBytes = dto.sizeBytes.takeIf { it > 0 },
         isPrimary = true,
         narrationSeconds = null,

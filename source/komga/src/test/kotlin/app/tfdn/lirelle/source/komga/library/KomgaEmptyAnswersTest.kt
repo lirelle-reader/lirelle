@@ -12,13 +12,8 @@ import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.komga.network.KomgaAccountPictures
-import app.tfdn.lirelle.source.komga.network.PassThrough
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.junit.Test
 
 private val Book = BookId("0B00K")
@@ -58,21 +53,4 @@ class KomgaEmptyAnswersTest {
         assertThat(EmptyKomgaReadAlong().trackUrl(Book, File, "a.mp3")).isNull()
         assertThat(KomgaAccountPictures.pictureUrl("https://bd.example.com", "/avatar")).isNull()
     }
-
-    @Test
-    fun `no request is a long transfer, each goes on as it is`() {
-        val server = MockWebServer()
-        server.start()
-        try {
-            server.enqueue(MockResponse(code = 200, body = "ok"))
-            val client = OkHttpClient.Builder().addInterceptor(PassThrough).build()
-
-            val answer = client.newCall(Request.Builder().url(server.url("/api/v1/books/1/file")).build()).execute()
-
-            assertThat(answer.body.string()).isEqualTo("ok")
-        } finally {
-            server.close()
-        }
-    }
-
 }

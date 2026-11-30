@@ -2,6 +2,7 @@ package app.tfdn.lirelle.source.komga.di
 
 import app.tfdn.lirelle.core.comics.PageSource
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
+import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
@@ -11,11 +12,13 @@ import app.tfdn.lirelle.source.komga.comics.KomgaPageSource
 import app.tfdn.lirelle.source.komga.comics.KomgaPagesApi
 import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
+import app.tfdn.lirelle.source.komga.reading.KomgaFileApi
 import app.tfdn.lirelle.source.komga.reading.KomgaReadingApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import kotlinx.serialization.json.Json
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 
 /**
@@ -53,4 +56,14 @@ internal object KomgaReadingModule {
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Komga) json: Json,
     ): KomgaApis<KomgaReadingApi> = KomgaApis(client, json, KomgaReadingApi::class.java)
+
+    /** Whole book files (EPUBs and PDFs), on the profile's client with Komga's patience for long transfers. */
+    @Provides
+    @ProfileScoped
+    fun fileApi(
+        @AuthenticatedClient client: OkHttpClient,
+        @LongTransferOf(ServerKind.Komga) patience: Interceptor,
+        @SourceOf(ServerKind.Komga) json: Json,
+    ): KomgaApis<KomgaFileApi> =
+        KomgaApis(client.newBuilder().addInterceptor(patience).build(), json, KomgaFileApi::class.java)
 }
