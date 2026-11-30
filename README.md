@@ -8,7 +8,8 @@
 </p>
 
 Books, comics and audiobooks from your own [BookOrbit](https://github.com/bookorbit/bookorbit),
-[Komga](https://github.com/gotson/komga) or [Kavita](https://github.com/Kareadita/Kavita) server, on Android.
+[Komga](https://github.com/gotson/komga), [Audiobookshelf](https://github.com/advplyr/audiobookshelf) or
+[Kavita](https://github.com/Kareadita/Kavita) server, on Android.
 
 Lirelle is a client: it signs in to a server you or a friend runs, and reads, shows and plays what that server holds.
 
@@ -23,9 +24,9 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 
 ## What it does
 
-- **Three kinds of servers**: BookOrbit, for everything below; Komga, for comics; Kavita, for books, comics and
-  manga. Each server and account is a profile of its own, and their data are kept apart; you switch from one to the
-  other in two taps, from the profile button of the home screen.
+- **Four kinds of servers**: BookOrbit, for everything below; Komga, for comics; Audiobookshelf, for audiobooks and
+  books; Kavita, for books, comics and manga. Each server and account is a profile of its own, and their data are kept
+  apart; you switch from one to the other in two taps, from the profile button of the home screen.
 - **Books**: EPUB, MOBI, AZW/AZW3 and FB2, paged or scrolled, with bookmarks, highlights, notes and search.
 - **A reader to your liking**: themes (light, sepia, dark, black), fonts (serif, sans-serif, one made for dyslexic
   readers, or the book's own), text size, line spacing, margins, alignment and hyphenation, a header and a footer of
@@ -50,11 +51,16 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 
 ## What it does not do
 
-- It is not a server: you need a BookOrbit, Komga or Kavita server.
+- It is not a server: you need a BookOrbit, Komga, Audiobookshelf or Kavita server.
 - It does not read files outside a server, and has no store, no purchases and no DRM.
 - It does not manage the library (metadata, imports): that is the server's job.
 - It does not mix several servers in one library: each profile shows its own.
 - With Komga, it reads comics only: Komga's EPUBs and PDFs are not opened yet.
+- With Audiobookshelf, it plays audiobooks and reads books (EPUB, MOBI, AZW3 and PDF): comics (Komga or Kavita are the
+  servers for comics), podcasts and supplementary files are not supported; there is no read-along, no bookmarks,
+  highlights or notes in books, no notes on audio bookmarks, no ratings, and no server transcoding; listening again to a
+  finished audiobook clears its finished mark on the server, so it leaves the History until it is finished again;
+  downloading needs the account's download permission.
 - With Kavita, there are no audiobooks, no bookmarks, highlights or notes, and no ratings; reading an EPUB and
   downloading need the account's Download role.
 - In the car, it does not switch profiles: Android Auto shows the profile open on the phone. Cars with Android
@@ -70,8 +76,12 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 ## Requirements and install
 
 - Android 14 or later. Books need Android System WebView 120 or later, which the Play Store keeps up to date.
-- A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), or a Kavita server, 0.8.9 or later
-  (tested with Kavita 0.9.1.4). The editions of a book are grouped from BookOrbit 3.10.0.
+- A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), an Audiobookshelf server, 2.26 or later
+  (tested with Audiobookshelf 2.26.3 and 2.38.0), or a Kavita server, 0.8.9 or later (tested with Kavita 0.9.1.4). The
+  editions of a book are grouped from BookOrbit 3.10.0.
+- On BookOrbit and Audiobookshelf, sign in with your password or through the server's identity provider in your browser
+  (passkeys work; Audiobookshelf uses `lirelle://oauth` when allowed in the server's redirect URIs, else
+  `audiobookshelf://oauth`).
 - On Komga and Kavita, sign in with your password, through the server's identity provider, or with a key pasted from
   the server's settings; a passkey cannot be used through the provider inside the app: paste a key instead.
 
@@ -110,4 +120,4 @@ Some files come from other projects under their own licences (the reading engine
 the SIL Open Font License, the Gradle wrapper under the Apache License 2.0): [`REUSE.toml`](REUSE.toml) says which,
 and their texts are in [`LICENSES/`](LICENSES/).
 
-Lirelle is not affiliated with BookOrbit, Komga or Kavita.
+Lirelle is not affiliated with BookOrbit, Komga, Audiobookshelf or Kavita.

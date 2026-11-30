@@ -1,9 +1,10 @@
 # Politique de confidentialité
 
-*Dernière mise à jour : 27 novembre 2026.* [English version](PRIVACY.md)
+*Dernière mise à jour : 30 novembre 2026.* [English version](PRIVACY.md)
 
 Lirelle est une application Android qui lit, affiche et fait écouter les livres, BD et livres audio d’un serveur
-BookOrbit, Komga ou Kavita que vous y ajoutez. Cette politique dit ce que l’application fait de vos données.
+BookOrbit, Komga, Audiobookshelf ou Kavita que vous y ajoutez. Cette politique dit ce que l’application fait de vos
+données.
 
 ## Le développeur ne collecte rien
 
@@ -19,14 +20,20 @@ Lirelle ne parle qu’aux serveurs que vous ajoutez, et n’envoie à chacun que
   réglages d’Android, sinon son modèle), pour que le serveur puisse nommer la session ou la clé d’API qu’il crée pour
   lui ;
 - **pendant que vous lisez et écoutez :** votre progression de lecture et d’écoute, vos séances de lecture et d’écoute
-  (leur début, leur fin et l’avancée faite), vos signets, surlignages et notes, vos signets audio, et la note que vous
-  choisissez de donner à un livre terminé ;
+  (leur début, leur fin et l’avancée faite — et sur Audiobookshelf, le fabricant, le modèle et la version d’Android de
+  l’appareil, avec un identifiant tiré au hasard par profil, jamais l’Android ID), vos signets, surlignages et notes,
+  vos signets audio, et la note que vous choisissez de donner à un livre terminé ;
 - **avec chaque requête :** le nom et la version de l’application, la version d’Android et le modèle de l’appareil
   (son « user agent », par exemple `Lirelle/0.8.0 (Android 16; SM-S931B)`), pour que le serveur sache quelle
   application lui parle.
 
 Ce qu’un serveur fait de ces données relève de celui qui le gère, selon sa propre politique de confidentialité. Si
 vous gérez votre propre serveur, elles restent chez vous.
+
+**Connexion à BookOrbit ou à Audiobookshelf par son fournisseur d’identité (OIDC) :** la connexion s’ouvre dans le
+navigateur de votre appareil, chez le fournisseur d’identité utilisé par le serveur, et renvoie un code à usage unique
+que l’application échange avec le serveur contre une session ; supprimer un profil Audiobookshelf ferme sa session sur
+le serveur.
 
 **Connexion à Komga ou à Kavita par son fournisseur d’identité (OIDC) :** la connexion se fait dans une vue web, dans
 l’application, sur la page de connexion du serveur et du fournisseur d’identité qu’il utilise. La vue web se présente
