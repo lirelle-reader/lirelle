@@ -545,22 +545,28 @@ class KomgaReaderTest {
 
         assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/4)", percent = 65.0))
             .isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.parse("2026-11-23T09:30:00.250Z"))))
+        // Near the end but unfinished: never picks the last position (which would mark the EPUB completed).
+        assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/4)", percent = 95.0))
+            .isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.parse("2026-11-23T09:30:00.250Z"))))
         assertThat(reader.savePosition(Album, cfi = "epubcfi(/6/6)", percent = 100.0))
             .isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.parse("2026-11-23T09:30:00.250Z"))))
 
         val seen = requests()
-        // /positions is fetched once and cached for the next save.
+        // /positions is fetched once and cached for the next saves.
         assertThat(seen.map { it.route() }).containsExactly(
             "GET /api/v1/books/0BK1A/positions",
+            "PUT /api/v1/books/0BK1A/progression",
             "PUT /api/v1/books/0BK1A/progression",
             "PUT /api/v1/books/0BK1A/progression",
         ).inOrder()
         assertThat(seen[1].bodyText()).contains(""""href":"epub/ch2.xhtml"""")
         assertThat(seen[1].bodyText()).contains(""""progression":0.5""")
         assertThat(seen[1].bodyText()).contains(""""position":2""")
-        assertThat(seen[2].bodyText()).contains(""""href":"epub/ch3.xhtml"""")
-        assertThat(seen[2].bodyText()).contains(""""progression":0.75""")
-        assertThat(seen[2].bodyText()).contains(""""totalProgression":1.0""")
+        assertThat(seen[2].bodyText()).contains(""""href":"epub/ch2.xhtml"""")
+        assertThat(seen[2].bodyText()).contains(""""position":2""")
+        assertThat(seen[3].bodyText()).contains(""""href":"epub/ch3.xhtml"""")
+        assertThat(seen[3].bodyText()).contains(""""progression":0.75""")
+        assertThat(seen[3].bodyText()).contains(""""totalProgression":1.0""")
         assertThat(formatsAsked).isEqualTo(0)
     }
 

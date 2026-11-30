@@ -330,14 +330,16 @@ private class KomgaProgressions(
 
 /**
  * The Readium position of [positions] closest to [percent] (0..100): the last one at 100 % (which Komga takes as
- * finished), the first one at 0 %, otherwise the one whose `totalProgression` is nearest `percent / 100`.
+ * finished), the first one at 0 %, otherwise the closest non-terminal position whose `totalProgression` is nearest
+ * `percent / 100` so an unfinished save never marks the book finished.
  */
 private fun positionForPercent(positions: List<PositionLocatorDto>, percent: Double): PositionLocatorDto = when {
     percent >= Percent -> positions.last()
     percent <= 0.0 -> positions.first()
     else -> {
         val target = (percent / Percent).coerceIn(0.0, 1.0)
-        positions.minBy { abs((it.locations.totalProgression ?: 0.0) - target) }
+        val candidates = if (positions.size > 1) positions.dropLast(1) else positions
+        candidates.minBy { abs((it.locations.totalProgression ?: 0.0) - target) }
     }
 }
 
