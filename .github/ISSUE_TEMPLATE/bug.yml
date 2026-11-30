@@ -52,6 +52,7 @@ body:
       options:
         - BookOrbit
         - Komga
+        - Audiobookshelf
         - Kavita
     validations:
       required: true
