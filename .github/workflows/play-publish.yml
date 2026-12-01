@@ -1,0 +1,117 @@
+# Manual upload of an existing release tag (AAB, store listings, artwork, screenshots and changelogs) to Google Play.
+# Useful to catch up a release that was cut while PLAY_PUBLISH was off, or to resync store listings alone.
+name: Publish to Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (e.g. v1.0.0)
+        required: true
+        type: string
+      track:
+        description: Google Play track
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - beta
+          - alpha
+          - internal
+      release_status:
+        description: Google Play release status (ignored when metadata_only is true)
+        required: true
+        default: completed
+        type: choice
+        options:
+          - completed
+          - draft
+      metadata_only:
+        description: Upload only store listings, artwork and screenshots (skip AAB build and upload)
+        required: false
+        default: false
+        type: boolean
+
+# One Play upload at a time, never cancelled mid-edit.
+concurrency:
+  group: play-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 45
+    steps:
+      - name: Validate tag input
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a release tag like v1.0.0, got: $TAG" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Whole history and tag check
+        # The versionCode counts main's commits: a shallow clone would make a wrong one.
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          test "$(git rev-parse --is-shallow-repository)" = false
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
+          written_version=$(sed -n 's/^lirelle\.version=//p' gradle.properties)
+          test "v$written_version" = "$TAG"
+          computed_code=$((1000 + $(git rev-list --count --first-parent HEAD)))
+          written_code=$(sed -n 's/^lirelle\.versionCode=//p' gradle.properties)
+          echo "tag $TAG, computed versionCode $computed_code, written $written_code"
+          test "$computed_code" = "$written_code"
+      - uses: ./.github/actions/android-build
+        if: ${{ !inputs.metadata_only }}
+      - name: AAB, signed with the upload key
+        if: ${{ !inputs.metadata_only }}
+        env:
+          LIRELLE_UPLOAD_KEYSTORE_B64: ${{ secrets.LIRELLE_UPLOAD_KEYSTORE_B64 }}
+          LIRELLE_KEYSTORE_PASSWORD: ${{ secrets.LIRELLE_UPLOAD_KEYSTORE_PASSWORD }}
+          LIRELLE_KEY_ALIAS: ${{ secrets.LIRELLE_UPLOAD_KEY_ALIAS }}
+          LIRELLE_KEY_PASSWORD: ${{ secrets.LIRELLE_UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$LIRELLE_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          # Never from the build cache: a cached output of a library once gave a release an older module.
+          ./gradlew :app:bundleRelease --no-build-cache
+      - name: To Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ inputs.track }}
+          RELEASE_STATUS: ${{ inputs.release_status }}
+          METADATA_ONLY: ${{ inputs.metadata_only }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "PLAY_SERVICE_ACCOUNT_JSON secret is empty in the release environment." >&2
+            exit 1
+          fi
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+          gem install --user-install --no-document fastlane
+          fastlane="$(ruby -e 'print Gem.user_dir')/bin/fastlane"
+          if [ "$METADATA_ONLY" = "true" ]; then
+            "$fastlane" supply --package_name app.tfdn.lirelle \
+              --json_key "$RUNNER_TEMP/play.json" --track "$TRACK" \
+              --skip_upload_aab true --skip_upload_apk true --skip_upload_changelogs true \
+              --metadata_path fastlane/metadata/android --sync_image_upload true
+          else
+            "$fastlane" supply --package_name app.tfdn.lirelle \
+              --json_key "$RUNNER_TEMP/play.json" --track "$TRACK" --release_status "$RELEASE_STATUS" \
+              --aab app/build/outputs/bundle/release/app-release.aab --skip_upload_apk true \
+              --metadata_path fastlane/metadata/android --sync_image_upload true
+          fi
+      - name: Keys removed
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json"
