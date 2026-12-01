@@ -1,0 +1,11 @@
+Features
+• Audiobookshelf servers: audiobooks, with their place, bookmarks and history
+• Audiobookshelf servers: ebooks, with their place
+• Kavita books and comics can be kept offline
+• Kavita servers: books, comics and manga
+• Komga servers can sign in with a pasted API key
+• Read Komga EPUBs and PDFs
+• Requests name Lirelle in their User-Agent
+Fixes
+• Every linked edition can be reached from the car's lists
+• Sort Home "Recently added" by createdDate
