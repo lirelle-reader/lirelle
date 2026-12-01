@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.0.0](https://github.com/lirelle-reader/lirelle/compare/v0.8.0...v1.0.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* Audiobookshelf servers: ebooks, with their place ([#83](https://github.com/lirelle-reader/lirelle/issues/83))
+* Kavita servers: books, comics and manga ([#62](https://github.com/lirelle-reader/lirelle/issues/62))
+
+### Features
+
+* Audiobookshelf servers: audiobooks, with their place, bookmarks and history ([#76](https://github.com/lirelle-reader/lirelle/issues/76)) ([4c2151e](https://github.com/lirelle-reader/lirelle/commit/4c2151e1c9fbc37f1341e8f6068e135c35735c52))
+* Audiobookshelf servers: ebooks, with their place ([#83](https://github.com/lirelle-reader/lirelle/issues/83)) ([811580c](https://github.com/lirelle-reader/lirelle/commit/811580c6ea7098a070654d86f80fda020f606523))
+* Kavita books and comics can be kept offline ([#63](https://github.com/lirelle-reader/lirelle/issues/63)) ([5a1d686](https://github.com/lirelle-reader/lirelle/commit/5a1d686c48637791715a744d89c1a0c5541022c0))
+* Kavita servers: books, comics and manga ([#62](https://github.com/lirelle-reader/lirelle/issues/62)) ([ef601f1](https://github.com/lirelle-reader/lirelle/commit/ef601f19d753c488db067eb56e8230a0eca827fb))
+* Komga servers can sign in with a pasted API key ([#82](https://github.com/lirelle-reader/lirelle/issues/82)) ([97f4e61](https://github.com/lirelle-reader/lirelle/commit/97f4e61124fca666bb128feb0a01b7f8e4d715ec))
+* read Komga EPUBs and PDFs ([#88](https://github.com/lirelle-reader/lirelle/issues/88)) ([5ee13c5](https://github.com/lirelle-reader/lirelle/commit/5ee13c5df0c7aca1503314d08ba27be938d5063c))
+* requests name Lirelle in their User-Agent ([#56](https://github.com/lirelle-reader/lirelle/issues/56)) ([c802fbb](https://github.com/lirelle-reader/lirelle/commit/c802fbbd5a505ffc828759ee811fdf574884f3ea))
+
+
+### Fixes
+
+* **car:** every linked edition can be reached from the car's lists ([#78](https://github.com/lirelle-reader/lirelle/issues/78)) ([8fd6494](https://github.com/lirelle-reader/lirelle/commit/8fd64949d75a89a9b8d0b0e09da65d6089c93282))
+* **komga:** sort Home "Recently added" by createdDate ([#90](https://github.com/lirelle-reader/lirelle/issues/90)) ([ab21b60](https://github.com/lirelle-reader/lirelle/commit/ab21b6016d28ff2d12e0352619d17edf4332be6b))
+
 ## [0.8.0](https://github.com/lirelle-reader/lirelle/compare/v0.7.0...v0.8.0) (2026-11-26)
 
 
