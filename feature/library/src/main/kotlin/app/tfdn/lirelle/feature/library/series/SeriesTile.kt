@@ -93,20 +93,6 @@ private fun SeriesProgress(series: Series) {
         // No dot at the end of the track: on an unread series it reads as progress.
         drawStopIndicator = {},
     )
-    if (counts?.isMixed == true) {
-        val breakdownRes = if (counts.prefersIssues) {
-            R.string.series_tile_breakdown_issues
-        } else {
-            R.string.series_tile_breakdown_chapters
-        }
-        Text(
-            text = stringResource(breakdownRes, counts.volumes, counts.chapterAndIssueCount),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 /** Up to three covers, the first in front on the left, the others behind and smaller. */

@@ -80,8 +80,6 @@
         <item quantity="many">%d numéros</item>
         <item quantity="other">%d numéros</item>
     </plurals>
-    <string name="series_tile_breakdown_chapters">%1$d vol. · %2$d ch.</string>
-    <string name="series_tile_breakdown_issues">%1$d vol. · %2$d nº</string>
     <string name="series_unit_all">Tout</string>
     <string name="series_unit_volumes">Volumes</string>
     <string name="series_unit_chapters">Chapitres</string>

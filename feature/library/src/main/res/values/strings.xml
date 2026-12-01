@@ -74,8 +74,6 @@
         <item quantity="one">%d issue</item>
         <item quantity="other">%d issues</item>
     </plurals>
-    <string name="series_tile_breakdown_chapters">%1$d vol. · %2$d ch.</string>
-    <string name="series_tile_breakdown_issues">%1$d vol. · %2$d iss.</string>
     <string name="series_unit_all">All</string>
     <string name="series_unit_volumes">Volumes</string>
     <string name="series_unit_chapters">Chapters</string>

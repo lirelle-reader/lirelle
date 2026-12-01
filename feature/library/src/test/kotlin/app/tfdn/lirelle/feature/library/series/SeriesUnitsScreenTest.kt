@@ -183,7 +183,7 @@ class SeriesUnitsScreenTest {
     }
 
     @Test
-    fun `SeriesTile shows unit breakdown on mixed series and unit-specific progress on issue-only series`() {
+    fun `SeriesTile keeps uniform progress on mixed series and unit-specific progress on issue-only series`() {
         val mixed = Series(
             id = SeriesId("4"),
             name = "Frieren",
@@ -220,7 +220,6 @@ class SeriesUnitsScreenTest {
         }
 
         compose.onNodeWithText("8 of 12 read").assertIsDisplayed()
-        compose.onNodeWithText("7 vol. · 5 ch.").assertIsDisplayed()
         compose.onNodeWithText("4 of 8 issues read").assertIsDisplayed()
     }
 }
