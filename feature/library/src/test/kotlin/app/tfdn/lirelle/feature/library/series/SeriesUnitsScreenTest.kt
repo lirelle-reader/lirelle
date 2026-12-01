@@ -174,6 +174,12 @@ class SeriesUnitsScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("2 of 6 issues read").assertIsDisplayed()
         compose.onNodeWithContentDescription("Download issues").assertIsDisplayed()
+
+        // Opening the download confirmation sheet matches the active unit tab heading.
+        compose.onNodeWithContentDescription("Download issues").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SeriesSheetTag).assertIsDisplayed()
+        compose.onNodeWithText("Download issues").assertIsDisplayed()
     }
 
     @Test

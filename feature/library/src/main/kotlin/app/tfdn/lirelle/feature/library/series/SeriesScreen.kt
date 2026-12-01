@@ -114,7 +114,13 @@ fun SeriesScreen(
         }
     }
     download.sheet?.let { sheet ->
-        SeriesDownloadSheet(sheet, onDismiss = downloads::closeSheet, onRetry = downloads::retry, downloads::confirm)
+        SeriesDownloadSheet(
+            sheet = sheet,
+            onDismiss = downloads::closeSheet,
+            onRetry = downloads::retry,
+            onConfirm = downloads::confirm,
+            titleRes = downloadLabelRes(state.selectedUnit, shown?.series?.unitCounts),
+        )
     }
 }
 

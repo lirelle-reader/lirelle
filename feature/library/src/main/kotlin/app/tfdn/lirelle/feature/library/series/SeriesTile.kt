@@ -87,6 +87,12 @@ private fun SeriesProgress(series: Series) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+    LinearProgressIndicator(
+        progress = { series.progress },
+        modifier = Modifier.fillMaxWidth(),
+        // No dot at the end of the track: on an unread series it reads as progress.
+        drawStopIndicator = {},
+    )
     if (counts?.isMixed == true) {
         val breakdownRes = if (counts.prefersIssues) {
             R.string.series_tile_breakdown_issues
@@ -101,12 +107,6 @@ private fun SeriesProgress(series: Series) {
             overflow = TextOverflow.Ellipsis,
         )
     }
-    LinearProgressIndicator(
-        progress = { series.progress },
-        modifier = Modifier.fillMaxWidth(),
-        // No dot at the end of the track: on an unread series it reads as progress.
-        drawStopIndicator = {},
-    )
 }
 
 /** Up to three covers, the first in front on the left, the others behind and smaller. */

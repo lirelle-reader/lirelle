@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.feature.library.series
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,9 +56,16 @@ fun SeriesDownloadSheet(
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
     onConfirm: (chosen: Set<DownloadFormat>, skipFinished: Boolean) -> Unit,
+    @StringRes titleRes: Int = R.string.series_download_button,
 ) {
     GripSheet(onDismissRequest = onDismiss) {
-        SeriesDownloadSheetContent(sheet, onCancel = onDismiss, onRetry = onRetry, onConfirm = onConfirm)
+        SeriesDownloadSheetContent(
+            sheet = sheet,
+            onCancel = onDismiss,
+            onRetry = onRetry,
+            onConfirm = onConfirm,
+            titleRes = titleRes,
+        )
     }
 }
 
@@ -72,6 +80,7 @@ fun SeriesDownloadSheetContent(
     onRetry: () -> Unit,
     onConfirm: (chosen: Set<DownloadFormat>, skipFinished: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes titleRes: Int = R.string.series_download_button,
 ) {
     var chosen by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(sheet.chosen) }
     var skipFinished by rememberSaveable { mutableStateOf(true) }
@@ -83,7 +92,7 @@ fun SeriesDownloadSheetContent(
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Heading(sheet)
+        Heading(sheet, titleRes)
         when (val offers = sheet.offers) {
             Loadable.Loading -> SeriesSheetPlaceholders()
             is Loadable.Failed -> FailedState(offers.error, onRetry)
@@ -106,11 +115,11 @@ fun SeriesDownloadSheetContent(
     }
 }
 
-/** "Download the series", then its name, how many books it has and how many the device has already. */
+/** Download sheet heading, then the series name, how many books it has and how many the device has already. */
 @Composable
-private fun Heading(sheet: SeriesSheetState) {
+private fun Heading(sheet: SeriesSheetState, @StringRes titleRes: Int) {
     Text(
-        text = stringResource(R.string.series_download_button),
+        text = stringResource(titleRes),
         modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.titleLarge,
     )
