@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.core.library.model.SeriesUnit
 
 const val ReadMarkTag = "read-mark"
 const val SeriesIndexTag = "series-index"
@@ -32,28 +33,37 @@ const val BookProgressTag = "book-progress"
 private val MarkSize = 22.dp
 private val MarkInset = 5.dp
 
-private fun String?.orNullIfBlank(): String? = this?.takeIf { it.isNotBlank() }
-
 /**
  * What the marks of a cover say, in words, for the description of the item that holds the cover:
  * the marks themselves are not announced.
  */
 @Composable
-fun coverMarkWords(isRead: Boolean, seriesIndex: String?): List<String> = listOfNotNull(
-    seriesIndex.orNullIfBlank()?.let { stringResource(R.string.book_volume_description, it) },
+fun coverMarkWords(
+    isRead: Boolean,
+    seriesIndex: String?,
+    seriesUnit: SeriesUnit? = null,
+    seriesVolumeIndex: String? = null,
+): List<String> = listOfNotNull(
+    seriesPositionSpoken(seriesIndex, seriesUnit, seriesVolumeIndex),
     if (isRead) stringResource(R.string.book_read_description) else null,
 )
 
 /**
  * The marks along the bottom edge of a cover: a check at the start for a book that was read, the
- * volume number at the end. To be aligned at the bottom of the box that holds the cover.
+ * volume/chapter/issue number at the end. To be aligned at the bottom of the box that holds the cover.
  *
- * @param seriesIndex the volume number to show, null where the context is not a series.
+ * @param seriesIndex the volume, chapter, or issue number to show, null where the context is not a series.
  */
 @Composable
-fun CoverMarks(isRead: Boolean, seriesIndex: String?, modifier: Modifier = Modifier) {
-    val index = seriesIndex.orNullIfBlank()
-    if (!isRead && index == null) return
+fun CoverMarks(
+    isRead: Boolean,
+    seriesIndex: String?,
+    modifier: Modifier = Modifier,
+    seriesUnit: SeriesUnit? = null,
+    seriesVolumeIndex: String? = null,
+) {
+    val badge = seriesCoverBadge(seriesIndex, seriesUnit, seriesVolumeIndex)
+    if (!isRead && badge == null) return
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -64,7 +74,7 @@ fun CoverMarks(isRead: Boolean, seriesIndex: String?, modifier: Modifier = Modif
         // The number is measured before this gap: it has all the width the check leaves, and is
         // cut short with an ellipsis rather than drawn over the check.
         Spacer(Modifier.weight(1f))
-        if (index != null) SeriesIndexPill(index, Modifier.padding(start = 4.dp))
+        if (badge != null) SeriesIndexPill(badge, Modifier.padding(start = 4.dp))
     }
 }
 

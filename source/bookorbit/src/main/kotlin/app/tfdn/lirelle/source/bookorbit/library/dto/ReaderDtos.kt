@@ -99,7 +99,13 @@ internal data class BookRatingDto(val rating: Double? = null, val ratingExact: D
 internal data class ReadingAttemptsDto(val items: List<ReadingAttemptDto> = emptyList())
 
 @Serializable
-internal data class NextVolumeDto(val bookId: Long, val title: String? = null, val seriesIndex: String? = null)
+internal data class NextVolumeDto(
+    val bookId: Long,
+    val title: String? = null,
+    val seriesIndex: String? = null,
+    val seriesUnit: String? = null,
+    val seriesVolumeIndex: String? = null,
+)
 
 @Serializable
 internal data class NextVolumeAnswerDto(val next: NextVolumeDto? = null)

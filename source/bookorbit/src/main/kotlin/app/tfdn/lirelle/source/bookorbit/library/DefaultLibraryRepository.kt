@@ -29,6 +29,7 @@ import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.library.model.SearchSection
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesBooks
+import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
@@ -147,10 +148,12 @@ internal class DefaultLibraryRepository(
             .map(remote.mapper::series)
     }
 
-    override suspend fun seriesBooks(seriesId: SeriesId): ApiResult<SeriesBooks> = call { remote ->
+    override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> =
+        call { remote ->
+        val wireUnit = if (unit != null && features.has(ServerFeatures.SeriesUnits)) unit.wireValue else null
         var info: SeriesInfoDto? = null
         val cards = wholeList { page ->
-            val dto = remote.api.seriesBooks(seriesId.bookOrbit(), page, BatchSize)
+            val dto = remote.api.seriesBooks(seriesId.bookOrbit(), page, BatchSize, wireUnit)
             if (page == 0) info = dto.seriesInfo
             PageResult(dto.items, dto.total)
         }

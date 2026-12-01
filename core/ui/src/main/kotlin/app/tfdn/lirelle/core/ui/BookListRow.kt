@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -23,18 +22,12 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.library.model.BookSummary
-import app.tfdn.lirelle.core.library.model.SeriesRef
 
 private val ListCoverWidth = 56.dp
 
-/** "Name #4", or the name alone for a book without a volume number. */
-@Composable
-private fun SeriesRef.volumeLabel(): String =
-    index?.let { stringResource(R.string.book_series_volume, name, it) } ?: name
-
 @Composable
 fun BookListRow(book: BookSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val seriesLabel = book.series?.volumeLabel()
+    val seriesLabel = book.series?.let { seriesNameWithPosition(it) }
     val mark = downloadMarkOf(book.id)
     val description = listOfNotNull(book.spokenDescription(), seriesLabel, downloadMarkWords(mark))
         .joinToString(", ")

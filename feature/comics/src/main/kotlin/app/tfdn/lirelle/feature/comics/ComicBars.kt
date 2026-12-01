@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.core.library.model.SeriesRef
+import app.tfdn.lirelle.core.ui.seriesNameWithPosition
 import app.tfdn.lirelle.core.ui.R as UiR
 
 const val ComicTopBarTag = "comic-top-bar"
@@ -140,9 +142,9 @@ private fun BarTitle(title: String, series: SeriesLine?, modifier: Modifier) {
             )
         }
         if (series != null) {
+            val ref = SeriesRef(null, series.name, series.index, series.unit, series.volumeIndex)
             Text(
-                text = series.index?.let { stringResource(UiR.string.book_series_volume, series.name, it) }
-                    ?: series.name,
+                text = seriesNameWithPosition(ref),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.ui.BookCover
+import app.tfdn.lirelle.core.ui.seriesNameWithPosition
 import app.tfdn.lirelle.core.ui.FormatLabel
 import app.tfdn.lirelle.core.ui.PagedLabel
 
@@ -145,7 +146,7 @@ private fun HeaderTexts(book: BookDetail, onOpenAuthor: ((AuthorId) -> Unit)?, t
     }
     book.series?.let { series ->
         Text(
-            text = series.index?.let { stringResource(R.string.book_series_line, series.name, it) } ?: series.name,
+            text = seriesNameWithPosition(series),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

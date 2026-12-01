@@ -90,7 +90,15 @@ class PlayerSessionContractTest {
             offline = true,
             unreachable = true,
             sleep = SleepState(SleepChoice.Minutes(30), remainingMs = 61_000, fading = false),
-            finished = FinishedBook(NextVolume(BookId("8"), "Next One", "2")),
+            finished = FinishedBook(
+                NextVolume(
+                    bookId = BookId("8"),
+                    title = "Next One",
+                    seriesIndex = "2",
+                    unit = app.tfdn.lirelle.core.library.model.SeriesUnit.Issue,
+                    volumeIndex = "2",
+                ),
+            ),
         )
 
         assertThat(PlayerSessionExtras.from(extras.toBundle())).isEqualTo(extras)

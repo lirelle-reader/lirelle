@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.WordsLabel
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.ui.nextInSeriesHeadingRes
+import app.tfdn.lirelle.core.ui.nextInSeriesSubtitle
 import app.tfdn.lirelle.feature.comics.R
 
 /** The room between the title and the button beside it, and between the title and the button under it. */
@@ -40,10 +42,10 @@ internal fun NextAlbumRow(next: NextVolume, enabled: Boolean, onRead: () -> Unit
         content = {
             Column {
                 Text(
-                    text = stringResource(R.string.comics_end_next_volume),
+                    text = stringResource(nextInSeriesHeadingRes(next.unit)),
                     style = MaterialTheme.typography.labelLarge,
                 )
-                next.title?.let {
+                nextInSeriesSubtitle(next)?.let {
                     Text(
                         text = it,
                         maxLines = 1,

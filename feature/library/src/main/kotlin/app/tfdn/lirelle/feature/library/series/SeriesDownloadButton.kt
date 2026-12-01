@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.feature.library.series
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,8 +35,13 @@ const val SeriesDownloadLineTag = "series-download-line"
  * download has it disabled, the line saying why.
  */
 @Composable
-internal fun SeriesDownloadBlock(state: SeriesDownloadUiState, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.series_download_button)
+internal fun SeriesDownloadBlock(
+    state: SeriesDownloadUiState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @StringRes labelRes: Int = R.string.series_download_button,
+) {
+    val label = stringResource(labelRes)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilledTonalButton(
             onClick = onClick,

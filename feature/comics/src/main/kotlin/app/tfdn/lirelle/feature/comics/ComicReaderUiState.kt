@@ -14,6 +14,7 @@ import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.PagedKind
+import app.tfdn.lirelle.core.library.model.SeriesUnit
 import app.tfdn.lirelle.core.network.ApiError
 
 /** Why an album could not be opened. */
@@ -48,8 +49,13 @@ sealed interface ComicPhase {
     data object Ready : ComicPhase
 }
 
-/** The series of the album and its number in it, as the server gives them: the screen writes the line. */
-data class SeriesLine(val name: String, val index: String?)
+/** The series of the album and its position in it, as the server gives them: the screen writes the line. */
+data class SeriesLine(
+    val name: String,
+    val index: String?,
+    val unit: SeriesUnit? = null,
+    val volumeIndex: String? = null,
+)
 
 /**
  * What the bar says of the pages shown, as numbers from 1: "Page [first] of [count]", or with two pages

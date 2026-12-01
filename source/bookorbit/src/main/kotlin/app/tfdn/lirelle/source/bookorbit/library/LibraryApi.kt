@@ -49,11 +49,16 @@ internal interface LibraryApi {
         @Query("libraryId") libraryId: Long? = null,
     ): SeriesPageDto
 
+    /**
+     * [unit] (`volume` or `chapter`) exists since 3.11.0 (`series-units`);
+     * older servers refuse it, so null omits it.
+     */
     @GET("series/{id}/books?sort=seriesIndex&order=asc")
     suspend fun seriesBooks(
         @Path("id") id: Long,
         @Query("page") page: Int,
         @Query("size") size: Int,
+        @Query("unit") unit: String? = null,
     ): SeriesBooksPageDto
 
     /** [libraryId] narrows the list to one library's authors: null sends nothing. */

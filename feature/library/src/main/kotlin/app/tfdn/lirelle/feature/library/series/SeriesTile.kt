@@ -71,13 +71,36 @@ internal fun SeriesTile(series: Series, showCounts: Boolean, onClick: () -> Unit
 /** How many of the series' books are read, in words and as a bar. */
 @Composable
 private fun SeriesProgress(series: Series) {
+    val counts = series.unitCounts
+    val progressText = when {
+        counts?.isChapterOnly == true -> stringResource(
+            if (counts.prefersIssues) R.string.series_progress_issues else R.string.series_progress_chapters,
+            series.readCount,
+            series.bookCount,
+        )
+        else -> stringResource(R.string.series_progress, series.readCount, series.bookCount)
+    }
     Text(
-        text = stringResource(R.string.series_progress, series.readCount, series.bookCount),
+        text = progressText,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+    if (counts?.isMixed == true) {
+        val breakdownRes = if (counts.prefersIssues) {
+            R.string.series_tile_breakdown_issues
+        } else {
+            R.string.series_tile_breakdown_chapters
+        }
+        Text(
+            text = stringResource(breakdownRes, counts.volumes, counts.chapterAndIssueCount),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
     LinearProgressIndicator(
         progress = { series.progress },
         modifier = Modifier.fillMaxWidth(),

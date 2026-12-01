@@ -156,6 +156,18 @@ class ComicEndSheetTest {
     }
 
     @Test
+    fun `a next issue in a comic run shows its issue heading and run prefix`() {
+        val nextIssue = next.copy(
+            unit = app.tfdn.lirelle.core.library.model.SeriesUnit.Issue,
+            volumeIndex = "2",
+        )
+        show(ComicEndPanel(nextVolume = nextIssue))
+
+        compose.onNodeWithText("Next issue").assertExists()
+        compose.onNodeWithText("v2 #2 · $NextTitle").assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "fr-w320dp-h640dp", fontScale = 2f)
     fun `the button goes under the next album's title when it has no room beside it`() {
         show(ComicEndPanel(nextVolume = next))

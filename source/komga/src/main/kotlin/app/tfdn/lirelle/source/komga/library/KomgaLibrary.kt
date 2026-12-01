@@ -24,6 +24,7 @@ import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.library.model.SearchSection
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesBooks
+import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
@@ -146,7 +147,8 @@ internal class KomgaLibrary(
             .map(remote.mapper::series)
     }
 
-    override suspend fun seriesBooks(seriesId: SeriesId): ApiResult<SeriesBooks> = call { remote ->
+    override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> =
+        call { remote ->
         coroutineScope {
             val series = async { remote.api.oneSeries(seriesId.value) }
             val books = async {

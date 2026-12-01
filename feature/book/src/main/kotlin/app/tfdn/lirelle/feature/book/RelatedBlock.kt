@@ -67,7 +67,10 @@ private fun RelatedItem(related: RelatedBook, seriesIndex: String?, onOpenBook: 
     // The marks of the cover are not announced themselves: the item says them in words after the
     // title. A book without marks is announced by its title, with no description of its own.
     val mark = downloadMarkOf(related.id)
-    val words = coverMarkWords(related.isRead, seriesIndex) + listOfNotNull(downloadMarkWords(mark))
+    val shownUnit = related.seriesUnit.takeIf { seriesIndex != null }
+    val shownRun = related.seriesVolumeIndex.takeIf { seriesIndex != null }
+    val words = coverMarkWords(related.isRead, seriesIndex, shownUnit, shownRun) +
+        listOfNotNull(downloadMarkWords(mark))
     val spoken = if (words.isEmpty()) null else (listOf(related.title) + words).joinToString(", ")
     Column(
         modifier = Modifier
@@ -87,7 +90,13 @@ private fun RelatedItem(related: RelatedBook, seriesIndex: String?, onOpenBook: 
                         .padding(5.dp),
                 )
             }
-            CoverMarks(related.isRead, seriesIndex, Modifier.align(Alignment.BottomCenter))
+            CoverMarks(
+                isRead = related.isRead,
+                seriesIndex = seriesIndex,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                seriesUnit = shownUnit,
+                seriesVolumeIndex = shownRun,
+            )
         }
         Text(
             text = related.title,

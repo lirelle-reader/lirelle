@@ -5,7 +5,6 @@
     <string name="reader_end_rating">Votre note (facultative)</string>
     <string name="reader_end_rating_failed">La note n\'a pas pu être enregistrée.</string>
     <string name="reader_end_sending">Enregistrement de la note…</string>
-    <string name="reader_end_next_volume">Tome suivant</string>
     <string name="reader_end_view">Voir</string>
     <string name="reader_end_close">Fermer le livre</string>
     <!-- The row for what the device keeps of the finished book -->

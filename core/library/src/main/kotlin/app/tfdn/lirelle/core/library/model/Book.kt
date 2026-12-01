@@ -14,7 +14,13 @@ enum class CoverShape(val widthOverHeight: Float) {
 /** Reading status, with the server's eight values grouped into the five the app shows. */
 enum class ReadState { Unread, WantToRead, Reading, Read, Abandoned }
 
-data class SeriesRef(val id: SeriesId?, val name: String, val index: String?)
+data class SeriesRef(
+    val id: SeriesId?,
+    val name: String,
+    val index: String?,
+    val unit: SeriesUnit? = null,
+    val volumeIndex: String? = null,
+)
 
 /** One book in a list. [coverUrl] is absolute, null when the book has no cover. */
 data class BookSummary(

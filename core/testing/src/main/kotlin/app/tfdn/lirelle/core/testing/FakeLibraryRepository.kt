@@ -25,6 +25,7 @@ import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesBooks
+import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
@@ -139,7 +140,13 @@ class FakeLibraryRepository : LibraryRepository {
         return answer(if (text == null) "series" else "series $text", seriesResult)
     }
 
-    override suspend fun seriesBooks(seriesId: SeriesId) = answer("seriesBooks $seriesId", seriesBooksResult)
+    var seriesBooksByUnit: ((SeriesUnitClass?) -> ApiResult<SeriesBooks>)? = null
+
+    override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> {
+        val label = if (unit == null) "seriesBooks $seriesId" else "seriesBooks $seriesId ${unit.wireValue}"
+        val result = seriesBooksByUnit?.invoke(unit) ?: seriesBooksResult
+        return answer(label, result)
+    }
 
     override suspend fun author(authorId: AuthorId) = answer("author $authorId", authorResult)
 

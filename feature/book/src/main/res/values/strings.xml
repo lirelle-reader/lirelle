@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="book_series_line">%1$s #%2$s</string>
-
     <string name="action_listen">Listen</string>
     <string name="action_download">Download</string>
     <string name="action_read">Read</string>

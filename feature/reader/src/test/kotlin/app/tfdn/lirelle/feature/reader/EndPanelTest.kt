@@ -240,7 +240,7 @@ class EndPanelTest {
     fun `the next volume is offered with its title when there is one`() {
         show(EndPanel(nextVolume = next))
 
-        compose.onNodeWithText(text(R.string.reader_end_next_volume)).assertIsDisplayed()
+        compose.onNodeWithText(text(app.tfdn.lirelle.core.ui.R.string.next_in_series_volume)).assertIsDisplayed()
         compose.onNodeWithText("The Next One").assertIsDisplayed()
         view().performClick()
 
@@ -248,10 +248,24 @@ class EndPanelTest {
     }
 
     @Test
+    fun `a next chapter shows its chapter heading and prefixed position`() {
+        val nextChapter = NextVolume(
+            bookId = BookId("14"),
+            title = "Embers",
+            seriesIndex = "93",
+            unit = app.tfdn.lirelle.core.library.model.SeriesUnit.Chapter,
+        )
+        show(EndPanel(nextVolume = nextChapter))
+
+        compose.onNodeWithText(text(app.tfdn.lirelle.core.ui.R.string.next_in_series_chapter)).assertIsDisplayed()
+        compose.onNodeWithText("Ch. 93 · Embers").assertIsDisplayed()
+    }
+
+    @Test
     fun `a next volume the server does not name is offered all the same`() {
         show(EndPanel(nextVolume = next.copy(title = null)))
 
-        compose.onNodeWithText(text(R.string.reader_end_next_volume)).assertIsDisplayed()
+        compose.onNodeWithText(text(app.tfdn.lirelle.core.ui.R.string.next_in_series_volume)).assertIsDisplayed()
         view().assertIsEnabled()
     }
 
@@ -259,7 +273,7 @@ class EndPanelTest {
     fun `without a next volume there is only close`() {
         show(EndPanel())
 
-        compose.onNodeWithText(text(R.string.reader_end_next_volume)).assertDoesNotExist()
+        compose.onNodeWithText(text(app.tfdn.lirelle.core.ui.R.string.next_in_series_volume)).assertDoesNotExist()
         view().assertDoesNotExist()
         close().assertIsEnabled()
     }

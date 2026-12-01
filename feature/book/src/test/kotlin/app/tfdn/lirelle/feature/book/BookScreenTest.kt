@@ -162,7 +162,7 @@ class BookScreenTest {
             "A Complete Book",
             "With a subtitle",
             "Ursula Writer",
-            text(R.string.book_series_line, "A Saga", "2"),
+            text(app.tfdn.lirelle.core.ui.R.string.book_series_volume, "A Saga", "2"),
             text(R.string.section_reading),
             text(R.string.read_state_reading),
             text(R.string.section_about),

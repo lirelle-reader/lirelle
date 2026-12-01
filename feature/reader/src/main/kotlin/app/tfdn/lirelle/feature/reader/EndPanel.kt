@@ -54,6 +54,8 @@ import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.core.ui.fileSize
+import app.tfdn.lirelle.core.ui.nextInSeriesHeadingRes
+import app.tfdn.lirelle.core.ui.nextInSeriesSubtitle
 import app.tfdn.lirelle.core.downloads.R as DownloadsR
 
 internal const val EndPanelSheetTag = "reader-end-panel-sheet"
@@ -175,8 +177,8 @@ internal fun EndPanelContent(panel: EndPanel, title: String, actions: EndPanelAc
 private fun NextVolumeRow(next: NextVolume, enabled: Boolean, onOpen: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.reader_end_next_volume), style = MaterialTheme.typography.labelLarge)
-            next.title?.let {
+            Text(text = stringResource(nextInSeriesHeadingRes(next.unit)), style = MaterialTheme.typography.labelLarge)
+            nextInSeriesSubtitle(next)?.let {
                 Text(
                     text = it,
                     maxLines = 1,

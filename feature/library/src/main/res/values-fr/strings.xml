@@ -59,6 +59,34 @@
         <item quantity="other">%d auteurs</item>
     </plurals>
     <string name="series_progress">%1$d sur %2$d lus</string>
+    <string name="series_progress_volumes">%1$d sur %2$d volumes lus</string>
+    <string name="series_progress_chapters">%1$d sur %2$d chapitres lus</string>
+    <string name="series_progress_issues">%1$d sur %2$d numéros lus</string>
+    <!-- « 8 sur 12 lus · 7 volumes, 5 chapitres » -->
+    <string name="series_progress_with_breakdown">%1$s · %2$s</string>
+    <string name="series_breakdown_pair">%1$s, %2$s</string>
+    <plurals name="series_volumes_count">
+        <item quantity="one">%d volume</item>
+        <item quantity="many">%d volumes</item>
+        <item quantity="other">%d volumes</item>
+    </plurals>
+    <plurals name="series_chapters_count">
+        <item quantity="one">%d chapitre</item>
+        <item quantity="many">%d chapitres</item>
+        <item quantity="other">%d chapitres</item>
+    </plurals>
+    <plurals name="series_issues_count">
+        <item quantity="one">%d numéro</item>
+        <item quantity="many">%d numéros</item>
+        <item quantity="other">%d numéros</item>
+    </plurals>
+    <string name="series_tile_breakdown_chapters">%1$d vol. · %2$d ch.</string>
+    <string name="series_tile_breakdown_issues">%1$d vol. · %2$d nº</string>
+    <string name="series_unit_all">Tout</string>
+    <string name="series_unit_volumes">Volumes</string>
+    <string name="series_unit_chapters">Chapitres</string>
+    <string name="series_unit_issues">Numéros</string>
+    <string name="series_unit_chip_label">%1$s · %2$d</string>
 
     <string name="books_empty">Aucun livre dans cette bibliothèque pour l\'instant.</string>
     <string name="books_empty_filtered">Aucun livre ne correspond à ces filtres.</string>
@@ -68,6 +96,9 @@
     <string name="series_empty_filtered">Aucune série ne correspond à ce filtre.</string>
     <string name="series_clear_filter">Retirer le filtre</string>
     <string name="series_download_button">Télécharger la série</string>
+    <string name="series_download_volumes">Télécharger les volumes</string>
+    <string name="series_download_chapters">Télécharger les chapitres</string>
+    <string name="series_download_issues">Télécharger les numéros</string>
     <string name="series_download_not_allowed">Ce compte n\'a pas le droit de télécharger</string>
     <!-- « 2 livres sur 7 » : le nombre avec son nom, puis le tout. -->
     <string name="series_download_of">%1$s sur %2$s</string>

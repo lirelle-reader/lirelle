@@ -67,8 +67,18 @@ data class ReadingSessionReport(
  */
 data class FinishedReading(val id: ReadId, val lastChangedAt: Instant?, val rating: Float?)
 
-/** @property seriesIndex the volume number, as the server writes it ("3", "2.5"). */
-data class NextVolume(val bookId: BookId, val title: String?, val seriesIndex: String?)
+/**
+ * @property seriesIndex the volume, chapter, or issue number, as the server writes it ("3", "2.5").
+ * @property unit volume, chapter, or issue when known; null for unclassified series or older servers.
+ * @property volumeIndex run number for chapters/issues whose numbering restarts per volume (e.g. "2" for "v2 #1").
+ */
+data class NextVolume(
+    val bookId: BookId,
+    val title: String?,
+    val seriesIndex: String?,
+    val unit: SeriesUnit? = null,
+    val volumeIndex: String? = null,
+)
 
 /** Among which files of a series the next volume is looked for: the books to read, or the comics. */
 enum class VolumeGroup { Epub, Comics }
