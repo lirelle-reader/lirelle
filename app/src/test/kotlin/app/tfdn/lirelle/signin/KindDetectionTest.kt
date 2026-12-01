@@ -70,7 +70,9 @@ class KindDetectionTest {
         while (device.data.sessions().current.value != null) {
             device.data.sessions().clearCurrent(SignOutReason.UserRequest)
         }
-        until("every profile is closed") { device.data.openProfiles().current.value == null }
+        until("every profile is closed and dropped") {
+            device.data.openProfiles().current.value == null && device.listed()?.isEmpty() == true
+        }
         server.close()
     }
 

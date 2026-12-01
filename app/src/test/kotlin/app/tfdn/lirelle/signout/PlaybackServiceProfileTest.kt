@@ -78,7 +78,9 @@ class PlaybackServiceProfileTest {
     /** The profile closes as it does on a device, on another thread than the service's. */
     private suspend fun signOut() {
         device.sessions().clearCurrent(SignOutReason.UserRequest)
-        until("the profile signed out of is closed") { device.openProfiles().current.value == null }
+        until("the profile signed out of is closed and dropped") {
+            device.openProfiles().current.value == null && device.profileStore().listedIds()?.isEmpty() == true
+        }
     }
 
     /** The system ends a service that stopped itself and that nothing is bound to. */

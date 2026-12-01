@@ -2,6 +2,7 @@ package app.tfdn.lirelle.profile
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.tfdn.lirelle.awaited
 import app.tfdn.lirelle.core.comics.di.ComicPagesProfileEntry
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.comics.settings.Fit
@@ -86,6 +87,7 @@ class ProfileIsolationTest {
     @After
     fun close(): Unit = runBlocking {
         profiles.closeAll()
+        until("every removal has finished") { device.data.profileStore().beingRemoved().isEmpty() }
         servers.forEach { it.close() }
         removeFakeAndroidKeystore()
     }
@@ -174,18 +176,16 @@ class ProfileIsolationTest {
 
     @Test
     fun `a profile that closes lets its folders go, and the other still reads and writes`(): Unit = runBlocking {
-        val (first, second) = profiles.open()
-        traces(first).forEach { it.leave() }
+        val second = GraphView(awaited("the current profile is open") { device.data.openProfiles().current.value })
+        // Unlisted so only `close` discards its folders: `removeSleeping` would also wake `ProfileGraphs.sweep`.
+        val closing = profiles.openUnlisted(userId = 3)
+        traces(closing).forEach { it.leave() }
         traces(second).forEach { it.leave() }
-        val gone = first.folders
+        val gone = closing.folders
 
-        // The second account signed in last: the first is not the registry's current one.
-        assertThat(device.data.profileStore().removeSleeping(first.id)).isTrue()
-        profiles.close(first)
+        profiles.close(closing)
 
-        until("the folders of the closed profile are deleted") {
-            !gone.files.exists() && !gone.cache.exists() && device.listed() == setOf(second.id)
-        }
+        until("the folders of the closed profile are deleted") { !gone.files.exists() && !gone.cache.exists() }
         traces(second).forEach { it.assertLeft() }
         second.profile<ReaderCoreProfileEntry>().readingPositionStore().put(place("after"))
         assertThat(second.profile<ReaderCoreProfileEntry>().readingPositionStore().get(OwnFile)?.cfi)
