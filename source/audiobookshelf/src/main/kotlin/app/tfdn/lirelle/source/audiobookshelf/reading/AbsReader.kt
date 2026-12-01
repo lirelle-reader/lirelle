@@ -92,7 +92,7 @@ internal class AbsReader(
 
     override suspend fun finishedReading(bookId: BookId): ApiResult<FinishedReading?> = ApiResult.Success(null)
 
-    override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = NotFound
+    override suspend fun rate(readingId: ReadId, rating: Float?): ApiResult<Unit> = NotFound
 
     /**
      * The next book of the series with an ebook the asking reader opens: the book reader's (EPUB, MOBI, AZW3) at the

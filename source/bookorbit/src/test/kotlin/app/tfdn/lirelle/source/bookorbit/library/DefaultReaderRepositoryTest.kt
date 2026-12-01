@@ -19,9 +19,11 @@ import app.tfdn.lirelle.source.bookorbit.library.testing.enqueueJson
 import app.tfdn.lirelle.source.bookorbit.library.testing.enqueueRecorded
 import app.tfdn.lirelle.source.bookorbit.library.testing.serverUrl
 import app.tfdn.lirelle.source.bookorbit.library.testing.target
+import app.tfdn.lirelle.source.bookorbit.network.AccountApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -57,6 +59,11 @@ class DefaultReaderRepositoryTest {
         repository = DefaultReaderRepository(
             api = ApiProvider(OkHttpClient(), ApiJson, ReaderApi::class.java),
             errors = ErrorMapper(ApiJson),
+            features = ServerFeatures(
+                api = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+                errors = ErrorMapper(ApiJson),
+                serverUrl = { if (signedIn) server.serverUrl else null },
+            ),
             serverUrl = { if (signedIn) server.serverUrl else null },
         )
     }
@@ -421,7 +428,18 @@ class DefaultReaderRepositoryTest {
         )
 
         assertThat(repository.finishedReading(BookId("5")))
-            .isEqualTo(ApiResult.Success(FinishedReading(ReadId("27"), Instant.parse("2026-11-14T21:10:00Z"), 4)))
+            .isEqualTo(ApiResult.Success(FinishedReading(ReadId("27"), Instant.parse("2026-11-14T21:10:00Z"), 4f)))
+    }
+
+    @Test
+    fun `finishedReading prefers ratingExact over rounded rating`() = runBlocking<Unit> {
+        server.enqueueJson(
+            """{"items":[{"id":27,"bookId":5,"outcome":"completed","rating":4,"ratingExact":3.5,""" +
+                """"updatedAt":"2026-11-14T21:10:00.000Z"}],"page":1,"pageSize":20,"total":1}""",
+        )
+
+        assertThat(repository.finishedReading(BookId("5")))
+            .isEqualTo(ApiResult.Success(FinishedReading(ReadId("27"), Instant.parse("2026-11-14T21:10:00Z"), 3.5f)))
     }
 
     @Test
@@ -445,12 +463,59 @@ class DefaultReaderRepositoryTest {
     fun `rating a reading`() = runBlocking {
         server.enqueueJson("""{"rating":4,"bookRatingChanged":true}""")
 
-        assertThat(repository.rate(ReadId("27"), 4)).isEqualTo(ApiResult.Success(Unit))
+        assertThat(repository.rate(ReadId("27"), 4f)).isEqualTo(ApiResult.Success(Unit))
 
         val request = server.takeRequest()
         assertThat(request.method).isEqualTo("PATCH")
         assertThat(request.target()).isEqualTo("/api/v1/reading-history/27/rating")
         assertThat(json(request.bodyText())).isEqualTo(json("""{"rating":4}"""))
+    }
+
+    @Test
+    fun `rating a reading with half stars sends decimal when server supports half-star-ratings`() = runBlocking {
+        server.enqueueJson("""{"version":"3.11.0","features":["half-star-ratings"]}""")
+        server.enqueueJson("""{"rating":4,"ratingExact":3.5,"bookRatingChanged":true}""")
+
+        assertThat(repository.rate(ReadId("27"), 3.5f)).isEqualTo(ApiResult.Success(Unit))
+
+        assertThat(server.takeRequest().target()).isEqualTo("/api/v1/app-info")
+        val request = server.takeRequest()
+        assertThat(request.target()).isEqualTo("/api/v1/reading-history/27/rating")
+        assertThat(json(request.bodyText())).isEqualTo(json("""{"rating":3.5}"""))
+    }
+
+    @Test
+    fun `rating a reading with half stars rounds to whole star on older servers`() = runBlocking {
+        server.enqueueJson("""{"version":"3.10.0","features":[]}""")
+        server.enqueueJson("""{"rating":4,"bookRatingChanged":true}""")
+
+        assertThat(repository.rate(ReadId("27"), 3.5f)).isEqualTo(ApiResult.Success(Unit))
+
+        assertThat(server.takeRequest().target()).isEqualTo("/api/v1/app-info")
+        val request = server.takeRequest()
+        assertThat(json(request.bodyText())).isEqualTo(json("""{"rating":4}"""))
+    }
+
+    @Test
+    fun `rateBook sends PATCH personal-rating when server announces personal-book-rating`() = runBlocking {
+        server.enqueueJson("""{"version":"3.11.0","features":["personal-book-rating","half-star-ratings"]}""")
+        server.enqueueJson("""{"id":5,"rating":4,"ratingExact":3.5}""")
+
+        assertThat(repository.rateBook(BookId("5"), 3.5f)).isEqualTo(ApiResult.Success(3.5f))
+
+        assertThat(server.takeRequest().target()).isEqualTo("/api/v1/app-info")
+        val request = server.takeRequest()
+        assertThat(request.method).isEqualTo("PATCH")
+        assertThat(request.target()).isEqualTo("/api/v1/books/5/personal-rating")
+        assertThat(json(request.bodyText())).isEqualTo(json("""{"rating":3.5}"""))
+    }
+
+    @Test
+    fun `rateBook refuses without calling endpoint when server lacks personal-book-rating`() = runBlocking {
+        server.enqueueJson("""{"version":"3.10.0","features":[]}""")
+
+        assertThat(repository.rateBook(BookId("5"), 4f)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(server.requestCount).isEqualTo(1)
     }
 
     @Test
@@ -515,7 +580,7 @@ class DefaultReaderRepositoryTest {
         server.enqueueRecorded("reader-rating")
 
         assertThat(repository.finishedReadingId(BookId("3"))).isEqualTo(ApiResult.Success(ReadId("2")))
-        assertThat(repository.rate(ReadId("2"), 4)).isEqualTo(ApiResult.Success(Unit))
+        assertThat(repository.rate(ReadId("2"), 4f)).isEqualTo(ApiResult.Success(Unit))
     }
 
     @Test
@@ -663,7 +728,7 @@ class DefaultReaderRepositoryTest {
         server.enqueue(MockResponse(code = 500))
 
         assertThat(repository.position(FileId("12"))).isEqualTo(ApiResult.Failure(ApiError.SessionExpired))
-        assertThat(repository.rate(ReadId("27"), 4)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(repository.rate(ReadId("27"), 4f)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
         assertThat(repository.saveSession(FileId("12"), session)).isEqualTo(ApiResult.Failure(ApiError.ServerFailed))
     }
 

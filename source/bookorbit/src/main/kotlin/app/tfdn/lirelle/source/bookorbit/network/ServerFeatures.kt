@@ -21,7 +21,10 @@ internal class ServerFeatures(
     @Volatile
     private var announced: Set<String>? = null
 
-    suspend fun has(feature: String): Boolean = feature in (announced ?: read()).orEmpty()
+    suspend fun has(feature: String): Boolean = feature in all()
+
+    /** All features announced by the server, empty when the server could not be asked. */
+    suspend fun all(): Set<String> = (announced ?: read()).orEmpty()
 
     private suspend fun read(): Set<String>? = reading.withLock {
         announced ?: ask()?.also { announced = it }
@@ -36,5 +39,11 @@ internal class ServerFeatures(
     companion object {
         /** Since 3.10.0: linked books are editions of one work, and the books of an author can be folded. */
         const val BookEditions = "book-editions"
+
+        /** Since 3.11.0: personal ratings accept half-star increments (`0.5..5`) and expose `ratingExact`. */
+        const val HalfStarRatings = "half-star-ratings"
+
+        /** Since 3.11.0: any reader with viewer access can rate a book via `PATCH /books/:id/personal-rating`. */
+        const val PersonalBookRating = "personal-book-rating"
     }
 }

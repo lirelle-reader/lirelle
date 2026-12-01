@@ -372,7 +372,7 @@ class KavitaHistoryTest {
         assertThat(summary.years).isEmpty()
         assertThat(summary.records).isEmpty()
         assertThat(history.marks(ReadId("c44#1"))).isEqualTo(ApiResult.Failure(ApiError.NotFound))
-        assertThat(history.setRating(ReadId("c44#1"), 4)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(history.setRating(ReadId("c44#1"), 4f)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
     }
 }
 

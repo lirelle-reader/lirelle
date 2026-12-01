@@ -14,9 +14,11 @@ import app.tfdn.lirelle.source.bookorbit.library.testing.bodyText
 import app.tfdn.lirelle.source.bookorbit.library.testing.enqueueJson
 import app.tfdn.lirelle.source.bookorbit.library.testing.serverUrl
 import app.tfdn.lirelle.source.bookorbit.library.testing.target
+import app.tfdn.lirelle.source.bookorbit.network.AccountApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -40,6 +42,11 @@ class DefaultReaderRepositoryComicsTest {
         repository = DefaultReaderRepository(
             api = ApiProvider(OkHttpClient(), ApiJson, ReaderApi::class.java),
             errors = ErrorMapper(ApiJson),
+            features = ServerFeatures(
+                api = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+                errors = ErrorMapper(ApiJson),
+                serverUrl = { server.serverUrl },
+            ),
             serverUrl = { server.serverUrl },
         )
     }

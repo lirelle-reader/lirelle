@@ -84,8 +84,8 @@ interface ReaderPrompts {
 
 /** The panel at the end of the book, with its row for what the device keeps of the book ([DeviceCopyActions]). */
 interface EndPanelActions : DeviceCopyActions {
-    /** From 1 to 5, or null for no star. Nothing is sent before the panel is closed. */
-    fun setRating(stars: Int?)
+    /** From `0.5` to `5` (or `1` to `5` without half-stars), or null for no star. Sent when the panel closes. */
+    fun setRating(stars: Float?)
 
     /**
      * "Close the book": sends the rating, if any, then closes the panel and sends [ReaderEvent.Leave].

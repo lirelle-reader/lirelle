@@ -25,7 +25,7 @@ internal fun readRecord(
     id: Long,
     title: String,
     outcome: ReadOutcome = ReadOutcome.Completed,
-    rating: Int? = 4,
+    rating: Float? = 4f,
     readNumber: Int? = 2,
 ) = ReadRecord(
     id = ReadId("$id"),
@@ -149,7 +149,7 @@ internal fun detailMarks() = ReadMarks(
 
 internal fun detailState(
     record: ReadRecord? = readRecord(1, "A Wizard of Earthsea"),
-    rating: RatingUi = RatingUi.Editable(stars = 3),
+    rating: RatingUi = RatingUi.Editable(stars = 3f),
     marks: MarksUi = MarksUi.Loaded(detailMarks()),
     capabilities: HistoryCapabilities = HistoryCapabilities.All,
 ) = ReadDetailUiState(

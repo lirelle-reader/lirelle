@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.history.model.ReadingSummary
 import app.tfdn.lirelle.core.history.model.ReadingTotals
 import app.tfdn.lirelle.core.history.model.RecordKind
 import app.tfdn.lirelle.core.history.model.SeriesRef
+import app.tfdn.lirelle.core.library.model.normalizeRating
 import app.tfdn.lirelle.source.bookorbit.history.dto.GoalDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.MarksDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ReadingHistoryItemDto
@@ -79,7 +80,7 @@ internal class HistoryMapper(serverUrl: String) {
             progressPercent = dto.progressPercent,
             sessions = dto.sessions,
             duration = Duration.ofSeconds(dto.seconds),
-            rating = dto.rating,
+            rating = normalizeRating(dto.ratingExact ?: dto.rating?.toDouble()),
             highlightCount = dto.highlightCount,
             journalCount = dto.journalCount,
             removed = removed,

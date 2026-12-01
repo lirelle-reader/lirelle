@@ -27,5 +27,8 @@ interface HistoryRepository {
     suspend fun marks(readId: ReadId): ApiResult<ReadMarks>
 
     /** A null [stars] clears the rating. */
-    suspend fun setRating(readId: ReadId, stars: Int?): ApiResult<RatingResult>
+    suspend fun setRating(readId: ReadId, stars: Float?): ApiResult<RatingResult>
+
+    /** Whether the connected server accepts half-star increments (`0.5..5`) when rating. */
+    suspend fun supportsHalfStarRatings(): Boolean = false
 }

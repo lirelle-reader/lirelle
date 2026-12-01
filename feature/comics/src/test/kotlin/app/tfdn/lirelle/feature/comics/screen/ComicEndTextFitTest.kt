@@ -44,7 +44,7 @@ class ComicEndTextFitTest(screenSize: String, language: String, fontScale: Float
 
     @Test
     fun `the sheet with everything in it, after a failure`() {
-        val texts = show(ComicEndPanel(rating = 3, nextVolume = next, failed = true))
+        val texts = show(ComicEndPanel(rating = 3f, nextVolume = next, failed = true))
 
         // The album's title takes the lines it needs; the next one's keeps to one.
         val title = texts.single { it.text == LongTitle }
@@ -56,7 +56,7 @@ class ComicEndTextFitTest(screenSize: String, language: String, fontScale: Float
 
     @Test
     fun `the sheet while the rating is on its way`() {
-        show(ComicEndPanel(rating = 5, nextVolume = next, sending = true))
+        show(ComicEndPanel(rating = 5f, nextVolume = next, sending = true))
     }
 
     @Test
@@ -66,18 +66,18 @@ class ComicEndTextFitTest(screenSize: String, language: String, fontScale: Float
 
     @Test
     fun `the sheet of a book that is not a comic, with everything in it`() {
-        show(ComicEndPanel(rating = 3, nextVolume = next, failed = true, device = kept), PagedKind.Pdf)
+        show(ComicEndPanel(rating = 3f, nextVolume = next, failed = true, device = kept), PagedKind.Pdf)
     }
 
     @Test
     fun `the sheet of a kept DjVu and of a kept comic, named by their files`() {
         val document = kept.copy(textName = TextName.Djvu)
-        show(ComicEndPanel(rating = 3, nextVolume = next, failed = true, device = document), PagedKind.Djvu)
+        show(ComicEndPanel(rating = 3f, nextVolume = next, failed = true, device = document), PagedKind.Djvu)
     }
 
     @Test
     fun `the sheet of a kept PDF while the rating is on its way`() {
-        show(ComicEndPanel(rating = 5, nextVolume = next, sending = true, device = kept), PagedKind.Pdf)
+        show(ComicEndPanel(rating = 5f, nextVolume = next, sending = true, device = kept), PagedKind.Pdf)
     }
 
     @Test

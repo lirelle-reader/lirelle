@@ -3,10 +3,6 @@
     <!-- The panel at the end of the book -->
     <string name="reader_end_finished">You finished this book</string>
     <string name="reader_end_rating">Your rating (optional)</string>
-    <plurals name="reader_end_stars">
-        <item quantity="one">%1$d star</item>
-        <item quantity="other">%1$d stars</item>
-    </plurals>
     <string name="reader_end_rating_failed">The rating could not be saved.</string>
     <string name="reader_end_sending">Saving the rating…</string>
     <string name="reader_end_next_volume">Next volume</string>

@@ -53,11 +53,6 @@
     <!-- The sheet at the end of an album. -->
     <string name="comics_end_finished">You finished this album</string>
     <string name="comics_end_rating">Your rating (optional)</string>
-    <!-- What a screen reader says of each star of the rating. -->
-    <plurals name="comics_end_stars">
-        <item quantity="one">%1$d star</item>
-        <item quantity="other">%1$d stars</item>
-    </plurals>
     <string name="comics_end_rating_failed">The rating could not be sent.</string>
     <string name="comics_end_retry">Try again</string>
     <!-- What a screen reader says of the progress mark shown while the rating is sent. -->

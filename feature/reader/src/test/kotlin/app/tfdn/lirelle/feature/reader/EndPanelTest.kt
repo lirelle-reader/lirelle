@@ -47,7 +47,7 @@ class EndPanelTest {
     private val asked = mutableListOf<String>()
 
     private val actions = object : EndPanelActions {
-        override fun setRating(stars: Int?) {
+        override fun setRating(stars: Float?) {
             asked += "rate $stars"
         }
 
@@ -79,9 +79,8 @@ class EndPanelTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    private fun stars(count: Int) = context.resources.getQuantityString(R.plurals.reader_end_stars, count, count)
-
-    private fun star(stars: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription(stars(stars))
+    private fun star(stars: Int): SemanticsNodeInteraction =
+        compose.onNodeWithTag(app.tfdn.lirelle.core.ui.starRatingStarTag(stars))
 
     /** The label wraps word by word: the button says it whole. */
     private fun close() = compose.onNodeWithContentDescription(text(R.string.reader_end_close))
@@ -111,10 +110,8 @@ class EndPanelTest {
     fun `the five stars are spoken with their number, and none is chosen at first`() {
         show(EndPanel())
 
-        assertThat(stars(1)).isEqualTo("1 star")
-        assertThat(stars(5)).isEqualTo("5 stars")
         (1..5).forEach { star(it).assertIsDisplayed().assertIsNotSelected() }
-        compose.onNodeWithContentDescription("6 stars").assertDoesNotExist()
+        compose.onNodeWithTag(app.tfdn.lirelle.core.ui.starRatingStarTag(6)).assertDoesNotExist()
     }
 
     @Test
@@ -123,12 +120,12 @@ class EndPanelTest {
 
         (1..5).forEach { star(it).performClick() }
 
-        assertThat(asked).containsExactly("rate 1", "rate 2", "rate 3", "rate 4", "rate 5").inOrder()
+        assertThat(asked).containsExactly("rate 1.0", "rate 2.0", "rate 3.0", "rate 4.0", "rate 5.0").inOrder()
     }
 
     @Test
     fun `the star chosen is marked, a tap on it clears the rating, and another one changes it`() {
-        show(EndPanel(rating = 3))
+        show(EndPanel(rating = 3f))
 
         star(3).assertIsSelected()
         star(2).assertIsNotSelected()
@@ -138,7 +135,7 @@ class EndPanelTest {
         star(5).performClick()
         star(1).performClick()
 
-        assertThat(asked).containsExactly("rate null", "rate 5", "rate 1").inOrder()
+        assertThat(asked).containsExactly("rate null", "rate 5.0", "rate 1.0").inOrder()
     }
 
     @Test
@@ -160,7 +157,7 @@ class EndPanelTest {
 
     @Test
     fun `a tap above the sheet dismisses it, a tap on the sheet does not`() {
-        show(EndPanel(rating = 4, nextVolume = next))
+        show(EndPanel(rating = 4f, nextVolume = next))
 
         compose.onNodeWithText("The Green Lighthouse").performClick()
         assertThat(asked).isEmpty()
@@ -182,7 +179,7 @@ class EndPanelTest {
 
     @Test
     fun `a swipe down on the sheet dismisses it`() {
-        show(EndPanel(rating = 4, nextVolume = next))
+        show(EndPanel(rating = 4f, nextVolume = next))
 
         compose.onNodeWithTag(EndPanelSheetTag).performTouchInput { swipeDown() }
 
@@ -232,7 +229,7 @@ class EndPanelTest {
 
     @Test
     fun `close asks to close`() {
-        show(EndPanel(rating = 4))
+        show(EndPanel(rating = 4f))
 
         close().performClick()
 
@@ -269,7 +266,7 @@ class EndPanelTest {
 
     @Test
     fun `while the rating is on its way everything waits, and it shows`() {
-        show(EndPanel(rating = 4, nextVolume = next, sending = true))
+        show(EndPanel(rating = 4f, nextVolume = next, sending = true))
 
         (1..5).forEach { star(it).assertIsNotEnabled() }
         view().assertIsNotEnabled()
@@ -286,7 +283,7 @@ class EndPanelTest {
 
     @Test
     fun `a rating that could not be saved is said, and the same buttons try again`() {
-        show(EndPanel(rating = 4, nextVolume = next, failed = true))
+        show(EndPanel(rating = 4f, nextVolume = next, failed = true))
 
         compose.onNodeWithText(text(R.string.reader_end_rating_failed)).assertIsDisplayed()
         assertThat(progress().fetchSemanticsNodes()).isEmpty()
@@ -300,7 +297,7 @@ class EndPanelTest {
 
     @Test
     fun `everything that takes a tap is at least 48 dp on each side`() {
-        show(EndPanel(rating = 2, nextVolume = next))
+        show(EndPanel(rating = 2f, nextVolume = next))
 
         (1..5).forEach { star(it).assertTakesATap() }
         view().performScrollTo().assertTakesATap()

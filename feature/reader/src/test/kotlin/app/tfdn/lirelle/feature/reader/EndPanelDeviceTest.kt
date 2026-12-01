@@ -42,7 +42,7 @@ class EndPanelDeviceTest {
     private val asked = mutableListOf<String>()
 
     private val actions = object : EndPanelActions {
-        override fun setRating(stars: Int?) = Unit
+        override fun setRating(stars: Float?) = Unit
 
         override fun closeEndPanel() = Unit
 
@@ -157,7 +157,7 @@ class EndPanelDeviceTest {
 
     @Test
     fun `the row waits with the rest while the rating is on its way`() {
-        show(EndPanel(rating = 4, sending = true, device = kept))
+        show(EndPanel(rating = 4f, sending = true, device = kept))
 
         delete().assertIsNotEnabled().performClick()
 

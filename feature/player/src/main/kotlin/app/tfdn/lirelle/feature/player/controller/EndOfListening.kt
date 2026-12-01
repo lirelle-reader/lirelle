@@ -4,6 +4,7 @@ import android.util.Log
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.downloads.DeviceCopyControl
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.model.clampRating
 import app.tfdn.lirelle.feature.player.EndPanelActions
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import kotlin.coroutines.cancellation.CancellationException
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private val Stars = 1..5
 private const val Tag = "EndOfListening"
 
 /**
@@ -64,7 +64,10 @@ internal class EndOfListening(
     private var finished = false
 
     /** The stars the server holds for this listening, null before any were sent. */
-    private var sent: Int? = null
+    private var sent: Float? = null
+
+    /** Whether the connected server accepts half-star increments. */
+    private var halfStars: Boolean = false
 
     /** The book the session shows, and whether it is finished. Null is a moment without a book: nothing changes. */
     fun onSession(id: BookId?, isFinished: Boolean) {
@@ -100,9 +103,10 @@ internal class EndOfListening(
         }
     }
 
-    override fun setRating(stars: Int?) {
+    override fun setRating(stars: Float?) {
         if (mutableState.value.sending) return
-        mutableState.update { it.copy(rating = stars?.coerceIn(Stars), failed = false) }
+        val normalized = stars?.let { clampRating(it, halfStars) }
+        mutableState.update { it.copy(rating = normalized, failed = false) }
     }
 
     override fun closeEndPanel() = finish {
@@ -127,8 +131,16 @@ internal class EndOfListening(
     /** A listening of [id] seen from its beginning ([beforeEnd]), or from its end. */
     private fun listenAgain(id: BookId, beforeEnd: Boolean) {
         sent = null
-        mutableState.value = EndPanelState()
-        rater = rating(id).also { if (ratings) it.onOpened(beforeEnd) }
+        mutableState.value = EndPanelState(halfStars = halfStars)
+        val created = rating(id).also { if (ratings) it.onOpened(beforeEnd) }
+        rater = created
+        if (ratings) {
+            scope.launch {
+                val supported = runCatching { created.supportsHalfStarRatings() }.getOrDefault(false)
+                halfStars = supported
+                if (rater === created) mutableState.update { it.copy(halfStars = supported) }
+            }
+        }
     }
 
     /** [then] once the stars are given: not while they are on their way, nor when they could not be. */
@@ -137,7 +149,7 @@ internal class EndOfListening(
         val panel = mutableState.value
         if (!finished || panel.sending) return
         val stars = panel.rating
-        if (stars == null || stars == sent) return then()
+        if (stars == sent || (stars == null && sent == null)) return then()
         mutableState.update { it.copy(sending = true, failed = false) }
         scope.launch {
             var done = false

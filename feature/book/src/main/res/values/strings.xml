@@ -23,6 +23,12 @@
 
     <string name="fact_rating">%1$s / 5</string>
     <string name="fact_rating_description">Rated %1$s out of 5</string>
+    <string name="fact_rating_rate">Rate</string>
+    <string name="fact_rating_edit_description">Your rating: %1$s out of 5. Edit</string>
+    <string name="fact_rating_rate_description">Rate this book</string>
+    <string name="book_rating_title">Rate this book</string>
+    <string name="book_rating_error">Could not save the rating.</string>
+    <string name="book_rating_close">Close</string>
     <plurals name="fact_pages">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>

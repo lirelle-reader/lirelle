@@ -115,21 +115,23 @@ data class OfferedChapter(val number: Int, val title: String, val elapsedMs: Lon
  * @property device what the device keeps of the book, for the panel's row; null when it keeps nothing whole.
  */
 data class FinishedState(
-    val rating: Int?,
+    val rating: Float?,
     val nextVolume: NextVolume?,
     val sending: Boolean,
     val failed: Boolean,
     val panelSeen: Boolean,
     val device: DeviceCopy? = null,
+    val halfStars: Boolean = false,
 )
 
 /** What the controller adds to the session for the end panel. */
 data class EndPanelState(
-    val rating: Int? = null,
+    val rating: Float? = null,
     val sending: Boolean = false,
     val failed: Boolean = false,
     val panelSeen: Boolean = false,
     val device: DeviceCopy? = null,
+    val halfStars: Boolean = false,
 )
 
 /**
@@ -209,7 +211,17 @@ internal fun playerUiState(
         newerPosition = newer?.takeIf { it.bookId == book.id && !narrating }
             ?.let { OfferedListening(it.bookTimeMs, it.server.capturedAt, chapterAt(session.chapters, it.bookTimeMs)) },
         finished = extras.finished?.takeIf { !narrating }
-            ?.let { FinishedState(end.rating, it.nextVolume, end.sending, end.failed, end.panelSeen, end.device) },
+            ?.let {
+                FinishedState(
+                    rating = end.rating,
+                    nextVolume = it.nextVolume,
+                    sending = end.sending,
+                    failed = end.failed,
+                    panelSeen = end.panelSeen,
+                    device = end.device,
+                    halfStars = end.halfStars,
+                )
+            },
         settings = settings,
         narrationFileId = extras.narrationFileId,
         inParts = book.inParts,

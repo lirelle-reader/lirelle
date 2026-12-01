@@ -98,7 +98,7 @@ internal class KavitaReader(
 
     override suspend fun finishedReading(bookId: BookId): ApiResult<FinishedReading?> = ApiResult.Success(null)
 
-    override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = NotFound
+    override suspend fun rate(readingId: ReadId, rating: Float?): ApiResult<Unit> = NotFound
 
     /**
      * The book after [bookId] in the series page's order, none after the last or for a book not in the series.

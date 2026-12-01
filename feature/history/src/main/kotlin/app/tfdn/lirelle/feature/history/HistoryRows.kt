@@ -7,13 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,9 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.history.model.HistoryCapabilities
 import app.tfdn.lirelle.core.history.model.ReadOutcome
@@ -36,13 +30,13 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
+import app.tfdn.lirelle.core.ui.StarRatingDisplay
 import java.time.Duration
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val CoverWidth = 56.dp
-internal const val MaxStars = 5
 private const val Separator = " · "
 
 @Composable
@@ -122,7 +116,7 @@ private fun RowFacts(record: ReadRecord, capabilities: HistoryCapabilities) {
     ) {
         OutcomePill(record.outcome)
         if (record.removed) Fact(stringResource(R.string.history_removed_short))
-        record.rating?.takeIf { capabilities.rating }?.let { Stars(it) }
+        record.rating?.takeIf { capabilities.rating }?.let { StarRatingDisplay(it) }
         record.duration?.takeIf { capabilities.durations }?.let { Fact(durationText(it)) }
         record.sessions?.takeIf { capabilities.sessions }?.let {
             Fact(pluralStringResource(R.plurals.history_session_count, it, it))
@@ -164,20 +158,5 @@ private fun OutcomePill(outcome: ReadOutcome) {
             style = MaterialTheme.typography.labelSmall,
             color = Color.Unspecified,
         )
-    }
-}
-
-@Composable
-private fun Stars(rating: Int) {
-    val description = stringResource(R.string.history_rating_description, rating)
-    Row(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
-        repeat(MaxStars) { index ->
-            Icon(
-                imageVector = if (index < rating) Icons.Filled.Star else Icons.Filled.StarBorder,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }

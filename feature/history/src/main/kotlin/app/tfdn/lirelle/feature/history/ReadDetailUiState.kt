@@ -11,7 +11,12 @@ sealed interface RatingUi {
     data object Hidden : RatingUi
 
     /** [stars] is null when the read is not rated; [error] means the last change did not go through. */
-    data class Editable(val stars: Int?, val saving: Boolean = false, val error: Boolean = false) : RatingUi
+    data class Editable(
+        val stars: Float?,
+        val halfStars: Boolean = false,
+        val saving: Boolean = false,
+        val error: Boolean = false,
+    ) : RatingUi
 }
 
 /** The highlights and journal of a read. */

@@ -5,10 +5,6 @@
     <!-- The time listened to the book: "14 h 38 of listening" -->
     <string name="player_end_listened">%1$s of listening</string>
     <string name="player_end_rating">Your rating (optional)</string>
-    <plurals name="player_end_stars">
-        <item quantity="one">%d star</item>
-        <item quantity="other">%d stars</item>
-    </plurals>
     <string name="player_end_rating_failed">The rating could not be sent.</string>
     <string name="player_end_retry">Try again</string>
     <string name="player_end_next_volume">Next volume</string>

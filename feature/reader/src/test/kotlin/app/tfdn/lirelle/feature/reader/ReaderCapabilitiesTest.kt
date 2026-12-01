@@ -113,7 +113,7 @@ class ReaderCapabilitiesTest {
             harness.engine.emit(relocated(cfi = ThirdCfi, fraction = 1.0, atEnd = true))
             harness.engine.emit(PageMessage.PastEnd)
 
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
             viewModel.closeEndPanel()
             runCurrent()
 

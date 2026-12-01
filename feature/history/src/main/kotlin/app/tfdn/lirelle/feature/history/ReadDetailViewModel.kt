@@ -52,22 +52,34 @@ class ReadDetailViewModel @Inject constructor(
 
     init {
         loadMarks()
+        if (capabilities.rating) {
+            viewModelScope.launch {
+                val halfStars = repo.supportsHalfStarRatings()
+                mutableState.update { state ->
+                    val current = state.rating as? RatingUi.Editable ?: return@update state
+                    state.copy(rating = current.copy(halfStars = halfStars))
+                }
+            }
+        }
     }
 
-    /** Sets the rating to [n] stars, or clears it when [n] is already the current value. */
-    fun setStars(n: Int) {
+    /** Sets the rating to [target] stars (`0.5..5`, or `1..5` without half-stars), or null to clear it. */
+    fun setRating(target: Float?) {
         val current = state.value.rating as? RatingUi.Editable ?: return
-        val target = if (n == current.stars) null else n
-        mutableState.update { it.copy(rating = RatingUi.Editable(target, saving = true)) }
+        if (current.saving) return
+        mutableState.update { it.copy(rating = current.copy(stars = target, saving = true, error = false)) }
         viewModelScope.launch {
             val next = when (val result = repo.setRating(readId, target)) {
                 is ApiResult.Success -> {
                     cache.updateRating(readId, result.value.rating)
-                    RatingUi.Editable(result.value.rating)
+                    current.copy(stars = result.value.rating, saving = false, error = false)
                 }
-                is ApiResult.Failure -> RatingUi.Editable(current.stars, error = true)
+                is ApiResult.Failure -> current.copy(saving = false, error = true)
             }
-            mutableState.update { it.copy(rating = next) }
+            mutableState.update { state ->
+                val latestHalf = (state.rating as? RatingUi.Editable)?.halfStars ?: next.halfStars
+                state.copy(rating = next.copy(halfStars = latestHalf))
+            }
         }
     }
 

@@ -121,7 +121,7 @@ internal class AbsHistory(
     override suspend fun marks(readId: ReadId): ApiResult<ReadMarks> = ApiResult.Failure(ApiError.NotFound)
 
     /** A finished book cannot be rated here: the server rates nothing. */
-    override suspend fun setRating(readId: ReadId, stars: Int?): ApiResult<RatingResult> =
+    override suspend fun setRating(readId: ReadId, stars: Float?): ApiResult<RatingResult> =
         ApiResult.Failure(ApiError.NotFound)
 }
 

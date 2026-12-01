@@ -7,9 +7,11 @@ import app.tfdn.lirelle.core.ids.MarkId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.bookorbit.network.AccountApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -33,6 +35,11 @@ class BookOrbitHistoryRepositoryTest {
         repository = BookOrbitHistoryRepository(
             api = ApiProvider(OkHttpClient(), ApiJson, HistoryApi::class.java),
             errors = ErrorMapper(ApiJson),
+            features = ServerFeatures(
+                api = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+                errors = ErrorMapper(ApiJson),
+                serverUrl = { if (signedIn) server.url("/").toString().trimEnd('/') else null },
+            ),
             serverUrl = { if (signedIn) server.url("/").toString().trimEnd('/') else null },
             cache = cache,
         )
@@ -116,14 +123,40 @@ class BookOrbitHistoryRepositoryTest {
     fun `a rating is sent and its answer mapped`() = runBlocking {
         enqueue("""{"rating":4,"bookRatingChanged":true}""")
 
-        val result = repository.setRating(ReadId("7"), 4).value()
+        val result = repository.setRating(ReadId("7"), 4f).value()
 
         val request = server.takeRequest()
         assertThat(request.method).isEqualTo("PATCH")
         assertThat(request.url.encodedPath).isEqualTo("/api/v1/reading-history/7/rating")
         assertThat(request.body?.utf8()).isEqualTo("""{"rating":4}""")
-        assertThat(result.rating).isEqualTo(4)
+        assertThat(result.rating).isEqualTo(4f)
         assertThat(result.bookRatingChanged).isTrue()
+    }
+
+    @Test
+    fun `a half-star rating is read from ratingExact and sent as decimal on 3_11`() = runBlocking {
+        enqueue("""{"version":"3.11.0","features":["half-star-ratings"]}""")
+        enqueue("""{"rating":4,"ratingExact":3.5,"bookRatingChanged":true}""")
+
+        assertThat(repository.supportsHalfStarRatings()).isTrue()
+        val result = repository.setRating(ReadId("7"), 3.5f).value()
+
+        assertThat(server.takeRequest().url.encodedPath).isEqualTo("/api/v1/app-info")
+        val request = server.takeRequest()
+        assertThat(request.body?.utf8()).isEqualTo("""{"rating":3.5}""")
+        assertThat(result.rating).isEqualTo(3.5f)
+    }
+
+    @Test
+    fun `history log prefers ratingExact over rounded rating`() = runBlocking {
+        enqueue(
+            """{"items":[{"id":7,"bookId":3,"title":"Dune","outcome":"completed","rating":4,"ratingExact":3.5}],""" +
+                """"offset":0,"limit":30,"total":1}""",
+        )
+
+        val log = repository.log(HistoryPeriod(null), setOf(ReadOutcome.Completed), true, 0, 30).value()
+
+        assertThat(log.records.single().rating).isEqualTo(3.5f)
     }
 
     @Test

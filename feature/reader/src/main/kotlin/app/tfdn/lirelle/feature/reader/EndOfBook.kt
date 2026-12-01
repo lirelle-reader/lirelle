@@ -5,10 +5,9 @@ import app.tfdn.lirelle.core.downloads.DeviceCopyControl
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.library.model.clampRating
 import app.tfdn.lirelle.core.network.ApiResult
 import kotlinx.coroutines.launch
-
-private val Stars = 1..5
 
 /**
  * The panel at the end of the book, offered at each turn past the last page. The server marks the
@@ -38,10 +37,13 @@ internal class EndOfBook(
         }
     }
     /** The stars the panel was left with, shown again when it comes back. */
-    private var chosen: Int? = null
+    private var chosen: Float? = null
 
     /** The stars the server holds from this opening, null before any were sent. */
-    private var sent: Int? = null
+    private var sent: Float? = null
+
+    /** Whether the connected server accepts half-star increments. */
+    private var halfStars: Boolean = false
 
     /** The next volume, asked once: null until the server has answered, and when there is none. */
     private var nextVolume: NextVolume? = null
@@ -51,7 +53,12 @@ internal class EndOfBook(
 
     /** The page shows the book: the reading a rating would be for is looked for, if the source has ratings. */
     fun onOpened() {
-        if (ratings) rating.onOpened()
+        if (!ratings) return
+        rating.onOpened()
+        core.scope.launch {
+            halfStars = repository.supportsHalfStarRatings()
+            core.update { it.copy(endPanel = it.endPanel?.copy(halfStars = halfStars)) }
+        }
     }
 
     /** The page shows another place of the book, [fraction] of the way through it. */
@@ -63,7 +70,13 @@ internal class EndOfBook(
      */
     fun onPastEnd() {
         if (core.current.endPanel != null || !core.driver.opened) return
-        val panel = EndPanel(rating = chosen, nextVolume = nextVolume, device = device.copy.value, ratings = ratings)
+        val panel = EndPanel(
+            rating = chosen,
+            nextVolume = nextVolume,
+            device = device.copy.value,
+            ratings = ratings,
+            halfStars = halfStars,
+        )
         core.update { it.copy(endPanel = panel, controlsShown = false) }
         val detail = core.book?.detail
         val seriesId = detail?.series?.id ?: return
@@ -76,9 +89,10 @@ internal class EndOfBook(
         }
     }
 
-    override fun setRating(stars: Int?) {
+    override fun setRating(stars: Float?) {
         if (!ratings) return
-        core.update { it.copy(endPanel = it.endPanel?.copy(rating = stars?.coerceIn(Stars), failed = false)) }
+        val normalized = stars?.let { clampRating(it, halfStars) }
+        core.update { it.copy(endPanel = it.endPanel?.copy(rating = normalized, failed = false)) }
     }
 
     override fun closeEndPanel() = finish(then = ReaderEvent.Leave)
@@ -99,7 +113,7 @@ internal class EndOfBook(
         val panel = core.current.endPanel?.takeUnless { it.sending } ?: return
         core.scope.launch {
             val stars = panel.rating
-            if (stars != null && stars != sent) {
+            if (stars != sent && (stars != null || sent != null)) {
                 if (!rate(stars)) {
                     core.update { it.copy(endPanel = it.endPanel?.copy(sending = false, failed = true)) }
                     return@launch
@@ -112,7 +126,7 @@ internal class EndOfBook(
         }
     }
 
-    private suspend fun rate(stars: Int): Boolean {
+    private suspend fun rate(stars: Float?): Boolean {
         core.update { it.copy(endPanel = it.endPanel?.copy(sending = true, failed = false)) }
         return rating.rate(stars)
     }

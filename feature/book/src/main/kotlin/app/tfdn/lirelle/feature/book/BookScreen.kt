@@ -59,6 +59,13 @@ private val OneColumnTopPadding = 4.dp
 private val CompactCoverWidth = 120.dp
 private val MediumCoverWidth = 160.dp
 
+/** Actions for editing the book's personal rating from the book page. */
+class BookRatingActions(
+    val onOpen: () -> Unit = {},
+    val onClose: () -> Unit = {},
+    val onRate: (Float?) -> Unit = {},
+)
+
 /**
  * Where the links of the page lead, the downloads of its book, and what its source offers.
  *
@@ -72,6 +79,7 @@ internal class BookLinks(
     val starts: BookStarts,
     val download: DownloadPart = DownloadPart(),
     val onOpenSeries: (SeriesId) -> Unit = {},
+    val onOpenRating: () -> Unit = {},
     val offers: SourceCapabilities = SourceCapabilities.Everything,
 )
 
@@ -146,6 +154,11 @@ fun BookScreen(
         onOpenDownloads = onOpenDownloads,
         onOpenSeries = onOpenSeries,
         onReadComic = onReadComic,
+        ratingActions = BookRatingActions(
+            onOpen = viewModel::openRating,
+            onClose = viewModel::closeRating,
+            onRate = viewModel::setRating,
+        ),
         capabilities = viewModel.capabilities,
     )
 }
@@ -181,6 +194,7 @@ fun BookContent(
     onOpenDownloads: () -> Unit = {},
     onOpenSeries: (SeriesId) -> Unit = {},
     onReadComic: (bookId: BookId, fromStart: Boolean) -> Unit = { _, _ -> },
+    ratingActions: BookRatingActions = BookRatingActions(),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
     val gone = state.offline && !state.noNetwork
@@ -193,6 +207,7 @@ fun BookContent(
         starts = starts,
         download = part,
         onOpenSeries = onOpenSeries,
+        onOpenRating = ratingActions.onOpen,
         offers = capabilities,
     )
     val snackbars = remember { SnackbarHostState() }
@@ -220,6 +235,17 @@ fun BookContent(
     val book = (state.book as? Loadable.Ready)?.value
     if (sheet != null && book != null) {
         FormatsSheet(book.title, sheet, onDismiss = downloadActions.onCloseSheet, onApply = downloadActions.onApply)
+    }
+    if (state.ratingSheetOpen && book != null && !state.offline) {
+        BookRatingModal(
+            title = book.title,
+            rating = book.rating,
+            halfStars = book.halfStarRatings,
+            saving = state.ratingSaving,
+            error = state.ratingError,
+            onRate = ratingActions.onRate,
+            onDismiss = ratingActions.onClose,
+        )
     }
 }
 
@@ -290,7 +316,11 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
             sideCoverWidth = if (isCompact) CompactCoverWidth else MediumCoverWidth,
         )
         ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
-        FactsBlock(book, ratings = links.offers.ratings)
+        FactsBlock(
+            book = book,
+            ratings = links.offers.ratings,
+            onEditRating = links.onOpenRating.takeIf { !state.offline && book.canRate && links.offers.ratings },
+        )
         // What only the server knows is not on a page built without it.
         if (!state.offline) EditionsBlock(book, links.onOpenBook)
         LowerBlocks(book, state, links)
@@ -316,7 +346,11 @@ private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
             if (state.offline) OfflineChip(state.noNetwork)
             HeaderBlock(book, links.onOpenAuthor)
             ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
-            FactsBlock(book, ratings = links.offers.ratings)
+            FactsBlock(
+                book = book,
+                ratings = links.offers.ratings,
+                onEditRating = links.onOpenRating.takeIf { !state.offline && book.canRate && links.offers.ratings },
+            )
         }
         Column(
             modifier = Modifier

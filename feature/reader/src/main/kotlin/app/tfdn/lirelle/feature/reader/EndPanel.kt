@@ -22,16 +22,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -45,13 +39,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,13 +52,12 @@ import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.downloads.formatsName
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.core.ui.fileSize
 import app.tfdn.lirelle.core.downloads.R as DownloadsR
 
 internal const val EndPanelSheetTag = "reader-end-panel-sheet"
 internal const val EndPanelGripTag = "reader-end-panel-grip"
-
-private const val StarCount = 5
 
 /** How much the page is dimmed behind the sheet. */
 private const val ScrimAlpha = 0.4f
@@ -75,9 +66,7 @@ private const val ScrimAlpha = 0.4f
 private val SheetMaxWidth = 640.dp
 private val SheetCorner = 28.dp
 
-/** The smallest side of anything that takes a tap. */
 private val TouchTarget = 48.dp
-private val StarSize = 32.dp
 private val ProgressSize = 24.dp
 private val ProgressStroke = 3.dp
 
@@ -160,7 +149,12 @@ internal fun EndPanelContent(panel: EndPanel, title: String, actions: EndPanelAc
         // Without ratings at the source, no stars: the next volume and the rest stay (spec 2c).
         if (panel.ratings) {
             Text(text = stringResource(R.string.reader_end_rating), style = MaterialTheme.typography.bodyMedium)
-            Stars(rating = panel.rating, enabled = enabled, onRate = actions::setRating)
+            StarRatingInput(
+                rating = panel.rating,
+                halfStars = panel.halfStars,
+                enabled = enabled,
+                onRate = actions::setRating,
+            )
         }
         if (panel.failed) {
             Text(
@@ -173,32 +167,6 @@ internal fun EndPanelContent(panel: EndPanel, title: String, actions: EndPanelAc
         panel.nextVolume?.let { NextVolumeRow(it, enabled, actions::openNextVolume) }
         panel.device?.let { DeviceRow(it, enabled, actions) }
         ClosingRow(sending = panel.sending, onClose = actions::closeEndPanel)
-    }
-}
-
-/** Five stars; the one chosen is the last one filled. A tap on it takes the rating away. */
-@Composable
-private fun Stars(rating: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
-    Row {
-        for (stars in 1..StarCount) {
-            val chosen = rating == stars
-            val filled = rating != null && stars <= rating
-            IconButton(
-                onClick = { onRate(if (chosen) null else stars) },
-                modifier = Modifier
-                    .size(TouchTarget)
-                    .semantics { selected = chosen },
-                enabled = enabled,
-            ) {
-                Icon(
-                    imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                    contentDescription = pluralStringResource(R.plurals.reader_end_stars, stars, stars),
-                    modifier = Modifier.size(StarSize),
-                    // While the buttons wait, the stars are dimmed with them.
-                    tint = if (filled && enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
-            }
-        }
     }
 }
 

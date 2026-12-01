@@ -13,45 +13,35 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.designsystem.WordsLabel
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.ui.GripSheet
+import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.feature.comics.ComicEndActions
 import app.tfdn.lirelle.feature.comics.ComicEndPanel
 import app.tfdn.lirelle.feature.comics.R
-
-private const val StarCount = 5
 
 /** On a wide window the sheet's content stays a column in its middle. */
 private val SheetMaxWidth = 640.dp
 
 /** The smallest side of anything that takes a tap. */
 internal val TouchTarget = 48.dp
-private val StarSize = 32.dp
 private val ProgressSize = 24.dp
 private val ProgressStroke = 3.dp
 
@@ -117,38 +107,17 @@ private fun ComicEndContent(panel: ComicEndPanel, book: EndedBook, actions: Comi
         Text(text = book.title, style = MaterialTheme.typography.titleLarge)
         if (panel.ratings) {
             Text(text = stringResource(R.string.comics_end_rating), style = MaterialTheme.typography.bodyMedium)
-            Stars(rating = panel.rating, enabled = enabled, onRate = actions::setRating)
+            StarRatingInput(
+                rating = panel.rating,
+                halfStars = panel.halfStars,
+                enabled = enabled,
+                onRate = actions::setRating,
+            )
         }
         if (panel.failed) RatingFailed(enabled, actions::retryRating)
         panel.nextVolume?.let { NextAlbumRow(it, enabled, actions::readNext) }
         panel.device?.let { DeviceRow(it, enabled, actions) }
         ClosingRow(stringResource(book.kind.closeRes), sending = panel.sending, onClose = actions::closeAlbum)
-    }
-}
-
-/** Five stars; the one chosen is the last one filled. A tap on it takes the rating away. */
-@Composable
-private fun Stars(rating: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
-    Row {
-        for (stars in 1..StarCount) {
-            val chosen = rating == stars
-            val filled = rating != null && stars <= rating
-            IconButton(
-                onClick = { onRate(if (chosen) null else stars) },
-                modifier = Modifier
-                    .size(TouchTarget)
-                    .semantics { selected = chosen },
-                enabled = enabled,
-            ) {
-                Icon(
-                    imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                    contentDescription = pluralStringResource(R.plurals.comics_end_stars, stars, stars),
-                    modifier = Modifier.size(StarSize),
-                    // While the buttons wait, the stars are dimmed with them.
-                    tint = if (filled && enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
-            }
-        }
     }
 }
 

@@ -55,7 +55,7 @@ private class FakeHistory(override var capabilities: HistoryCapabilities = Histo
 
     override suspend fun marks(readId: ReadId): ApiResult<ReadMarks> = error("unused")
 
-    override suspend fun setRating(readId: ReadId, stars: Int?): ApiResult<RatingResult> = error("unused")
+    override suspend fun setRating(readId: ReadId, stars: Float?): ApiResult<RatingResult> = error("unused")
 }
 
 private fun record(id: Long, endedOn: LocalDate?) = ReadRecord(
@@ -200,10 +200,10 @@ class HistoryViewModelTest {
         val cache = ReadRecordCache().apply { put(listOf(record(1, LocalDate.of(2026, 3, 5)))) }
         val viewModel = HistoryViewModel(repo, cache)
 
-        cache.updateRating(ReadId("1"), 5)
+        cache.updateRating(ReadId("1"), 4.5f)
 
         val log = viewModel.state.value.log as LogUi.Loaded
-        assertThat(log.sections.single().rows.single().rating).isEqualTo(5)
+        assertThat(log.sections.single().rows.single().rating).isEqualTo(4.5f)
     }
 
     @Test
@@ -212,7 +212,7 @@ class HistoryViewModelTest {
         val viewModel = HistoryViewModel(repo, cache)
         val before = viewModel.state.value
 
-        cache.updateRating(ReadId("99"), 3)
+        cache.updateRating(ReadId("99"), 3f)
 
         assertThat(viewModel.state.value).isEqualTo(before)
     }

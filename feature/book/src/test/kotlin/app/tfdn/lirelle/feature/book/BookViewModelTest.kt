@@ -18,6 +18,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
+import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.core.ui.Loadable
@@ -67,10 +68,11 @@ class BookViewModelTest {
         contentVersion = "rev",
     )
     private val audio = FakeAudioRepository().apply { playbackStateResult = ApiResult.Success(listening) }
+    private val reader = FakeReaderRepository()
 
     /** The page as it is made on screen: in front at once. */
     private fun shown(repository: LibraryRepository) = BookViewModel(
-        "12", repository, audio, clock, changes, FakeKeptPages(), KeptBookCheck(downloads, updates), Everything,
+        "12", repository, audio, reader, clock, changes, FakeKeptPages(), KeptBookCheck(downloads, updates), Everything,
     ).also { it.onShown() }
 
     private val downloads = FakeDownloads()

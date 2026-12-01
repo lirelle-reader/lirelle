@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.library.model.SaveOutcome
 import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.library.model.VolumeGroup
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import java.io.OutputStream
 import java.time.Instant
@@ -62,8 +63,14 @@ interface ReaderRepository {
     /** The newest finished reading of the book, with when it was last written and its rating; null when none. */
     suspend fun finishedReading(bookId: BookId): ApiResult<FinishedReading?>
 
-    /** [rating] from 1 to 5, or null to remove it. Only a finished reading can be rated. */
-    suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit>
+    /** [rating] from `0.5` to `5` (or `1` to `5` without half-star support), or null to remove it. */
+    suspend fun rate(readingId: ReadId, rating: Float?): ApiResult<Unit>
+
+    /** Sets or clears the reader's personal rating for a book directly; returns the stored rating. */
+    suspend fun rateBook(bookId: BookId, rating: Float?): ApiResult<Float?> = ApiResult.Failure(ApiError.NotFound)
+
+    /** Whether the connected server accepts half-star increments (`0.5..5`) when rating. */
+    suspend fun supportsHalfStarRatings(): Boolean = false
 
     suspend fun nextVolume(
         seriesId: SeriesId,

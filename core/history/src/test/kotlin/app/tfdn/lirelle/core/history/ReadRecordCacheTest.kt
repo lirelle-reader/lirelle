@@ -38,10 +38,10 @@ class ReadRecordCacheTest {
         val cache = ReadRecordCache()
         cache.put(listOf(record(1)))
         cache.ratingUpdates.test {
-            cache.updateRating(id(1), 5)
+            cache.updateRating(id(1), 4.5f)
 
-            assertThat(awaitItem()).isEqualTo(RatingUpdate(id(1), 5))
-            assertThat(cache.get(id(1))?.rating).isEqualTo(5)
+            assertThat(awaitItem()).isEqualTo(RatingUpdate(id(1), 4.5f))
+            assertThat(cache.get(id(1))?.rating).isEqualTo(4.5f)
         }
     }
 
@@ -49,7 +49,7 @@ class ReadRecordCacheTest {
     fun `updating the rating of an absent id does nothing`() = runTest {
         val cache = ReadRecordCache()
         cache.ratingUpdates.test {
-            cache.updateRating(id(9), 3)
+            cache.updateRating(id(9), 3f)
 
             expectNoEvents()
             assertThat(cache.get(id(9))).isNull()

@@ -647,7 +647,7 @@ class KomgaReaderTest {
             .isEqualTo(ApiResult.Failure(ApiError.NotFound))
         assertThat(reader.saveSession(Album, session)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
         assertThat(reader.finishedReading(BookId("0BK1A"))).isEqualTo(ApiResult.Success(null))
-        assertThat(reader.rate(ReadId("1"), 4)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(reader.rate(ReadId("1"), 4f)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
         assertThat(server.requestCount).isEqualTo(0)
     }
 }

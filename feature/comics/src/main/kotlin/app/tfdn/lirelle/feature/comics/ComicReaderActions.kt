@@ -112,8 +112,8 @@ interface NewerPageActions {
  * that ([DeviceCopyActions]).
  */
 interface ComicEndActions : DeviceCopyActions {
-    /** From 1 to 5; null takes the rating away. */
-    fun setRating(stars: Int?)
+    /** From `0.5` to `5` (or `1` to `5` without half-stars); null takes the rating away. */
+    fun setRating(stars: Float?)
 
     /** "Read the next one": the rating if there is one, then [ComicReaderEvent.OpenNext]. */
     fun readNext()

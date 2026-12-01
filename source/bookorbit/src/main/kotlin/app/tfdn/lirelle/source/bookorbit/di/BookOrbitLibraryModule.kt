@@ -76,10 +76,12 @@ internal object BookOrbitLibraryModule {
     fun readerRepository(
         api: ApiProvider<ReaderApi>,
         @SourceOf(ServerKind.BookOrbit) json: Json,
+        features: ServerFeatures,
         session: ProfileSession,
     ): ReaderRepository = DefaultReaderRepository(
         api = api,
         errors = ErrorMapper(json),
+        features = features,
         serverUrl = { session.session.value.serverUrl },
     )
 

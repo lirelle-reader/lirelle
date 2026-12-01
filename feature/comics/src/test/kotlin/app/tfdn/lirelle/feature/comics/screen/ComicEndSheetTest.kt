@@ -24,6 +24,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.ui.SheetGripTag
+import app.tfdn.lirelle.core.ui.starRatingStarTag
 import app.tfdn.lirelle.feature.comics.ComicEndPanel
 import app.tfdn.lirelle.feature.comics.page.drawn
 import com.google.common.truth.Truth.assertThat
@@ -106,12 +107,12 @@ class ComicEndSheetTest {
 
     @Test
     fun `the stars are named, 48 dp wide and high, and the chosen one is selected`() {
-        show(ComicEndPanel(rating = 3))
+        show(ComicEndPanel(rating = 3f))
 
-        compose.onNodeWithContentDescription("1 star").assertIsNotSelected().assertHasClickAction()
-        compose.onNodeWithContentDescription("3 stars").assertIsSelected()
-        listOf("2 stars", "4 stars", "5 stars").forEach {
-            compose.onNodeWithContentDescription(it)
+        compose.onNodeWithTag(starRatingStarTag(1)).assertIsNotSelected().assertHasClickAction()
+        compose.onNodeWithTag(starRatingStarTag(3)).assertIsSelected()
+        listOf(2, 4, 5).forEach {
+            compose.onNodeWithTag(starRatingStarTag(it))
                 .assertIsNotSelected()
                 .assertHeightIsAtLeast(48.dp)
                 .assertWidthIsAtLeast(48.dp)
@@ -120,13 +121,22 @@ class ComicEndSheetTest {
 
     @Test
     fun `a star asks for its rating, and the chosen one for none`() {
-        show(ComicEndPanel(rating = 3))
+        show(ComicEndPanel(rating = 3f))
 
-        compose.onNodeWithContentDescription("5 stars").performClick()
-        compose.onNodeWithContentDescription("1 star").performClick()
-        compose.onNodeWithContentDescription("3 stars").performClick()
+        compose.onNodeWithTag(starRatingStarTag(5)).performClick()
+        compose.onNodeWithTag(starRatingStarTag(1)).performClick()
+        compose.onNodeWithTag(starRatingStarTag(3)).performClick()
 
-        assertThat(screen.actions.calls).containsExactly("rate 5", "rate 1", "rate null").inOrder()
+        assertThat(screen.actions.calls).containsExactly("rate 5.0", "rate 1.0", "rate null").inOrder()
+    }
+
+    @Test
+    fun `half-star mode cycles a chosen whole star to half a star`() {
+        show(ComicEndPanel(rating = 3f, halfStars = true))
+
+        compose.onNodeWithTag(starRatingStarTag(3)).performClick()
+
+        assertThat(screen.actions.calls).containsExactly("rate 2.5")
     }
 
     @Test
@@ -158,19 +168,19 @@ class ComicEndSheetTest {
 
     @Test
     fun `while the rating is on its way the mark shows and nothing can be pressed`() {
-        show(ComicEndPanel(rating = 4, nextVolume = next, sending = true))
+        show(ComicEndPanel(rating = 4f, nextVolume = next, sending = true))
 
         compose.onNodeWithContentDescription("Sending the rating").assertExists()
         compose.onNodeWithContentDescription("Close the album").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Read the next one").assertIsNotEnabled()
-        listOf("1 star", "2 stars", "3 stars", "4 stars", "5 stars").forEach {
-            compose.onNodeWithContentDescription(it).assertIsNotEnabled()
+        (1..5).forEach {
+            compose.onNodeWithTag(starRatingStarTag(it)).assertIsNotEnabled()
         }
     }
 
     @Test
     fun `a rating that could not be sent says so, politely, and offers to try again`() {
-        show(ComicEndPanel(rating = 4, nextVolume = next, failed = true))
+        show(ComicEndPanel(rating = 4f, nextVolume = next, failed = true))
 
         val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
         compose.onNode(hasText("The rating could not be sent.") and polite).assertExists()

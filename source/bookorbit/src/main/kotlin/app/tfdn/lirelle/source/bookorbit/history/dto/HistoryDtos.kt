@@ -33,6 +33,7 @@ internal data class ReadingHistoryItemDto(
     val sessions: Int? = null,
     val seconds: Long = 0,
     val rating: Int? = null,
+    val ratingExact: Double? = null,
     val highlightCount: Int = 0,
     val journalCount: Int = 0,
     val removedAt: String? = null,
@@ -117,4 +118,8 @@ internal data class JournalDto(
 
 /** The answer to a rating change. */
 @Serializable
-internal data class RatingResultDto(val rating: Int? = null, val bookRatingChanged: Boolean = false)
+internal data class RatingResultDto(
+    val rating: Int? = null,
+    val ratingExact: Double? = null,
+    val bookRatingChanged: Boolean = false,
+)

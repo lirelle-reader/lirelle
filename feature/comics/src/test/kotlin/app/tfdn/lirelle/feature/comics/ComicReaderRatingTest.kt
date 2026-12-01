@@ -53,7 +53,7 @@ class ComicReaderRatingTest {
     fun `closing with stars rates the reading the server closed, then leaves`() = runTest {
         val harness = ComicHarness(this)
         val reader = atTheEnd(harness)
-        reader.setRating(4)
+        reader.setRating(4f)
 
         reader.events.test {
             reader.closeAlbum()
@@ -75,7 +75,7 @@ class ComicReaderRatingTest {
     fun `reading the next one with stars rates first, then opens it`() = runTest {
         val harness = ComicHarness(this)
         val reader = atTheEnd(harness)
-        reader.setRating(2)
+        reader.setRating(2f)
 
         reader.events.test {
             reader.readNext()
@@ -92,7 +92,7 @@ class ComicReaderRatingTest {
     fun `while the rating is on its way nothing else is asked`() = runTest {
         val harness = ComicHarness(this)
         val reader = atTheEnd(harness)
-        reader.setRating(4)
+        reader.setRating(4f)
 
         reader.events.test {
             reader.closeAlbum()
@@ -111,7 +111,7 @@ class ComicReaderRatingTest {
         val harness = ComicHarness(this)
         harness.repository.savePositionResult = ApiResult.Failure(ApiError.ServerUnreachable)
         val reader = atTheEnd(harness)
-        reader.setRating(5)
+        reader.setRating(5f)
 
         reader.events.test {
             reader.closeAlbum()
@@ -138,14 +138,14 @@ class ComicReaderRatingTest {
         val harness = ComicHarness(this)
         harness.repository.savePositionResult = ApiResult.Failure(ApiError.ServerUnreachable)
         val reader = atTheEnd(harness)
-        reader.setRating(5)
+        reader.setRating(5f)
 
         reader.events.test {
             reader.closeAlbum()
             advanceTimeBy(12.seconds)
 
             assertThat(reader.state.value.endPanel)
-                .isEqualTo(ComicEndPanel(rating = 5, nextVolume = following, failed = true))
+                .isEqualTo(ComicEndPanel(rating = 5f, nextVolume = following, failed = true))
             assertThat(harness.rates()).isEmpty()
             expectNoEvents()
 
@@ -165,7 +165,7 @@ class ComicReaderRatingTest {
         val harness = ComicHarness(this)
         harness.repository.rateResult = ApiResult.Failure(ApiError.ServerFailed)
         val reader = atTheEnd(harness)
-        reader.setRating(3)
+        reader.setRating(3f)
 
         reader.events.test {
             reader.readNext()
@@ -193,12 +193,12 @@ class ComicReaderRatingTest {
         reader.retryRating()
         assertThat(reader.state.value.endPanel?.sending).isFalse()
 
-        reader.setRating(3)
+        reader.setRating(3f)
         reader.closeAlbum()
         advanceTimeBy(2.seconds)
         assertThat(reader.state.value.endPanel?.failed).isTrue()
 
-        reader.setRating(4)
+        reader.setRating(4f)
         assertThat(reader.state.value.endPanel?.failed).isFalse()
     }
 
@@ -209,7 +209,7 @@ class ComicReaderRatingTest {
         harness.repository.finishedReadingResult = ApiResult.Success(Earlier)
         val reader = harness.reader()
         reader.next()
-        reader.setRating(1)
+        reader.setRating(1f)
 
         reader.events.test {
             reader.closeAlbum()
@@ -225,7 +225,7 @@ class ComicReaderRatingTest {
         val harness = ComicHarness(this)
         val reader = atTheEnd(harness)
         harness.repository.finishedReadingResult = ApiResult.Success(Earlier)
-        reader.setRating(4)
+        reader.setRating(4f)
 
         reader.events.test {
             reader.closeAlbum()
@@ -243,7 +243,7 @@ class ComicReaderRatingTest {
     fun `dismissing while the rating is on its way gives it up and stays`() = runTest {
         val harness = ComicHarness(this)
         val reader = atTheEnd(harness)
-        reader.setRating(4)
+        reader.setRating(4f)
 
         reader.events.test {
             reader.closeAlbum()
@@ -256,7 +256,23 @@ class ComicReaderRatingTest {
 
             reader.next()
             assertThat(reader.state.value.endPanel)
-                .isEqualTo(ComicEndPanel(rating = 4, nextVolume = following))
+                .isEqualTo(ComicEndPanel(rating = 4f, nextVolume = following))
         }
+    }
+
+    @Test
+    fun `half-star ratings are enabled and sent when the server supports them`() = runTest {
+        val harness = ComicHarness(this)
+        harness.repository.halfStarRatings = true
+        val reader = atTheEnd(harness)
+        harness.repository.finishedReadingResult = ApiResult.Success(Closed)
+
+        assertThat(reader.state.value.endPanel?.halfStars).isTrue()
+        reader.setRating(3.5f)
+        assertThat(reader.state.value.endPanel?.rating).isEqualTo(3.5f)
+        reader.closeAlbum()
+        advanceTimeBy(20.seconds)
+
+        assertThat(harness.rates()).containsExactly("rate $Closed 3.5")
     }
 }

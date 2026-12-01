@@ -34,8 +34,8 @@ class ReadDetailTextFitTest(
         compose.setContent {
             LirelleTheme {
                 ReadDetailScreen(
-                    state = detailState(rating = RatingUi.Editable(stars = 3, error = true)),
-                    onSetStars = {},
+                    state = detailState(rating = RatingUi.Editable(stars = 3.5f, halfStars = true, error = true)),
+                    onSetRating = {},
                     onOpenBook = {},
                     onBack = {},
                     onRetryMarks = {},

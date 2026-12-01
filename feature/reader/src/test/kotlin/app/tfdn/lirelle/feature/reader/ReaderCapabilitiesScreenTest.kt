@@ -239,9 +239,8 @@ class ReaderCapabilitiesScreenTest {
         }
 
         compose.onAllNodesWithText(text(R.string.reader_end_rating)).assertCountEquals(0)
-        compose.onAllNodesWithContentDescription(
-            context.resources.getQuantityString(R.plurals.reader_end_stars, 1, 1),
-        ).assertCountEquals(0)
+        compose.onAllNodesWithText(context.getString(app.tfdn.lirelle.core.ui.R.string.star_rating_whole_hint))
+            .assertCountEquals(0)
         compose.onNodeWithText("The Next One").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.reader_end_view)).performClick()
         assertThat(asked).containsExactly("next")
@@ -250,7 +249,7 @@ class ReaderCapabilitiesScreenTest {
 
 /** The end panel's actions, each noted in [asked]. */
 private class RecordingEndActions(private val asked: MutableList<String>) : EndPanelActions {
-    override fun setRating(stars: Int?) {
+    override fun setRating(stars: Float?) {
         asked += "rate $stars"
     }
 

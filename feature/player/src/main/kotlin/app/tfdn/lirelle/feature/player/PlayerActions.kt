@@ -62,7 +62,7 @@ interface NewerPositionActions {
  */
 interface EndPanelActions : DeviceCopyActions {
     /** Null clears the stars. Sent when the panel is closed. */
-    fun setRating(stars: Int?)
+    fun setRating(stars: Float?)
 
     /** "Close": the stars are sent, the book is closed and the screen leaves. */
     fun closeEndPanel()

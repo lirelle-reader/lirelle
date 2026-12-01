@@ -187,7 +187,7 @@ internal class KavitaHistory(
     override suspend fun marks(readId: ReadId): ApiResult<ReadMarks> = ApiResult.Failure(ApiError.NotFound)
 
     /** A read on Kavita cannot be rated: Kavita rates series. */
-    override suspend fun setRating(readId: ReadId, stars: Int?): ApiResult<RatingResult> =
+    override suspend fun setRating(readId: ReadId, stars: Float?): ApiResult<RatingResult> =
         ApiResult.Failure(ApiError.NotFound)
 }
 

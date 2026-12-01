@@ -282,12 +282,12 @@ class PlayerSheetsTest {
         compose.onNodeWithText("Book finished").assertIsDisplayed()
         compose.onNodeWithText("14 h 38 of listening").assertIsDisplayed()
         compose.onNodeWithText("Your rating (optional)").assertIsDisplayed()
-        compose.onNodeWithContentDescription("4 stars").performClick()
+        compose.onNodeWithTag(app.tfdn.lirelle.core.ui.starRatingStarTag(4)).performClick()
         compose.onNodeWithText("The Long Road Back").assertIsDisplayed()
         compose.onNodeWithText("Listen to the next one").performClick()
         compose.onNodeWithText("Close").performScrollTo().performClick()
 
-        assertThat(actions.asked).containsExactly("setRating 4", "listenToNext", "closeEndPanel").inOrder()
+        assertThat(actions.asked).containsExactly("setRating 4.0", "listenToNext", "closeEndPanel").inOrder()
     }
 
     @Test
@@ -311,7 +311,7 @@ class PlayerSheetsTest {
 
     @Test
     fun `a rating that could not be sent says so and asks again what was asked`() {
-        show(finishedBook(failed = true, rating = 3))
+        show(finishedBook(failed = true, rating = 3f))
 
         compose.onNodeWithText("Close").performScrollTo().performClick()
         compose.onNodeWithText("The rating could not be sent.").assertIsDisplayed()
@@ -322,7 +322,7 @@ class PlayerSheetsTest {
 
     @Test
     fun `while the rating is on its way the panel waits`() {
-        show(finishedBook(sending = true, rating = 5))
+        show(finishedBook(sending = true, rating = 5f))
 
         compose.onNodeWithText("Close").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Sending the rating").assertIsDisplayed()
@@ -333,7 +333,7 @@ class PlayerSheetsTest {
         listenedSeconds: Long? = null,
         failed: Boolean = false,
         sending: Boolean = false,
-        rating: Int? = null,
+        rating: Float? = null,
     ) = PlayerSamples.playing.copy(
         playing = false,
         finished = FinishedState(rating, next, sending = sending, failed = failed, panelSeen = false),

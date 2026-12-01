@@ -34,7 +34,7 @@ data class ReadRecord(
     val progressPercent: Int?,
     val sessions: Int?,
     val duration: Duration?,
-    val rating: Int?,
+    val rating: Float?,
     val highlightCount: Int,
     val journalCount: Int,
     val removed: Boolean,
@@ -94,7 +94,7 @@ data class ReadMarks(
 )
 
 /** The answer to a rating change. */
-data class RatingResult(val rating: Int?, val bookRatingChanged: Boolean)
+data class RatingResult(val rating: Float?, val bookRatingChanged: Boolean)
 
 /**
  * What a history source can provide.

@@ -69,4 +69,13 @@
     <string name="server_kind_komga">Komga</string>
     <string name="server_kind_kavita">Kavita</string>
     <string name="server_kind_audiobookshelf">Audiobookshelf</string>
+    <!-- Star ratings shared across screens. %1$s is a locale-formatted number such as "4" or "3.5". -->
+    <string name="star_rating_value">%1$s / 5</string>
+    <string name="star_rating_unrated">Not rated</string>
+    <string name="star_rating_description">Rated %1$s out of 5</string>
+    <string name="star_rating_rate_action">Rate %1$s out of 5</string>
+    <string name="star_rating_clear_action">Clear rating</string>
+    <string name="star_rating_clear">Clear</string>
+    <string name="star_rating_half_hint">Tap a star again for a half star, or drag.</string>
+    <string name="star_rating_whole_hint">Tap the same star again to clear.</string>
 </resources>

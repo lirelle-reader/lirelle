@@ -74,7 +74,7 @@ internal class AlbumRating(
     }
 
     /** False when the rating could not be given: asking again starts over, with what is known by then. */
-    suspend fun rate(stars: Int): Boolean {
+    suspend fun rate(stars: Float?): Boolean {
         started = true
         rated?.let { return send(it, stars) }
         val before = earlier
@@ -94,7 +94,7 @@ internal class AlbumRating(
         return reading != null && send(reading, stars)
     }
 
-    private suspend fun send(reading: ReadId, stars: Int): Boolean {
+    private suspend fun send(reading: ReadId, stars: Float?): Boolean {
         val done = repository.rate(reading, stars) is ApiResult.Success
         if (done) {
             rated = reading

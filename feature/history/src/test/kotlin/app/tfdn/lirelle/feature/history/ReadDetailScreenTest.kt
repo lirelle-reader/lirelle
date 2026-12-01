@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ui.R as UiR
 import com.google.common.truth.Truth.assertThat
 import java.time.LocalDate
 import org.junit.Rule
@@ -34,14 +35,14 @@ class ReadDetailScreenTest {
 
     private fun show(
         state: ReadDetailUiState,
-        onSetStars: (Int) -> Unit = {},
+        onSetRating: (Float?) -> Unit = {},
         onOpenBook: (BookId) -> Unit = {},
     ) {
         compose.setContent {
             LirelleTheme {
                 ReadDetailScreen(
                     state = state,
-                    onSetStars = onSetStars,
+                    onSetRating = onSetRating,
                     onOpenBook = onOpenBook,
                     onBack = {},
                     onRetryMarks = {},
@@ -52,15 +53,15 @@ class ReadDetailScreenTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    private fun starDescription(value: Int) = context.getString(R.string.read_detail_rate_star, value)
+    private fun starDescription(value: String) = context.getString(UiR.string.star_rating_rate_action, value)
 
     @Test
     fun `shows the header, the stars, the metadata, the marks and the open button`() {
         show(detailState())
 
         compose.onNodeWithText("A Wizard of Earthsea").assertIsDisplayed()
-        compose.onNodeWithContentDescription(starDescription(5)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.read_detail_rate_hint)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(starDescription("5")).assertIsDisplayed()
+        compose.onNodeWithText(text(UiR.string.star_rating_whole_hint)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.read_detail_time)).assertIsDisplayed()
         compose.onNodeWithText("9 h").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.read_detail_sessions)).assertIsDisplayed()
@@ -73,20 +74,20 @@ class ReadDetailScreenTest {
 
     @Test
     fun `a star reports its value`() {
-        var stars: Int? = null
-        show(detailState(), onSetStars = { stars = it })
+        var stars: Float? = null
+        show(detailState(), onSetRating = { stars = it })
 
-        compose.onNodeWithContentDescription(starDescription(4)).performClick()
+        compose.onNodeWithContentDescription(starDescription("4")).performClick()
 
-        assertThat(stars).isEqualTo(4)
+        assertThat(stars).isEqualTo(4f)
     }
 
     @Test
     fun `the stars are disabled while saving`() {
-        var stars: Int? = null
-        show(detailState(rating = RatingUi.Editable(stars = 3, saving = true)), onSetStars = { stars = it })
+        var stars: Float? = null
+        show(detailState(rating = RatingUi.Editable(stars = 3f, saving = true)), onSetRating = { stars = it })
 
-        val star = compose.onNodeWithContentDescription(starDescription(4))
+        val star = compose.onNodeWithContentDescription(starDescription("4"))
         star.assertIsNotEnabled()
         star.performClick()
 
@@ -97,7 +98,7 @@ class ReadDetailScreenTest {
     fun `the stars are enabled when idle`() {
         show(detailState())
 
-        compose.onNodeWithContentDescription(starDescription(1)).assertIsEnabled()
+        compose.onNodeWithContentDescription(starDescription("1")).assertIsEnabled()
     }
 
     @Test
@@ -140,7 +141,7 @@ class ReadDetailScreenTest {
         compose.onNodeWithText(text(R.string.read_detail_dates)).assertIsDisplayed()
         listOf(R.string.read_detail_time, R.string.read_detail_sessions, R.string.read_detail_read_number)
             .forEach { compose.onAllNodesWithText(text(it)).assertCountEquals(0) }
-        compose.onAllNodesWithText(text(R.string.read_detail_rate_hint)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(UiR.string.star_rating_whole_hint)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.read_detail_highlights)).assertCountEquals(0)
         compose.onNodeWithText(text(R.string.read_detail_open_book)).performScrollTo().assertIsDisplayed()
     }
@@ -149,7 +150,7 @@ class ReadDetailScreenTest {
     fun `a hidden rating shows no stars`() {
         show(detailState(rating = RatingUi.Hidden))
 
-        compose.onAllNodesWithContentDescription(starDescription(1)).assertCountEquals(0)
-        compose.onAllNodesWithText(text(R.string.read_detail_rate_hint)).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription(starDescription("1")).assertCountEquals(0)
+        compose.onAllNodesWithText(text(UiR.string.star_rating_whole_hint)).assertCountEquals(0)
     }
 }

@@ -99,13 +99,16 @@ internal class ListeningRating(
      * The end is reached: the reading the stars will go to is looked for, and its rating returned for the
      * panel to show; null when it has none, or none was found (the stars look again).
      */
-    suspend fun atEnd(): Int? {
+    suspend fun atEnd(): Float? {
         started = true
         return reading()?.rating
     }
 
+    /** Whether the connected server accepts half-star increments (`0.5..5`). */
+    suspend fun supportsHalfStarRatings(): Boolean = repository.supportsHalfStarRatings()
+
     /** False when the stars could not be given: asking again tries again, with what is known by then. */
-    suspend fun rate(stars: Int): Boolean {
+    suspend fun rate(stars: Float?): Boolean {
         started = true
         val reading = reading() ?: return false
         return send(reading.id, stars)
@@ -129,7 +132,7 @@ internal class ListeningRating(
                 is ApiResult.Failure -> return null
                 is ApiResult.Success -> found.value?.let { return it }
             }
-        } else if (!positionSent()) {
+        } else if (!waitUntilPositionSent(outbox, bookId)) {
             return null
         }
         return recentReading()
@@ -142,7 +145,7 @@ internal class ListeningRating(
         return newest.takeIf { Duration.between(writtenAt, clock.instant()) < SameReadingWithin }
     }
 
-    private suspend fun send(reading: ReadId, stars: Int): Boolean {
+    private suspend fun send(reading: ReadId, stars: Float?): Boolean {
         val done = repository.rate(reading, stars) is ApiResult.Success
         if (done) {
             baselines.clear(bookId)
@@ -159,7 +162,7 @@ internal class ListeningRating(
     private suspend fun newReading(before: ReadId?): ApiResult<FinishedReading?> {
         repeat(FinishedReadingAttempts) {
             delay(FinishedReadingWait)
-            if (!positionSent()) return ApiResult.Failure(ApiError.ServerUnreachable)
+            if (!waitUntilPositionSent(outbox, bookId)) return ApiResult.Failure(ApiError.ServerUnreachable)
             when (val answer = repository.finishedReading(bookId)) {
                 is ApiResult.Failure -> return answer
                 is ApiResult.Success -> if (answer.value != null && answer.value?.id != before) return answer
@@ -167,13 +170,13 @@ internal class ListeningRating(
         }
         return ApiResult.Success(null)
     }
+}
 
-    /** Waits, for a bounded time, until no position of the book is left to send. */
-    private suspend fun positionSent(): Boolean {
-        repeat(PositionSentAttempts) {
-            if (outbox.pending().none { it.bookId == bookId }) return true
-            delay(PositionSentWait)
-        }
-        return outbox.pending().none { it.bookId == bookId }
+/** Waits, for a bounded time, until no position of [bookId] is left to send. */
+private suspend fun waitUntilPositionSent(outbox: PlaybackOutbox, bookId: BookId): Boolean {
+    repeat(PositionSentAttempts) {
+        if (outbox.pending().none { it.bookId == bookId }) return true
+        delay(PositionSentWait)
     }
+    return outbox.pending().none { it.bookId == bookId }
 }

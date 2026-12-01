@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.library.ChangeFollower
 import app.tfdn.lirelle.core.library.Freshness
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MonotonicClock
+import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
@@ -62,6 +63,9 @@ data class BookUiState(
     val offline: Boolean = false,
     val noNetwork: Boolean = false,
     val keptFormats: Set<DownloadFormat> = emptySet(),
+    val ratingSheetOpen: Boolean = false,
+    val ratingSaving: Boolean = false,
+    val ratingError: Boolean = false,
 )
 
 /**
@@ -92,11 +96,17 @@ private fun KeptPage.offline(error: ApiError) = BookUiState(
 /** A failure for which a downloaded book shows the page the device keeps. */
 private val ApiError.showsKeptPage: Boolean get() = isNoNetwork || this == ApiError.NotFound
 
+private fun BookUiState.canRateNow(ratingsSupported: Boolean): Boolean {
+    val detail = (book as? Loadable.Ready)?.value ?: return false
+    return !offline && ratingsSupported && detail.canRate
+}
+
 @HiltViewModel(assistedFactory = BookViewModel.Factory::class)
 class BookViewModel @AssistedInject constructor(
     @Assisted bookIdText: String,
     private val repository: LibraryRepository,
     private val audio: AudioRepository,
+    private val reader: ReaderRepository,
     clock: MonotonicClock,
     private val changes: ReadingChanges,
     private val kept: KeptPages,
@@ -127,7 +137,20 @@ class BookViewModel @AssistedInject constructor(
      * front, when it is shown again otherwise. A load or a refresh under way is left alone; the reload comes
      * after it.
      */
-    private val follower = ChangeFollower(changes, viewModelScope, ::idle, ::reloadAfterChange)
+    private val follower = ChangeFollower(
+        changes = changes,
+        scope = viewModelScope,
+        idle = {
+            var current = job
+            while (current?.isActive == true) {
+                current.join()
+                current = job
+            }
+        },
+        reload = {
+            if (mutableState.value.book is Loadable.Ready) job = viewModelScope.launch { reload(silent = true) }
+        },
+    )
 
     /** The calls for the reading, the listening and the related books of the book shown. */
     private var details: Job? = null
@@ -194,6 +217,44 @@ class BookViewModel @AssistedInject constructor(
         return ApiResult.Success(withCopy)
     }
 
+    /** Opens the personal rating modal when online and the server allows rating this book. */
+    fun openRating() {
+        val current = mutableState.value
+        if (!current.canRateNow(capabilities.ratings)) return
+        mutableState.update { it.copy(ratingSheetOpen = true, ratingError = false) }
+    }
+
+    /** Closes the personal rating modal and clears any previous save error. */
+    fun closeRating() {
+        mutableState.update { it.copy(ratingSheetOpen = false, ratingError = false) }
+    }
+
+    /** Saves or clears the reader's personal rating for the open book. */
+    fun setRating(stars: Float?) {
+        val current = mutableState.value
+        val book = (current.book as? Loadable.Ready)?.value ?: return
+        if (!current.canRateNow(capabilities.ratings) || current.ratingSaving) return
+        mutableState.update { it.copy(ratingSaving = true, ratingError = false) }
+        viewModelScope.launch {
+            when (val result = reader.rateBook(book.id, stars)) {
+                is ApiResult.Success -> {
+                    val updated = book.copy(rating = result.value)
+                    mutableState.update {
+                        val ready = (it.book as? Loadable.Ready)?.value
+                        it.copy(
+                            book = if (ready?.id == updated.id) Loadable.Ready(updated) else it.book,
+                            ratingSaving = false,
+                            ratingError = false,
+                        )
+                    }
+                    kept.keep(updated, serverReading)
+                    follower.notifyOwnChange()
+                }
+                is ApiResult.Failure -> mutableState.update { it.copy(ratingSaving = false, ratingError = true) }
+            }
+        }
+    }
+
     /** Pull to refresh: the page stays, a failure is said. It takes the place of a quiet reload under way. */
     fun refresh() {
         if (mutableState.value.book !is Loadable.Ready) {
@@ -236,16 +297,6 @@ class BookViewModel @AssistedInject constructor(
         follower.hidden()
     }
 
-    /** A quiet reload after a change; a page that shows no book stays as it is. */
-    private fun reloadAfterChange() {
-        if (mutableState.value.book is Loadable.Ready) job = viewModelScope.launch { reload(silent = true) }
-    }
-
-    /** Waits until nothing is being loaded, whatever took the place of what was. */
-    private suspend fun idle() {
-        while (true) (job?.takeIf { it.isActive } ?: return).join()
-    }
-
     private suspend fun reload(silent: Boolean) {
         when (val book = book()) {
             // What is shown is new again, whoever asked: an error said before no longer holds.
@@ -270,18 +321,14 @@ class BookViewModel @AssistedInject constructor(
                         it.copy(refreshing = false, refreshError = book.error.takeUnless { _ -> it.offline })
                     }
                 }
-                if (mutableState.value.offline && book.error.showsKeptPage) keptAgain(book.error)
+                if (mutableState.value.offline && book.error.showsKeptPage) {
+                    val page = kept.page(bookId) ?: return
+                    mutableState.update {
+                        it.copy(reading = page.offlineReading(), listening = page.offlineListening(book.error))
+                    }
+                }
             }
         }
-    }
-
-    /**
-     * An offline page still without the server: where the device is now in the book and its listening, read again
-     * from what it keeps, as the page was built.
-     */
-    private suspend fun keptAgain(error: ApiError) {
-        val page = kept.page(bookId) ?: return
-        mutableState.update { it.copy(reading = page.offlineReading(), listening = page.offlineListening(error)) }
     }
 
     /**

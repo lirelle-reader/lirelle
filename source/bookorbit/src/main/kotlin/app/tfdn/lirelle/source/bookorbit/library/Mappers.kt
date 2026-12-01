@@ -15,6 +15,7 @@ import app.tfdn.lirelle.core.library.model.ShelfKind
 import app.tfdn.lirelle.core.library.model.fileToRead
 import app.tfdn.lirelle.core.library.model.isAudioFormat
 import app.tfdn.lirelle.core.library.model.mediaProfileOf
+import app.tfdn.lirelle.core.library.model.normalizeRating
 import app.tfdn.lirelle.core.library.model.pagedKindOf
 import app.tfdn.lirelle.source.bookorbit.library.dto.AuthorSummaryDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookCardDto
@@ -110,7 +111,13 @@ internal class LibraryMapper(private val serverUrl: String) {
     fun smartList(dto: SmartScopeDto) = Shelf(ShelfKind.SmartList, shelfIdOf(dto.id), dto.name, dto.bookCount)
 
     /** [audioChapterCount] comes from the book's audio metadata and is shown on audio files. */
-    fun detail(dto: BookDetailDto, audioChapterCount: Int?, groupsEditions: Boolean = false) = BookDetail(
+    fun detail(
+        dto: BookDetailDto,
+        audioChapterCount: Int?,
+        groupsEditions: Boolean = false,
+        canRateBook: Boolean = false,
+        halfStarRatings: Boolean = false,
+    ) = BookDetail(
         id = bookIdOf(dto.id),
         title = dto.title.orEmpty(),
         subtitle = dto.subtitle,
@@ -122,7 +129,7 @@ internal class LibraryMapper(private val serverUrl: String) {
         description = dto.description?.takeIf { it.isNotBlank() },
         // A genre is a link to its books: one without a name would lead nowhere.
         genres = dto.genres.filter { it.isNotBlank() },
-        rating = dto.rating?.toFloat(),
+        rating = normalizeRating(dto.ratingExact ?: dto.rating),
         pageCount = dto.pageCount,
         publishedYear = dto.publishedYear,
         publisher = dto.publisher,
@@ -138,6 +145,8 @@ internal class LibraryMapper(private val serverUrl: String) {
         audioCover = dto.covers?.audio?.let { audioCovers.of(dto.id, it.updatedAt) },
         editionName = dto.editionName?.trim()?.takeIf { it.isNotEmpty() },
         editions = editionsOf(dto, groupsEditions) { number, version -> imageUrl(number, Thumbnail, version) },
+        canRate = canRateBook && "rating" !in dto.lockedFields,
+        halfStarRatings = halfStarRatings,
     ).withReaderFileWithoutDownload()
 
     /**

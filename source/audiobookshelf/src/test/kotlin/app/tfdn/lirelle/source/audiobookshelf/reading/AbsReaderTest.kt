@@ -64,7 +64,7 @@ class AbsReaderTest {
 
         assertThat(rig.reader.saveNarration(file, NarrationPlace(1.0, "a.xhtml#p1", 0), 10.0)).isEqualTo(NotFound)
         assertThat(rig.reader.finishedReading(book)).isEqualTo(ApiResult.Success(null))
-        assertThat(rig.reader.rate(ReadId(IndesNoiresId), 4)).isEqualTo(NotFound)
+        assertThat(rig.reader.rate(ReadId(IndesNoiresId), 4f)).isEqualTo(NotFound)
         assertThat(routes.requests()).isEmpty()
     }
 }
