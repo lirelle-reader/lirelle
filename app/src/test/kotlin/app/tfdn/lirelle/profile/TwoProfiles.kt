@@ -23,6 +23,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 
 /** Another server than [TestServer], as unreachable: the same machine under another name. */
@@ -119,11 +121,12 @@ internal class TwoProfiles(private val device: TestDevice) {
      *
      * @return the profile of the account 3 on [firstServer], and that of the account 4 on [secondServer].
      */
-    suspend fun openOn(firstServer: String, secondServer: String): Pair<GraphView, GraphView> {
-        suspend fun unlisted(userId: Long, server: String) =
-            openUnlisted(Profile("unlisted-$userId", ServerKind.BookOrbit, session(userId, server)))
-        return unlisted(userId = 3, firstServer) to unlisted(userId = 4, secondServer)
-    }
+    suspend fun openOn(firstServer: String, secondServer: String): Pair<GraphView, GraphView> =
+        openUnlisted(userId = 3, firstServer) to openUnlisted(userId = 4, secondServer)
+
+    /** One unlisted profile on [server], beside the one the app shows (see [openOn]). */
+    suspend fun openUnlisted(userId: Long, server: String = TestServer): GraphView =
+        openUnlisted(Profile("unlisted-$userId", ServerKind.BookOrbit, session(userId, server)))
 
     /**
      * The objects of [profile], which the registry does not list, made beside the one the app shows, as
@@ -160,9 +163,10 @@ internal class TwoProfiles(private val device: TestDevice) {
         closing.await()
     }
 
-    /** Leaves nothing of what was opened beside running into the next test. */
+    /** Leaves nothing of what was opened beside running into the next test, background folder deletions included. */
     suspend fun closeAll() {
         beside.toList().forEach { close(it) }
+        background.coroutineContext.job.children.toList().joinAll()
         background.cancel()
     }
 

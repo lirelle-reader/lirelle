@@ -26,7 +26,10 @@ class ApplicationStartTest {
     private val migrated by lazy { MigratedInstallation(application) }
 
     @After
-    fun leaveNothingBehind() = removeFakeAndroidKeystore()
+    fun leaveNothingBehind() = runBlocking {
+        until("what was set aside is deleted") { migrated.setAside().isEmpty() }
+        removeFakeAndroidKeystore()
+    }
 
     /**
      * Nothing of the application opens a store before the migration: one that did would hold a file the
