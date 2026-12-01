@@ -14,6 +14,7 @@ import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.library.model.SaveOutcome
 import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.library.model.VolumeGroup
+import app.tfdn.lirelle.core.library.model.normalizeRating
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionDto
@@ -26,23 +27,23 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.ReadingSessionWriteDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.fileIdOf
+import app.tfdn.lirelle.source.bookorbit.network.ratingJson
 import app.tfdn.lirelle.source.bookorbit.network.readIdOf
+import app.tfdn.lirelle.source.bookorbit.network.wireRating
 import java.io.IOException
 import java.io.OutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import okhttp3.ResponseBody
 
 private const val CopyBlockBytes = 64 * 1024
@@ -57,9 +58,11 @@ private class SinkFailure(cause: IOException) : RuntimeException(cause)
  *   closed or not; the type allows none, which is answered as an expired session.
  * @param io where the bytes of a download are copied.
  */
+@Suppress("TooManyFunctions") // One function per repository operation, plus their helpers.
 internal class DefaultReaderRepository(
     private val api: ApiProvider<ReaderApi>,
     private val errors: ErrorMapper,
+    private val features: ServerFeatures,
     private val serverUrl: () -> String?,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ReaderRepository {
@@ -137,14 +140,24 @@ internal class DefaultReaderRepository(
             FinishedReading(
                 id = readIdOf(attempt.id),
                 lastChangedAt = instant(attempt.updatedAt) ?: attempt.endedOn?.let(::endOfDay),
-                rating = attempt.rating?.roundToInt()?.takeIf { it in Stars },
+                rating = normalizeRating(attempt.ratingExact ?: attempt.rating),
             )
         }
     }
 
-    override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = call { api ->
-        api.rate(readingId.bookOrbit(), buildJsonObject { put("rating", JsonPrimitive(rating)) })
+    override suspend fun rate(readingId: ReadId, rating: Float?): ApiResult<Unit> = call { api ->
+        api.rate(readingId.bookOrbit(), ratingJson(features.wireRating(rating)))
     }
+
+    override suspend fun rateBook(bookId: BookId, rating: Float?): ApiResult<Float?> {
+        if (!features.has(ServerFeatures.PersonalBookRating)) return ApiResult.Failure(ApiError.NotFound)
+        return call { api ->
+            val answer = api.rateBook(bookId.bookOrbit(), ratingJson(features.wireRating(rating)))
+            normalizeRating(answer.ratingExact ?: answer.rating)
+        }
+    }
+
+    override suspend fun supportsHalfStarRatings(): Boolean = features.has(ServerFeatures.HalfStarRatings)
 
     override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
         call { api ->
@@ -210,8 +223,6 @@ private fun OutputStream.writeBlock(block: ByteArray, count: Int) = try {
 } catch (failure: IOException) {
     throw SinkFailure(failure)
 }
-
-private val Stars = 1..5
 
 /** The end of [day] (an ISO date) in UTC, or null when it does not read so. */
 private fun endOfDay(day: String): Instant? =

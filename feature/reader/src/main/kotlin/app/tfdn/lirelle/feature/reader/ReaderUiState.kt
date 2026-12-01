@@ -112,12 +112,13 @@ enum class ReaderSheet { Contents, Settings, RunningLines, MoreOptions, Search }
  * @property ratings false for a source without ratings: the panel has no stars, and sends none (spec 2c).
  */
 data class EndPanel(
-    val rating: Int? = null,
+    val rating: Float? = null,
     val nextVolume: NextVolume? = null,
     val sending: Boolean = false,
     val failed: Boolean = false,
     val device: DeviceCopy? = null,
     val ratings: Boolean = true,
+    val halfStars: Boolean = false,
 )
 
 /**

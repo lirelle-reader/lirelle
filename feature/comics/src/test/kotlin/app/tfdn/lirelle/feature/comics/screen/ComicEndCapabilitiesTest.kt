@@ -2,13 +2,14 @@ package app.tfdn.lirelle.feature.comics.screen
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.ui.starRatingStarTag
 import app.tfdn.lirelle.feature.comics.ComicEndPanel
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -37,8 +38,8 @@ class ComicEndCapabilitiesTest {
     private fun assertNoRating() {
         compose.onNodeWithText("You finished this album").assertExists()
         compose.onAllNodesWithText("Your rating (optional)").assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("1 star").assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("5 stars").assertCountEquals(0)
+        compose.onAllNodesWithTag(starRatingStarTag(1)).assertCountEquals(0)
+        compose.onAllNodesWithTag(starRatingStarTag(5)).assertCountEquals(0)
         compose.onNodeWithText("Arctic-Nation").assertExists()
         compose.onNodeWithContentDescription("Read the next one").performClick()
         compose.onNodeWithContentDescription("Close the album").assertExists()

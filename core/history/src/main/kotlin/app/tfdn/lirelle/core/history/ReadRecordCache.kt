@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 private const val MaxRecords = 200
 
 /** A read whose rating changed; [stars] is null when it was cleared. */
-data class RatingUpdate(val id: ReadId, val stars: Int?)
+data class RatingUpdate(val id: ReadId, val stars: Float?)
 
 /**
  * The records of the last pages loaded, so that a read's detail opens without a request. Bounded. One per
@@ -39,7 +39,7 @@ class ReadRecordCache @Inject constructor() {
     fun get(id: ReadId): ReadRecord? = synchronized(records) { records[id] }
 
     /** Sets the rating of a cached read and announces it. Does nothing when [id] is not cached. */
-    fun updateRating(id: ReadId, stars: Int?) {
+    fun updateRating(id: ReadId, stars: Float?) {
         synchronized(records) {
             val record = records[id] ?: return
             records[id] = record.copy(rating = stars)

@@ -12,6 +12,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
+import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.core.testing.sampleComicDetail
@@ -42,8 +43,10 @@ class BookOfflineViewModelTest {
     private val check = KeptBookCheck(FakeDownloads(), FakeDownloadUpdates())
 
     private fun viewModel() =
-        BookViewModel("12", repository, audio, MonotonicClock { 0 }, ReadingChanges(), kept, check, Everything)
-            .also { it.onShown() }
+        BookViewModel(
+            "12", repository, audio, FakeReaderRepository(), MonotonicClock { 0 }, ReadingChanges(), kept, check,
+            Everything,
+        ).also { it.onShown() }
 
     @Test
     fun `without a network the page of a downloaded book is built from what the device keeps`() =

@@ -97,6 +97,15 @@ data class BookDetail(
      * then offered for it anywhere; its page still opens. True unless the source says so, whatever [media] says.
      */
     val readable: Boolean = true,
+    /**
+     * Whether the reader can rate this book directly from its page: true on BookOrbit servers advertising
+     * `personal-book-rating` when the book's rating field is not locked. Never persisted offline.
+     */
+    val canRate: Boolean = false,
+    /**
+     * Whether the server accepts half-star increments (`0.5..5`) for ratings; false on older servers and offline.
+     */
+    val halfStarRatings: Boolean = false,
 ) {
     /**
      * Whether the book has an audio file to play: an audiobook file of its own, not only the narration

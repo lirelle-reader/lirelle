@@ -34,6 +34,10 @@ class FakeReaderRepository : ReaderRepository {
     /** What [finishedReading] says of a reading beyond its id: when it was last written, its rating. */
     var readingDetails: Map<ReadId, FinishedReading> = emptyMap()
     var rateResult: ApiResult<Unit> = ApiResult.Success(Unit)
+
+    /** Result of [rateBook]; when null, echoes the rating passed to it. */
+    var rateBookResult: ApiResult<Float?>? = null
+    var halfStarRatings: Boolean = false
     var nextVolumeResult: ApiResult<NextVolume?> = ApiResult.Success(null)
 
     /** What a download writes to its sink. */
@@ -123,7 +127,19 @@ class FakeReaderRepository : ReaderRepository {
         }
     }
 
-    override suspend fun rate(readingId: ReadId, rating: Int?) = answer("rate $readingId $rating", rateResult)
+    override suspend fun rate(readingId: ReadId, rating: Float?) =
+        answer("rate $readingId ${formatRatingCall(rating)}", rateResult)
+
+    override suspend fun rateBook(bookId: BookId, rating: Float?): ApiResult<Float?> =
+        answer("rateBook $bookId ${formatRatingCall(rating)}", rateBookResult ?: ApiResult.Success(rating))
+
+    override suspend fun supportsHalfStarRatings(): Boolean = halfStarRatings
+
+    private fun formatRatingCall(rating: Float?): String = when {
+        rating == null -> "null"
+        rating % 1f == 0f -> rating.toInt().toString()
+        else -> rating.toString()
+    }
 
     override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> {
         nextVolumeGroups += group

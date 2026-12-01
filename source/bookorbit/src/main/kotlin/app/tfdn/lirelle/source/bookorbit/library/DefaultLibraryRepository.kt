@@ -202,9 +202,17 @@ internal class DefaultLibraryRepository(
 
     private suspend fun fetchBook(bookId: BookId): ApiResult<BookDetail> = call { remote ->
         val dto = remote.api.book(bookId.bookOrbit())
-        // Asked only for a book that has linked books: the others need nothing of it.
-        val groupsEditions = dto.linkedBooks.isNotEmpty() && features.has(ServerFeatures.BookEditions)
-        remote.mapper.detail(dto, dto.audioMetadata?.chapters?.size, groupsEditions)
+        val announced = features.all()
+        val canRateBook = ServerFeatures.PersonalBookRating in announced
+        val halfStarRatings = ServerFeatures.HalfStarRatings in announced
+        val groupsEditions = dto.linkedBooks.isNotEmpty() && ServerFeatures.BookEditions in announced
+        remote.mapper.detail(
+            dto = dto,
+            audioChapterCount = dto.audioMetadata?.chapters?.size,
+            groupsEditions = groupsEditions,
+            canRateBook = canRateBook,
+            halfStarRatings = halfStarRatings,
+        )
     }
 
     override suspend fun bookReading(bookId: BookId): ApiResult<BookReading> = call { remote ->

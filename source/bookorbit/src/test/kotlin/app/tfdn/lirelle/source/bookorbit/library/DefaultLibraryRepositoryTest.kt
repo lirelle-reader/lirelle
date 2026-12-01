@@ -406,14 +406,39 @@ class DefaultLibraryRepositoryTest {
     @Test
     fun `a book`() = runBlocking {
         server.enqueueRecorded("book")
+        server.enqueueJson(appInfo())
 
         val book = (repository.book(BookId("12")) as ApiResult.Success).value
 
         assertThat(book.files).isNotEmpty()
         assertThat(book.editions).isEmpty()
+        assertThat(book.canRate).isFalse()
+        assertThat(book.halfStarRatings).isFalse()
         assertThat(server.takeRequest().target()).isEqualTo("/api/v1/books/12")
-        // A book without linked books asks nothing about what its server can do.
-        assertThat(server.requestCount).isEqualTo(1)
+        assertThat(server.takeRequest().target()).isEqualTo("/api/v1/app-info")
+    }
+
+    @Test
+    fun `a book on 3_11 prefers ratingExact, enables personal rating and respects locked rating`() = runBlocking<Unit> {
+        server.enqueueJson(
+            """{"id":12,"addedAt":"2026-01-01T00:00:00.000Z","title":"Dune","rating":4,"ratingExact":3.5,""" +
+                """"lockedFields":[]}""",
+        )
+        server.enqueueJson(appInfo("personal-book-rating", "half-star-ratings"))
+
+        val editable = (repository.book(BookId("12")) as ApiResult.Success).value
+        assertThat(editable.rating).isEqualTo(3.5f)
+        assertThat(editable.canRate).isTrue()
+        assertThat(editable.halfStarRatings).isTrue()
+
+        server.enqueueJson(
+            """{"id":13,"addedAt":"2026-01-01T00:00:00.000Z","title":"Locked","rating":4,"ratingExact":3.5,""" +
+                """"lockedFields":["rating"]}""",
+        )
+        val locked = (repository.book(BookId("13")) as ApiResult.Success).value
+        assertThat(locked.rating).isEqualTo(3.5f)
+        assertThat(locked.canRate).isFalse()
+        assertThat(locked.halfStarRatings).isTrue()
     }
 
     @Test
@@ -460,6 +485,7 @@ class DefaultLibraryRepositoryTest {
             code = 404,
         )
         server.enqueueRecorded("book")
+        server.enqueueJson(appInfo())
 
         val result = repository.book(BookId("12"))
 

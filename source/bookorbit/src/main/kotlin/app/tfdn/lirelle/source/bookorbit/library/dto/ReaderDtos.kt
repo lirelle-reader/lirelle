@@ -86,9 +86,14 @@ internal data class ReadingAttemptDto(
     val id: Long,
     val outcome: String? = null,
     val rating: Double? = null,
+    val ratingExact: Double? = null,
     val endedOn: String? = null,
     val updatedAt: String? = null,
 )
+
+/** The rating fields of the `BookDetail` answered by `PATCH books/{id}/personal-rating`. */
+@Serializable
+internal data class BookRatingDto(val rating: Double? = null, val ratingExact: Double? = null)
 
 @Serializable
 internal data class ReadingAttemptsDto(val items: List<ReadingAttemptDto> = emptyList())

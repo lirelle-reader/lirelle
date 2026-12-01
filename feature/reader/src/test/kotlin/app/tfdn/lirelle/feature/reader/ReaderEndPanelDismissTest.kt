@@ -65,7 +65,7 @@ class ReaderEndPanelDismissTest {
         val viewModel = harness.atEnd()
         val events = eventsOf(viewModel)
         harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-        viewModel.setRating(4)
+        viewModel.setRating(4f)
 
         viewModel.dismissEndPanel()
         assertThat(viewModel.panel?.sending).isTrue()
@@ -84,7 +84,7 @@ class ReaderEndPanelDismissTest {
             val harness = harness()
             val viewModel = harness.atEnd()
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
             viewModel.dismissEndPanel()
             waitForTheRating()
             assertThat(viewModel.panel).isNull()
@@ -92,7 +92,7 @@ class ReaderEndPanelDismissTest {
             harness.engine.emit(PageMessage.PastEnd)
             runCurrent()
 
-            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4, nextVolume = next))
+            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4f, nextVolume = next))
             assertThat(viewModel.state.value.controlsShown).isFalse()
             assertThat(harness.repository.calls.filter { it.startsWith("nextVolume") }).hasSize(1)
         }
@@ -117,11 +117,11 @@ class ReaderEndPanelDismissTest {
     fun `a turn past the end while the panel is shown changes nothing`() = runTest(mainRule.dispatcher) {
         val harness = harness()
         val viewModel = harness.atEnd()
-        viewModel.setRating(3)
+        viewModel.setRating(3f)
 
         harness.engine.emit(PageMessage.PastEnd)
 
-        assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 3, nextVolume = next))
+        assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 3f, nextVolume = next))
     }
 
     @Test
@@ -130,7 +130,7 @@ class ReaderEndPanelDismissTest {
         val viewModel = harness.atEnd()
         val events = eventsOf(viewModel)
         harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-        viewModel.setRating(4)
+        viewModel.setRating(4f)
         viewModel.dismissEndPanel()
         waitForTheRating()
 
@@ -141,7 +141,7 @@ class ReaderEndPanelDismissTest {
         assertThat(viewModel.panel).isNull()
 
         harness.engine.emit(PageMessage.PastEnd)
-        viewModel.setRating(2)
+        viewModel.setRating(2f)
         viewModel.dismissEndPanel()
         runCurrent()
         assertThat(harness.rated()).containsExactly("rate 77 4", "rate 77 2").inOrder()
@@ -179,5 +179,21 @@ class ReaderEndPanelDismissTest {
         assertThat(viewModel.panel).isNull()
         assertThat(harness.rated()).isEmpty()
         assertThat(events).isEmpty()
+    }
+
+    @Test
+    fun `half-star ratings are enabled and sent when the server supports them`() = runTest(mainRule.dispatcher) {
+        val harness = harness()
+        harness.repository.halfStarRatings = true
+        harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
+        val viewModel = harness.atEnd()
+
+        assertThat(viewModel.panel?.halfStars).isTrue()
+        viewModel.setRating(3.5f)
+        assertThat(viewModel.panel?.rating).isEqualTo(3.5f)
+        viewModel.closeEndPanel()
+        waitForTheRating()
+
+        assertThat(harness.rated()).containsExactly("rate 77 3.5")
     }
 }

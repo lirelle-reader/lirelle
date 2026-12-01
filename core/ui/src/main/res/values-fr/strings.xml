@@ -65,4 +65,13 @@
     <string name="server_kind_komga">Komga</string>
     <string name="server_kind_kavita">Kavita</string>
     <string name="server_kind_audiobookshelf">Audiobookshelf</string>
+    <!-- Star ratings shared across screens. %1$s is a locale-formatted number such as "4" or "3,5". -->
+    <string name="star_rating_value">%1$s / 5</string>
+    <string name="star_rating_unrated">Non noté</string>
+    <string name="star_rating_description">Noté %1$s sur 5</string>
+    <string name="star_rating_rate_action">Noter %1$s sur 5</string>
+    <string name="star_rating_clear_action">Effacer la note</string>
+    <string name="star_rating_clear">Effacer</string>
+    <string name="star_rating_half_hint">Appuyez à nouveau sur une étoile pour une demi-étoile, ou glissez.</string>
+    <string name="star_rating_whole_hint">Appuyez sur la même étoile pour effacer.</string>
 </resources>

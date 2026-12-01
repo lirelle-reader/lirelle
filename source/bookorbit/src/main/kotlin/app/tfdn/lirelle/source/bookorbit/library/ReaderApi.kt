@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.bookorbit.library
 
+import app.tfdn.lirelle.source.bookorbit.library.dto.BookRatingDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.NextVolumeAnswerDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionWriteResultsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionWritesDto
@@ -33,9 +34,16 @@ internal interface ReaderApi {
     @GET("books/{bookId}/reading-attempts")
     suspend fun readingAttempts(@Path("bookId") bookId: Long): ReadingAttemptsDto
 
-    /** [rating] is `{"rating": 1..5}` or `{"rating": null}`; a JSON object so that the null is written. */
+    /**
+     * [rating] is `{"rating": 0.5..5}` (or `1..5`) or `{"rating": null}`;
+     * a JSON object so that the null is written.
+     */
     @PATCH("reading-history/{attemptId}/rating")
     suspend fun rate(@Path("attemptId") attemptId: Long, @Body rating: JsonObject)
+
+    /** Since BookOrbit 3.11.0 (`personal-book-rating`): sets or clears the reader's personal rating for a book. */
+    @PATCH("books/{bookId}/personal-rating")
+    suspend fun rateBook(@Path("bookId") bookId: Long, @Body rating: JsonObject): BookRatingDto
 
     /** [formatGroup] is `epub` or `cbx` here; the server also knows `pdf` and `audio`. */
     @GET("series/{seriesId}/books/{bookId}/next")

@@ -1,18 +1,26 @@
 package app.tfdn.lirelle.feature.book
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -29,23 +37,31 @@ import app.tfdn.lirelle.core.ui.CollapsibleText
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FactsBlock(book: BookDetail, ratings: Boolean = true) {
+internal fun FactsBlock(
+    book: BookDetail,
+    ratings: Boolean = true,
+    onEditRating: (() -> Unit)? = null,
+) {
     val locale = currentLocale()
     // No stars from a source without ratings.
     val rating = book.rating?.takeIf { ratings }?.let { ratingText(it, locale) }
+    val editable = ratings && onEditRating != null
     val published = listOfNotNull(book.publishedYear?.toString(), book.publisher).joinToString(" · ")
     val facts = listOfNotNull(
         book.pageCount?.let { pluralStringResource(R.plurals.fact_pages, it, it) },
         published.takeIf { it.isNotEmpty() },
         book.language?.takeIf { it.isNotBlank() }?.let { languageName(it, locale) },
     )
-    if (rating == null && facts.isEmpty()) return
+    if (!editable && rating == null && facts.isEmpty()) return
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (rating != null) {
+        if (editable) {
+            RatingChip(rating = rating, onClick = onEditRating)
+        } else if (rating != null) {
             val description = stringResource(R.string.fact_rating_description, rating)
             Label(
                 text = stringResource(R.string.fact_rating, rating),
@@ -54,6 +70,42 @@ internal fun FactsBlock(book: BookDetail, ratings: Boolean = true) {
             )
         }
         facts.forEach { Label(it) }
+    }
+}
+
+/** Interactive rating chip in [FactsBlock], styled with an outline like [GenreLink] to signal clickability. */
+@Composable
+private fun RatingChip(rating: String?, onClick: () -> Unit) {
+    val description = if (rating != null) {
+        stringResource(R.string.fact_rating_edit_description, rating)
+    } else {
+        stringResource(R.string.fact_rating_rate_description)
+    }
+    val label = rating?.let { stringResource(R.string.fact_rating, it) } ?: stringResource(R.string.fact_rating_rate)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .testTag(BookRatingChipTag)
+            .semantics { contentDescription = description },
+        shape = RoundedCornerShape(8.dp),
+        color = if (rating != null) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.primary,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (rating != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (rating != null) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = null,
+            )
+            Text(text = label, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

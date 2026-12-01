@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.VolumeGroup
+import app.tfdn.lirelle.core.library.model.clampRating
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.feature.comics.ComicCore
 import app.tfdn.lirelle.feature.comics.ComicEndActions
@@ -16,8 +17,6 @@ import app.tfdn.lirelle.feature.comics.ComicReaderEvent
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-
-private val Stars = 1..5
 
 /**
  * What the end of an album asks the server, whom it tells that a rating reached it, what says what the
@@ -58,13 +57,22 @@ internal class EndOfAlbum(
         core.scope.launch {
             device.copy.collect { copy -> core.update { it.copy(endPanel = it.endPanel?.copy(device = copy)) } }
         }
+        if (ratings) {
+            core.scope.launch {
+                halfStars = repository.supportsHalfStarRatings()
+                core.update { it.copy(endPanel = it.endPanel?.copy(halfStars = halfStars)) }
+            }
+        }
     }
 
     /** The stars the panel was dismissed with, shown again when it comes back. */
-    private var chosen: Int? = null
+    private var chosen: Float? = null
 
     /** The stars the server holds from this opening, null before any were sent. */
-    private var sent: Int? = null
+    private var sent: Float? = null
+
+    /** Whether the connected server accepts half-star increments. */
+    private var halfStars: Boolean = false
 
     /**
      * The next album: null until the server has said, and when there is none. What the server said is asked
@@ -89,8 +97,13 @@ internal class EndOfAlbum(
      */
     fun onPastEnd() {
         if (core.current.endPanel != null) return
-        val panel =
-            ComicEndPanel(rating = chosen, nextVolume = nextVolume, device = device.copy.value, ratings = ratings)
+        val panel = ComicEndPanel(
+            rating = chosen,
+            nextVolume = nextVolume,
+            device = device.copy.value,
+            ratings = ratings,
+            halfStars = halfStars,
+        )
         core.update { it.copy(endPanel = panel, barsShown = false) }
         core.scope.launch { core.session?.flush() }
         val seriesId = core.seriesId ?: return
@@ -104,9 +117,10 @@ internal class EndOfAlbum(
         }
     }
 
-    override fun setRating(stars: Int?) {
+    override fun setRating(stars: Float?) {
         if (!ratings) return
-        core.update { it.copy(endPanel = it.endPanel?.copy(rating = stars?.coerceIn(Stars), failed = false)) }
+        val normalized = stars?.let { clampRating(it, halfStars) }
+        core.update { it.copy(endPanel = it.endPanel?.copy(rating = normalized, failed = false)) }
     }
 
     override fun readNext() {
@@ -139,7 +153,7 @@ internal class EndOfAlbum(
         wanted = then
         finishing = core.scope.launch {
             val stars = panel.rating
-            if (stars != null && stars != sent) {
+            if (stars != sent && (stars != null || sent != null)) {
                 core.update { it.copy(endPanel = it.endPanel?.copy(sending = true, failed = false)) }
                 if (!rating.rate(stars)) {
                     core.update { it.copy(endPanel = it.endPanel?.copy(sending = false, failed = true)) }

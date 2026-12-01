@@ -7,9 +7,12 @@ import app.tfdn.lirelle.source.bookorbit.library.DefaultReadAlongRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultReaderRepository
 import app.tfdn.lirelle.source.bookorbit.library.testing.Fixtures
 import app.tfdn.lirelle.source.bookorbit.library.testing.serverUrl
+import app.tfdn.lirelle.source.bookorbit.network.AccountApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiJson
+import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.DownloadPatience
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
@@ -66,6 +69,11 @@ class LongTransfersTest {
         val reader = DefaultReaderRepository(
             api = BookOrbitLibraryModule.readerApi(client, ApiJson, patience),
             errors = ErrorMapper(ApiJson),
+            features = ServerFeatures(
+                api = ApiProvider(client, ApiJson, AccountApi::class.java),
+                errors = ErrorMapper(ApiJson),
+                serverUrl = { server.serverUrl },
+            ),
             serverUrl = { server.serverUrl },
         )
         val sink = ByteArrayOutputStream()

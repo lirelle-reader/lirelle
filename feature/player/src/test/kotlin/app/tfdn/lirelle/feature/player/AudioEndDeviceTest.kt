@@ -42,7 +42,7 @@ class AudioEndDeviceTest {
 
     private fun show(device: DeviceCopy?, sending: Boolean = false) {
         val next = NextVolume(BookId("43"), "The Long Road Back", "2")
-        val finished = FinishedState(rating = 4, next, sending = sending, failed = false, panelSeen = false, device)
+        val finished = FinishedState(rating = 4f, next, sending = sending, failed = false, panelSeen = false, device)
         val state = PlayerSamples.playing.copy(playing = false, finished = finished)
         compose.setContent {
             LirelleTheme(darkTheme = true) {

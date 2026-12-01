@@ -36,7 +36,7 @@ internal fun deviceCases(): List<Array<Any>> = listOf(Narrow, Phone, Wide).flatM
 
 /** Remembers what the end of the album was asked, in order, among the [calls] of the screen. */
 internal class RecordingEnd(private val calls: MutableList<String>) : ComicEndActions {
-    override fun setRating(stars: Int?) {
+    override fun setRating(stars: Float?) {
         calls += "rate $stars"
     }
 

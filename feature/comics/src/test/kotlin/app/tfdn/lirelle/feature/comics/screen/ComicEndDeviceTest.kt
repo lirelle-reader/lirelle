@@ -157,7 +157,7 @@ class ComicEndDeviceTest {
 
     @Test
     fun `the row waits with the rest while the rating is on its way`() {
-        show(ComicEndPanel(rating = 4, sending = true, device = kept))
+        show(ComicEndPanel(rating = 4f, sending = true, device = kept))
 
         delete().performScrollTo().assertIsNotEnabled().performClick()
 

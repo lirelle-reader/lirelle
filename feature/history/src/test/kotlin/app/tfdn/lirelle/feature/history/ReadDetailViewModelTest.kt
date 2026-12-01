@@ -33,11 +33,12 @@ private val marks = ReadMarks(listOf(Highlight(MarkId("1"), "A line", null, "Cha
 
 private class FakeDetailHistory(override val capabilities: HistoryCapabilities = HistoryCapabilities.All) :
     HistoryRepository {
-    val ratingCalls = mutableListOf<Int?>()
+    val ratingCalls = mutableListOf<Float?>()
     val ratedReads = mutableListOf<ReadId>()
     var marksCalls = 0
     var failMarks = false
     var failRating = false
+    var halfStars = false
 
     /** When set, [setRating] waits for it, so a test can look at the state while the call is in flight. */
     var gate: CompletableDeferred<Unit>? = null
@@ -57,7 +58,7 @@ private class FakeDetailHistory(override val capabilities: HistoryCapabilities =
         return if (failMarks) ApiResult.Failure(ApiError.ServerFailed) else ApiResult.Success(marks)
     }
 
-    override suspend fun setRating(readId: ReadId, stars: Int?): ApiResult<RatingResult> {
+    override suspend fun setRating(readId: ReadId, stars: Float?): ApiResult<RatingResult> {
         ratedReads += readId
         ratingCalls += stars
         gate?.await()
@@ -67,6 +68,8 @@ private class FakeDetailHistory(override val capabilities: HistoryCapabilities =
             ApiResult.Success(RatingResult(stars, false))
         }
     }
+
+    override suspend fun supportsHalfStarRatings(): Boolean = halfStars
 }
 
 class ReadDetailViewModelTest {
@@ -75,7 +78,7 @@ class ReadDetailViewModelTest {
     val mainRule = MainDispatcherRule()
 
     private val repo = FakeDetailHistory()
-    private val cache = ReadRecordCache().apply { put(listOf(readRecord(ReadNumber, "Book", rating = 2))) }
+    private val cache = ReadRecordCache().apply { put(listOf(readRecord(ReadNumber, "Book", rating = 2f))) }
 
     private fun viewModel(
         fake: FakeDetailHistory = repo,
@@ -88,25 +91,35 @@ class ReadDetailViewModelTest {
         val state = viewModel().state.value
 
         assertThat(state.record).isEqualTo(cache.get(Read))
-        assertThat(state.rating).isEqualTo(RatingUi.Editable(2))
+        assertThat(state.rating).isEqualTo(RatingUi.Editable(2f))
         assertThat(state.marks).isEqualTo(MarksUi.Loaded(marks))
+    }
+
+    @Test
+    fun `enables half-star editing when the server supports half-star ratings`() = runTest {
+        repo.halfStars = true
+
+        val state = viewModel().state.value
+
+        assertThat(state.rating).isEqualTo(RatingUi.Editable(2f, halfStars = true))
     }
 
     @Test
     fun `choosing a rating shows it at once and settles when saved`() = runTest {
         val gate = CompletableDeferred<Unit>()
         repo.gate = gate
+        repo.halfStars = true
         val viewModel = viewModel()
         viewModel.state.test {
-            assertThat(awaitItem().rating).isEqualTo(RatingUi.Editable(2))
+            assertThat(awaitItem().rating).isEqualTo(RatingUi.Editable(2f, halfStars = true))
 
-            viewModel.setStars(4)
+            viewModel.setRating(3.5f)
 
-            assertThat(awaitItem().rating).isEqualTo(RatingUi.Editable(4, saving = true))
+            assertThat(awaitItem().rating).isEqualTo(RatingUi.Editable(3.5f, halfStars = true, saving = true))
             gate.complete(Unit)
-            assertThat(awaitItem().rating).isEqualTo(RatingUi.Editable(4, saving = false))
+            assertThat(awaitItem().rating).isEqualTo(RatingUi.Editable(3.5f, halfStars = true, saving = false))
         }
-        assertThat(repo.ratingCalls).containsExactly(4)
+        assertThat(repo.ratingCalls).containsExactly(3.5f)
         // The read the route names, from its text.
         assertThat(repo.ratedReads).containsExactly(Read)
     }
@@ -116,17 +129,17 @@ class ReadDetailViewModelTest {
         repo.failRating = true
         val viewModel = viewModel()
 
-        viewModel.setStars(5)
+        viewModel.setRating(5f)
 
-        assertThat(viewModel.state.value.rating).isEqualTo(RatingUi.Editable(2, saving = false, error = true))
+        assertThat(viewModel.state.value.rating).isEqualTo(RatingUi.Editable(2f, saving = false, error = true))
     }
 
     @Test
-    fun `choosing the current rating again clears it`() = runTest {
-        val cache = ReadRecordCache().apply { put(listOf(readRecord(ReadNumber, "Book", rating = 5))) }
+    fun `clearing a rating sends null`() = runTest {
+        val cache = ReadRecordCache().apply { put(listOf(readRecord(ReadNumber, "Book", rating = 5f))) }
         val viewModel = viewModel(records = cache)
 
-        viewModel.setStars(5)
+        viewModel.setRating(null)
 
         assertThat(repo.ratingCalls).containsExactly(null)
         assertThat(viewModel.state.value.rating).isEqualTo(RatingUi.Editable(null))
@@ -137,7 +150,7 @@ class ReadDetailViewModelTest {
         val fake = FakeDetailHistory(HistoryCapabilities.All.copy(rating = false))
         val viewModel = viewModel(fake)
 
-        viewModel.setStars(3)
+        viewModel.setRating(3f)
 
         assertThat(viewModel.state.value.rating).isEqualTo(RatingUi.Hidden)
         assertThat(fake.ratingCalls).isEmpty()
@@ -178,27 +191,27 @@ class ReadDetailViewModelTest {
         assertThat(state.rating).isEqualTo(RatingUi.Editable(null))
         assertThat(state.marks).isEqualTo(MarksUi.Loaded(marks))
 
-        viewModel.setStars(3)
+        viewModel.setRating(3f)
 
-        assertThat(viewModel.state.value.rating).isEqualTo(RatingUi.Editable(3))
+        assertThat(viewModel.state.value.rating).isEqualTo(RatingUi.Editable(3f))
     }
 
     @Test
     fun `a saved rating reaches the cache`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.setStars(4)
+        viewModel.setRating(4f)
 
-        assertThat(cache.get(Read)?.rating).isEqualTo(4)
+        assertThat(cache.get(Read)?.rating).isEqualTo(4f)
     }
 
     @Test
     fun `a failed save leaves the cache alone`() = runTest {
         repo.failRating = true
 
-        viewModel().setStars(4)
+        viewModel().setRating(4f)
 
-        assertThat(cache.get(Read)?.rating).isEqualTo(2)
+        assertThat(cache.get(Read)?.rating).isEqualTo(2f)
     }
 
     @Test

@@ -239,7 +239,7 @@ class KomgaHistoryTest {
         assertThat(summary.years).isEmpty()
         assertThat(summary.totals.reads).isEqualTo(0)
         assertThat(history.marks(ReadId("0BK4D"))).isEqualTo(ApiResult.Failure(ApiError.NotFound))
-        assertThat(history.setRating(ReadId("0BK4D"), 4)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+        assertThat(history.setRating(ReadId("0BK4D"), 4f)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
         assertThat(server.requestCount).isEqualTo(0)
     }
 

@@ -20,7 +20,6 @@
     <string name="history_month_undated">Undated</string>
     <string name="history_duration_hours">%d h</string>
     <string name="history_duration_minutes">%d min</string>
-    <string name="history_rating_description">Rated %d out of 5</string>
     <string name="history_load_more_retry">Tap to load more</string>
     <string name="history_empty">No completed reads yet</string>
     <string name="history_empty_filtered">Nothing under this filter</string>
@@ -67,8 +66,6 @@
     <string name="read_detail_time">Reading time</string>
     <string name="read_detail_read_number">Read number</string>
     <string name="read_detail_sessions">Sessions</string>
-    <string name="read_detail_rate_hint">Tap a star to rate</string>
-    <string name="read_detail_rate_star">Rate %d out of 5</string>
     <string name="read_detail_rate_error">The rating could not be saved</string>
     <string name="read_detail_highlights">Highlights</string>
     <string name="read_detail_journal">Journal</string>

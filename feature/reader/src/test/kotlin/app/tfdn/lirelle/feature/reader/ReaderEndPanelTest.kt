@@ -165,7 +165,7 @@ class ReaderEndPanelTest {
             val viewModel = harness.atEnd()
             val events = eventsOf(viewModel)
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             // A second tap while the rating is on its way asks for nothing more.
@@ -188,12 +188,12 @@ class ReaderEndPanelTest {
             val harness = harness()
             val viewModel = harness.atEnd()
             val events = eventsOf(viewModel)
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait * FinishedReadingAttempts)
 
-            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4, nextVolume = next, failed = true))
+            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4f, nextVolume = next, failed = true))
             assertThat(harness.callsFor("rate")).isEmpty()
             assertThat(events).isEmpty()
 
@@ -210,10 +210,10 @@ class ReaderEndPanelTest {
     fun `stars can be chosen, changed and cleared, within one to five`() = runTest(mainRule.dispatcher) {
         val viewModel = harness().atEnd()
 
-        viewModel.setRating(4)
-        assertThat(viewModel.panel?.rating).isEqualTo(4)
-        viewModel.setRating(9)
-        assertThat(viewModel.panel?.rating).isEqualTo(5)
+        viewModel.setRating(4f)
+        assertThat(viewModel.panel?.rating).isEqualTo(4f)
+        viewModel.setRating(9f)
+        assertThat(viewModel.panel?.rating).isEqualTo(5f)
         viewModel.setRating(null)
         assertThat(viewModel.panel?.rating).isNull()
     }
@@ -223,7 +223,7 @@ class ReaderEndPanelTest {
         runTest(mainRule.dispatcher) {
             val harness = harness()
             val viewModel = harness.atEnd()
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
 
@@ -265,7 +265,7 @@ class ReaderEndPanelTest {
         val harness = harness()
         val viewModel = harness.atEnd()
         harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-        viewModel.setRating(4)
+        viewModel.setRating(4f)
 
         viewModel.closeEndPanel()
         pass(FinishedReadingWait)
@@ -279,7 +279,7 @@ class ReaderEndPanelTest {
         val harness = harness()
         harness.repository.finishedReadingResult = ApiResult.Success(ReadId("70"))
         val viewModel = harness.atEnd()
-        viewModel.setRating(4)
+        viewModel.setRating(4f)
 
         viewModel.closeEndPanel()
         // The server still answers with the reading finished last year.
@@ -302,7 +302,7 @@ class ReaderEndPanelTest {
             val harness = harness()
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("70"))
             val viewModel = harness.atEnd()
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait * FinishedReadingAttempts - 1.milliseconds)
@@ -332,7 +332,7 @@ class ReaderEndPanelTest {
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("70"))
             val viewModel = harness.reopenedAt(1.0)
             harness.engine.emit(PageMessage.PastEnd)
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             runCurrent()
@@ -352,7 +352,7 @@ class ReaderEndPanelTest {
             val viewModel = harness.reopenedAt(NearlyAtTheEnd)
             harness.engine.emit(relocated(cfi = ThirdCfi, fraction = 1.0, atEnd = true))
             harness.engine.emit(PageMessage.PastEnd)
-            viewModel.setRating(5)
+            viewModel.setRating(5f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait * 2)
@@ -373,7 +373,7 @@ class ReaderEndPanelTest {
             harness.engine.emit(relocated(cfi = SecondCfi, fraction = NearlyAtTheEnd))
             harness.engine.emit(relocated(cfi = ThirdCfi, fraction = 1.0, atEnd = true))
             harness.engine.emit(PageMessage.PastEnd)
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait * 2)
@@ -395,7 +395,7 @@ class ReaderEndPanelTest {
             harness.engine.emit(relocated(cfi = SecondCfi, fraction = 0.95))
             harness.engine.emit(relocated(cfi = ThirdCfi, fraction = 1.0, atEnd = true))
             harness.engine.emit(PageMessage.PastEnd)
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait * FinishedReadingAttempts)
@@ -411,7 +411,7 @@ class ReaderEndPanelTest {
             val harness = harness()
             val viewModel = harness.reopenedAt(1.0)
             harness.engine.emit(PageMessage.PastEnd)
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait)
@@ -433,7 +433,7 @@ class ReaderEndPanelTest {
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("70"))
             val viewModel = harness.reopenedAt(1.0)
             harness.engine.emit(PageMessage.PastEnd)
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
             harness.repository.rateResult = ApiResult.Failure(ApiError.ServerUnreachable)
             val told = harness.changes.version.value
 
@@ -463,7 +463,7 @@ class ReaderEndPanelTest {
             harness.engine.emit(PageMessage.PastEnd)
             // A reread: the reading of last year is the finished one until the server closes this one.
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("70"))
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
 
@@ -486,12 +486,12 @@ class ReaderEndPanelTest {
             val harness = harness()
             harness.repository.finishedReadingResult = ApiResult.Failure(ApiError.ServerUnreachable)
             val viewModel = harness.atEnd()
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait * FinishedReadingAttempts)
 
-            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4, nextVolume = next, failed = true))
+            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4f, nextVolume = next, failed = true))
             assertThat(harness.callsFor("finishedReadingId")).hasSize(2)
             assertThat(harness.callsFor("rate")).isEmpty()
 
@@ -518,7 +518,7 @@ class ReaderEndPanelTest {
             harness.engine.emit(relocated(moved = false))
             harness.engine.emit(relocated(cfi = ThirdCfi, fraction = 1.0, atEnd = true))
             harness.engine.emit(PageMessage.PastEnd)
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
             viewModel.closeEndPanel()
             // Asked again for the rating, and nothing sent until that is answered.
             assertThat(harness.callsFor("finishedReadingId")).hasSize(2)
@@ -541,7 +541,7 @@ class ReaderEndPanelTest {
             val viewModel = harness.atEnd()
             harness.repository.savePositionResult = ApiResult.Failure(ApiError.ServerUnreachable)
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(3.seconds)
@@ -564,14 +564,14 @@ class ReaderEndPanelTest {
             val viewModel = harness.atEnd()
             harness.repository.savePositionResult = ApiResult.Failure(ApiError.ServerUnreachable)
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-            viewModel.setRating(4)
+            viewModel.setRating(4f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait + PositionSentWait * PositionSentAttempts - 1.milliseconds)
             assertThat(viewModel.panel?.sending).isTrue()
             pass(1.milliseconds)
 
-            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4, nextVolume = next, failed = true))
+            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 4f, nextVolume = next, failed = true))
             assertThat(harness.askedToRate()).isEmpty()
             assertThat(harness.callsFor("rate")).isEmpty()
 
@@ -588,7 +588,7 @@ class ReaderEndPanelTest {
     fun `the buttons wait while the rating is on its way`() = runTest(mainRule.dispatcher) {
         val harness = harness()
         val viewModel = harness.atEnd()
-        viewModel.setRating(4)
+        viewModel.setRating(4f)
         viewModel.closeEndPanel()
 
         viewModel.closeEndPanel()
@@ -604,14 +604,14 @@ class ReaderEndPanelTest {
         runTest(mainRule.dispatcher) {
             val harness = harness()
             val viewModel = harness.atEnd()
-            viewModel.setRating(2)
+            viewModel.setRating(2f)
 
             viewModel.closeEndPanel()
             pass(FinishedReadingWait * FinishedReadingAttempts - 1.milliseconds)
             assertThat(viewModel.panel?.sending).isTrue()
             pass(2.milliseconds)
 
-            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 2, nextVolume = next, failed = true))
+            assertThat(viewModel.panel).isEqualTo(EndPanel(rating = 2f, nextVolume = next, failed = true))
             assertThat(harness.askedToRate()).hasSize(FinishedReadingAttempts)
             assertThat(harness.callsFor("rate")).isEmpty()
 
@@ -629,7 +629,7 @@ class ReaderEndPanelTest {
         val unreachable = harness()
         unreachable.repository.finishedReadingResult = ApiResult.Failure(ApiError.ServerUnreachable)
         val first = unreachable.atEnd()
-        first.setRating(3)
+        first.setRating(3f)
         first.closeEndPanel()
         pass(FinishedReadingWait)
         assertThat(first.panel?.failed).isTrue()
@@ -639,7 +639,7 @@ class ReaderEndPanelTest {
         refusing.repository.rateResult = ApiResult.Failure(ApiError.Unexpected)
         val second = refusing.atEnd()
         refusing.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-        second.setRating(3)
+        second.setRating(3f)
         second.closeEndPanel()
         pass(FinishedReadingWait)
         assertThat(second.panel?.failed).isTrue()
@@ -652,7 +652,7 @@ class ReaderEndPanelTest {
             val harness = harness()
             harness.repository.finishedReadingResult = ApiResult.Success(ReadId("70"))
             val viewModel = harness.atEnd()
-            viewModel.setRating(3)
+            viewModel.setRating(3f)
             harness.repository.finishedReadingResult = ApiResult.Failure(ApiError.ServerUnreachable)
 
             viewModel.closeEndPanel()
@@ -669,7 +669,7 @@ class ReaderEndPanelTest {
         val harness = harness()
         harness.repository.finishedReadingResult = ApiResult.Failure(ApiError.ServerUnreachable)
         val viewModel = harness.atEnd()
-        viewModel.setRating(3)
+        viewModel.setRating(3f)
         viewModel.closeEndPanel()
         pass(FinishedReadingWait)
 
@@ -686,7 +686,7 @@ class ReaderEndPanelTest {
         val viewModel = harness.atEnd()
         val events = eventsOf(viewModel)
         harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-        viewModel.setRating(5)
+        viewModel.setRating(5f)
 
         viewModel.openNextVolume()
         assertThat(events).isEmpty()
@@ -716,7 +716,7 @@ class ReaderEndPanelTest {
         val harness = harness()
         harness.repository.finishedReadingResult = ApiResult.Failure(ApiError.ServerUnreachable)
         val viewModel = harness.atEnd()
-        viewModel.setRating(5)
+        viewModel.setRating(5f)
 
         viewModel.openNextVolume()
         pass(FinishedReadingWait)
@@ -732,7 +732,7 @@ class ReaderEndPanelTest {
         val viewModel = harness.atEnd()
         val events = eventsOf(viewModel)
         harness.repository.finishedReadingResult = ApiResult.Success(ReadId("77"))
-        viewModel.setRating(4)
+        viewModel.setRating(4f)
 
         assertThat(viewModel.onBack()).isTrue()
         assertThat(viewModel.panel?.sending).isTrue()
@@ -769,7 +769,7 @@ class ReaderEndPanelTest {
         val harness = harness()
         val viewModel = harness.atEnd()
         val events = eventsOf(viewModel)
-        viewModel.setRating(4)
+        viewModel.setRating(4f)
         viewModel.closeEndPanel()
         pass(FinishedReadingWait * FinishedReadingAttempts)
         assertThat(viewModel.panel?.failed).isTrue()

@@ -38,7 +38,7 @@ class EndPanelTextFitTest(screen: String, language: String, fontScale: Float) {
 
     @Test
     fun `the panel with everything in it, after a failure`() {
-        val texts = show(EndPanel(rating = 3, nextVolume = next, failed = true, device = kept))
+        val texts = show(EndPanel(rating = 3.5f, halfStars = true, nextVolume = next, failed = true, device = kept))
 
         // The book's title takes the lines it needs; the next volume's keeps to one.
         val title = texts.single { it.text == LongTitle }
@@ -50,7 +50,7 @@ class EndPanelTextFitTest(screen: String, language: String, fontScale: Float) {
 
     @Test
     fun `the panel while the rating is on its way`() {
-        show(EndPanel(rating = 5, nextVolume = next, sending = true, device = kept))
+        show(EndPanel(rating = 5f, nextVolume = next, sending = true, device = kept))
     }
 
     @Test
@@ -62,7 +62,7 @@ class EndPanelTextFitTest(screen: String, language: String, fontScale: Float) {
     fun `the panel of a text read by pages kept with everything else`() {
         val document = kept.copy(textName = TextName.Djvu)
 
-        show(EndPanel(rating = 3, nextVolume = next, failed = true, device = document))
+        show(EndPanel(rating = 3f, nextVolume = next, failed = true, device = document))
     }
 
     @Test
@@ -81,7 +81,7 @@ class EndPanelTextFitTest(screen: String, language: String, fontScale: Float) {
     }
 
     private object NoActions : EndPanelActions {
-        override fun setRating(stars: Int?) = Unit
+        override fun setRating(stars: Float?) = Unit
 
         override fun closeEndPanel() = Unit
 

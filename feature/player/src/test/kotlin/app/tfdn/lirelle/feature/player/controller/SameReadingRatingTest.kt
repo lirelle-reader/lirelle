@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SameReadingRatingTest {
 
-    private val PlayerHarness.panelStars: Int? get() = controller.state.value.finished?.rating
+    private val PlayerHarness.panelStars: Float? get() = controller.state.value.finished?.rating
 
     private val PlayerHarness.ratings: List<String> get() = reader.calls.filter { it.startsWith("rate") }
 
@@ -37,7 +37,7 @@ class SameReadingRatingTest {
     }
 
     /** What the server says of reading [id]: written [ago] (its end or its rating), with [rating]. */
-    private fun PlayerHarness.serverHolds(id: String, ago: Duration, rating: Int?) {
+    private fun PlayerHarness.serverHolds(id: String, ago: Duration, rating: Float?) {
         reader.readingDetails = mapOf(ReadId(id) to FinishedReading(ReadId(id), Instant.now().minus(ago), rating))
     }
 
@@ -55,17 +55,17 @@ class SameReadingRatingTest {
             // The device: finished, 4 stars on reading 183, the panel set aside, the last seconds replayed.
             val harness = finishedOnce()
             assertThat(harness.panelStars).isNull()
-            harness.controller.setRating(4)
+            harness.controller.setRating(4f)
             harness.controller.dismissEndPanel()
             advanceTimeBy(1.minutes)
             assertThat(harness.ratings).containsExactly("rate 183 4")
-            harness.serverHolds("183", Duration.ofMinutes(2), rating = 4)
+            harness.serverHolds("183", Duration.ofMinutes(2), rating = 4f)
 
             replayToTheEnd(harness)
 
             // No new reading: the end continues 183, whose stars are shown.
             assertThat(harness.panelStars).isEqualTo(4)
-            harness.controller.setRating(5)
+            harness.controller.setRating(5f)
             harness.controller.dismissEndPanel()
             advanceTimeBy(1.minutes)
             assertThat(harness.ratings).containsExactly("rate 183 4", "rate 183 5").inOrder()
@@ -74,10 +74,10 @@ class SameReadingRatingTest {
     @Test
     fun `stars shown and left as they are send nothing`() = runTest {
         val harness = finishedOnce()
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
-        harness.serverHolds("183", Duration.ofMinutes(2), rating = 4)
+        harness.serverHolds("183", Duration.ofMinutes(2), rating = 4f)
         replayToTheEnd(harness)
 
         harness.controller.closeEndPanel()
@@ -90,10 +90,10 @@ class SameReadingRatingTest {
     @Test
     fun `a new listening the server counts as a new reading gets its own stars, empty`() = runTest {
         val harness = finishedOnce()
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
-        harness.serverHolds("183", Duration.ofMinutes(2), rating = 4)
+        harness.serverHolds("183", Duration.ofMinutes(2), rating = 4f)
 
         // Listened to again from further back: the end closes a new reading, 190.
         harness.show(SessionBooks.at(chapter = 0, positionMs = 5_000))
@@ -103,7 +103,7 @@ class SameReadingRatingTest {
         advanceTimeBy(1.minutes)
 
         assertThat(harness.panelStars).isNull()
-        harness.controller.setRating(3)
+        harness.controller.setRating(3f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
         assertThat(harness.ratings).containsExactly("rate 183 4", "rate 190 3").inOrder()
@@ -113,7 +113,7 @@ class SameReadingRatingTest {
     fun `a reading older than a day never gets the stars, the panel says so and offers to try again`() = runTest {
         val harness = PlayerHarness(this)
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("183"))
-        harness.serverHolds("183", Duration.ofHours(25), rating = 4)
+        harness.serverHolds("183", Duration.ofHours(25), rating = 4f)
         harness.watched()
         harness.show(SessionBooks.at())
         advanceTimeBy(1.minutes)
@@ -122,7 +122,7 @@ class SameReadingRatingTest {
         advanceTimeBy(1.minutes)
 
         assertThat(harness.panelStars).isNull()
-        harness.controller.setRating(2)
+        harness.controller.setRating(2f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
 
@@ -135,14 +135,14 @@ class SameReadingRatingTest {
         // The app opened only at the end, on reading 9 finished and rated a moment ago.
         val harness = PlayerHarness(this)
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
-        harness.serverHolds("9", Duration.ofMinutes(5), rating = 5)
+        harness.serverHolds("9", Duration.ofMinutes(5), rating = 5f)
         harness.watched()
 
         harness.show(SessionBooks.finished())
         advanceTimeBy(1.minutes)
 
         assertThat(harness.panelStars).isEqualTo(5)
-        harness.controller.setRating(3)
+        harness.controller.setRating(3f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
         assertThat(harness.ratings).containsExactly("rate 9 3")

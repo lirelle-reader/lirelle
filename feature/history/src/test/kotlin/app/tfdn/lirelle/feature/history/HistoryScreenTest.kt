@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.history.model.HistoryCapabilities
+import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.core.history.model.HistoryPeriod
 import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.ids.BookId
@@ -157,7 +158,7 @@ class HistoryScreenTest {
 
         compose.onNodeWithText(context.getString(R.string.history_total_reads)).assertDoesNotExist()
         compose.onNodeWithText("A Wizard of Earthsea").performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithContentDescription(context.getString(R.string.history_rating_description, 4))
+        compose.onAllNodesWithContentDescription(context.getString(UiR.string.star_rating_description, "4"))
             .assertCountEquals(0)
     }
 
@@ -194,7 +195,7 @@ class HistoryScreenTest {
         show(historyState())
 
         compose.onNodeWithText("A Wizard of Earthsea").performScrollTo()
-        compose.onAllNodesWithContentDescription(context.getString(R.string.history_rating_description, 4))
+        compose.onAllNodesWithContentDescription(context.getString(UiR.string.star_rating_description, "4"))
             .fetchSemanticsNodes().let { assertThat(it).isNotEmpty() }
     }
 }

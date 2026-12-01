@@ -21,22 +21,31 @@ class ChangeFollower(
 ) {
     private var shown = false
     private var missed = false
+    private var followed = 0L
 
     /** Follows the changes after [known], the version read before the screen's first load. */
-    fun start(known: Long): Job = scope.launch {
-        var followed = known
-        changes.version.collect { version ->
-            // Already covered by a reload that started after it.
-            if (version <= followed) return@collect
-            if (!shown) {
-                missed = true
-                followed = version
-                return@collect
+    fun start(known: Long): Job {
+        followed = known
+        return scope.launch {
+            changes.version.collect { version ->
+                // Already covered by a reload that started after it, or by this screen's own write.
+                if (version <= followed) return@collect
+                if (!shown) {
+                    missed = true
+                    followed = version
+                    return@collect
+                }
+                idle()
+                followed = changes.version.value
+                reload()
             }
-            idle()
-            followed = changes.version.value
-            reload()
         }
+    }
+
+    /** Announces a change this screen already reflects, so other screens reload without reloading this one. */
+    fun notifyOwnChange() {
+        changes.changed()
+        followed = changes.version.value
     }
 
     /** The screen is in front. True when it reloads for a change it missed meanwhile. */

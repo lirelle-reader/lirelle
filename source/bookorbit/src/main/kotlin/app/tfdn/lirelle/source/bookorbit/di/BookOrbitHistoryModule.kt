@@ -12,6 +12,7 @@ import app.tfdn.lirelle.source.bookorbit.history.BookOrbitHistoryRepository
 import app.tfdn.lirelle.source.bookorbit.history.HistoryApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -36,11 +37,13 @@ internal object BookOrbitHistoryModule {
     fun historyRepository(
         api: ApiProvider<HistoryApi>,
         @SourceOf(ServerKind.BookOrbit) json: Json,
+        features: ServerFeatures,
         session: ProfileSession,
         cache: ReadRecordCache,
     ): HistoryRepository = BookOrbitHistoryRepository(
         api = api,
         errors = ErrorMapper(json),
+        features = features,
         serverUrl = { session.session.value.serverUrl },
         cache = cache,
     )

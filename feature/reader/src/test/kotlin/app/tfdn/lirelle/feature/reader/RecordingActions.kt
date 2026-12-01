@@ -33,7 +33,7 @@ class RecordingActions : ReaderActions {
     override fun ignoreNewerPosition() = note("ignoreNewerPosition")
     override fun confirmExternalLink() = note("confirmExternalLink")
     override fun dismissExternalLink() = note("dismissExternalLink")
-    override fun setRating(stars: Int?) = note("setRating($stars)")
+    override fun setRating(stars: Float?) = note("setRating($stars)")
     override fun closeEndPanel() = note("closeEndPanel")
     override fun dismissEndPanel() = note("dismissEndPanel")
     override fun openNextVolume() = note("openNextVolume")

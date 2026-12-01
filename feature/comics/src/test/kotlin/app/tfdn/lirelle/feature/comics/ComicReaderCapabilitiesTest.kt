@@ -46,7 +46,7 @@ class ComicReaderCapabilitiesTest {
     fun `without ratings no reading is asked nor rated, and the next album opens at once`() = runTest {
         val harness = ComicHarness(this, capabilities = KomgaLikeCapabilities)
         val reader = atTheEnd(harness)
-        reader.setRating(4)
+        reader.setRating(4f)
 
         reader.events.test {
             reader.readNext()

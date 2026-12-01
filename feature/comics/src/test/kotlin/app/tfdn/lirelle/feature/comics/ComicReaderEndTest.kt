@@ -231,7 +231,7 @@ class ComicReaderEndTest {
         val reader = harness.reader()
         reader.goTo(Pages - 1)
         reader.next()
-        reader.setRating(4)
+        reader.setRating(4f)
 
         reader.events.test {
             reader.dismissEndPanel()
@@ -242,7 +242,7 @@ class ComicReaderEndTest {
 
             reader.next()
 
-            assertThat(reader.state.value.endPanel).isEqualTo(ComicEndPanel(rating = 4, nextVolume = following))
+            assertThat(reader.state.value.endPanel).isEqualTo(ComicEndPanel(rating = 4f, nextVolume = following))
             expectNoEvents()
         }
         // The next album was asked once, and no rating was sent.
@@ -253,15 +253,15 @@ class ComicReaderEndTest {
     @Test
     fun `the stars are from one to five, and can be taken away`() = runTest {
         val reader = ComicHarness(this).reader()
-        reader.setRating(3)
+        reader.setRating(3f)
         assertThat(reader.state.value.endPanel).isNull()
         reader.goTo(Pages - 1)
         reader.next()
 
-        reader.setRating(3)
-        assertThat(reader.state.value.endPanel?.rating).isEqualTo(3)
-        reader.setRating(9)
-        assertThat(reader.state.value.endPanel?.rating).isEqualTo(5)
+        reader.setRating(3f)
+        assertThat(reader.state.value.endPanel?.rating).isEqualTo(3f)
+        reader.setRating(9f)
+        assertThat(reader.state.value.endPanel?.rating).isEqualTo(5f)
         reader.setRating(null)
         assertThat(reader.state.value.endPanel?.rating).isNull()
     }

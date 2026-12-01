@@ -14,14 +14,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -35,13 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,16 +44,15 @@ import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.downloads.formatsName
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.core.ui.fileSize
 import app.tfdn.lirelle.feature.player.controller.FinishedState
 import app.tfdn.lirelle.core.downloads.R as DownloadsR
 
-private const val StarCount = 5
 private const val MillisPerSecond = 1_000L
 
-/** The smallest side of anything that takes a tap. */
-private val TouchTarget = 48.dp
 private val StarSize = 30.dp
+private val TouchTarget = 48.dp
 private val ProgressSize = 24.dp
 private val ProgressStroke = 3.dp
 
@@ -108,7 +101,7 @@ private fun EndPanelContent(
     finished: FinishedState,
     title: String,
     listenedSeconds: Long?,
-    onRate: ((Int?) -> Unit)?,
+    onRate: ((Float?) -> Unit)?,
     onNext: () -> Unit,
     onClose: () -> Unit,
     onRetry: () -> Unit,
@@ -137,37 +130,18 @@ private fun EndPanelContent(
         }
         if (onRate != null) {
             Text(text = stringResource(R.string.player_end_rating), style = MaterialTheme.typography.bodyMedium)
-            Stars(rating = finished.rating, enabled = enabled, onRate = onRate)
+            StarRatingInput(
+                rating = finished.rating,
+                halfStars = finished.halfStars,
+                enabled = enabled,
+                onRate = onRate,
+                starSize = StarSize,
+            )
         }
         if (finished.failed) RatingFailed(enabled, onRetry)
         finished.nextVolume?.let { NextVolumeCard(it, enabled, onNext) }
         finished.device?.let { DeviceCard(it, enabled, device) }
         ClosingRow(sending = finished.sending, onClose = onClose)
-    }
-}
-
-/** Five stars; the one chosen is the last one filled. A tap on it takes the rating away. */
-@Composable
-private fun Stars(rating: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
-    Row {
-        for (stars in 1..StarCount) {
-            val chosen = rating == stars
-            val filled = rating != null && stars <= rating
-            IconButton(
-                onClick = { onRate(if (chosen) null else stars) },
-                modifier = Modifier
-                    .size(TouchTarget)
-                    .semantics { selected = chosen },
-                enabled = enabled,
-            ) {
-                Icon(
-                    imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                    contentDescription = pluralStringResource(R.plurals.player_end_stars, stars, stars),
-                    modifier = Modifier.size(StarSize),
-                    tint = if (enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
-            }
-        }
     }
 }
 

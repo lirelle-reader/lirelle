@@ -10,20 +10,22 @@ import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.history.model.ReadPage
 import app.tfdn.lirelle.core.history.model.ReadingSummary
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.library.model.normalizeRating
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
+import app.tfdn.lirelle.source.bookorbit.network.ratingJson
+import app.tfdn.lirelle.source.bookorbit.network.wireRating
 
 /** The reading history served by a BookOrbit server. */
 internal class BookOrbitHistoryRepository(
     private val api: ApiProvider<HistoryApi>,
     private val errors: ErrorMapper,
+    private val features: ServerFeatures,
     private val serverUrl: () -> String?,
     private val cache: ReadRecordCache,
 ) : HistoryRepository {
@@ -60,8 +62,12 @@ internal class BookOrbitHistoryRepository(
     override suspend fun marks(readId: ReadId): ApiResult<ReadMarks> =
         call { remote, mapper -> mapper.marks(remote.marks(readId.bookOrbit())) }
 
-    override suspend fun setRating(readId: ReadId, stars: Int?): ApiResult<RatingResult> = call { remote, _ ->
-        val body = buildJsonObject { put("rating", stars?.let(::JsonPrimitive) ?: JsonNull) }
-        remote.rate(readId.bookOrbit(), body).let { RatingResult(it.rating, it.bookRatingChanged) }
+    override suspend fun setRating(readId: ReadId, stars: Float?): ApiResult<RatingResult> = call { remote, _ ->
+        val body = ratingJson(features.wireRating(stars))
+        remote.rate(readId.bookOrbit(), body).let {
+            RatingResult(normalizeRating(it.ratingExact ?: it.rating?.toDouble()), it.bookRatingChanged)
+        }
     }
+
+    override suspend fun supportsHalfStarRatings(): Boolean = features.has(ServerFeatures.HalfStarRatings)
 }

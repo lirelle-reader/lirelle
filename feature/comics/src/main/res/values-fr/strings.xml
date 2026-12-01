@@ -42,11 +42,6 @@
     <string name="comics_direction_where">Il se règle pour chaque série, ou pour un album seul, depuis le lecteur de bandes dessinées.</string>
     <string name="comics_end_finished">Vous avez terminé cet album</string>
     <string name="comics_end_rating">Votre note (facultative)</string>
-    <plurals name="comics_end_stars">
-        <item quantity="one">%1$d étoile</item>
-        <item quantity="many">%1$d étoiles</item>
-        <item quantity="other">%1$d étoiles</item>
-    </plurals>
     <string name="comics_end_rating_failed">La note n’a pas pu être envoyée.</string>
     <string name="comics_end_retry">Réessayer</string>
     <string name="comics_end_sending">Envoi de la note</string>

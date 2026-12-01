@@ -312,7 +312,7 @@ class KavitaReaderPositionTest {
         runBlocking {
             assertThat(reader.saveSession(Album, session)).isEqualTo(ApiResult.Success(Unit))
             assertThat(reader.finishedReading(BookId("1-7-7-44"))).isEqualTo(ApiResult.Success(null))
-            assertThat(reader.rate(ReadId("1"), 4)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+            assertThat(reader.rate(ReadId("1"), 4f)).isEqualTo(ApiResult.Failure(ApiError.NotFound))
             assertThat(reader.saveNarration(Album, NarrationPlace(1.0, "a.xhtml#s1", 0), 9.4))
                 .isEqualTo(ApiResult.Failure(ApiError.NotFound))
         }

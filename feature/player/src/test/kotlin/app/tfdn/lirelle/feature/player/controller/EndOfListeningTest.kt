@@ -55,8 +55,8 @@ class EndOfListeningTest {
         val harness = finished()
         val closed = harness.closings()
 
-        harness.controller.setRating(4)
-        assertThat(harness.finishedState?.rating).isEqualTo(4)
+        harness.controller.setRating(4f)
+        assertThat(harness.finishedState?.rating).isEqualTo(4f)
         harness.controller.closeEndPanel()
         assertThat(harness.finishedState?.sending).isTrue()
         advanceTimeBy(1.minutes)
@@ -84,8 +84,8 @@ class EndOfListeningTest {
     fun `stars are kept between one and five`() = runTest {
         val harness = finished()
 
-        harness.controller.setRating(9)
-        assertThat(harness.finishedState?.rating).isEqualTo(5)
+        harness.controller.setRating(9f)
+        assertThat(harness.finishedState?.rating).isEqualTo(5f)
         harness.controller.setRating(null)
         assertThat(harness.finishedState?.rating).isNull()
     }
@@ -94,7 +94,7 @@ class EndOfListeningTest {
     fun `a rating that could not be given keeps the panel, and is given on the next try`() = runTest {
         val harness = finished()
         harness.reader.rateResult = ApiResult.Failure(ApiError.ServerUnreachable)
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
 
         harness.controller.closeEndPanel()
         advanceTimeBy(1.minutes)
@@ -115,14 +115,14 @@ class EndOfListeningTest {
     fun `a rating that throws leaves the panel failed, not sending`() = runTest {
         val harness = PlayerHarness(this)
         harness.readerRepository = object : ReaderRepository by harness.reader {
-            override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = error("broken")
+            override suspend fun rate(readingId: ReadId, rating: Float?): ApiResult<Unit> = error("broken")
         }
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("3"))
         harness.watched()
         harness.show(SessionBooks.at())
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
         harness.show(SessionBooks.finished())
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
 
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
@@ -137,7 +137,7 @@ class EndOfListeningTest {
         harness.outbox.enqueue(
             LocalPlayback(BookId("42"), "a2", 60_000, 160_000, Instant.EPOCH, contentVersion = "rev-1"),
         )
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
 
         harness.controller.closeEndPanel()
         advanceTimeBy(1.minutes)
@@ -150,7 +150,7 @@ class EndOfListeningTest {
     fun `no new reading showing, the stars are not given to the reading from before`() = runTest {
         val harness = finished()
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("3"))
-        harness.controller.setRating(2)
+        harness.controller.setRating(2f)
 
         harness.controller.closeEndPanel()
         advanceTimeBy(1.minutes)
@@ -180,7 +180,7 @@ class EndOfListeningTest {
         // Only then the app is opened: its first look shows the book finished.
         harness.watched()
         harness.show(SessionBooks.finished())
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
 
@@ -197,7 +197,7 @@ class EndOfListeningTest {
             harness.reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
             harness.watched()
             harness.show(SessionBooks.finished())
-            harness.controller.setRating(4)
+            harness.controller.setRating(4f)
 
             harness.controller.dismissEndPanel()
             advanceTimeBy(1.minutes)
@@ -209,7 +209,7 @@ class EndOfListeningTest {
     @Test
     fun `dismissed, the panel waits, and the stars already sent are not sent again`() = runTest {
         val harness = finished()
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
 
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
@@ -218,7 +218,7 @@ class EndOfListeningTest {
 
         harness.controller.openEndPanel()
         assertThat(harness.finishedState?.panelSeen).isFalse()
-        assertThat(harness.finishedState?.rating).isEqualTo(4)
+        assertThat(harness.finishedState?.rating).isEqualTo(4f)
 
         harness.controller.listenToNext()
         advanceTimeBy(1.minutes)
@@ -230,12 +230,12 @@ class EndOfListeningTest {
     @Test
     fun `stars changed after a rating go to the same reading at once`() = runTest {
         val harness = finished()
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
 
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("12"))
-        harness.controller.setRating(5)
+        harness.controller.setRating(5f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
 
@@ -245,7 +245,7 @@ class EndOfListeningTest {
     @Test
     fun `played again after its end, the next end opens the panel afresh and rates the next reading`() = runTest {
         val harness = finished()
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
 
@@ -256,7 +256,7 @@ class EndOfListeningTest {
 
         assertThat(harness.finishedState?.panelSeen).isFalse()
         assertThat(harness.finishedState?.rating).isNull()
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
 
@@ -281,7 +281,7 @@ class EndOfListeningTest {
         assertThat(harness.baselines.of(BookId("42"))).isNull()
         // Its final position was dropped (written elsewhere meanwhile): it closed nothing.
         harness.show(SessionBooks.finished())
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
 
@@ -299,7 +299,7 @@ class EndOfListeningTest {
         harness.watched()
         harness.show(SessionBooks.at())
         harness.show(SessionBooks.finished())
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
 
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
@@ -318,7 +318,7 @@ class EndOfListeningTest {
         harness.show(SessionBooks.at())
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
         harness.show(SessionBooks.finished())
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
 
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
@@ -349,15 +349,15 @@ class EndOfListeningTest {
     @Test
     fun `a moment without a book keeps the panel as it was left`() = runTest {
         val harness = finished()
-        harness.controller.setRating(3)
+        harness.controller.setRating(3f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
-        harness.controller.setRating(4)
+        harness.controller.setRating(4f)
 
         harness.show(SessionSnapshot())
         harness.show(SessionBooks.finished(finishedWithNext))
 
-        assertThat(harness.finishedState?.rating).isEqualTo(4)
+        assertThat(harness.finishedState?.rating).isEqualTo(4f)
         assertThat(harness.finishedState?.panelSeen).isTrue()
         harness.controller.closeEndPanel()
         advanceTimeBy(1.minutes)
@@ -367,7 +367,7 @@ class EndOfListeningTest {
     @Test
     fun `another book starts afresh`() = runTest {
         val harness = finished()
-        harness.controller.setRating(3)
+        harness.controller.setRating(3f)
 
         harness.show(SessionBooks.at(extras = PlayerSessionExtras(SessionBooks.book.copy(id = BookId("43")))))
         harness.show(SessionBooks.finished(PlayerSessionExtras(SessionBooks.book.copy(id = BookId("43")))))
@@ -386,5 +386,24 @@ class EndOfListeningTest {
         advanceTimeBy(1.minutes)
 
         assertThat(harness.connection.sent).isEmpty()
+    }
+
+    @Test
+    fun `half-star ratings are enabled and sent when the server supports them`() = runTest {
+        val harness = PlayerHarness(this)
+        harness.reader.halfStarRatings = true
+        harness.reader.finishedReadingResult = ApiResult.Success(ReadId("3"))
+        harness.watched()
+        harness.show(SessionBooks.at())
+        harness.reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
+        harness.show(SessionBooks.finished())
+        advanceTimeBy(1.minutes)
+
+        assertThat(harness.finishedState?.halfStars).isTrue()
+        harness.controller.setRating(4.5f)
+        harness.controller.closeEndPanel()
+        advanceTimeBy(1.minutes)
+
+        assertThat(harness.ratings).containsExactly("rate 9 4.5")
     }
 }

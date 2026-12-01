@@ -53,7 +53,7 @@ class ComicReaderOpenedAtEndTest {
         runCurrent()
         reader.next()
         harness.repository.finishedReadingResult = ApiResult.Success(Closed)
-        reader.setRating(4)
+        reader.setRating(4f)
 
         reader.events.test {
             reader.closeAlbum()

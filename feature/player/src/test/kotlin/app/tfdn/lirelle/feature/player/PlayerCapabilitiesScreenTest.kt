@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.testing.KomgaLikeCapabilities
+import app.tfdn.lirelle.core.ui.starRatingStarTag
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarkButtonTag
 import app.tfdn.lirelle.feature.player.controller.FinishedState
 import app.tfdn.lirelle.feature.player.controller.PlayerHarness
@@ -93,7 +95,7 @@ class PlayerCapabilitiesScreenTest {
 
         compose.onNodeWithText(text(R.string.player_end_finished)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.player_end_rating)).assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("1 star").assertCountEquals(0)
+        compose.onAllNodesWithTag(starRatingStarTag(1)).assertCountEquals(0)
         compose.onNodeWithText(text(R.string.player_end_close)).assertIsDisplayed()
     }
 
@@ -104,7 +106,7 @@ class PlayerCapabilitiesScreenTest {
 
         compose.onNodeWithText(text(R.string.player_end_finished)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.player_end_rating)).assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("1 star").assertCountEquals(0)
+        compose.onAllNodesWithTag(starRatingStarTag(1)).assertCountEquals(0)
     }
 
     @Test

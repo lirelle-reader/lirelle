@@ -125,7 +125,7 @@ internal class KomgaReader(
 
     override suspend fun finishedReading(bookId: BookId): ApiResult<FinishedReading?> = ApiResult.Success(null)
 
-    override suspend fun rate(readingId: ReadId, rating: Int?): ApiResult<Unit> = NotFound
+    override suspend fun rate(readingId: ReadId, rating: Float?): ApiResult<Unit> = NotFound
 
     /** The series' next book on Komga matching [group]; none after the last or when the next book is another kind. */
     override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =

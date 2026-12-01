@@ -117,7 +117,7 @@ class PlayerTextFitTest(private val screen: String, private val language: String
 
     @Test
     fun `the player of a finished book, its panel dismissed, the server out of reach`() {
-        val finished = FinishedState(rating = 4, nextVolume = null, sending = false, failed = false, panelSeen = true)
+        val finished = FinishedState(rating = 4f, nextVolume = null, sending = false, failed = false, panelSeen = true)
         val waiting = longest.copy(offline = false, unreachable = true, newerPosition = null)
         show(waiting.copy(finished = finished, sleep = endOfChapter))
     }
@@ -174,7 +174,7 @@ class PlayerTextFitTest(private val screen: String, private val language: String
 
     @Test
     fun `the end panel with everything in it, after a failure`() {
-        val finished = FinishedState(3, nextVolume = next, sending = false, failed = true, panelSeen = false, kept)
+        val finished = FinishedState(3f, nextVolume = next, sending = false, failed = true, panelSeen = false, kept)
         val texts = show(longest.copy(finished = finished, listenedSeconds = 99 * 60 * 60L))
 
         val volume = texts.single { it.text == LongNextTitle }
@@ -183,7 +183,7 @@ class PlayerTextFitTest(private val screen: String, private val language: String
 
     @Test
     fun `the end panel while the rating is on its way`() {
-        val finished = FinishedState(5, nextVolume = next, sending = true, failed = false, panelSeen = false, kept)
+        val finished = FinishedState(5f, nextVolume = next, sending = true, failed = false, panelSeen = false, kept)
         show(longest.copy(finished = finished))
     }
 
@@ -197,7 +197,14 @@ class PlayerTextFitTest(private val screen: String, private val language: String
     @Test
     fun `the end panel of a book whose text is read by pages`() {
         val document = kept.copy(textName = TextName.Djvu)
-        val finished = FinishedState(5, nextVolume = next, sending = false, failed = false, panelSeen = false, document)
+        val finished = FinishedState(
+            rating = 5f,
+            nextVolume = next,
+            sending = false,
+            failed = false,
+            panelSeen = false,
+            device = document,
+        )
         show(longest.copy(finished = finished))
     }
 

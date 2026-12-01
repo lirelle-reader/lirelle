@@ -13,8 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,6 +39,7 @@ import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
+import app.tfdn.lirelle.core.ui.StarRatingInput
 
 private val ContentMaxWidth = 600.dp
 private val CoverWidth = 96.dp
@@ -55,7 +54,7 @@ fun ReadDetailRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     ReadDetailScreen(
         state = state,
-        onSetStars = viewModel::setStars,
+        onSetRating = viewModel::setRating,
         onOpenBook = onOpenBook,
         onBack = onBack,
         onRetryMarks = viewModel::retryMarks,
@@ -66,7 +65,7 @@ fun ReadDetailRoute(
 @Composable
 fun ReadDetailScreen(
     state: ReadDetailUiState,
-    onSetStars: (Int) -> Unit,
+    onSetRating: (Float?) -> Unit,
     onOpenBook: (bookId: BookId) -> Unit,
     onBack: () -> Unit,
     onRetryMarks: () -> Unit,
@@ -102,7 +101,7 @@ fun ReadDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 BookHeader(state.record)
-                (state.rating as? RatingUi.Editable)?.let { RatingRow(it, onSetStars) }
+                (state.rating as? RatingUi.Editable)?.let { RatingRow(it, onSetRating) }
                 state.record?.let { MetadataGrid(it, state.capabilities) }
                 MarksSections(state.marks, onRetryMarks)
                 state.openBookId?.let { bookId ->
@@ -174,24 +173,13 @@ private fun BookDetails(record: ReadRecord?, modifier: Modifier) {
 }
 
 @Composable
-private fun RatingRow(rating: RatingUi.Editable, onSetStars: (Int) -> Unit) {
+private fun RatingRow(rating: RatingUi.Editable, onSetRating: (Float?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row {
-            repeat(MaxStars) { index ->
-                val value = index + 1
-                IconButton(onClick = { onSetStars(value) }, enabled = !rating.saving) {
-                    Icon(
-                        imageVector = if (value <= (rating.stars ?: 0)) Icons.Filled.Star else Icons.Filled.StarBorder,
-                        contentDescription = stringResource(R.string.read_detail_rate_star, value),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-        Text(
-            text = stringResource(R.string.read_detail_rate_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        StarRatingInput(
+            rating = rating.stars,
+            halfStars = rating.halfStars,
+            enabled = !rating.saving,
+            onRate = onSetRating,
         )
         if (rating.error) {
             Text(

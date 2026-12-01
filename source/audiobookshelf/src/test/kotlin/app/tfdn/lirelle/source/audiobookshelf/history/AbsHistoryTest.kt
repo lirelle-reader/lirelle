@@ -276,6 +276,6 @@ class AbsHistoryTest {
         val history = history()
 
         assertThat((history.marks(ReadId(LifeId)) as ApiResult.Failure).error).isEqualTo(ApiError.NotFound)
-        assertThat((history.setRating(ReadId(LifeId), 4) as ApiResult.Failure).error).isEqualTo(ApiError.NotFound)
+        assertThat((history.setRating(ReadId(LifeId), 4f) as ApiResult.Failure).error).isEqualTo(ApiError.NotFound)
     }
 }

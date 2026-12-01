@@ -63,9 +63,9 @@ data class ReadingSessionReport(
  *
  * @property lastChangedAt when the server last wrote it: its end, or the rating given since, which comes
  *   just after; null when unknown.
- * @property rating the stars given to it, 1 to 5; null when none.
+ * @property rating the stars given to it, `0.5` to `5` (or `1` to `5` on older servers); null when none.
  */
-data class FinishedReading(val id: ReadId, val lastChangedAt: Instant?, val rating: Int?)
+data class FinishedReading(val id: ReadId, val lastChangedAt: Instant?, val rating: Float?)
 
 /** @property seriesIndex the volume number, as the server writes it ("3", "2.5"). */
 data class NextVolume(val bookId: BookId, val title: String?, val seriesIndex: String?)

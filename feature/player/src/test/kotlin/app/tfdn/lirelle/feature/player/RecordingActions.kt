@@ -76,7 +76,7 @@ class RecordingActions : PlayerActions {
         asked += "ignoreNewerPosition"
     }
 
-    override fun setRating(stars: Int?) {
+    override fun setRating(stars: Float?) {
         asked += "setRating $stars"
     }
 

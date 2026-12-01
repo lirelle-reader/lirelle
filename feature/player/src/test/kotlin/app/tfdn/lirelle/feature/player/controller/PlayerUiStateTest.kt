@@ -152,11 +152,11 @@ class PlayerUiStateTest {
     fun `a finished book with its end panel`() {
         val next = NextVolume(BookId("43"), "The Long Road Back", "2")
         val extras = PlayerSessionExtras(SessionBooks.book, finished = FinishedBook(next))
-        val end = EndPanelState(rating = 4, sending = true, failed = false, panelSeen = true)
+        val end = EndPanelState(rating = 4f, sending = true, failed = false, panelSeen = true)
 
         val state = map(SessionBooks.at(extras = extras), end = end)
 
-        assertThat(state.finished).isEqualTo(FinishedState(4, next, sending = true, failed = false, panelSeen = true))
+        assertThat(state.finished).isEqualTo(FinishedState(4f, next, sending = true, failed = false, panelSeen = true))
         assertThat(map(SessionBooks.at(), end = end).finished).isNull()
     }
 

@@ -68,12 +68,13 @@ data class PageLabel(val first: Int, val last: Int?, val count: Int)
  * @property ratings false for a source without ratings: the panel has no stars, and sends none (spec 2c).
  */
 data class ComicEndPanel(
-    val rating: Int? = null,
+    val rating: Float? = null,
     val nextVolume: NextVolume? = null,
     val sending: Boolean = false,
     val failed: Boolean = false,
     val device: DeviceCopy? = null,
     val ratings: Boolean = true,
+    val halfStars: Boolean = false,
 )
 
 /**

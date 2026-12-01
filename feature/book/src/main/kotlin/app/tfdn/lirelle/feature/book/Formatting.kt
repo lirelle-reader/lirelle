@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import java.text.NumberFormat
+import app.tfdn.lirelle.core.library.model.formatRating
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -35,8 +35,7 @@ internal fun languageName(code: String, locale: Locale): String {
     return name.replaceFirstChar { it.titlecase(locale) }
 }
 
-internal fun ratingText(rating: Float, locale: Locale): String =
-    NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(rating)
+internal fun ratingText(rating: Float, locale: Locale): String = formatRating(rating, locale)
 
 @Composable
 internal fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
