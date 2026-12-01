@@ -52,14 +52,6 @@ internal interface KomgaLibraryApi {
     @GET("api/v1/books/ondeck")
     suspend fun onDeck(@Query("page") page: Int, @Query("size") size: Int): PageDto<BookDto>
 
-    /** The books last added to the libraries, the latest first. */
-    @GET("api/v1/books/latest")
-    suspend fun latest(
-        @Query("page") page: Int,
-        @Query("size") size: Int,
-        @Query("deleted") deleted: Boolean = false,
-    ): PageDto<BookDto>
-
     /** The genres' names, every one at once: Komga does not count their books. */
     @GET("api/v2/genres")
     suspend fun genres(@Query("unpaged") unpaged: Boolean = true): PageDto<String>

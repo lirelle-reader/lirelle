@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.source.komga.library
 
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.HomeRow
 import app.tfdn.lirelle.core.library.model.HomeRowExtent
 import app.tfdn.lirelle.core.library.model.HomeRowKind
@@ -37,7 +38,8 @@ import org.junit.Test
 
 /**
  * The rows of Home on a Komga profile: the books being read (as Komga's web interface finds them), its "on deck"
- * and its latest books, each asked of the server with the profile's key whenever Home loads.
+ * and the books most recently added (by creation date, as "See all" lists them), each asked of the server with the
+ * profile's key whenever Home loads.
  */
 class KomgaHomeTest {
 
@@ -120,16 +122,19 @@ class KomgaHomeTest {
     }
 
     @Test
-    fun `Recently added is Komga's latest books, those in its library only`() = runBlocking<Unit> {
-        answer("GET /api/v1/books/latest", pageJson(ReadOneShotJson, UnreadBookJson))
+    fun `Recently added is the books most recently added by creation date, without the trash`() = runBlocking<Unit> {
+        answer("POST /api/v1/books/list", pageJson(ReadOneShotJson, DeletedBookJson, UnreadBookJson))
 
         val row = library.homeRow(HomeRowKind.RecentlyAdded).row()
 
+        assertThat(row.kind).isEqualTo(HomeRowKind.RecentlyAdded)
         assertThat(row.books.map { it.id }).containsExactly(BookId("0BK3C"), BookId("0BK2B")).inOrder()
         val asked = requests().single()
         assertThat(asked.url.queryParameter("page")).isEqualTo("0")
         assertThat(asked.url.queryParameter("size")).isEqualTo("20")
-        assertThat(asked.url.queryParameter("deleted")).isEqualTo("false")
+        assertThat(asked.url.queryParameterValues("sort")).containsExactly("createdDate,desc")
+        assertThat(Json.parseToJsonElement(asked.bodyText())).isEqualTo(bookSearch(BookListRequest()))
+        assertThat(asked.headers["X-API-Key"]).isEqualTo(TheKey)
     }
 
     @Test
