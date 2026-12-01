@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookListSource
 import app.tfdn.lirelle.core.library.model.BookReading
+import app.tfdn.lirelle.core.library.model.BookSort
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.Genre
 import app.tfdn.lirelle.core.library.model.HomeRow
@@ -25,6 +26,7 @@ import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesBooks
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
+import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
@@ -196,8 +198,10 @@ internal class KomgaLibrary(
 
     /**
      * A row of Home, asked of the server each time (a refresh too, so a revoked key is noticed there): the books in
-     * progress, the most recently read first; Komga's "on deck"; its latest books. Komga has no want-to-read list.
-     * The server says whether it has more books than the row holds; the trash's books are never shown.
+     * progress, the most recently read first; Komga's "on deck"; the books most recently added to the library (by
+     * `createdDate`, as "See all" lists them — Komga's `/books/latest` sorts by `lastModified`, which brings back
+     * older books whenever a series is rescanned or edited). Komga has no want-to-read list. The server says whether
+     * it has more books than the row holds; the trash's books are never shown.
      */
     override suspend fun homeRow(kind: HomeRowKind, extent: HomeRowExtent): ApiResult<HomeRow> {
         if (kind == HomeRowKind.WantToRead) return ApiResult.Success(HomeRow(kind, emptyList(), hasMore = false))
@@ -206,7 +210,12 @@ internal class KomgaLibrary(
             val dto = when (kind) {
                 HomeRowKind.Continue -> remote.api.books(continueSearch(), page = 0, size, listOf(ContinueOrder))
                 HomeRowKind.UpNext -> remote.api.onDeck(page = 0, size)
-                HomeRowKind.RecentlyAdded -> remote.api.latest(page = 0, size)
+                HomeRowKind.RecentlyAdded -> remote.api.books(
+                    bookSearch(BookListRequest()),
+                    page = 0,
+                    size,
+                    bookSorts(BookSort.Added, SortDirection.Descending),
+                )
                 HomeRowKind.WantToRead -> PageDto()
             }
             HomeRow(
