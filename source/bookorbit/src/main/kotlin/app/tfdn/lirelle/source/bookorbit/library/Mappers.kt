@@ -6,10 +6,13 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.CoverShape
+import app.tfdn.lirelle.core.library.model.RawSeriesCounts
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.RelatedBook
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesRef
+import app.tfdn.lirelle.core.library.model.SeriesUnit
+import app.tfdn.lirelle.core.library.model.SeriesUnitCounts
 import app.tfdn.lirelle.core.library.model.Shelf
 import app.tfdn.lirelle.core.library.model.ShelfKind
 import app.tfdn.lirelle.core.library.model.fileToRead
@@ -17,9 +20,12 @@ import app.tfdn.lirelle.core.library.model.isAudioFormat
 import app.tfdn.lirelle.core.library.model.mediaProfileOf
 import app.tfdn.lirelle.core.library.model.normalizeRating
 import app.tfdn.lirelle.core.library.model.pagedKindOf
+import app.tfdn.lirelle.core.library.model.parseSeriesUnit
+import app.tfdn.lirelle.core.library.model.resolveSeriesUnitProgress
 import app.tfdn.lirelle.source.bookorbit.library.dto.AuthorSummaryDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookCardDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookDetailDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.BookSeriesMembershipDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.CollectionDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.ReadStatusDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.ReadingProgressListDto
@@ -56,7 +62,7 @@ internal class LibraryMapper(private val serverUrl: String) {
         id = bookIdOf(dto.id),
         title = dto.title.orEmpty(),
         authors = dto.authors,
-        series = seriesRef(dto.seriesId, dto.seriesName, dto.seriesIndex),
+        series = seriesRef(dto.seriesId, dto.seriesName, dto.seriesIndex, dto.seriesUnit, dto.seriesVolumeIndex),
         coverUrl = if (dto.hasCover) imageUrl(dto.id, Thumbnail, dto.coverVersion) else null,
         coverShape = shapeOf(dto.coverAspectRatio),
         media = mediaProfileOf(dto.files.map(::mediaFile)),
@@ -69,35 +75,80 @@ internal class LibraryMapper(private val serverUrl: String) {
         ),
     )
 
-    fun related(dto: RelatedBookDto) = RelatedBook(
-        id = bookIdOf(dto.id),
-        title = dto.title.orEmpty(),
-        authors = dto.authors,
-        coverUrl = if (dto.hasCover) imageUrl(dto.id, Thumbnail, dto.coverVersion) else null,
-        coverShape = shapeOf(dto.coverAspectRatio),
-        seriesIndex = dto.seriesIndex,
-        readState = readStateOf(dto.readStatus),
-    )
+    fun related(dto: RelatedBookDto): RelatedBook {
+        val unit = parseSeriesUnit(dto.seriesUnit)
+        return RelatedBook(
+            id = bookIdOf(dto.id),
+            title = dto.title.orEmpty(),
+            authors = dto.authors,
+            coverUrl = if (dto.hasCover) imageUrl(dto.id, Thumbnail, dto.coverVersion) else null,
+            coverShape = shapeOf(dto.coverAspectRatio),
+            seriesIndex = dto.seriesIndex,
+            readState = readStateOf(dto.readStatus),
+            seriesUnit = unit,
+            seriesVolumeIndex = runOf(unit, dto.seriesVolumeIndex),
+        )
+    }
 
-    fun series(dto: SeriesSummaryDto) = Series(
-        id = seriesIdOf(dto.id),
-        name = dto.name,
-        authors = dto.authors,
-        bookCount = seriesCounts(dto.ownedVolumeCount, dto.readVolumeCount, dto.bookCount, dto.readCount).first,
-        readCount = seriesCounts(dto.ownedVolumeCount, dto.readVolumeCount, dto.bookCount, dto.readCount).second,
-        coverUrls = dto.coverBookIds.take(SeriesTileCovers).map { imageUrl(it, Thumbnail, version = null) },
-        lastAddedAt = instant(dto.lastAddedAt),
-    )
+    fun series(dto: SeriesSummaryDto): Series {
+        val counts = dto.unitCounts?.let {
+            SeriesUnitCounts(it.volume.coerceAtLeast(0), it.chapter.coerceAtLeast(0), it.issue.coerceAtLeast(0))
+        }
+        val progress = resolveSeriesUnitProgress(
+            RawSeriesCounts(
+                ownedVolumeCount = dto.ownedVolumeCount,
+                readVolumeCount = dto.readVolumeCount,
+                bookCount = dto.bookCount,
+                readCount = dto.readCount,
+                unitCounts = counts,
+                chapterReadCount = dto.chapterReadCount,
+            ),
+        )
+        return Series(
+            id = seriesIdOf(dto.id),
+            name = dto.name,
+            authors = dto.authors,
+            bookCount = progress.ownedTotal,
+            readCount = progress.readTotal,
+            coverUrls = dto.coverBookIds.take(SeriesTileCovers).map { imageUrl(it, Thumbnail, version = null) },
+            lastAddedAt = instant(dto.lastAddedAt),
+            unitCounts = counts,
+            ownedVolumes = progress.ownedVolumes,
+            readVolumes = progress.readVolumes,
+            ownedChapters = progress.ownedChapters,
+            readChapters = progress.readChapters,
+        )
+    }
 
-    fun series(dto: SeriesInfoDto, coverUrls: List<String>) = Series(
-        id = seriesIdOf(dto.id),
-        name = dto.name,
-        authors = dto.authors,
-        bookCount = seriesCounts(dto.ownedVolumeCount, dto.readVolumeCount, dto.bookCount, dto.readCount).first,
-        readCount = seriesCounts(dto.ownedVolumeCount, dto.readVolumeCount, dto.bookCount, dto.readCount).second,
-        coverUrls = coverUrls,
-        lastAddedAt = null,
-    )
+    fun series(dto: SeriesInfoDto, coverUrls: List<String>): Series {
+        val counts = dto.unitCounts?.let {
+            SeriesUnitCounts(it.volume.coerceAtLeast(0), it.chapter.coerceAtLeast(0), it.issue.coerceAtLeast(0))
+        }
+        val progress = resolveSeriesUnitProgress(
+            RawSeriesCounts(
+                ownedVolumeCount = dto.ownedVolumeCount,
+                readVolumeCount = dto.readVolumeCount,
+                bookCount = dto.bookCount,
+                readCount = dto.readCount,
+                unitCounts = counts,
+                chapterReadCount = dto.chapterReadCount,
+            ),
+        )
+        return Series(
+            id = seriesIdOf(dto.id),
+            name = dto.name,
+            authors = dto.authors,
+            bookCount = progress.ownedTotal,
+            readCount = progress.readTotal,
+            coverUrls = coverUrls,
+            lastAddedAt = null,
+            unitCounts = counts,
+            ownedVolumes = progress.ownedVolumes,
+            readVolumes = progress.readVolumes,
+            ownedChapters = progress.ownedChapters,
+            readChapters = progress.readChapters,
+        )
+    }
 
     fun author(dto: AuthorSummaryDto) = Author(
         id = authorIdOf(dto.id),
@@ -122,7 +173,7 @@ internal class LibraryMapper(private val serverUrl: String) {
         title = dto.title.orEmpty(),
         subtitle = dto.subtitle,
         authors = dto.authors.map { AuthorRef(authorIdOf(it.id), it.name) },
-        series = seriesRef(dto.seriesId, dto.seriesName, dto.seriesIndex),
+        series = primarySeriesRef(dto),
         coverUrl = if (dto.coverMedia.isNotEmpty()) imageUrl(dto.id, Cover, dto.coverVersion) else null,
         coverShape = shapeOf(dto.coverAspectRatio),
         media = mediaProfileOf(dto.files.map(::mediaFile)),
@@ -172,8 +223,36 @@ internal class LibraryMapper(private val serverUrl: String) {
         "$serverUrl/api/v1/books/$bookNumber/$image" + versionQuery(version)
 }
 
-private fun seriesRef(id: Long?, name: String?, index: String?): SeriesRef? =
-    name?.takeIf { it.isNotBlank() }?.let { SeriesRef(id?.let(::seriesIdOf), it, index) }
+private fun seriesRef(
+    id: Long?,
+    name: String?,
+    index: String?,
+    rawUnit: String? = null,
+    rawVolumeIndex: String? = null,
+): SeriesRef? = name?.takeIf { it.isNotBlank() }?.let {
+    val unit = parseSeriesUnit(rawUnit)
+    SeriesRef(id?.let(::seriesIdOf), it, index, unit = unit, volumeIndex = runOf(unit, rawVolumeIndex))
+}
+
+/**
+ * `BookDetailDto` carries `unit` and `volumeIndex` on `seriesMemberships` rather than top-level fields in
+ * BookOrbit 3.11.0. Match `seriesId` first, then fall back to the lowest `displayOrder` membership.
+ */
+private fun primarySeriesRef(dto: BookDetailDto): SeriesRef? {
+    val primary: BookSeriesMembershipDto? =
+        dto.seriesMemberships.firstOrNull { dto.seriesId != null && it.seriesId == dto.seriesId }
+            ?: dto.seriesMemberships.minByOrNull { it.displayOrder }
+    val rawUnit = dto.seriesUnit ?: primary?.unit
+    val rawVolumeIndex = dto.seriesVolumeIndex ?: primary?.volumeIndex
+    return seriesRef(dto.seriesId, dto.seriesName, dto.seriesIndex, rawUnit, rawVolumeIndex)
+}
+
+private fun runOf(unit: SeriesUnit?, rawVolumeIndex: String?): String? =
+    if (unit == SeriesUnit.Chapter || unit == SeriesUnit.Issue) {
+        rawVolumeIndex?.trim()?.takeIf { it.isNotEmpty() }
+    } else {
+        null
+    }
 
 private fun shapeOf(ratio: String) = if (ratio == "1/1") CoverShape.Square else CoverShape.Portrait
 
@@ -185,13 +264,6 @@ private fun readStateOf(dto: ReadStatusDto?): ReadState? = when (dto?.status) {
     "abandoned" -> ReadState.Abandoned
     else -> null
 }
-
-/**
- * How many a series holds and how many of them are read: by volume, as the server's own pages, where it counts
- * both (an edition of a volume is not one more book to read), by book otherwise. Never one of each.
- */
-private fun seriesCounts(ownedVolumes: Int?, readVolumes: Int?, books: Int, read: Int): Pair<Int, Int> =
-    if (ownedVolumes != null && readVolumes != null) ownedVolumes to readVolumes else books to read
 
 private fun percent(value: Double): Int = value.roundToInt().coerceIn(0, FullPercent)
 

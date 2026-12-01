@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.CoverShape
+import app.tfdn.lirelle.core.library.model.SeriesRef
 import app.tfdn.lirelle.core.library.offline.DownloadMark
 
 const val BookPlaceholderTag = "book-placeholder"
@@ -41,13 +42,13 @@ private const val PlaceholderAuthorWidth = 0.5f
  */
 @Composable
 internal fun BookSummary.spokenDescription(
-    seriesIndex: String? = null,
+    shownSeries: SeriesRef? = null,
     mark: DownloadMark? = null,
 ): String = buildList {
     add(title)
     addAll(authors)
     media.descriptionRes()?.let { add(stringResource(it)) }
-    addAll(coverMarkWords(isRead, seriesIndex))
+    addAll(coverMarkWords(isRead, shownSeries?.index, shownSeries?.unit, shownSeries?.volumeIndex))
     if (isInProgress) add(stringResource(R.string.book_progress_description, progressPercent ?: 0))
     downloadMarkWords(mark)?.let(::add)
 }.joinToString(", ")
@@ -58,7 +59,7 @@ internal fun BookSummary.spokenDescription(
  *
  * @param badged whether the format badge is drawn over the top corner of the cover. A cover too
  *   small to carry it without being hidden goes without, and the badge is shown beside it.
- * @param seriesIndex the volume number to show over the cover, null for none.
+ * @param shownSeries the series position to show over the cover, null for none.
  * @param mark the mark of the book on this device, drawn over the other top corner; null for none, or
  *   where it is shown beside the cover as the format badge is.
  */
@@ -67,7 +68,7 @@ internal fun DecoratedCover(
     book: BookSummary,
     modifier: Modifier = Modifier,
     badged: Boolean = true,
-    seriesIndex: String? = null,
+    shownSeries: SeriesRef? = null,
     mark: DownloadMark? = null,
 ) {
     Box(modifier = modifier) {
@@ -88,7 +89,13 @@ internal fun DecoratedCover(
                     .padding(5.dp),
             )
         }
-        CoverMarks(book.isRead, seriesIndex, Modifier.align(Alignment.BottomCenter))
+        CoverMarks(
+            isRead = book.isRead,
+            seriesIndex = shownSeries?.index,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            seriesUnit = shownSeries?.unit,
+            seriesVolumeIndex = shownSeries?.volumeIndex,
+        )
         if (book.isInProgress) {
             LinearProgressIndicator(
                 progress = { (book.progressPercent ?: 0) / PercentScale },
@@ -104,7 +111,8 @@ internal fun DecoratedCover(
 }
 
 /**
- * @param showSeriesIndex whether the cover carries the volume number of the book, as on the screen of a series.
+ * @param showSeriesIndex whether the cover carries the volume/chapter/issue number of the book, as on the screen
+ *   of a series.
  * @param secondLine the line under the title: the authors, unless the place calls for something else.
  */
 @Composable
@@ -115,9 +123,9 @@ fun BookGridItem(
     showSeriesIndex: Boolean = false,
     secondLine: String = book.authors.joinToString(", "),
 ) {
-    val seriesIndex = book.series?.index.takeIf { showSeriesIndex }
+    val shownSeries = book.series.takeIf { showSeriesIndex }
     val mark = downloadMarkOf(book.id)
-    val description = book.spokenDescription(seriesIndex, mark)
+    val description = book.spokenDescription(shownSeries, mark)
     Column(
         modifier = modifier
             .testTag("book-${book.id}")
@@ -128,7 +136,7 @@ fun BookGridItem(
                 role = Role.Button
             },
     ) {
-        DecoratedCover(book, seriesIndex = seriesIndex, mark = mark)
+        DecoratedCover(book, shownSeries = shownSeries, mark = mark)
         Text(
             text = book.title,
             modifier = Modifier.padding(top = 6.dp),

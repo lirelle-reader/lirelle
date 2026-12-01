@@ -45,5 +45,11 @@ internal class ServerFeatures(
 
         /** Since 3.11.0: any reader with viewer access can rate a book via `PATCH /books/:id/personal-rating`. */
         const val PersonalBookRating = "personal-book-rating"
+
+        /** Since 3.11.0: series distinguish volumes, chapters, and issues, and `series/:id/books` accepts `unit`. */
+        const val SeriesUnits = "series-units"
+
+        /** Since 3.11.0: chapters and issues are ordered run by run (`seriesVolumeIndex`, e.g. `v2 #1`). */
+        const val SeriesRuns = "series-runs"
     }
 }

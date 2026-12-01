@@ -31,6 +31,23 @@ internal data class ReadStatusDto(
 )
 
 @Serializable
+internal data class SeriesUnitCountsDto(
+    val volume: Int = 0,
+    val chapter: Int = 0,
+    val issue: Int = 0,
+)
+
+@Serializable
+internal data class BookSeriesMembershipDto(
+    val seriesId: Long,
+    val seriesName: String? = null,
+    val seriesIndex: String? = null,
+    val unit: String? = null,
+    val volumeIndex: String? = null,
+    val displayOrder: Int = 0,
+)
+
+@Serializable
 internal data class BookCardDto(
     val id: Long,
     val title: String? = null,
@@ -38,6 +55,8 @@ internal data class BookCardDto(
     val seriesId: Long? = null,
     val seriesName: String? = null,
     val seriesIndex: String? = null,
+    val seriesUnit: String? = null,
+    val seriesVolumeIndex: String? = null,
     val files: List<BookFileDto> = emptyList(),
     val coverAspectRatio: String = "2/3",
     val hasCover: Boolean = false,
@@ -64,6 +83,10 @@ internal data class SeriesSummaryDto(
     val lastAddedAt: String? = null,
     val ownedVolumeCount: Int? = null,
     val readVolumeCount: Int? = null,
+    val unitCounts: SeriesUnitCountsDto? = null,
+    val chapterReadCount: Int? = null,
+    val nextUnit: String? = null,
+    val nextVolumeIndex: String? = null,
 )
 
 @Serializable
@@ -79,6 +102,8 @@ internal data class SeriesInfoDto(
     val authors: List<String> = emptyList(),
     val ownedVolumeCount: Int? = null,
     val readVolumeCount: Int? = null,
+    val unitCounts: SeriesUnitCountsDto? = null,
+    val chapterReadCount: Int? = null,
 )
 
 @Serializable
@@ -172,6 +197,9 @@ internal data class BookDetailDto(
     val seriesId: Long? = null,
     val seriesName: String? = null,
     val seriesIndex: String? = null,
+    val seriesUnit: String? = null,
+    val seriesVolumeIndex: String? = null,
+    val seriesMemberships: List<BookSeriesMembershipDto> = emptyList(),
     val rating: Double? = null,
     /** Exact fractional rating from BookOrbit 3.11.0+ (`half-star-ratings`); null when whole-star or absent. */
     val ratingExact: Double? = null,
@@ -225,6 +253,8 @@ internal data class RelatedBookDto(
     val hasCover: Boolean = false,
     val coverVersion: String? = null,
     val seriesIndex: String? = null,
+    val seriesUnit: String? = null,
+    val seriesVolumeIndex: String? = null,
     val readStatus: ReadStatusDto? = null,
 )
 

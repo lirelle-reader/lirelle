@@ -74,4 +74,20 @@
     <string name="star_rating_clear">Effacer</string>
     <string name="star_rating_half_hint">Appuyez à nouveau sur une étoile pour une demi-étoile, ou glissez.</string>
     <string name="star_rating_whole_hint">Appuyez sur la même étoile pour effacer.</string>
+    <!-- Series unit & run position tokens (BookOrbit 3.11.0+ series-units / series-runs). -->
+    <string name="series_unit_volume_token">Vol. %1$s</string>
+    <string name="series_unit_chapter_token">Ch. %1$s</string>
+    <string name="series_unit_chapter_in_volume_token">Vol. %1$s · Ch. %2$s</string>
+    <string name="series_unit_issue_token">#%1$s</string>
+    <string name="series_unit_issue_in_volume_token">v%1$s #%2$s</string>
+    <string name="series_name_with_token">%1$s · %2$s</string>
+    <string name="series_token_with_title">%1$s · %2$s</string>
+    <string name="book_series_unit_volume_description">Volume %1$s</string>
+    <string name="book_series_unit_chapter_description">Chapitre %1$s</string>
+    <string name="book_series_unit_chapter_in_volume_description">Volume %1$s, Chapitre %2$s</string>
+    <string name="book_series_unit_issue_description">Numéro %1$s</string>
+    <string name="book_series_unit_issue_in_volume_description">Volume %1$s, Numéro %2$s</string>
+    <string name="next_in_series_volume">Tome suivant</string>
+    <string name="next_in_series_chapter">Chapitre suivant</string>
+    <string name="next_in_series_issue">Numéro suivant</string>
 </resources>

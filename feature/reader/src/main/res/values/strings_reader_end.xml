@@ -5,7 +5,6 @@
     <string name="reader_end_rating">Your rating (optional)</string>
     <string name="reader_end_rating_failed">The rating could not be saved.</string>
     <string name="reader_end_sending">Saving the rating…</string>
-    <string name="reader_end_next_volume">Next volume</string>
     <string name="reader_end_view">View</string>
     <string name="reader_end_close">Close the book</string>
     <!-- The row for what the device keeps of the finished book -->

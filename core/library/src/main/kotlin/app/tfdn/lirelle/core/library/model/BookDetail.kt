@@ -172,6 +172,8 @@ data class RelatedBook(
     /** The volume number, as the server writes it ("3", "2.5"); only sent for the books of a series. */
     val seriesIndex: String? = null,
     val readState: ReadState? = null,
+    val seriesUnit: SeriesUnit? = null,
+    val seriesVolumeIndex: String? = null,
 ) {
     val isRead: Boolean get() = readState == ReadState.Read
 }

@@ -15,6 +15,7 @@ import app.tfdn.lirelle.core.library.model.SaveOutcome
 import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.core.library.model.normalizeRating
+import app.tfdn.lirelle.core.library.model.parseSeriesUnit
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionDto
@@ -161,8 +162,11 @@ internal class DefaultReaderRepository(
 
     override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
         call { api ->
-            api.nextVolume(seriesId.bookOrbit(), bookId.bookOrbit(), formatGroup(group)).next
-                ?.let { NextVolume(bookIdOf(it.bookId), it.title, it.seriesIndex) }
+            api.nextVolume(seriesId.bookOrbit(), bookId.bookOrbit(), formatGroup(group)).next?.let { next ->
+                val unit = parseSeriesUnit(next.seriesUnit)
+                val run = next.seriesVolumeIndex?.trim()?.takeIf { it.isNotEmpty() && unit != null }
+                NextVolume(bookIdOf(next.bookId), next.title, next.seriesIndex, unit = unit, volumeIndex = run)
+            }
         }
 
     override suspend fun download(

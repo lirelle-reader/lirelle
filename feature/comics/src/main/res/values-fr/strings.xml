@@ -45,7 +45,6 @@
     <string name="comics_end_rating_failed">La note n’a pas pu être envoyée.</string>
     <string name="comics_end_retry">Réessayer</string>
     <string name="comics_end_sending">Envoi de la note</string>
-    <string name="comics_end_next_volume">Tome suivant</string>
     <string name="comics_end_read_next">Lire le suivant</string>
     <string name="comics_end_close">Fermer l’album</string>
     <string name="comics_end_finished_book">Vous avez terminé ce livre</string>

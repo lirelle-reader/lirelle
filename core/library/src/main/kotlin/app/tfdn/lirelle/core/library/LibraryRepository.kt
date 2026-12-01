@@ -20,6 +20,7 @@ import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesBooks
+import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
@@ -63,7 +64,8 @@ interface LibraryRepository {
      */
     suspend fun series(text: String? = null, library: ServerLibrary? = null): ApiResult<List<Series>>
 
-    suspend fun seriesBooks(seriesId: SeriesId): ApiResult<SeriesBooks>
+    /** [unit], when given, narrows a mixed BookOrbit 3.11.0+ series to volumes or chapters/issues; null lists all. */
+    suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass? = null): ApiResult<SeriesBooks>
 
     suspend fun author(authorId: AuthorId): ApiResult<AuthorDetail>
 

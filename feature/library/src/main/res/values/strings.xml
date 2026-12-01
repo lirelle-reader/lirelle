@@ -56,6 +56,29 @@
         <item quantity="other">%d authors</item>
     </plurals>
     <string name="series_progress">%1$d of %2$d read</string>
+    <string name="series_progress_volumes">%1$d of %2$d volumes read</string>
+    <string name="series_progress_chapters">%1$d of %2$d chapters read</string>
+    <string name="series_progress_issues">%1$d of %2$d issues read</string>
+    <!-- "8 of 12 read · 7 volumes, 5 chapters" -->
+    <string name="series_progress_with_breakdown">%1$s · %2$s</string>
+    <string name="series_breakdown_pair">%1$s, %2$s</string>
+    <plurals name="series_volumes_count">
+        <item quantity="one">%d volume</item>
+        <item quantity="other">%d volumes</item>
+    </plurals>
+    <plurals name="series_chapters_count">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
+    <plurals name="series_issues_count">
+        <item quantity="one">%d issue</item>
+        <item quantity="other">%d issues</item>
+    </plurals>
+    <string name="series_unit_all">All</string>
+    <string name="series_unit_volumes">Volumes</string>
+    <string name="series_unit_chapters">Chapters</string>
+    <string name="series_unit_issues">Issues</string>
+    <string name="series_unit_chip_label">%1$s · %2$d</string>
 
     <string name="books_empty">No books in this library yet.</string>
     <string name="books_empty_filtered">No book matches these filters.</string>
@@ -65,6 +88,9 @@
     <string name="series_empty_filtered">No series matches this filter.</string>
     <string name="series_clear_filter">Clear filter</string>
     <string name="series_download_button">Download the series</string>
+    <string name="series_download_volumes">Download volumes</string>
+    <string name="series_download_chapters">Download chapters</string>
+    <string name="series_download_issues">Download issues</string>
     <string name="series_download_not_allowed">Downloads are not allowed for this account</string>
     <!-- "2 of 7 books": the count, then the whole with its noun. -->
     <string name="series_download_of">%1$s of %2$s</string>

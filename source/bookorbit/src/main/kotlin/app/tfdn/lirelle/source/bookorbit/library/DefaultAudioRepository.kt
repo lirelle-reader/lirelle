@@ -12,6 +12,7 @@ import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.PlaybackWrite
 import app.tfdn.lirelle.core.library.model.PlaybackWriteResult
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
+import app.tfdn.lirelle.core.library.model.parseSeriesUnit
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.library.dto.AudioManifestDto
@@ -120,8 +121,11 @@ internal class DefaultAudioRepository(
         }
 
     override suspend fun nextAudioVolume(seriesId: SeriesId, bookId: BookId): ApiResult<NextVolume?> = call { api ->
-        api.nextVolume(seriesId.bookOrbit(), bookId.bookOrbit()).next
-            ?.let { NextVolume(bookIdOf(it.bookId), it.title, it.seriesIndex) }
+        api.nextVolume(seriesId.bookOrbit(), bookId.bookOrbit()).next?.let { next ->
+            val unit = parseSeriesUnit(next.seriesUnit)
+            val run = next.seriesVolumeIndex?.trim()?.takeIf { it.isNotEmpty() && unit != null }
+            NextVolume(bookIdOf(next.bookId), next.title, next.seriesIndex, unit = unit, volumeIndex = run)
+        }
     }
 }
 

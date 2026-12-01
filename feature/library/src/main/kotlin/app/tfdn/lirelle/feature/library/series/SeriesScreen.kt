@@ -1,9 +1,18 @@
 package app.tfdn.lirelle.feature.library.series
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,15 +20,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.Series
+import app.tfdn.lirelle.core.library.model.SeriesUnitClass
+import app.tfdn.lirelle.core.library.model.SeriesUnitCounts
 import app.tfdn.lirelle.core.ui.BookCollection
 import app.tfdn.lirelle.core.ui.DetailScaffold
+import app.tfdn.lirelle.core.ui.FailedState
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadableContent
 import app.tfdn.lirelle.core.ui.NotificationsQuestion
@@ -28,8 +43,13 @@ import app.tfdn.lirelle.core.ui.placeholderBookItems
 import app.tfdn.lirelle.feature.library.R
 import app.tfdn.lirelle.feature.library.books.PresentationButton
 
+const val SeriesUnitAllChipTag = "series-unit-all"
+const val SeriesUnitVolumesChipTag = "series-unit-volume"
+const val SeriesUnitChaptersChipTag = "series-unit-chapter"
+
 /**
- * A series: its authors, how much of it is read, the button that downloads it, then its books in volume order.
+ * A series: its authors, how much of it is read, the button that downloads it, optional unit filter chips for
+ * mixed series (BookOrbit 3.11.0+), then its books in volume/run order.
  */
 @Composable
 fun SeriesScreen(
@@ -45,8 +65,9 @@ fun SeriesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val download by downloads.state.collectAsStateWithLifecycle()
-    // The books of the series shown are what its download offers.
+    // The books of the series shown (scoped to the active unit tab) are what its download offers.
     val shown = (state.content as? Loadable.Ready)?.value
+    val downloadReady = !state.unitLoading && state.loadedUnit == state.selectedUnit
     LaunchedEffect(shown) { shown?.let(downloads::show) }
     NotificationsQuestion(download.askNotifications, downloads::notificationsHandled)
     DetailScaffold(
@@ -68,41 +89,169 @@ fun SeriesScreen(
                 showSeriesIndex = true,
                 header = {
                     item(key = "heading") {
-                        Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                            SeriesHeading(content.series)
-                            SeriesDownloadBlock(download, onClick = downloads::onButton)
+                        Column(
+                            modifier = Modifier.padding(bottom = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SeriesHeading(content.series, state.loadedUnit)
+                            SeriesDownloadBlock(
+                                state = download,
+                                onClick = downloads::onButton,
+                                labelRes = downloadLabelRes(state.loadedUnit, content.series.unitCounts),
+                                enabled = downloadReady,
+                            )
+                            content.series.unitCounts?.takeIf { it.isMixed }?.let { counts ->
+                                SeriesUnitFilterRow(
+                                    counts = counts,
+                                    selected = state.selectedUnit,
+                                    onSelect = viewModel::onUnit,
+                                )
+                            }
+                            if (state.unitLoading) {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                            state.unitError?.let { error ->
+                                FailedState(error, onRetry = viewModel::retryUnit)
+                            }
                         }
                     }
                 },
             )
         }
     }
-    download.sheet?.let { sheet ->
-        SeriesDownloadSheet(sheet, onDismiss = downloads::closeSheet, onRetry = downloads::retry, downloads::confirm)
+    if (downloadReady) {
+        download.sheet?.let { sheet ->
+            SeriesDownloadSheet(
+                sheet = sheet,
+                onDismiss = downloads::closeSheet,
+                onRetry = downloads::retry,
+                onConfirm = downloads::confirm,
+                titleRes = downloadLabelRes(state.loadedUnit, shown?.series?.unitCounts),
+            )
+        }
     }
 }
 
 @Composable
-private fun SeriesHeading(series: Series) {
+private fun SeriesHeading(series: Series, selectedUnit: SeriesUnitClass?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp),
+            .padding(bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (series.authors.isNotEmpty()) {
             Text(series.authors.joinToString(), style = MaterialTheme.typography.bodyLarge)
         }
         Text(
-            text = stringResource(R.string.series_progress, series.readCount, series.bookCount),
+            text = seriesHeadingProgress(series, selectedUnit),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LinearProgressIndicator(
-            progress = { series.progress },
+            progress = { series.progressFor(selectedUnit) },
             modifier = Modifier.fillMaxWidth(),
             // No dot at the end of the track: on an unread series it reads as progress.
             drawStopIndicator = {},
         )
+    }
+}
+
+@Composable
+private fun seriesHeadingProgress(series: Series, selectedUnit: SeriesUnitClass?): String {
+    val counts = series.unitCounts
+    val prefersIssues = counts?.prefersIssues == true
+    val (read, total) = series.countsFor(selectedUnit)
+    return when {
+        selectedUnit == SeriesUnitClass.Volume -> stringResource(R.string.series_progress_volumes, read, total)
+        selectedUnit == SeriesUnitClass.Chapter -> stringResource(
+            if (prefersIssues) R.string.series_progress_issues else R.string.series_progress_chapters,
+            read,
+            total,
+        )
+        counts == null || !counts.hasChaptersOrIssues -> stringResource(R.string.series_progress, read, total)
+        counts.isChapterOnly -> stringResource(
+            if (prefersIssues) R.string.series_progress_issues else R.string.series_progress_chapters,
+            read,
+            total,
+        )
+        else -> {
+            val base = stringResource(R.string.series_progress, read, total)
+            val volumes = pluralStringResource(R.plurals.series_volumes_count, counts.volumes, counts.volumes)
+            val chaptersRes = if (prefersIssues) R.plurals.series_issues_count else R.plurals.series_chapters_count
+            val chapters = pluralStringResource(chaptersRes, counts.chapterAndIssueCount, counts.chapterAndIssueCount)
+            val breakdown = stringResource(R.string.series_breakdown_pair, volumes, chapters)
+            stringResource(R.string.series_progress_with_breakdown, base, breakdown)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SeriesUnitFilterRow(
+    counts: SeriesUnitCounts,
+    selected: SeriesUnitClass?,
+    onSelect: (SeriesUnitClass?) -> Unit,
+) {
+    val chapterLabel = stringResource(
+        if (counts.prefersIssues) R.string.series_unit_issues else R.string.series_unit_chapters,
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val allLabel = stringResource(R.string.series_unit_all)
+        val volumesLabel = stringResource(R.string.series_unit_volumes)
+        UnitChip(
+            tag = SeriesUnitAllChipTag,
+            label = stringResource(R.string.series_unit_chip_label, allLabel, counts.totalCount),
+            selected = selected == null,
+            onClick = { onSelect(null) },
+        )
+        UnitChip(
+            tag = SeriesUnitVolumesChipTag,
+            label = stringResource(R.string.series_unit_chip_label, volumesLabel, counts.volumes),
+            selected = selected == SeriesUnitClass.Volume,
+            onClick = { onSelect(SeriesUnitClass.Volume) },
+        )
+        UnitChip(
+            tag = SeriesUnitChaptersChipTag,
+            label = stringResource(R.string.series_unit_chip_label, chapterLabel, counts.chapterAndIssueCount),
+            selected = selected == SeriesUnitClass.Chapter,
+            onClick = { onSelect(SeriesUnitClass.Chapter) },
+        )
+    }
+}
+
+@Composable
+private fun UnitChip(tag: String, label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.testTag(tag),
+        label = { WrappingLabel(label) },
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Outlined.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@StringRes
+private fun downloadLabelRes(selectedUnit: SeriesUnitClass?, counts: SeriesUnitCounts?): Int = when (selectedUnit) {
+    null -> R.string.series_download_button
+    SeriesUnitClass.Volume -> R.string.series_download_volumes
+    SeriesUnitClass.Chapter -> if (counts?.prefersIssues == true) {
+        R.string.series_download_issues
+    } else {
+        R.string.series_download_chapters
     }
 }

@@ -20,6 +20,7 @@ import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesBooks
+import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
@@ -48,7 +49,8 @@ internal abstract class KavitaLibraryLists(protected val server: KavitaProfileSe
     override suspend fun series(text: String?, library: ServerLibrary?): ApiResult<List<Series>> =
         seriesPages.series(text, library)
 
-    override suspend fun seriesBooks(seriesId: SeriesId): ApiResult<SeriesBooks> = seriesPages.seriesBooks(seriesId)
+    override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> =
+        seriesPages.seriesBooks(seriesId)
 
     override suspend fun shelves(): ApiResult<Shelves> = shelves.shelves()
 

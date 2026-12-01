@@ -57,7 +57,6 @@
     <string name="comics_end_retry">Try again</string>
     <!-- What a screen reader says of the progress mark shown while the rating is sent. -->
     <string name="comics_end_sending">Sending the rating</string>
-    <string name="comics_end_next_volume">Next volume</string>
     <string name="comics_end_read_next">Read the next one</string>
     <string name="comics_end_close">Close the album</string>
     <!-- The same sheet, at the end of a book read by pages that is not a comic: a PDF, a DjVu. -->

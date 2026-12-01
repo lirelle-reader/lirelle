@@ -15,6 +15,7 @@ import app.tfdn.lirelle.core.library.model.MediumCover
 import app.tfdn.lirelle.core.library.model.PageDirection
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.SeriesRef
+import app.tfdn.lirelle.core.library.model.SeriesUnit
 import java.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -69,9 +70,15 @@ internal data class StoredDetail(
 @Serializable
 internal data class StoredAuthor(val id: AuthorId, val name: String)
 
-/** The series's id, when it has one, is kept as its text. */
+/** The series's id, when it has one, is kept as its text; [unit] is the name of a [SeriesUnit]. */
 @Serializable
-internal data class StoredSeries(val id: SeriesId? = null, val name: String, val index: String? = null)
+internal data class StoredSeries(
+    val id: SeriesId? = null,
+    val name: String,
+    val index: String? = null,
+    val unit: String? = null,
+    val volumeIndex: String? = null,
+)
 
 /** [kind] is the name of a [BookFileKind]; the file's id is kept as its text. */
 @Serializable
@@ -91,7 +98,7 @@ internal fun BookDetail.stored() = StoredDetail(
     title = title,
     subtitle = subtitle,
     authors = authors.map { StoredAuthor(it.id, it.name) },
-    series = series?.let { StoredSeries(it.id, it.name, it.index) },
+    series = series?.let { StoredSeries(it.id, it.name, it.index, it.unit?.name, it.volumeIndex) },
     coverUrl = coverUrl,
     coverShape = coverShape.name,
     media = media.name,
@@ -126,7 +133,15 @@ internal fun StoredDetail.detail() = BookDetail(
     title = title,
     subtitle = subtitle,
     authors = authors.map { AuthorRef(it.id, it.name) },
-    series = series?.let { SeriesRef(it.id, it.name, it.index) },
+    series = series?.let { stored ->
+        SeriesRef(
+            id = stored.id,
+            name = stored.name,
+            index = stored.index,
+            unit = SeriesUnit.entries.firstOrNull { it.name == stored.unit },
+            volumeIndex = stored.volumeIndex,
+        )
+    },
     coverUrl = coverUrl,
     coverShape = CoverShape.entries.firstOrNull { it.name == coverShape } ?: CoverShape.Portrait,
     media = MediaProfile.entries.firstOrNull { it.name == media } ?: MediaProfile.TextOnly,

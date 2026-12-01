@@ -7,7 +7,6 @@
     <string name="player_end_rating">Your rating (optional)</string>
     <string name="player_end_rating_failed">The rating could not be sent.</string>
     <string name="player_end_retry">Try again</string>
-    <string name="player_end_next_volume">Next volume</string>
     <string name="player_end_close">Close</string>
     <string name="player_end_sending">Sending the rating</string>
     <!-- The row for what the device keeps of the finished book -->

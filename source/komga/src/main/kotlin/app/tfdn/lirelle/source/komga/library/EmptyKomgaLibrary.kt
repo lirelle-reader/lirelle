@@ -23,6 +23,7 @@ import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesBooks
+import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
@@ -63,7 +64,7 @@ internal class EmptyKomgaLibrary : LibraryRepository {
 
     override suspend fun series(text: String?, library: ServerLibrary?): ApiResult<List<Series>> = none()
 
-    override suspend fun seriesBooks(seriesId: SeriesId): ApiResult<SeriesBooks> = NotFound
+    override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> = NotFound
 
     override suspend fun author(authorId: AuthorId): ApiResult<AuthorDetail> = NotFound
 

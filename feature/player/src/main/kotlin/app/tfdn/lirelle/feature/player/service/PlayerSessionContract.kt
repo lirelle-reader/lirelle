@@ -10,6 +10,7 @@ import app.tfdn.lirelle.core.audio.timer.SleepState
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.library.model.parseSeriesUnit
 
 /**
  * What the playback service and its controllers (the player screen, the mini-player) say to each other,
@@ -126,6 +127,8 @@ object PlayerSessionContract {
     const val EXTRA_NEXT_BOOK_ID = "nextBookId"
     const val EXTRA_NEXT_TITLE = "nextTitle"
     const val EXTRA_NEXT_SERIES_INDEX = "nextSeriesIndex"
+    const val EXTRA_NEXT_SERIES_UNIT = "nextSeriesUnit"
+    const val EXTRA_NEXT_VOLUME_INDEX = "nextVolumeIndex"
 
     /** The read-along file whose narration plays, by its id's text; missing for an audiobook. */
     const val EXTRA_NARRATION_FILE_ID = "narrationFileId"
@@ -401,7 +404,13 @@ data class PlayerSessionExtras(
 
         private fun nextVolume(bundle: Bundle): NextVolume? = with(PlayerSessionContract) {
             bundle.getString(EXTRA_NEXT_BOOK_ID)?.let(::BookId)?.let {
-                NextVolume(it, bundle.getString(EXTRA_NEXT_TITLE), bundle.getString(EXTRA_NEXT_SERIES_INDEX))
+                NextVolume(
+                    bookId = it,
+                    title = bundle.getString(EXTRA_NEXT_TITLE),
+                    seriesIndex = bundle.getString(EXTRA_NEXT_SERIES_INDEX),
+                    unit = parseSeriesUnit(bundle.getString(EXTRA_NEXT_SERIES_UNIT)),
+                    volumeIndex = bundle.getString(EXTRA_NEXT_VOLUME_INDEX),
+                )
             }
         }
     }
@@ -431,6 +440,8 @@ private fun Bundle.putFinished(finished: FinishedBook) = with(PlayerSessionContr
         putString(EXTRA_NEXT_BOOK_ID, it.bookId.value)
         putString(EXTRA_NEXT_TITLE, it.title)
         putString(EXTRA_NEXT_SERIES_INDEX, it.seriesIndex)
+        putString(EXTRA_NEXT_SERIES_UNIT, it.unit?.name?.lowercase())
+        putString(EXTRA_NEXT_VOLUME_INDEX, it.volumeIndex)
     }
 }
 

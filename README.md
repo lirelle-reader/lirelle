@@ -79,8 +79,8 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 - Android 14 or later. Books need Android System WebView 120 or later, which the Play Store keeps up to date.
 - A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), an Audiobookshelf server, 2.26 or later
   (tested with Audiobookshelf 2.26.3 and 2.38.0), or a Kavita server, 0.8.9 or later (tested with Kavita 0.9.1.4). The
-  editions of a book are grouped from BookOrbit 3.10.0; half-star ratings and rating a book from its page require
-  BookOrbit 3.11.0 or later.
+  editions of a book are grouped from BookOrbit 3.10.0; half-star ratings, rating a book from its page, and series
+  volumes, chapters, issues and comic runs require BookOrbit 3.11.0 or later.
 - On BookOrbit and Audiobookshelf, sign in with your password or through the server's identity provider in your browser
   (passkeys work; Audiobookshelf uses `lirelle://oauth` when allowed in the server's redirect URIs, else
   `audiobookshelf://oauth`).

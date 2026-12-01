@@ -111,7 +111,7 @@ internal class ComicOpening(
             it.copy(
                 title = detail.title,
                 kind = detail.pagedKind ?: it.kind,
-                series = series?.let { s -> SeriesLine(s.name, s.index) },
+                series = series?.let { s -> SeriesLine(s.name, s.index, s.unit, s.volumeIndex) },
                 directionScope = scope,
             )
         }

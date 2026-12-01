@@ -46,6 +46,8 @@ import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.core.ui.fileSize
+import app.tfdn.lirelle.core.ui.nextInSeriesHeadingRes
+import app.tfdn.lirelle.core.ui.nextInSeriesSubtitle
 import app.tfdn.lirelle.feature.player.controller.FinishedState
 import app.tfdn.lirelle.core.downloads.R as DownloadsR
 
@@ -173,11 +175,11 @@ private fun NextVolumeCard(next: NextVolume, enabled: Boolean, onListen: () -> U
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = stringResource(R.string.player_end_next_volume),
+                text = stringResource(nextInSeriesHeadingRes(next.unit)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            next.title?.let {
+            nextInSeriesSubtitle(next)?.let {
                 Text(
                     text = it,
                     maxLines = 1,
