@@ -2,6 +2,8 @@ package app.tfdn.lirelle.feature.library.series
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,12 +21,14 @@ import app.tfdn.lirelle.core.library.model.SeriesUnit
 import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.SeriesUnitCounts
 import app.tfdn.lirelle.core.library.net.NetworkState
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
 import app.tfdn.lirelle.core.testing.InMemoryLibraryPreferences
 import app.tfdn.lirelle.core.testing.sampleBook
 import app.tfdn.lirelle.core.testing.sampleSeries
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -221,5 +225,107 @@ class SeriesUnitsScreenTest {
 
         compose.onNodeWithText("8 of 12 read").assertIsDisplayed()
         compose.onNodeWithText("4 of 8 issues read").assertIsDisplayed()
+    }
+
+    @Test
+    fun `delayed unit switch disables download button until the matching books arrive`() {
+        val mixed = Series(
+            id = SeriesId("4"),
+            name = "Frieren",
+            authors = listOf("Kanehito Yamada"),
+            bookCount = 2,
+            readCount = 0,
+            coverUrls = emptyList(),
+            lastAddedAt = null,
+            unitCounts = SeriesUnitCounts(volumes = 1, chapters = 1, issues = 0),
+            ownedVolumes = 1,
+            readVolumes = 0,
+            ownedChapters = 1,
+            readChapters = 0,
+        )
+        val vol = sampleBook("1", title = "Vol 1").copy(
+            series = SeriesRef(SeriesId("4"), "Frieren", "1", SeriesUnit.Volume),
+        )
+        val ch = sampleBook("2", title = "Ch 1").copy(
+            series = SeriesRef(SeriesId("4"), "Frieren", "1", SeriesUnit.Chapter),
+        )
+        val pendingVolumes = CompletableDeferred<ApiResult<SeriesBooks>>()
+        library.seriesBooksByUnit = { unit ->
+            when (unit) {
+                null -> ApiResult.Success(SeriesBooks(mixed, listOf(vol, ch)))
+                SeriesUnitClass.Volume -> pendingVolumes.await()
+                SeriesUnitClass.Chapter -> ApiResult.Success(SeriesBooks(mixed, listOf(ch)))
+            }
+        }
+
+        openSeries()
+
+        compose.onNodeWithTag(SeriesDownloadButtonTag).assertIsEnabled()
+        compose.onNodeWithTag(SeriesUnitVolumesChipTag).performClick()
+        compose.waitForIdle()
+
+        // While Volumes is in flight, disable the download button so stale All books are not offered as Volumes.
+        compose.onNodeWithTag(SeriesDownloadButtonTag).assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Download the series").assertIsDisplayed()
+
+        pendingVolumes.complete(ApiResult.Success(SeriesBooks(mixed, listOf(vol))))
+        compose.waitForIdle()
+        compose.onNodeWithTag(SeriesDownloadButtonTag).assertIsEnabled()
+        compose.onNodeWithContentDescription("Download volumes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `failed unit switch keeps filter chips accessible to return to cached tabs or retry`() {
+        val mixed = Series(
+            id = SeriesId("4"),
+            name = "Frieren",
+            authors = listOf("Kanehito Yamada"),
+            bookCount = 2,
+            readCount = 0,
+            coverUrls = emptyList(),
+            lastAddedAt = null,
+            unitCounts = SeriesUnitCounts(volumes = 1, chapters = 1, issues = 0),
+            ownedVolumes = 1,
+            readVolumes = 0,
+            ownedChapters = 1,
+            readChapters = 0,
+        )
+        val vol = sampleBook("1", title = "Vol 1").copy(
+            series = SeriesRef(SeriesId("4"), "Frieren", "1", SeriesUnit.Volume),
+        )
+        val ch = sampleBook("2", title = "Ch 1").copy(
+            series = SeriesRef(SeriesId("4"), "Frieren", "1", SeriesUnit.Chapter),
+        )
+        var failChapters = true
+        library.seriesBooksByUnit = { unit ->
+            when (unit) {
+                null -> ApiResult.Success(SeriesBooks(mixed, listOf(vol, ch)))
+                SeriesUnitClass.Volume -> ApiResult.Success(SeriesBooks(mixed, listOf(vol)))
+                SeriesUnitClass.Chapter -> if (failChapters) {
+                    ApiResult.Failure(ApiError.ServerUnreachable)
+                } else {
+                    ApiResult.Success(SeriesBooks(mixed, listOf(ch)))
+                }
+            }
+        }
+
+        openSeries()
+
+        compose.onNodeWithTag(SeriesUnitChaptersChipTag).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SeriesUnitAllChipTag).assertIsDisplayed()
+        compose.onNodeWithTag(SeriesDownloadButtonTag).assertIsNotEnabled()
+
+        // Switching back to cached All restores the ready tab without another network request.
+        compose.onNodeWithTag(SeriesUnitAllChipTag).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SeriesDownloadButtonTag).assertIsEnabled()
+
+        // Retrying Chapters once the server recovers loads the Chapters tab.
+        failChapters = false
+        compose.onNodeWithTag(SeriesUnitChaptersChipTag).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SeriesDownloadButtonTag).assertIsEnabled()
+        compose.onNodeWithContentDescription("Download chapters").assertIsDisplayed()
     }
 }

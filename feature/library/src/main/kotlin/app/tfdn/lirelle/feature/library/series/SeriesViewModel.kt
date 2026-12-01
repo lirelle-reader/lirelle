@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.Presentation
 import app.tfdn.lirelle.core.library.model.SeriesBooks
 import app.tfdn.lirelle.core.library.model.SeriesUnitClass
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.toLoadable
@@ -27,7 +28,16 @@ data class SeriesUiState(
     val content: Loadable<SeriesBooks> = Loadable.Loading,
     val presentation: Presentation = Presentation.Grid,
     val selectedUnit: SeriesUnitClass? = null,
+    val loadedUnit: SeriesUnitClass? = null,
     val unitLoading: Boolean = false,
+    val unitError: ApiError? = null,
+)
+
+private data class UnitFilterState(
+    val selected: SeriesUnitClass? = null,
+    val loaded: SeriesUnitClass? = null,
+    val loading: Boolean = false,
+    val error: ApiError? = null,
 )
 
 /** Series and author screens share one remembered presentation. */
@@ -52,18 +62,16 @@ class SeriesViewModel @AssistedInject constructor(
     private val seriesId = SeriesId(seriesIdText)
 
     private val content = MutableStateFlow<Loadable<SeriesBooks>>(Loadable.Loading)
-    private val selectedUnit = MutableStateFlow<SeriesUnitClass?>(null)
-    private val unitLoading = MutableStateFlow(false)
+    private val unitState = MutableStateFlow(UnitFilterState())
     private val cachedByUnit = mutableMapOf<SeriesUnitClass?, SeriesBooks>()
     private var fetchJob: Job? = null
 
     val state: StateFlow<SeriesUiState> = combine(
         content,
         preferences.view(DetailPreferencesKey),
-        selectedUnit,
-        unitLoading,
-    ) { content, prefs, unit, loading ->
-        SeriesUiState(content, prefs.presentation, unit, loading)
+        unitState,
+    ) { content, prefs, units ->
+        SeriesUiState(content, prefs.presentation, units.selected, units.loaded, units.loading, units.error)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SeriesUiState())
 
     init {
@@ -73,9 +81,9 @@ class SeriesViewModel @AssistedInject constructor(
     fun load() {
         fetchJob?.cancel()
         cachedByUnit.clear()
-        val unit = selectedUnit.value
+        val unit = unitState.value.selected
         fetchJob = viewModelScope.launch {
-            unitLoading.value = false
+            unitState.value = UnitFilterState(selected = unit, loaded = unit)
             content.value = Loadable.Loading
             val result = repository.seriesBooks(seriesId, unit)
             if (result is ApiResult.Success) cachedByUnit[unit] = result.value
@@ -85,22 +93,36 @@ class SeriesViewModel @AssistedInject constructor(
 
     /** Switches the active unit filter on mixed series, reusing already-fetched tabs without flashing the header. */
     fun onUnit(unit: SeriesUnitClass?) {
-        if (unit == selectedUnit.value) return
-        selectedUnit.value = unit
+        val current = unitState.value
+        if (unit == current.selected && current.error == null) return
         fetchJob?.cancel()
         cachedByUnit[unit]?.let { cached ->
-            unitLoading.value = false
+            unitState.value = UnitFilterState(selected = unit, loaded = unit)
             content.value = Loadable.Ready(cached)
             return
         }
+        unitState.value = current.copy(selected = unit, loading = true, error = null)
         fetchJob = viewModelScope.launch {
-            unitLoading.value = true
-            val result = repository.seriesBooks(seriesId, unit)
-            unitLoading.value = false
-            if (result is ApiResult.Success) cachedByUnit[unit] = result.value
-            content.value = result.toLoadable()
+            when (val result = repository.seriesBooks(seriesId, unit)) {
+                is ApiResult.Success -> {
+                    cachedByUnit[unit] = result.value
+                    unitState.value = UnitFilterState(selected = unit, loaded = unit)
+                    content.value = Loadable.Ready(result.value)
+                }
+                is ApiResult.Failure -> {
+                    if (content.value is Loadable.Ready) {
+                        unitState.value = unitState.value.copy(loading = false, error = result.error)
+                    } else {
+                        unitState.value = unitState.value.copy(loading = false, error = null)
+                        content.value = result.toLoadable()
+                    }
+                }
+            }
         }
     }
+
+    /** Retries the currently selected unit tab without discarding previously cached tabs. */
+    fun retryUnit() = onUnit(unitState.value.selected)
 
     fun onPresentation(presentation: Presentation) {
         viewModelScope.launch { preferences.update(DetailPreferencesKey) { it.copy(presentation = presentation) } }

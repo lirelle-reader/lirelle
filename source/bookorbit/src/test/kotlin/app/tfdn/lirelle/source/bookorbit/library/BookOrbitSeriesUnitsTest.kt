@@ -146,21 +146,26 @@ class BookOrbitSeriesUnitsTest {
         }
 
     @Test
-    fun `seriesBooks omits unit query parameter on older servers without series-units`() = runBlocking {
+    fun `seriesBooks omits unit query parameter and filters locally when series-units is unavailable`() =
+        runBlocking<Unit> {
         server.enqueueJson("""{"version":"3.10.0","features":[]}""")
         server.enqueueJson(
             """{
-              "items": [],
-              "total": 0,
-              "seriesInfo": {"id": 2, "name": "Batman", "bookCount": 0, "readCount": 0}
+              "items": [
+                {"id": 10, "title": "Vol 1", "seriesId": 2, "seriesName": "Batman", "seriesIndex": "1", "seriesUnit": "volume"},
+                {"id": 11, "title": "Iss 1", "seriesId": 2, "seriesName": "Batman", "seriesIndex": "1", "seriesUnit": "issue"}
+              ],
+              "total": 2,
+              "seriesInfo": {"id": 2, "name": "Batman", "bookCount": 2, "readCount": 0}
             }""",
         )
 
-        library.seriesBooks(SeriesId("2"), SeriesUnitClass.Volume)
+        val result = (library.seriesBooks(SeriesId("2"), SeriesUnitClass.Volume) as ApiResult.Success).value
 
         assertThat(server.takeRequest().target()).isEqualTo("/api/v1/app-info")
         assertThat(server.takeRequest().target())
             .isEqualTo("/api/v1/series/2/books?sort=seriesIndex&order=asc&page=0&size=100")
+        assertThat(result.books.map { it.id }).containsExactly(BookId("10"))
     }
 
     @Test

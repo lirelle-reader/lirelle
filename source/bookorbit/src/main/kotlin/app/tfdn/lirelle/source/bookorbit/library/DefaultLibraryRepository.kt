@@ -33,6 +33,7 @@ import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
+import app.tfdn.lirelle.core.library.model.unitClass
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
@@ -150,14 +151,21 @@ internal class DefaultLibraryRepository(
 
     override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> =
         call { remote ->
-        val wireUnit = if (unit != null && features.has(ServerFeatures.SeriesUnits)) unit.wireValue else null
+        val serverFiltersByUnit = unit != null && features.has(ServerFeatures.SeriesUnits)
+        val wireUnit = if (serverFiltersByUnit) unit.wireValue else null
         var info: SeriesInfoDto? = null
         val cards = wholeList { page ->
             val dto = remote.api.seriesBooks(seriesId.bookOrbit(), page, BatchSize, wireUnit)
             if (page == 0) info = dto.seriesInfo
             PageResult(dto.items, dto.total)
         }
-        val books = cards.map(remote.mapper::summary)
+        val mapped = cards.map(remote.mapper::summary)
+        // If app-info failed transiently so wireUnit was omitted, filter locally to avoid caching mixed items.
+        val books = if (unit != null && !serverFiltersByUnit) {
+            mapped.filter { it.series?.unit.unitClass() == unit }
+        } else {
+            mapped
+        }
         val covers = books.mapNotNull { it.coverUrl }.take(SeriesCovers)
         SeriesBooks(remote.mapper.series(checkNotNull(info), covers), books)
     }

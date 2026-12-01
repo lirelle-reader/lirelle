@@ -34,6 +34,7 @@ import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.SeriesUnitCounts
 import app.tfdn.lirelle.core.ui.BookCollection
 import app.tfdn.lirelle.core.ui.DetailScaffold
+import app.tfdn.lirelle.core.ui.FailedState
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadableContent
 import app.tfdn.lirelle.core.ui.NotificationsQuestion
@@ -66,6 +67,7 @@ fun SeriesScreen(
     val download by downloads.state.collectAsStateWithLifecycle()
     // The books of the series shown (scoped to the active unit tab) are what its download offers.
     val shown = (state.content as? Loadable.Ready)?.value
+    val downloadReady = !state.unitLoading && state.loadedUnit == state.selectedUnit
     LaunchedEffect(shown) { shown?.let(downloads::show) }
     NotificationsQuestion(download.askNotifications, downloads::notificationsHandled)
     DetailScaffold(
@@ -91,11 +93,12 @@ fun SeriesScreen(
                             modifier = Modifier.padding(bottom = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            SeriesHeading(content.series, state.selectedUnit)
+                            SeriesHeading(content.series, state.loadedUnit)
                             SeriesDownloadBlock(
                                 state = download,
                                 onClick = downloads::onButton,
-                                labelRes = downloadLabelRes(state.selectedUnit, content.series.unitCounts),
+                                labelRes = downloadLabelRes(state.loadedUnit, content.series.unitCounts),
+                                enabled = downloadReady,
                             )
                             content.series.unitCounts?.takeIf { it.isMixed }?.let { counts ->
                                 SeriesUnitFilterRow(
@@ -107,20 +110,25 @@ fun SeriesScreen(
                             if (state.unitLoading) {
                                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             }
+                            state.unitError?.let { error ->
+                                FailedState(error, onRetry = viewModel::retryUnit)
+                            }
                         }
                     }
                 },
             )
         }
     }
-    download.sheet?.let { sheet ->
-        SeriesDownloadSheet(
-            sheet = sheet,
-            onDismiss = downloads::closeSheet,
-            onRetry = downloads::retry,
-            onConfirm = downloads::confirm,
-            titleRes = downloadLabelRes(state.selectedUnit, shown?.series?.unitCounts),
-        )
+    if (downloadReady) {
+        download.sheet?.let { sheet ->
+            SeriesDownloadSheet(
+                sheet = sheet,
+                onDismiss = downloads::closeSheet,
+                onRetry = downloads::retry,
+                onConfirm = downloads::confirm,
+                titleRes = downloadLabelRes(state.loadedUnit, shown?.series?.unitCounts),
+            )
+        }
     }
 }
 

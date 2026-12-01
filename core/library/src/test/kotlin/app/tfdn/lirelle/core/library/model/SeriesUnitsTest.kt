@@ -103,6 +103,7 @@ class SeriesUnitsTest {
         assertThat(titleContainsPositionToken("Harbor of Lanterns, vol. 3", "Vol. 3")).isTrue()
         assertThat(titleContainsPositionToken("Batman v2 #1 — Gotham", "v2 #1")).isTrue()
         assertThat(titleContainsPositionToken("Batman v2 #12 — Gotham", "v2 #1")).isFalse()
+        assertThat(titleContainsPositionToken("Vol. 3D Edition", "Vol. 3")).isFalse()
         assertThat(titleContainsPositionToken("Frieren Ch. 12.5", "Ch. 12")).isFalse()
         assertThat(titleContainsPositionToken("Le retour du printemps", "Ch. 124")).isFalse()
     }

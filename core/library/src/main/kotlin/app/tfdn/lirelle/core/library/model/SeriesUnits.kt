@@ -133,6 +133,6 @@ fun resolveSeriesUnitProgress(raw: RawSeriesCounts): SeriesUnitProgress {
 fun titleContainsPositionToken(title: String, token: String): Boolean {
     if (title.isBlank() || token.isBlank()) return false
     val escaped = Regex.escape(token)
-    val pattern = Regex("(?<![\\p{L}\\p{N}])$escaped(?!\\p{N}|[.,]\\p{N})", RegexOption.IGNORE_CASE)
+    val pattern = Regex("(?<![\\p{L}\\p{N}])$escaped(?![\\p{L}\\p{N}]|[.,]\\p{N})", RegexOption.IGNORE_CASE)
     return pattern.containsMatchIn(title)
 }

@@ -140,7 +140,7 @@ class FakeLibraryRepository : LibraryRepository {
         return answer(if (text == null) "series" else "series $text", seriesResult)
     }
 
-    var seriesBooksByUnit: ((SeriesUnitClass?) -> ApiResult<SeriesBooks>)? = null
+    var seriesBooksByUnit: (suspend (SeriesUnitClass?) -> ApiResult<SeriesBooks>)? = null
 
     override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> {
         val label = if (unit == null) "seriesBooks $seriesId" else "seriesBooks $seriesId ${unit.wireValue}"

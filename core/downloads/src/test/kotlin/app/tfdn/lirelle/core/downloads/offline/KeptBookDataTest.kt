@@ -14,6 +14,9 @@ import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.library.model.MediumCover
 import app.tfdn.lirelle.core.library.model.PageDirection
+import app.tfdn.lirelle.core.library.model.SeriesRef
+import app.tfdn.lirelle.core.library.model.SeriesUnit
+import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.sampleBookDetail
@@ -45,6 +48,7 @@ class KeptBookDataTest {
     @Test
     fun `a kept detail reads back whole from a new instance`() = runBlocking<Unit> {
         val whole = detail.copy(
+            series = SeriesRef(SeriesId("9"), "Batman", "1", SeriesUnit.Issue, "2"),
             audioCover = MediumCover("https://books.example/audio-cover", "https://books.example/audio-thumb"),
         )
         fixture.server.close()

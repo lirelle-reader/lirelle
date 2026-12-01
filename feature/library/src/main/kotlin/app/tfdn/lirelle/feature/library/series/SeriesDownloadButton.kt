@@ -40,12 +40,13 @@ internal fun SeriesDownloadBlock(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     @StringRes labelRes: Int = R.string.series_download_button,
+    enabled: Boolean = true,
 ) {
     val label = stringResource(labelRes)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilledTonalButton(
             onClick = onClick,
-            enabled = state.allowed,
+            enabled = state.allowed && enabled,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(SeriesDownloadButtonTag)
