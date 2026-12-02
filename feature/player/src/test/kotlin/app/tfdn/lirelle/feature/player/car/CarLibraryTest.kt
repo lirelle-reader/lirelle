@@ -117,10 +117,22 @@ class CarLibraryTest {
     @Test
     fun `the root lists the four tabs in order, whatever the profile`() = runTest {
         signInNeeded = true
-        val tabs = listOf(CarPlace.Tab.Home, CarPlace.Tab.Downloaded, CarPlace.Tab.Audiobooks, CarPlace.Tab.Series)
+        val tabs = listOf(CarPlace.Tab.Home, CarPlace.Tab.Audiobooks, CarPlace.Tab.Series, CarPlace.Tab.Downloaded)
 
         assertThat(car().nodes(CarPlace.Root)).isEqualTo(tabs.map(CarNode::Tab))
         assertThat(car(KomgaLikeCapabilities).nodes(CarPlace.Root)).isEqualTo(tabs.map(CarNode::Tab))
+    }
+
+    @Test
+    fun `a server failure after the session expires during the call reports SignInNeeded`() = runTest {
+        rowFails(HomeRowKind.Continue)
+        rowFails(HomeRowKind.UpNext)
+        rowFails(HomeRowKind.RecentlyAdded)
+        var calls = 0
+        val expiring = CarLibrary(library, SourceCapabilities.Everything, downloads, kept, { now }) { calls++ > 0 }
+
+        assertThat(expiring.children(CarPlace.Tab.Home, 0, AnyPage))
+            .isEqualTo(CarAnswer.Notice(CarNotice.SignInNeeded))
     }
 
     // --- Home

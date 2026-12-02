@@ -16,7 +16,7 @@ import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import app.tfdn.lirelle.feature.player.car.CarAsks
-import app.tfdn.lirelle.feature.player.car.CarBrowser
+import app.tfdn.lirelle.feature.player.car.CarBrowseHandler
 import app.tfdn.lirelle.feature.player.car.CarControllers
 import app.tfdn.lirelle.feature.player.car.CarLibraryCallback
 import app.tfdn.lirelle.feature.player.car.ControllerKind
@@ -48,10 +48,20 @@ class PlayerCommands(
     private val handle: (PlayerCommand) -> Unit,
     private val buttons: () -> List<CommandButton>,
     private val cars: CarControllers,
-    browser: CarBrowser? = null,
-    private val asks: CarAsks? = null,
+    browser: CarBrowseHandler? = null,
+    private val asks: () -> CarAsks? = { null },
     private val resume: () -> ListenableFuture<MediaSession.MediaItemsWithStartPosition> = ::nothingToResume,
 ) : CarLibraryCallback(browser) {
+
+    constructor(
+        ownPackage: String,
+        handle: (PlayerCommand) -> Unit,
+        buttons: () -> List<CommandButton>,
+        cars: CarControllers,
+        browser: CarBrowseHandler? = null,
+        asks: CarAsks?,
+        resume: () -> ListenableFuture<MediaSession.MediaItemsWithStartPosition> = ::nothingToResume,
+    ) : this(ownPackage, handle, buttons, cars, browser, { asks }, resume)
 
     override fun onConnect(
         session: MediaSession,
@@ -83,7 +93,7 @@ class PlayerCommands(
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
-        asks?.takeIf { kindOf(mediaSession, controller) == ControllerKind.Car }
+        asks()?.takeIf { kindOf(mediaSession, controller) == ControllerKind.Car }
             ?.items(linkOf(mediaSession, controller), emptyList())?.let(::fromItsStart)
             ?: resume()
 
@@ -114,7 +124,7 @@ class PlayerCommands(
         controller: MediaSession.ControllerInfo,
         mediaItems: List<MediaItem>,
     ): ListenableFuture<List<MediaItem>> =
-        asks?.takeIf { kindOf(mediaSession, controller) == ControllerKind.Car }
+        asks()?.takeIf { kindOf(mediaSession, controller) == ControllerKind.Car }
             ?.items(linkOf(mediaSession, controller), mediaItems)
             ?: Futures.immediateFailedFuture(UnsupportedOperationException("Books are loaded with LOAD_BOOK"))
 

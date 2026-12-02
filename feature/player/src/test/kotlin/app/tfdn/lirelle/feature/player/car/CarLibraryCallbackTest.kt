@@ -78,17 +78,17 @@ class CarLibraryCallbackTest {
 
     @Test
     fun `a car is given the root, its tabs, an item and a search`() {
-        service.shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.entries.map(CarNode::Tab))
+        service.shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.main.map(CarNode::Tab))
         service.shelves.searched = CarAnswer.Nodes(listOf(CarNode.Book(BookId("1"), "The Long Road", null)))
 
         assertThat(commands.onGetLibraryRoot(session, car, null).get().value?.mediaId).isEqualTo("root")
         assertThat(commands.onGetChildren(session, car, "root", 0, 100, null).get().value?.map { it.mediaId })
-            .containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series").inOrder()
+            .containsExactly("tab/home", "tab/audiobooks", "tab/series", "tab/downloaded").inOrder()
         assertThat(commands.onGetItem(session, car, "tab/home").get().value?.mediaId).isEqualTo("tab/home")
         assertThat(commands.onSearch(session, car, "road", null).get().resultCode)
             .isEqualTo(LibraryResult.RESULT_SUCCESS)
         assertThat(commands.onGetSearchResult(session, car, "road", 0, 100, null).get().value?.map { it.mediaId })
-            .containsExactly("book/1")
+            .containsExactly("book/profile-1/1")
         assertThat(service.shelves.searches).containsExactly("road")
     }
 

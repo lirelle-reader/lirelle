@@ -4,11 +4,11 @@ package app.tfdn.lirelle.feature.player.service
 
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
+import android.os.Looper
 import androidx.annotation.OptIn
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import app.tfdn.lirelle.core.audio.cache.AudioCache
@@ -34,37 +34,47 @@ import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
+import app.tfdn.lirelle.core.session.ProfileStore
+import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.OpenEntry
+import app.tfdn.lirelle.core.session.profile.OpenProfiles
 import app.tfdn.lirelle.core.session.profile.openEntryOrNull
-import app.tfdn.lirelle.feature.player.car.CarAsks
-import app.tfdn.lirelle.feature.player.car.CarBrowser
 import app.tfdn.lirelle.feature.player.car.CarControllers
 import app.tfdn.lirelle.feature.player.car.CarCovers
 import app.tfdn.lirelle.feature.player.car.CarIds
 import app.tfdn.lirelle.feature.player.car.CarItems
 import app.tfdn.lirelle.feature.player.car.CarLibrary
+import app.tfdn.lirelle.feature.player.car.CarNode
+import app.tfdn.lirelle.feature.player.car.CarPlace
+import app.tfdn.lirelle.feature.player.car.CarProfileBrowser
+import app.tfdn.lirelle.feature.player.car.CarProfileSwitcher
 import app.tfdn.lirelle.feature.player.car.CarStart
-import app.tfdn.lirelle.feature.player.car.NoticeAsLine
-import app.tfdn.lirelle.feature.player.car.PlayingCover
-import app.tfdn.lirelle.feature.player.car.refreshCars
+import app.tfdn.lirelle.feature.player.car.carProfilesOf
+import app.tfdn.lirelle.feature.player.car.isAudioCapable
 import app.tfdn.lirelle.feature.player.di.MediaClient
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
+import com.google.common.util.concurrent.Futures
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Clock
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
+
+/** How long a car-initiated profile switch waits for the new profile to open. */
+private const val SwitchTimeoutMillis = 10_000L
 
 /** The clocks of the service: ticks and timers, the time of a position, listening sessions. */
 class PlaybackClocks @Inject constructor(
@@ -151,22 +161,12 @@ class PlaybackParts @Inject constructor(
  * foreground service while playing, so playback goes on with the screen off, in other apps and after the
  * app is swiped away; paused, the notification stays until dismissed.
  *
- * The service only wires the parts: [BookSession] (commands), [PlaybackSessionLoop] (positions, sleep timer,
- * sessions), [NarrationTicker] (the sentence heard, for the reader), [NetworkWatcher], [FocusGuard],
- * [ShakeSensor], [SessionPublisher] and [PlayerNotification]; [BookFollowers] what follows each book.
- *
- * A book is its audiobook or the narration of one of its read-along files: the same player plays either.
- *
- * It plays for the profile open when it is created, and for no other: it is made of the objects of that one
- * profile, taken at once ([OpenEntry]). It is ended before that profile closes ([PlaybackShutdown]), and ends
- * by itself when it finds that the profile is no longer the open one ([leave]), should the closing not have
- * reached it. A profile that closes is kept, and may be the open one again: its book is closed without being
- * forgotten, so that a play button resumes it then; and its session is released at once ([SessionHold]), so
- * that no controller — the system's media controls, another app — holds this service alive, and the next
- * profile gets a service of its own. A controller that still reaches this one meanwhile is refused, and the
- * app's tries again. The system may create it at any time: with no profile open it is made of nothing, gives no
- * session, and stops at the start the system delivers — where a play button's start is paid the foreground
- * it owes, which stopping any sooner would leave unpaid.
+ * Each profile's playback objects live in a [ProfilePlayback] strictly scoped to its [OpenEntry]. When the
+ * user switches profiles (from the phone or from Android Auto), the closing profile's book is saved and its
+ * [ProfilePlayback] — including its ExoPlayer and audio cache — is released immediately before the profile
+ * finishes closing, while the [MediaLibrarySession] stays alive on an [IdlePlayer] until the next profile
+ * opens and replaces it. That keeps Android Auto connected across profile switches. Only when the last profile
+ * signs out does the session release and the service end.
  */
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
@@ -174,291 +174,215 @@ class PlaybackService : MediaLibraryService() {
     @Inject
     lateinit var profile: CurrentProfile
 
-    /** The profile it was made for; null when none was open at creation: nothing below was made then. */
-    private var taken: OpenEntry<PlayerProfileEntry>? = null
-    private lateinit var parts: PlaybackParts
+    @Inject
+    lateinit var openProfiles: OpenProfiles
 
-    /** Its profile closed: its book is closed, its session released, it gives none any more, and it ends. */
-    private var left = false
+    @Inject
+    lateinit var profileStore: ProfileStore
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** The active profile's playback objects; null before a profile opens, during a switch, or once signed out. */
+    private var active: ProfilePlayback? = null
+
+    /** Publishes the active profile id so a car-initiated switch can await activation. */
+    private val activeProfileId = MutableStateFlow<String?>(null)
+
+    /** Long-lived session shared across profile switches; null if nobody was signed in at creation. */
+    private var session: SessionHold? = null
+
+    /** Placeholder player used while swapping between profiles so the old ExoPlayer can be released at once. */
+    private var idlePlayer: IdlePlayer? = null
+
+    /** True once nobody is signed in any more (final sign-out) or the service is destroyed. */
+    private var ended = false
 
     /** Whether the system delivered a start: a service that was only bound has nothing to stop. */
     private var startSeen = false
 
-    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    /** For what must be written even as the service ends: the last position, the last session. */
-    private val lasting =
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, _ -> })
-
-    private lateinit var engine: ExoPlayer
-    private lateinit var navigator: BookNavigator
-    private lateinit var timer: SleepTimer
-    private lateinit var book: BookSession
-    private lateinit var session: SessionHold
-    private lateinit var publisher: SessionPublisher
-    private lateinit var loop: PlaybackSessionLoop
-    private lateinit var watcher: NetworkWatcher
-    private lateinit var focus: FocusGuard
-    private lateinit var shake: ShakeSensor
-    private lateinit var ticker: NarrationTicker
-    private var destroyed = false
-
     /** Made with the service, not with its profile: a start may owe the foreground while nobody is signed in. */
-    private val debt = ForegroundDebt(this) { PlayerNotification.startingNotification(this) }
-    private lateinit var followers: BookFollowers
+    internal val debt = ForegroundDebt(this) { PlayerNotification.startingNotification(this) }
 
     override fun onCreate() {
         super.onCreate()
-        // Nobody is signed in: there is nothing to play, and no object to play it with. Not stopped here: a
-        // start that owes the foreground may be on its way, and a service that was only bound ends unbound.
         val open = profile.openEntryOrNull<PlayerProfileEntry>() ?: return
-        taken = open
-        parts = open.entry.playbackParts()
         PlaybackServiceRunning.set(true)
-        parts.shutdown.playerMade()
-        engine = newPlaybackEngine(this, parts.streams) { parts.network.unmetered }
-        navigator = BookNavigator(engine)
-        timer = SleepTimer(parts.clocks.monotonic)
-        val texts = PlayerTexts(resources)
-        val sleep = SleepDriver(engine, navigator, timer, EngineExactPause(engine, navigator))
-        val sources = parts.sources
-        val loader =
-            BookLoader(
-                sources.audio, sources.library, sources.store, sources.settings, sources::waiting, sources::standing,
-                sources.kept, texts::part,
-            )
-        book = BookSession(
-            engine, navigator, loader, sleep, timer, sources.settings, sources::nextVolume,
-            parts.clocks.monotonic, main,
+        idlePlayer = IdlePlayer(Looper.getMainLooper())
+        val first = ProfilePlayback(
+            service = this,
+            open = open,
+            debt = debt,
+            onExtras = { session?.held?.setSessionExtras(it) },
+            onButtons = { session?.held?.setMediaButtonPreferences(it) },
+            onSessionActivity = { loaded, id ->
+                sessionActivity(loaded.readerBookId, id)?.let { session?.held?.setSessionActivity(it) }
+            },
+            onTabChanged = { session?.held?.notifyChildrenChanged(CarIds.of(it), Int.MAX_VALUE, null) },
+            onProfileClosed = ::onProfileClosed,
         )
-        // Once its profile closed, a car that still asks is listed nothing of it, and starts nothing.
-        val carItems = CarItems(resources, CarCovers.authority(packageName), open.profileId)
-        val browser = CarBrowser(parts.car.library, carItems, NoticeAsLine(texts.car), main) { left }
-        val asks = CarAsks(parts.car.library, texts.car, main, browser::listedBook, { left }) { parts.lastBooks.get() }
-        val carStart = CarBookStart(book, main, whileOpen({ left }, parts.car.start::requestFor), asks::failed)
-        // The cover's address is said as one the car can open; the app's own picture comes from where it did.
-        val cover = PlayingCover(CarCovers.authority(packageName), open.profileId)
-        val chapters = ChapterPlayer(engine, navigator, book, carStart) {
-            cover.said(it.manifest.bookId, it.artworkUrl)
+        val initialPlayer: Player = if (first.left) {
+            checkNotNull(idlePlayer)
+        } else {
+            active = first
+            activeProfileId.value = first.profileId
+            first.chapters
         }
-        val commands =
-            PlayerCommands(packageName, ::handle, { publisher.buttons() }, androidAuto(), browser, asks) {
-                // Its profile closed: there is no book of it to resume.
-                resumption(parts.lastBooks.takeUnless { left }, main)
-            }
-        val mediaSession = MediaLibrarySession.Builder(this, chapters, commands)
-            .setBitmapLoader(cover.loader(parts.streams.sessionCovers(this)))
-            .apply { sessionActivity(null, open.profileId)?.let(::setSessionActivity) }
+        val commands = PlayerCommands(
+            ownPackage = packageName,
+            handle = { cmd -> active?.let { handleCommand(it, cmd) } },
+            buttons = { active?.publisher?.buttons().orEmpty() },
+            cars = androidAuto(),
+            browser = CarProfileBrowser(
+                items = CarItems(resources, CarCovers.authority(packageName), open.profileId),
+                profiles = carProfileSwitcher(profileStore, openProfiles, activeProfileId) { ended },
+                active = { active?.browser },
+                scope = serviceScope,
+                closed = { ended },
+            ),
+            asks = { active?.asks },
+            resume = { active?.resume() ?: Futures.immediateFailedFuture(UnsupportedOperationException("No profile")) },
+        )
+        val mediaSession = MediaLibrarySession.Builder(this, initialPlayer, commands)
+            .setBitmapLoader(DelegatingBitmapLoader { active?.bitmapLoader })
+            .apply { if (!first.left) sessionActivity(null, first.profileId)?.let(::setSessionActivity) }
             .build()
         session = SessionHold(this, mediaSession)
-        // Through the hold: once its profile closed the session is released, and nothing is said to it.
-        publisher = SessionPublisher(texts, chapters, navigator, { session.held?.setSessionExtras(it) }) {
-            session.held?.setMediaButtonPreferences(it)
-        }
-        // A book played from its download waits for no network.
-        watcher = NetworkWatcher(engine, parts.network.online, main) { !book.playsDownload }.also { it.start() }
-        focus = FocusGuard(engine, main).also { it.start() }
-        shake = ShakeSensor(this, parts.clocks.monotonic, sleep::extend)
-        loop = newLoop(sleep).also { it.start() }
-        ticker = NarrationTicker(engine, navigator, parts.narration.cursor, main).also { it.start() }
-        val activity: (LoadedBook?) -> Unit = {
-            sessionActivity(it.readerBookId, open.profileId)?.let { tap -> session.held?.setSessionActivity(tap) }
-        }
-        followers = BookFollowers(parts, loop, watcher, ticker, activity, lasting).also { it.attach(book) }
-        debt.follow(book)
-        engine.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) PlayerNotification.dismissContinue(this@PlaybackService)
-            }
-
-            // The speed button names the speed.
-            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                publisher.speed = playbackParameters.speed
-            }
-        })
         setMediaNotificationProvider(PlayerNotification.provider(this))
         setListener(object : Listener {
             override fun onForegroundServiceStartNotAllowedException() {
-                engine.pause()
-                // Its profile closed: there is nothing of it to continue, and the next account is not asked to.
-                if (left) return
-                // A narration goes on in its reader.
-                val extras = book.extras.value
-                val tap = sessionActivity(extras.readerBookId, open.profileId)
-                offerToContinue(this@PlaybackService, extras.book?.title.orEmpty(), tap)
+                active?.onForegroundStartNotAllowed()
             }
         })
-        watch(open)
+        watchProfiles()
     }
 
-    /**
-     * A play button started the service in the foreground's name: the debt is paid if no book plays. With no
-     * profile to play for — none was open, or it closed — nothing will: the debt is paid at once, and the
-     * service stops.
-     */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startSeen = true
-        debt.onStart(intent, noBook = taken == null || !book.hasBook)
-        if (forOpenProfile()) return super.onStartCommand(intent, flags, startId)
+        debt.onStart(intent, noBook = ended || session == null || active?.book?.hasBook != true)
+        if (hasLiveSession()) return super.onStartCommand(intent, flags, startId)
         debt.settle()
         stopSelf()
         return START_NOT_STICKY
     }
 
-    /**
-     * None without a profile, nor once its profile closed: the controller is refused. The next profile's own
-     * controller may come here before this service has ended; it tries again, and reaches a new one.
-     */
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
-        if (forOpenProfile()) session.held else null
+        if (hasLiveSession()) session?.held else null
 
-    /**
-     * Swiped away: a book that plays, waits for data, is held by a call or waits for the network to resume
-     * goes on; otherwise the service ends.
-     */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (taken == null) return
-        if (stopsWhenTaskRemoved(engine.playWhenReady, engine.playbackState, watcher.willResume)) {
-            pauseAllPlayersAndStopSelf()
-        }
+        val current = active ?: return
+        val stops = stopsWhenTaskRemoved(
+            current.engine.playWhenReady,
+            current.engine.playbackState,
+            current.watcher.willResume,
+        )
+        if (stops) pauseAllPlayersAndStopSelf()
     }
 
     override fun onDestroy() {
         debt.release()
-        if (taken == null) return super.onDestroy()
-        destroyed = true
+        if (session == null) {
+            serviceScope.cancel()
+            return super.onDestroy()
+        }
+        ended = true
         PlaybackServiceRunning.set(false)
-        parts.shutdown.unregister()
-        followers.release()
-        loop.leave()
-        loop.stop()
-        // No narration any more: the reader stops following one.
-        ticker.follow(null)
-        ticker.stop()
-        watcher.stop()
-        focus.stop()
-        shake.active = false
-        // Released already when its profile closed: not twice.
-        session.release()
-        engine.release()
-        // Only now does the player read no more: the profile's audio cache is released on this word.
-        parts.shutdown.playerReleased()
-        main.cancel()
+        active?.destroy()
+        active = null
+        activeProfileId.value = null
+        session?.release()
+        idlePlayer = null
+        serviceScope.cancel()
         super.onDestroy()
     }
 
-    private fun newLoop(sleep: SleepDriver): PlaybackSessionLoop {
-        val sessions = ListeningSessions(parts.clocks.sessions::create) { bookId, fileId, report ->
-            lasting.launch { parts.listening.sessions.send(bookId, fileId, report) }
-        }
-        val events = object : PlaybackSessionLoop.Events {
-            override fun onTick() {
-                publisher.refresh()
-                val enabled = publisher.settings.shakeToExtend
-                shake.active = ShakeDetector.shouldListen(enabled, timer.inLastMinute, engine.isPlaying)
+    private fun hasLiveSession(): Boolean {
+        if (ended || session == null) return false
+        val current = active
+        if (current != null && !current.open.isOpen) {
+            onProfileClosed(current)
+            if (openProfiles.current.value == null && openProfiles.shown.value.state is SessionState.SignedOut) {
+                endService()
+                return false
             }
-
-            override fun onPaused() {
-                book.onPaused()
-                shake.active = false
-            }
-
-            override fun onFinished() = book.onFinished()
         }
-        return PlaybackSessionLoop(engine, navigator, sleep, sessions, lasting, events)
+        return !ended
     }
 
-    /**
-     * Whether there is a profile to play for: the one it was made for, still open. Found closed here, before
-     * the closing told it, the book is closed first.
-     */
-    private fun forOpenProfile(): Boolean {
-        val open = taken ?: return false
-        if (!open.isOpen) leave()
-        return !left
-    }
-
-    /**
-     * Its profile closed: the book stops, its position and its listening are written, and the service gives
-     * way. The profile is kept and may be opened again, so the book stays its last book: this closing is not
-     * the user's, who would have it forgotten.
-     *
-     * A service the system has not started yet is not stopped: it was only bound, and ends unbound; or its
-     * start is on its way, and stopping before it would leave unpaid the foreground a play button's start owes
-     * ([onStartCommand] stops it then).
-     *
-     * Last, the session is released, which disconnects every controller: one bound to the service — the
-     * system's media controls, another app — would keep it alive, with the objects of a profile that closed,
-     * in the way of the next profile's. Only after the book was closed: its last position and its listening
-     * are in the hands of [lasting] by then, which the session's end does not touch.
-     */
-    private fun leave() {
-        if (left || destroyed) return
-        left = true
-        // What it asked a tap for names a book of the account that leaves.
-        PlayerNotification.dismissContinue(this)
-        followers.profileCloses()
-        if (startSeen) handle(PlayerCommand.CloseBook) else book.handle(PlayerCommand.CloseBook)
-        session.release()
-    }
-
-    /** @param open the profile it plays for. */
-    private fun watch(open: OpenEntry<PlayerProfileEntry>) {
-        // The profile closes: its book stops, kept as its last one, and the service ends, before its objects go.
-        // Its closing waits here for the last writes. A profile that closed while this was made refuses.
-        val kept = parts.shutdown.register {
-            withContext(Dispatchers.Main) { leave() }
-            lasting.joinLaunched()
-        }
-        if (!kept) leave()
-        // Not left to the closing alone, which may have given up on a main thread that was busy.
-        main.launch {
-            open.open.first { !it }
-            leave()
-        }
-        main.launch {
-            combine(book.extras, timer.state, watcher.reason) { extras, sleeping, reason ->
-                extras.copy(
-                    sleep = sleeping,
-                    offline = reason == NetworkPause.NoConnection,
-                    unreachable = reason == NetworkPause.ServerUnreachable,
-                )
-            }.collect(publisher::publish)
-        }
-        main.launch { parts.sources.settings.settings.collect { publisher.settings = it } }
-        // A car subscribed to a tab asks for it again when told: nothing is said once the session was let go.
-        main.refreshCars(parts.network.waitsForSignIn, parts.network.online, parts.car.library.keptAudio) {
-            session.held?.notifyChildrenChanged(CarIds.of(it), Int.MAX_VALUE, null)
-        }
-        main.launch {
-            // The book's files changed on the server: the same place in the book, in the new files.
-            parts.sources.syncEvents.manifestChanges.collect { id ->
-                // An audiobook's files: a narration of the same book plays on as it is.
-                val extras = book.extras.value
-                if (extras.book?.id != id || extras.narrationFileId != null) return@collect
-                // A downloaded one plays the files on the device, whatever the server has now.
-                if (followers.playsKept(id)) return@collect
-                book.load(id, fromStart = false, play = engine.playWhenReady, at = navigator.bookTimeMs())
+    private fun onProfileClosed(closing: ProfilePlayback) {
+        closing.leave {
+            if (active === closing) {
+                active = null
+                activeProfileId.value = null
+                idlePlayer?.let { session?.held?.setPlayer(it) }
+                session?.held?.setSessionExtras(Bundle.EMPTY)
+                session?.held?.setMediaButtonPreferences(emptyList())
             }
         }
     }
 
-    /**
-     * A command of a controller, or of the service itself. Closing the book ("Stop listening", the end
-     * panel's "Close", the notification dismissed, the profile closing) saves its position and its
-     * listening first, and ends the service once no screen holds it. The user's closing forgets the book; the
-     * profile's does not ([leave] says so to the [BookFollowers] before it closes).
-     */
-    private fun handle(command: PlayerCommand) {
-        if (command != PlayerCommand.CloseBook) {
-            // Its profile closed: nothing is loaded any more with the objects of an account that left.
-            if (!left) book.handle(command)
-            return
+    private fun activate(open: OpenEntry<PlayerProfileEntry>) {
+        if (ended || active?.open?.profileId == open.profileId && active?.open?.isOpen == true) return
+        active?.let(::onProfileClosed)
+        val next = ProfilePlayback(
+            service = this,
+            open = open,
+            debt = debt,
+            onExtras = { session?.held?.setSessionExtras(it) },
+            onButtons = { session?.held?.setMediaButtonPreferences(it) },
+            onSessionActivity = { loaded, profileId ->
+                sessionActivity(loaded.readerBookId, profileId)?.let { tap -> session?.held?.setSessionActivity(tap) }
+            },
+            onTabChanged = { tab -> session?.held?.notifyChildrenChanged(CarIds.of(tab), Int.MAX_VALUE, null) },
+            onProfileClosed = ::onProfileClosed,
+        )
+        if (next.left) return
+        active = next
+        session?.held?.setPlayer(next.chapters)
+        sessionActivity(null, next.profileId)?.let { session?.held?.setSessionActivity(it) }
+        session?.held?.setMediaButtonPreferences(next.publisher.buttons())
+        activeProfileId.value = next.profileId
+        session?.held?.notifyAllCarPlaces()
+    }
+
+    private fun endService() {
+        if (ended) return
+        ended = true
+        active?.let(::onProfileClosed)
+        PlaybackServiceRunning.set(false)
+        session?.release()
+        if (startSeen) {
+            debt.settle()
+            pauseAllPlayersAndStopSelf()
         }
-        // A play button's start still waiting for its book owes the foreground before the service ends.
-        debt.settle()
-        book.handle(PlayerCommand.CloseBook)
-        pauseAllPlayersAndStopSelf()
+    }
+
+    private fun watchProfiles() {
+        serviceScope.launch {
+            combine(openProfiles.current, openProfiles.shown) { graph, shown -> graph to shown.state }
+                .collect { (graph, state) ->
+                    if (ended) return@collect
+                    when {
+                        graph != null -> {
+                            val open = profile.openEntryOrNull<PlayerProfileEntry>()
+                            if (open != null && open.profileId == graph.profileId) activate(open)
+                        }
+                        state is SessionState.SignedOut -> endService()
+                        else -> active?.let(::onProfileClosed)
+                    }
+                }
+        }
+        serviceScope.launch {
+            combine(profileStore.profiles, activeProfileId) { profiles, currentId ->
+                carProfilesOf(profiles, currentId)
+            }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    if (ended) return@collect
+                    session?.held?.notifyChildrenChanged(CarIds.of(CarPlace.Root), Int.MAX_VALUE, null)
+                    session?.held?.notifyChildrenChanged(CarIds.of(CarPlace.Tab.Profiles), Int.MAX_VALUE, null)
+                }
+        }
     }
 
     companion object {
@@ -466,6 +390,45 @@ class PlaybackService : MediaLibraryService() {
             !resumesByItself &&
                 (!playWhenReady || playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED)
     }
+}
+
+private fun MediaLibraryService.MediaLibrarySession.notifyAllCarPlaces() {
+    notifyChildrenChanged(CarIds.of(CarPlace.Root), Int.MAX_VALUE, null)
+    CarPlace.Tab.entries.forEach { tab -> notifyChildrenChanged(CarIds.of(tab), Int.MAX_VALUE, null) }
+}
+
+private fun carProfileSwitcher(
+    profileStore: ProfileStore,
+    openProfiles: OpenProfiles,
+    activeProfileId: MutableStateFlow<String?>,
+    ended: () -> Boolean,
+): CarProfileSwitcher = object : CarProfileSwitcher {
+    override fun profiles(): List<CarNode.Profile> =
+        carProfilesOf(profileStore.profiles.value, activeProfileId.value ?: openProfiles.current.value?.profileId)
+
+    override fun activeProfileId(): String? = activeProfileId.value
+
+    override suspend fun switchTo(profileId: String): Boolean = when {
+        ended() -> false
+        activeProfileId.value == profileId -> true
+        profileStore.profile(profileId)?.kind?.isAudioCapable() != true -> false
+        else -> {
+            profileStore.switchTo(profileId)
+            withTimeoutOrNull(SwitchTimeoutMillis) {
+                activeProfileId.first { it == profileId || ended() }
+            } == profileId
+        }
+    }
+}
+
+private fun PlaybackService.handleCommand(current: ProfilePlayback, command: PlayerCommand) {
+    if (command != PlayerCommand.CloseBook) {
+        if (!current.left) current.book.handle(command)
+        return
+    }
+    debt.settle()
+    current.book.handle(PlayerCommand.CloseBook)
+    pauseAllPlayersAndStopSelf()
 }
 
 /**

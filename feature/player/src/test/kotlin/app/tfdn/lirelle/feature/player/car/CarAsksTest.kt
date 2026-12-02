@@ -28,8 +28,9 @@ class CarAsksTest {
         shelves,
         CarTexts(ApplicationProvider.getApplicationContext<Context>().resources),
         CoroutineScope(Dispatchers.Unconfined),
-        { listed[it] },
-        { closed },
+        profileId = "profile-1",
+        listed = { listed[it] },
+        closed = { closed },
     ) { lastBook }
 
     private fun tapped(mediaId: String) = listOf(MediaItem.Builder().setMediaId(mediaId).build())
@@ -47,13 +48,23 @@ class CarAsksTest {
 
     @Test
     fun `a book tapped is set as that book starting, under the title it was listed with`() {
-        listed["book/7"] = book("7", "The Long Road")
+        listed["book/profile-1/7"] = book("7", "The Long Road")
 
-        val items = asks().answer(tapped("book/7")).getOrThrow()
+        val items = asks().answer(tapped("book/profile-1/7")).getOrThrow()
 
         assertThat(items.map { it.mediaId }).containsExactly("start/7")
         assertThat(items.single().mediaMetadata.title.toString()).isEqualTo("The Long Road")
-        assertThat(asks().answer(tapped("book/8")).getOrThrow().map { it.mediaId }).containsExactly("start/8")
+        assertThat(asks().answer(tapped("book/profile-1/8")).getOrThrow().map { it.mediaId }).containsExactly("start/8")
+        assertThat(shelves.searches).isEmpty()
+    }
+
+    @Test
+    fun `a book tapped from another profile is rejected without resuming`() {
+        lastBook = LastBook(BookId("99"), "Other Book", coverUrl = null)
+
+        val result = asks().answer(tapped("book/profile-2/7"))
+
+        assertThat(result.isFailure).isTrue()
         assertThat(shelves.searches).isEmpty()
     }
 
@@ -117,7 +128,7 @@ class CarAsksTest {
         asks.failed()
         assertThat(car.said).isEmpty()
 
-        asks.answer(tapped("book/7"))
+        asks.answer(tapped("book/profile-1/7"))
         asks.failed()
 
         assertThat(car.said.map { it.message }).containsExactly("This book could not be loaded")
@@ -128,7 +139,7 @@ class CarAsksTest {
         lastBook = LastBook(BookId("42"), "The Long Road", null)
         closed = true
 
-        assertThat(asks().answer(tapped("book/7")).isFailure).isTrue()
+        assertThat(asks().answer(tapped("book/profile-1/7")).isFailure).isTrue()
         assertThat(asks().answer(said("road")).isFailure).isTrue()
         assertThat(asks().answer(said(null)).isFailure).isTrue()
         assertThat(shelves.searches).isEmpty()

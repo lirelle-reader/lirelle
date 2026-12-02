@@ -78,12 +78,13 @@ class CarLibrary(
 
     /** Everything [place] lists; null when its server could not be had. */
     private suspend fun listed(place: CarPlace): List<CarNode>? = when (place) {
-        CarPlace.Root -> CarPlace.Tab.entries.map(CarNode::Tab)
+        CarPlace.Root -> CarPlace.Tab.main.map(CarNode::Tab)
         CarPlace.Tab.Home -> home()
         CarPlace.Tab.Downloaded -> downloaded()
         CarPlace.Tab.Audiobooks -> books.all()?.map { it.listed(authorLine(it.authors)) }
         CarPlace.Tab.Series -> books.series()
         is CarPlace.OneSeries -> books.ofSeries(place.id)?.map { it.listed(it.seriesLine()) }
+        CarPlace.Tab.Profiles, is CarPlace.OneProfile -> emptyList()
     }
 
     /** The books to listen to that the server finds for [text]: its first ones. Nothing for a blank text. */
@@ -97,9 +98,10 @@ class CarLibrary(
     private fun BookSummary.listed(line: CarLine?, section: CarSection? = null): CarNode.Book =
         carBook(line, section).also { covers.remember(id, coverUrl) }
 
-    /** A list the server could not give is said as one thing: the car has one way to say it. */
+    /** A list the server could not give is said as one thing: sign-in if the session expired, else unreachable. */
     private fun List<CarNode>?.answered(): CarAnswer =
-        this?.let(CarAnswer::Nodes) ?: CarAnswer.Notice(CarNotice.Unreachable)
+        this?.let(CarAnswer::Nodes)
+            ?: CarAnswer.Notice(if (signInNeeded()) CarNotice.SignInNeeded else CarNotice.Unreachable)
 
     /** Why nothing is listed, known before anything is asked; null when the place can be listed. */
     private fun refusal(asksServer: Boolean): CarNotice? = when {

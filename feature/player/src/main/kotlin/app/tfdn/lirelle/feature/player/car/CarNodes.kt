@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.HomeRowKind
 import app.tfdn.lirelle.core.library.model.MediaProfile
+import app.tfdn.lirelle.core.session.ServerKind
 
 private const val MillisPerSecond = 1_000L
 
@@ -14,13 +15,28 @@ sealed interface CarPlace {
     data object Root : CarPlace
 
     /** The tabs of the root, in the order the car shows them. */
-    enum class Tab : CarPlace { Home, Downloaded, Audiobooks, Series }
+    enum class Tab : CarPlace {
+        Home,
+        Audiobooks,
+        Series,
+        Downloaded,
+        Profiles,
+        ;
+
+        companion object {
+            /** The four tabs of a single profile; with Profiles added, Downloaded and Profiles share More. */
+            val main: List<Tab> = listOf(Home, Audiobooks, Series, Downloaded)
+        }
+    }
 
     /** The books of one series that can be listened to. */
     data class OneSeries(val id: SeriesId) : CarPlace
+
+    /** One profile in the Profiles tab: opening it switches to that profile and lists its Home. */
+    data class OneProfile(val id: String) : CarPlace
 }
 
-/** What the car shows of a tab, a book or a series. */
+/** What the car shows of a tab, a book, a series or a profile. */
 sealed interface CarNode {
     data class Tab(val tab: CarPlace.Tab) : CarNode
 
@@ -34,6 +50,20 @@ sealed interface CarNode {
 
     /** @property books how many of its books can be listened to. */
     data class Series(val id: SeriesId, val name: String, val books: Int) : CarNode
+
+    /**
+     * One profile in the Profiles tab.
+     *
+     * @property serverHost non-null only when another listed profile shares both [username] and [kind].
+     */
+    data class Profile(
+        val id: String,
+        val username: String,
+        val kind: ServerKind,
+        val serverHost: String?,
+        val current: Boolean,
+        val signInNeeded: Boolean,
+    ) : CarNode
 }
 
 /**

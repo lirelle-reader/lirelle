@@ -46,6 +46,7 @@ class CarTexts(private val resources: Resources) {
             CarPlace.Tab.Downloaded -> R.string.car_tab_downloaded
             CarPlace.Tab.Audiobooks -> R.string.car_tab_audiobooks
             CarPlace.Tab.Series -> R.string.car_tab_series
+            CarPlace.Tab.Profiles -> R.string.car_tab_profiles
         },
     )
 

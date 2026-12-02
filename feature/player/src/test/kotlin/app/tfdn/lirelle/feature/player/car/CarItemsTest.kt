@@ -71,14 +71,14 @@ class CarItemsTest {
     @Test
     fun `the tabs are named in English`() {
         assertThat(CarPlace.Tab.entries.map { items.of(CarNode.Tab(it)).mediaMetadata.title.toString() })
-            .containsExactly("Home", "Downloaded", "Audiobooks", "Series").inOrder()
+            .containsExactly("Home", "Audiobooks", "Series", "Downloaded", "Profiles").inOrder()
     }
 
     @Test
     @Config(qualifiers = "fr")
     fun `the tabs are named in French`() {
         assertThat(CarPlace.Tab.entries.map { items.of(CarNode.Tab(it)).mediaMetadata.title.toString() })
-            .containsExactly("Accueil", "Téléchargés", "Livres audio", "Séries").inOrder()
+            .containsExactly("Accueil", "Livres audio", "Séries", "Téléchargés", "Profils").inOrder()
     }
 
     @Test
@@ -101,7 +101,7 @@ class CarItemsTest {
     fun `a book is played, not browsed, with its id, its title and the cover the app serves`() {
         val book = book()
 
-        assertThat(book.mediaId).isEqualTo("book/42")
+        assertThat(book.mediaId).isEqualTo("book/profile-1/42")
         assertThat(book.mediaMetadata.isPlayable).isTrue()
         assertThat(book.mediaMetadata.isBrowsable).isFalse()
         assertThat(book.mediaMetadata.mediaType).isEqualTo(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK)

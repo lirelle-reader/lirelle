@@ -63,11 +63,11 @@ class CarBrowserTest {
 
     @Test
     fun `the root lists what the library says it has, as items`() {
-        shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.entries.map(CarNode::Tab))
+        shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.main.map(CarNode::Tab))
 
         val tabs = browser.children(link, "root", 0, 100).now()
 
-        assertThat(tabs.ids()).containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series").inOrder()
+        assertThat(tabs.ids()).containsExactly("tab/home", "tab/audiobooks", "tab/series", "tab/downloaded").inOrder()
         assertThat(checkNotNull(tabs.value).first().mediaMetadata.title.toString()).isEqualTo("Home")
     }
 
@@ -77,7 +77,7 @@ class CarBrowserTest {
 
         val page = browser.children(link, "tab/audiobooks", 3, 25).now()
 
-        assertThat(page.ids()).containsExactly("book/2")
+        assertThat(page.ids()).containsExactly("book/profile-1/2")
         assertThat(shelves.asked).containsExactly(Triple(CarPlace.Tab.Audiobooks, 3, 25))
     }
 
@@ -85,7 +85,8 @@ class CarBrowserTest {
     fun `a series lists its books`() {
         shelves.places[CarPlace.OneSeries(SeriesId("4"))] = CarAnswer.Nodes(listOf(road, river))
 
-        assertThat(browser.children(link, "series/4", 0, 100).now().ids()).containsExactly("book/1", "book/2").inOrder()
+        assertThat(browser.children(link, "series/4", 0, 100).now().ids())
+            .containsExactly("book/profile-1/1", "book/profile-1/2").inOrder()
     }
 
     @Test
@@ -147,7 +148,8 @@ class CarBrowserTest {
         browser.children(link, "series/4", 0, 100).now()
 
         assertThat(browser.item("series/4").now().value?.mediaMetadata?.title.toString()).isEqualTo("A Saga")
-        assertThat(browser.item("book/1").now().value?.mediaMetadata?.title.toString()).isEqualTo("The Long Road")
+        assertThat(browser.item("book/profile-1/1").now().value?.mediaMetadata?.title.toString())
+            .isEqualTo("The Long Road")
     }
 
     @Test
@@ -155,7 +157,7 @@ class CarBrowserTest {
         shelves.searched = CarAnswer.Nodes(listOf(road))
         browser.search(link, "road", null).now()
 
-        assertThat(browser.item("book/1").now().value?.mediaId).isEqualTo("book/1")
+        assertThat(browser.item("book/profile-1/1").now().value?.mediaId).isEqualTo("book/profile-1/1")
     }
 
     @Test
@@ -183,8 +185,8 @@ class CarBrowserTest {
         shelves.searched = CarAnswer.Nodes(listOf(road, river))
         browser.search(link, "road", null).now()
 
-        assertThat(browser.searchResult(link, "road", 0, 1).now().ids()).containsExactly("book/1")
-        assertThat(browser.searchResult(link, "road", 1, 1).now().ids()).containsExactly("book/2")
+        assertThat(browser.searchResult(link, "road", 0, 1).now().ids()).containsExactly("book/profile-1/1")
+        assertThat(browser.searchResult(link, "road", 1, 1).now().ids()).containsExactly("book/profile-1/2")
         assertThat(browser.searchResult(link, "road", 2, 1).now().ids()).isEmpty()
         assertThat(shelves.searches).containsExactly("road")
     }
@@ -194,9 +196,9 @@ class CarBrowserTest {
         shelves.searched = CarAnswer.Nodes(listOf(road))
         browser.search(link, "road", null).now()
 
-        assertThat(browser.searchResult(link, "river", 0, 100).now().ids()).containsExactly("book/1")
+        assertThat(browser.searchResult(link, "river", 0, 100).now().ids()).containsExactly("book/profile-1/1")
         assertThat(browser.searchResult(FakeCarLink("another car"), "road", 0, 100).now().ids())
-            .containsExactly("book/1")
+            .containsExactly("book/profile-1/1")
         assertThat(shelves.searches).containsExactly("road", "river", "road").inOrder()
     }
 

@@ -26,7 +26,7 @@ import app.tfdn.lirelle.feature.player.R
 class CarItems(
     private val resources: Resources,
     private val coverAuthority: String,
-    private val profileId: String,
+    val profileId: String,
 ) {
     private val texts = CarTexts(resources)
 
@@ -46,6 +46,9 @@ class CarItems(
         is CarNode.Series -> folder(MediaMetadata.MEDIA_TYPE_FOLDER_AUDIO_BOOKS)
             .setTitle(node.name)
             .setSubtitle(texts.seriesBooks(node.books))
+        is CarNode.Profile -> folder(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+            .setTitle(node.username)
+            .setSubtitle(profileSubtitle(resources, node))
         is CarNode.Book -> MediaMetadata.Builder()
             .setIsPlayable(true)
             .setIsBrowsable(false)
@@ -54,7 +57,7 @@ class CarItems(
             .setSubtitle(node.line?.let(texts::line))
             .setArtworkUri(CarCovers.uri(coverAuthority, profileId, node.id))
             .setExtras(node.section?.let(::group))
-    }.build().item(CarIds.of(node))
+    }.build().item(CarIds.of(node, profileId))
 
     /** What is opened, never played: its books show as a grid of covers, its folders as a list. */
     private fun folder(mediaType: @MediaMetadata.MediaType Int): MediaMetadata.Builder = MediaMetadata.Builder()
@@ -91,6 +94,7 @@ private val CarPlace.Tab.icon: Int
         CarPlace.Tab.Downloaded -> R.drawable.ic_car_downloaded
         CarPlace.Tab.Audiobooks -> R.drawable.ic_car_audiobooks
         CarPlace.Tab.Series -> R.drawable.ic_car_series
+        CarPlace.Tab.Profiles -> R.drawable.ic_car_profiles
     }
 
 /** The item of the media id [id] that shows this. */
