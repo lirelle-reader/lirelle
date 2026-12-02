@@ -23,7 +23,7 @@ import com.google.common.util.concurrent.ListenableFuture
  *
  * @param library null where nothing is browsed: every question is then unsupported.
  */
-abstract class CarLibraryCallback(private val library: CarBrowser?) : MediaLibrarySession.Callback {
+abstract class CarLibraryCallback(private val library: CarBrowseHandler?) : MediaLibrarySession.Callback {
 
     /** Who [controller] is. */
     abstract fun kindOf(session: MediaSession, controller: MediaSession.ControllerInfo): ControllerKind
@@ -75,7 +75,7 @@ abstract class CarLibraryCallback(private val library: CarBrowser?) : MediaLibra
     private fun <T : Any> forCar(
         session: MediaLibrarySession,
         controller: MediaSession.ControllerInfo,
-        ask: CarBrowser.(CarLink) -> ListenableFuture<LibraryResult<T>>,
+        ask: CarBrowseHandler.(CarLink) -> ListenableFuture<LibraryResult<T>>,
     ): ListenableFuture<LibraryResult<T>> = when {
         library == null -> Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED))
         kindOf(session, controller) != ControllerKind.Car ->

@@ -223,30 +223,34 @@ class ProfileLeavingTest {
         }
 
     /**
-     * As far as a test without a player goes: the service made for a profile ends when the app goes to
-     * another, gives no session from then on, and one made afterwards is the new profile's. That the app's
-     * controller tries again until the service is a new one is `ConnectionRetryTest`'s; what plays is the
-     * device smoke's.
+     * On a profile switch, the playback service stays alive (so Android Auto keeps its session), releases the
+     * previous profile's player (`PlaybackShutdown.reading` becomes false before the profile closes), and
+     * activates the new profile's player.
      */
     @Test
-    fun `the playback service of the profile left ends at the switch, and the next one is the new profile's`(): Unit =
+    fun `the playback service releases the profile left at the switch and activates the new one`(): Unit =
         runBlocking {
-            device.shows(SecondProfile)
+            val second = device.shows(SecondProfile)
+            val secondShutdown = second.profile<PlayerProfileEntry>().playbackParts().shutdown
             val service = serviceStarted()
             assertWithMessage("session").that(service.session()).isNotNull()
             assertThat(service.stopped()).isFalse()
+            assertThat(secondShutdown.reading.value).isTrue()
 
-            device.switchesTo(FirstProfile)
+            val first = device.switchesTo(FirstProfile)
+            val firstShutdown = first.profile<PlayerProfileEntry>().playbackParts().shutdown
 
-            until("the service of the profile left stops itself") { service.stopped() }
-            // Still there until the system ends it, with a profile open that is not its own: it refuses.
-            assertWithMessage("session of the service left").that(service.session()).isNull()
+            until("the service releases the previous profile and activates the next") {
+                !secondShutdown.reading.value && firstShutdown.reading.value
+            }
+            assertThat(service.stopped()).isFalse()
+            assertWithMessage("session stays live across switch").that(service.session()).isNotNull()
 
-            val next = serviceStarted()
-            assertWithMessage("session of the next service").that(next.session()).isNotNull()
-            assertThat(next.stopped()).isFalse()
-            // And it is the profile's that is current now: it ends with it, in its turn.
-            device.switchesTo(SecondProfile)
-            until("the next service stops itself when its own profile is left") { next.stopped() }
+            val back = device.switchesTo(SecondProfile)
+            val backShutdown = back.profile<PlayerProfileEntry>().playbackParts().shutdown
+            until("the service switches back to the second profile") {
+                !firstShutdown.reading.value && backShutdown.reading.value
+            }
+            assertThat(service.stopped()).isFalse()
         }
 }

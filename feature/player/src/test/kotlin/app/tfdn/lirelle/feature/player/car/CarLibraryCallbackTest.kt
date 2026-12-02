@@ -78,7 +78,7 @@ class CarLibraryCallbackTest {
 
     @Test
     fun `a car is given the root, its tabs, an item and a search`() {
-        service.shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.entries.map(CarNode::Tab))
+        service.shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.main.map(CarNode::Tab))
         service.shelves.searched = CarAnswer.Nodes(listOf(CarNode.Book(BookId("1"), "The Long Road", null)))
 
         assertThat(commands.onGetLibraryRoot(session, car, null).get().value?.mediaId).isEqualTo("root")

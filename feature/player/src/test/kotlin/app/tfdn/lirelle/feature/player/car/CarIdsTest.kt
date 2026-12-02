@@ -12,12 +12,15 @@ class CarIdsTest {
     fun `the root and the tabs have the ids the car is given`() {
         assertThat(CarIds.of(CarPlace.Root)).isEqualTo("root")
         assertThat(CarPlace.Tab.entries.map { CarIds.of(it) })
-            .containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series").inOrder()
+            .containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series", "tab/profiles").inOrder()
     }
 
     @Test
     fun `a place is found again from its id`() {
-        val places = listOf(CarPlace.Root) + CarPlace.Tab.entries + CarPlace.OneSeries(SeriesId("4"))
+        val places = listOf(CarPlace.Root) +
+            CarPlace.Tab.entries +
+            CarPlace.OneSeries(SeriesId("4")) +
+            CarPlace.OneProfile("profile-1")
 
         places.forEach { assertThat(CarIds.placeOf(CarIds.of(it))).isEqualTo(it) }
     }

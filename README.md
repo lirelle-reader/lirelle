@@ -38,8 +38,9 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   shown one after the other; a page that does not cut well is shown whole.
 - **Audiobooks**, with read-along for the books that carry it, audio bookmarks, playback speed and a sleep timer.
 - **In the car, with Android Auto**: the audiobooks and read-along books of the open profile — the Home rows, the
-  downloaded books, the audio library and its series, and search. A build installed outside Google Play shows in
-  Android Auto once "Unknown sources" is turned on in Android Auto's developer settings.
+  downloaded books, the audio library and its series, search, and switching between profiles from the car when
+  several accounts are signed in. A build installed outside Google Play shows in Android Auto once "Unknown
+  sources" is turned on in Android Auto's developer settings.
 - **Offline**: download books, comics and audiobooks to read and listen without a network; your progress is sent to
   the server when the network is back.
 - **Reading history**, and the progress made on your other devices.
@@ -64,8 +65,7 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   downloading needs the account's download permission.
 - With Kavita, there are no audiobooks, no bookmarks, highlights or notes, and no ratings; reading an EPUB and
   downloading need the account's Download role.
-- In the car, it does not switch profiles: Android Auto shows the profile open on the phone. Cars with Android
-  built in (Android Automotive) are not supported.
+- Cars with Android built in (Android Automotive) are not supported.
 - It runs on Android 14 or later only.
 
 ## Built with AI

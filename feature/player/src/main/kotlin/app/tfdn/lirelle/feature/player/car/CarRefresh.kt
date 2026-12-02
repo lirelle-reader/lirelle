@@ -30,7 +30,9 @@ internal fun CoroutineScope.refreshCars(
         combine(signInNeeded, online) { needed, reached -> needed to (reached && !needed) }
             .distinctUntilChanged()
             .drop(1)
-            .collect { (CarPlace.Tab.entries - CarPlace.Tab.Downloaded).forEach(changed) }
+            .collect {
+                listOf(CarPlace.Tab.Home, CarPlace.Tab.Audiobooks, CarPlace.Tab.Series).forEach(changed)
+            }
     }
     launch { keptAudio.distinctUntilChanged().drop(1).collect { changed(CarPlace.Tab.Downloaded) } }
 }

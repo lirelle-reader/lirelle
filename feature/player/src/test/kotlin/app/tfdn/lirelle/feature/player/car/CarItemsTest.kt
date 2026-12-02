@@ -71,14 +71,14 @@ class CarItemsTest {
     @Test
     fun `the tabs are named in English`() {
         assertThat(CarPlace.Tab.entries.map { items.of(CarNode.Tab(it)).mediaMetadata.title.toString() })
-            .containsExactly("Home", "Downloaded", "Audiobooks", "Series").inOrder()
+            .containsExactly("Home", "Downloaded", "Audiobooks", "Series", "Profiles").inOrder()
     }
 
     @Test
     @Config(qualifiers = "fr")
     fun `the tabs are named in French`() {
         assertThat(CarPlace.Tab.entries.map { items.of(CarNode.Tab(it)).mediaMetadata.title.toString() })
-            .containsExactly("Accueil", "Téléchargés", "Livres audio", "Séries").inOrder()
+            .containsExactly("Accueil", "Téléchargés", "Livres audio", "Séries", "Profils").inOrder()
     }
 
     @Test

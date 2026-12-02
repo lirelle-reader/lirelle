@@ -5,6 +5,10 @@
     <string name="car_tab_downloaded">Téléchargés</string>
     <string name="car_tab_audiobooks">Livres audio</string>
     <string name="car_tab_series">Séries</string>
+    <string name="car_tab_profiles">Profils</string>
+    <!-- Under a profile in the car's Profiles tab; %1$s is the server kind (and host when disambiguated). -->
+    <string name="car_profile_active">Actif · %1$s</string>
+    <string name="car_profile_sign_in">Connexion requise · %1$s</string>
     <!-- The groups of the car's Home tab: the phone's Home rows of the same names -->
     <string name="car_section_continue">Reprendre</string>
     <string name="car_section_up_next">À suivre</string>

@@ -153,11 +153,19 @@ class PlaybackServiceProfileCarTest {
     }
 
     /** The root, its tabs, a tab's books and a search are those of the profile [profileId], whose book is [book]. */
-    private suspend fun CarAtTheService.assertShows(profileId: String, book: Long) {
+    private suspend fun CarAtTheService.assertShows(
+        profileId: String,
+        book: Long,
+        severalProfiles: Boolean = false,
+    ) {
         val root = root()
         assertWithMessage("root").that(root.value?.mediaId).isEqualTo(Tabs)
-        assertWithMessage("tabs").that(children(Tabs).ids())
-            .containsExactly("tab/home", "tab/downloaded", Audiobooks, "tab/series").inOrder()
+        val expectedTabs = if (severalProfiles) {
+            listOf("tab/home", "tab/downloaded", Audiobooks, "tab/series", "tab/profiles")
+        } else {
+            listOf("tab/home", "tab/downloaded", Audiobooks, "tab/series")
+        }
+        assertWithMessage("tabs").that(children(Tabs).ids()).containsExactlyElementsIn(expectedTabs).inOrder()
         val listed = children(Audiobooks)
         assertWithMessage("audiobooks").that(listed.ids()).containsExactly("book/$book")
         assertWithMessage("cover's address").that(listed.value?.single()?.mediaMetadata?.artworkUri)
@@ -196,35 +204,44 @@ class PlaybackServiceProfileCarTest {
         }
 
     @Test
-    fun `the profile changed - the car is shown the new one's, and nothing of the first is served`(): Unit =
+    fun `the profile changed - the car stays connected, sees the new one, and can switch back`(): Unit =
         runBlocking {
             val ann = device.signsInOn(anns, Ann)
-            val first = service()
-            val stayed = CarAtTheService(first)
-            stayed.assertShows(ann.id, AnnBook)
+            val service = service()
+            val car = CarAtTheService(service)
+            car.assertShows(ann.id, AnnBook, severalProfiles = false)
             assertThat(served(coverUri(ann.id, AnnBook)).isSuccess).isTrue()
 
             val bob = device.signsInOn(bobs, Bob)
-            until("the first profile's service stops itself") { first.stopped() }
+            until("the service switches to Bob without stopping") {
+                !service.stopped() && car.children(Audiobooks).ids() == listOf("book/$BobBook")
+            }
             val heardByAnns = anns.heard
 
-            // A car that still holds the first service's session is listed nothing of the profile that closed.
-            val codes = listOf(stayed.root(), stayed.children(Tabs), stayed.children(Audiobooks), stayed.search("road"))
-                .map { it.resultCode }
-            assertThat(codes.toSet()).containsExactly(SessionError.ERROR_INVALID_STATE)
-            // The cover it was shown, fetched and kept in the first profile's folder, is refused from now on.
+            // The same connected car now sees Bob's tabs (including Profiles), books, search and covers.
+            car.assertShows(bob.id, BobBook, severalProfiles = true)
+            // Ann's cover is refused from now on.
             assertThat(served(coverUri(ann.id, AnnBook)).exceptionOrNull())
                 .isInstanceOf(FileNotFoundException::class.java)
-
-            CarAtTheService(service()).assertShows(bob.id, BobBook)
             assertThat(served(coverUri(bob.id, BobBook)).getOrThrow())
                 .isEqualTo("/api/v1/books/$BobBook/thumbnail for ${bearerFromServer(Bob)}")
-            // The first profile's book under the new profile's name: the new profile's server has no such cover.
             assertThat(served(coverUri(bob.id, AnnBook)).exceptionOrNull())
                 .isInstanceOf(FileNotFoundException::class.java)
-            // All of it asked of the new profile's server, as its account: the first one's heard nothing.
             assertThat(anns.heard).isEqualTo(heardByAnns)
             assertThat(anns.tokensShown()).containsExactly(bearerFromServer(Ann))
             assertThat(bobs.tokensShown()).containsExactly(bearerFromServer(Bob))
+
+            // The car lists both profiles in tab/profiles and switches back to Ann by opening Ann's profile folder.
+            assertThat(car.children("tab/profiles").ids())
+                .containsExactly("profile/${bob.id}", "profile/${ann.id}").inOrder()
+            val annHome = car.children("profile/${ann.id}")
+            assertThat(annHome.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+            assertThat(device.data.openProfiles().current.value?.profileId).isEqualTo(ann.id)
+
+            car.assertShows(ann.id, AnnBook, severalProfiles = true)
+            assertThat(served(coverUri(ann.id, AnnBook)).getOrThrow())
+                .isEqualTo("/api/v1/books/$AnnBook/thumbnail for ${bearerFromServer(Ann)}")
+            assertThat(served(coverUri(bob.id, BobBook)).exceptionOrNull())
+                .isInstanceOf(FileNotFoundException::class.java)
         }
 }

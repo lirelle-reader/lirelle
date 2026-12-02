@@ -63,7 +63,7 @@ class CarBrowserTest {
 
     @Test
     fun `the root lists what the library says it has, as items`() {
-        shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.entries.map(CarNode::Tab))
+        shelves.places[CarPlace.Root] = CarAnswer.Nodes(CarPlace.Tab.main.map(CarNode::Tab))
 
         val tabs = browser.children(link, "root", 0, 100).now()
 

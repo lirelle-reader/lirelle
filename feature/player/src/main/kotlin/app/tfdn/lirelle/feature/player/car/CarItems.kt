@@ -46,6 +46,9 @@ class CarItems(
         is CarNode.Series -> folder(MediaMetadata.MEDIA_TYPE_FOLDER_AUDIO_BOOKS)
             .setTitle(node.name)
             .setSubtitle(texts.seriesBooks(node.books))
+        is CarNode.Profile -> folder(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+            .setTitle(node.username)
+            .setSubtitle(profileSubtitle(resources, node))
         is CarNode.Book -> MediaMetadata.Builder()
             .setIsPlayable(true)
             .setIsBrowsable(false)
@@ -91,6 +94,7 @@ private val CarPlace.Tab.icon: Int
         CarPlace.Tab.Downloaded -> R.drawable.ic_car_downloaded
         CarPlace.Tab.Audiobooks -> R.drawable.ic_car_audiobooks
         CarPlace.Tab.Series -> R.drawable.ic_car_series
+        CarPlace.Tab.Profiles -> R.drawable.ic_car_profiles
     }
 
 /** The item of the media id [id] that shows this. */
