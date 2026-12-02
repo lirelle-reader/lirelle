@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
  * sent. Ids are the app's own ([MarkId]).
  */
 interface Marks {
+    /** Whether the open profile's server accepts comic/DjVu page-level notes. */
+    val supportsPageNotes: suspend () -> Boolean get() = { false }
+
     /** The book's marks as shown, in reading order, each time they change. */
     fun of(bookId: BookId): Flow<BookMarks>
 

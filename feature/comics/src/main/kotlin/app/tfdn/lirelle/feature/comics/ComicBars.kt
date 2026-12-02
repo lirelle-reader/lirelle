@@ -1,19 +1,24 @@
 package app.tfdn.lirelle.feature.comics
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewComfy
 import androidx.compose.material3.Icon
@@ -28,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,10 +41,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.library.model.SeriesRef
 import app.tfdn.lirelle.core.ui.seriesNameWithPosition
+import app.tfdn.lirelle.feature.comics.notes.parseNoteColour
 import app.tfdn.lirelle.core.ui.R as UiR
 
 const val ComicTopBarTag = "comic-top-bar"
 const val ComicBottomBarTag = "comic-bottom-bar"
+const val ComicNotesButtonTag = "comic-notes-button"
 const val ComicSettingsButtonTag = "comic-settings-button"
 const val ComicPanelModeButtonTag = "comic-panel-mode-button"
 
@@ -81,6 +89,7 @@ internal fun ComicTopBar(
     onSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onPanelMode: ((Boolean) -> Unit)? = null,
+    onNotes: (() -> Unit)? = null,
 ) {
     val edges = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ReaderBar(modifier.testTag(ComicTopBarTag)) {
@@ -95,11 +104,42 @@ internal fun ComicTopBar(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(UiR.string.navigate_back))
             }
             BarTitle(state.title, state.series, Modifier.weight(1f).padding(horizontal = 4.dp))
+            if (onNotes != null && state.notes.offered) {
+                NotesButton(
+                    count = state.notes.items.size,
+                    indicatorHex = state.notes.indicatorColor(state.spread?.pages.orEmpty()),
+                    onClick = onNotes,
+                )
+            }
             if (onPanelMode != null && state.panels.offered) PanelModeButton(state.panels.on, onPanelMode)
             if (onSettings != null) {
                 IconButton(onClick = onSettings, modifier = Modifier.size(MinTarget).testTag(ComicSettingsButtonTag)) {
                     Icon(Icons.Outlined.Tune, stringResource(R.string.comics_settings))
                 }
+            }
+        }
+    }
+}
+
+/** Notes button in the top bar, showing a coloured indicator dot when the current spread holds a note. */
+@Composable
+private fun NotesButton(count: Int, indicatorHex: String?, onClick: () -> Unit) {
+    val description = if (count > 0) {
+        pluralStringResource(R.plurals.comics_notes_button_count, count, count)
+    } else {
+        stringResource(R.string.comics_notes_button)
+    }
+    IconButton(onClick = onClick, modifier = Modifier.size(MinTarget).testTag(ComicNotesButtonTag)) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Outlined.StickyNote2, description)
+            if (indicatorHex != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size(8.dp)
+                        .background(parseNoteColour(indicatorHex), CircleShape),
+                )
             }
         }
     }

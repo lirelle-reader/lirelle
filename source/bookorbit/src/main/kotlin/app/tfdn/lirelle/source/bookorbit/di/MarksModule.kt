@@ -11,6 +11,7 @@ import app.tfdn.lirelle.source.bookorbit.library.DefaultMarksRepository
 import app.tfdn.lirelle.source.bookorbit.library.MarksApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,10 +36,12 @@ internal object MarksModule {
     fun marksRepository(
         api: ApiProvider<MarksApi>,
         @SourceOf(ServerKind.BookOrbit) json: Json,
+        features: ServerFeatures,
         session: ProfileSession,
     ): MarksRepository = DefaultMarksRepository(
         api = api,
         errors = ErrorMapper(json),
         serverUrl = { session.session.value.serverUrl },
+        features = features,
     )
 }

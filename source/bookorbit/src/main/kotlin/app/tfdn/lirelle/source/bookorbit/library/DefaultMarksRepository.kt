@@ -12,6 +12,7 @@ import app.tfdn.lirelle.core.library.model.ServerBookmark
 import app.tfdn.lirelle.core.library.model.ServerHighlight
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.bookorbit.library.dto.AnnotationPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookmarkDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookmarkWriteDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.HighlightDto
@@ -19,6 +20,7 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.HighlightWriteDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.markIdOf
 import java.time.Instant
@@ -36,7 +38,10 @@ internal class DefaultMarksRepository(
     private val api: ApiProvider<MarksApi>,
     private val errors: ErrorMapper,
     private val serverUrl: () -> String?,
+    private val features: ServerFeatures? = null,
 ) : MarksRepository {
+
+    override suspend fun supportsPageNotes(): Boolean = features?.supportsPageNotes() == true
 
     private suspend fun <T> call(block: suspend (MarksApi) -> T): ApiResult<T> {
         val remote = serverUrl()?.let(api::forServer) ?: return ApiResult.Failure(ApiError.SessionExpired)
@@ -69,6 +74,7 @@ internal class DefaultMarksRepository(
     override suspend fun addHighlight(bookId: BookId, highlight: NewHighlight) = call { api ->
         val write = HighlightWriteDto(
             cfi = highlight.cfi,
+            page = highlight.page?.let(::AnnotationPageDto),
             bookFileId = highlight.fileId.bookOrbit(),
             text = highlight.text,
             color = highlight.color,
@@ -148,4 +154,5 @@ private fun highlight(dto: HighlightDto) = ServerHighlight(
     positionStatus = status(dto.positionStatus),
     createdAt = instant(dto.highlightedAt) ?: instant(dto.createdAt) ?: Instant.EPOCH,
     updatedAt = instant(dto.updatedAt),
+    page = dto.page?.page,
 )

@@ -17,10 +17,16 @@ internal data class BookmarkDto(
     val createdAt: String? = null,
 )
 
+/** Zero-based page position of a comic or DjVu page note (BookOrbit 3.11.0+). */
+@Serializable
+internal data class AnnotationPageDto(val page: Int)
+
 @Serializable
 internal data class HighlightDto(
     val id: Long,
     val cfi: String? = null,
+    val page: AnnotationPageDto? = null,
+    val pageno: Int? = null,
     val text: String = "",
     val color: String = "",
     val style: String? = null,
@@ -37,10 +43,11 @@ internal data class HighlightDto(
 @Serializable
 internal data class BookmarkWriteDto(val cfi: String, val title: String, val bookFileId: Long)
 
-/** A null [note] or [chapterTitle] is left out. */
+/** A null [cfi], [page], [note] or [chapterTitle] is left out (`explicitNulls = false`). */
 @Serializable
 internal data class HighlightWriteDto(
-    val cfi: String,
+    val cfi: String? = null,
+    val page: AnnotationPageDto? = null,
     val bookFileId: Long,
     val text: String,
     val color: String,

@@ -68,6 +68,7 @@
     <string name="read_detail_sessions">Sessions</string>
     <string name="read_detail_rate_error">The rating could not be saved</string>
     <string name="read_detail_highlights">Highlights</string>
+    <string name="read_detail_page">Page %1$d</string>
     <string name="read_detail_journal">Journal</string>
     <string name="read_detail_open_book">Open book page</string>
     <string name="read_detail_untitled">Unknown book</string>

@@ -42,7 +42,10 @@ data class Bookmark(
     val createdAt: Instant,
 )
 
-/** [serverId] is null until the server took the highlight; [cfi] null when it cannot be placed. */
+/**
+ * [serverId] is null until the server took the highlight; [cfi] null when it cannot be placed (or for a
+ * comic/DjVu page note, which sets 0-based [page]).
+ */
 data class Highlight(
     val id: MarkId,
     val serverId: ServerMarkId?,
@@ -56,6 +59,7 @@ data class Highlight(
     val origin: MarkOrigin,
     val positionStatus: PositionStatus?,
     val createdAt: Instant,
+    val page: Int? = null,
 )
 
 /** One book's marks, as shown: the server's, with the changes still waiting applied. */

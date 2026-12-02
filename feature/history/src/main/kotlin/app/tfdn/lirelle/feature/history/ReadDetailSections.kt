@@ -113,10 +113,18 @@ internal fun MarksSections(marks: MarksUi, onRetry: () -> Unit) {
 @Composable
 private fun LoadedMarks(marks: ReadMarks) {
     if (marks.highlightCount > 0) {
+        val entries = marks.highlights.take(MaxHighlights).mapNotNull { highlight ->
+            val body = highlight.text.takeIf { it.isNotBlank() }
+                ?: highlight.note?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val location = highlight.chapterTitle?.takeIf { it.isNotBlank() }
+                ?: highlight.pageNumber?.let { stringResource(R.string.read_detail_page, it) }
+            body to location
+        }
         MarkSection(
             title = stringResource(R.string.read_detail_highlights),
             count = pluralStringResource(R.plurals.history_highlight_count, marks.highlightCount, marks.highlightCount),
-            entries = marks.highlights.take(MaxHighlights).map { it.text to it.chapterTitle },
+            entries = entries,
         )
     }
     if (marks.journalCount > 0) {

@@ -50,6 +50,7 @@ internal data class StoredHighlight(
     val positionStatus: PositionStatus? = null,
     @Serializable(InstantAsText::class) val createdAt: Instant,
     override val deleted: Boolean = false,
+    val page: Int? = null,
 ) : StoredMark
 
 /** One book's marks, shown or remembered. [fileId]: the file their places are given in (see [HeldBook]). */
@@ -106,9 +107,18 @@ internal fun StoredMarksState.applied(change: MarkChange, now: Instant) =
 
 internal fun StoredMarksState.enqueued(change: MarkChange) = withQueue(queue().enqueued(change))
 
+private val HighlightOrder = Comparator<Highlight> { a, b ->
+    when {
+        a.page != null && b.page != null -> compareValuesBy(a, b, { it.page }, { it.createdAt })
+        a.page != null -> 1
+        b.page != null -> -1
+        else -> CfiOrder.compare(a.cfi, b.cfi)
+    }
+}
+
 internal fun StoredBook.shown() = BookMarks(
     bookmarks = bookmarks.filterNot { it.deleted }.map { it.bookmark() }.sortedWith(compareBy(CfiOrder) { it.cfi }),
-    highlights = highlights.filterNot { it.deleted }.map { it.highlight() }.sortedWith(compareBy(CfiOrder) { it.cfi }),
+    highlights = highlights.filterNot { it.deleted }.map { it.highlight() }.sortedWith(HighlightOrder),
 )
 
 internal fun StoredBook.held() = HeldBook(fileId, bookmarks.map { it.bookmark() }, highlights.map { it.highlight() })
@@ -116,11 +126,13 @@ internal fun StoredBook.held() = HeldBook(fileId, bookmarks.map { it.bookmark() 
 private fun StoredBookmark.bookmark() = Bookmark(MarkId(id), serverId, cfi, title, note, origin, createdAt)
 
 private fun StoredHighlight.highlight() = Highlight(
-    MarkId(id), serverId, cfi, text, color, style, note, chapterTitle, chapterIndex, origin, positionStatus, createdAt,
+    MarkId(id), serverId, cfi, text, color, style, note, chapterTitle, chapterIndex, origin, positionStatus,
+    createdAt, page,
 )
 
 internal fun ServerBookmark.stored(id: String) = StoredBookmark(id, this.id, cfi, title, note, origin, createdAt)
 
 internal fun ServerHighlight.stored(id: String) = StoredHighlight(
-    id, this.id, cfi, text, color, style, note, chapterTitle, chapterIndex, origin, positionStatus, createdAt,
+    id, this.id, cfi, text, color, style, note, chapterTitle, chapterIndex, origin, positionStatus,
+    createdAt, page = page,
 )

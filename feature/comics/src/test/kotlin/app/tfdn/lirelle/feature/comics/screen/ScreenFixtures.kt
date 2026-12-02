@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.ids.SeriesId
+import app.tfdn.lirelle.core.reader.marks.MarkId
 import app.tfdn.lirelle.core.comics.settings.Fit
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.feature.comics.ComicEndActions
@@ -130,6 +131,66 @@ internal class RecordingActions(private val navigation: RecordingNavigation = Re
 
     override fun toggleBars() {
         calls += "toggleBars"
+    }
+
+    override fun openNotesSheet() {
+        calls += "openNotesSheet"
+    }
+
+    override fun closeNotesSheet() {
+        calls += "closeNotesSheet"
+    }
+
+    override fun startNewNote() {
+        calls += "startNewNote"
+    }
+
+    override fun startEditNote(id: MarkId) {
+        calls += "startEditNote ${id.value}"
+    }
+
+    override fun selectNotePage(page: Int) {
+        calls += "selectNotePage $page"
+    }
+
+    override fun setNoteColour(color: String) {
+        calls += "setNoteColour $color"
+    }
+
+    override fun editNoteText(text: String) {
+        calls += "editNoteText $text"
+    }
+
+    override fun saveNote() {
+        calls += "saveNote"
+    }
+
+    override fun deleteNote(id: MarkId) {
+        calls += "deleteNote ${id.value}"
+    }
+
+    override fun undoDeleteNote() {
+        calls += "undoDeleteNote"
+    }
+
+    override fun dismissUndoNote(id: MarkId) {
+        calls += "dismissUndoNote ${id.value}"
+    }
+
+    override fun closeNoteEditor() {
+        calls += "closeNoteEditor"
+    }
+
+    override fun discardNoteEditor() {
+        calls += "discardNoteEditor"
+    }
+
+    override fun keepEditingNote() {
+        calls += "keepEditingNote"
+    }
+
+    override fun jumpToNote(page: Int) {
+        calls += "jumpToNote $page"
     }
 
     override fun hideBars() {

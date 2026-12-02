@@ -18,6 +18,7 @@ import app.tfdn.lirelle.core.reader.sync.SessionClockFactory
 import app.tfdn.lirelle.core.testing.FakeComicPages
 import app.tfdn.lirelle.core.testing.FakeComicPagesOpener
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
+import app.tfdn.lirelle.core.testing.FakeMarks
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.InMemoryComicSettingsStore
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
@@ -74,6 +75,7 @@ internal class ComicHarness(
     detail: BookDetail = sampleComicDetail(),
     val settings: ComicSettingsStore = InMemoryComicSettingsStore(noticeSeen = true),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
+    val marks: FakeMarks = FakeMarks(),
 ) {
     val clocks = TestClocks()
     val library = FakeLibraryRepository().apply { bookResult = ApiResult.Success(detail) }
@@ -102,12 +104,15 @@ internal class ComicHarness(
         books = ComicBooks(library, kept, downloads),
         end = EndOfAlbumServices(repository, changes, DeviceCopySources(downloads, deletions), capabilities),
         openers = ComicOpeners(opener, panelsOpener),
-        positions = PositionSyncFactory(repository, store, outbox, flusher, clocks.wall),
-        clocks = SessionClockFactory(clocks.monotonic, clocks.wall),
-        outbox = outbox,
-        flusher = flusher,
+        session = ComicSessionServices(
+            positions = PositionSyncFactory(repository, store, outbox, flusher, clocks.wall),
+            clocks = SessionClockFactory(clocks.monotonic, clocks.wall),
+            outbox = outbox,
+            flusher = flusher,
+        ),
         settings = settings,
         timings = timings,
+        marks = marks,
     )
     private val lasting =
         CoroutineScope(scope.backgroundScope.coroutineContext + UnconfinedTestDispatcher(scope.testScheduler))

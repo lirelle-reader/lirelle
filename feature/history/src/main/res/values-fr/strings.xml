@@ -77,6 +77,7 @@
     <string name="read_detail_sessions">Séances</string>
     <string name="read_detail_rate_error">La note n’a pas pu être enregistrée</string>
     <string name="read_detail_highlights">Surlignages</string>
+    <string name="read_detail_page">Page %1$d</string>
     <string name="read_detail_journal">Carnet</string>
     <string name="read_detail_open_book">Ouvrir la fiche</string>
     <string name="read_detail_untitled">Livre inconnu</string>

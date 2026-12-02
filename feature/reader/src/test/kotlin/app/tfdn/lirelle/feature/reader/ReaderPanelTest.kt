@@ -358,6 +358,20 @@ class ReaderPanelTest {
         compose.onNodeWithText(text(R.string.reader_notes_empty)).assertIsDisplayed()
     }
 
+    @Test
+    fun `comic page notes on multi-format books are excluded from the EPUB notes list`() {
+        val marks = BookMarks(
+            highlights = listOf(
+                sampleHighlight("h1", cfi = null, text = "").copy(note = "Comic splash note", page = 5),
+                sampleHighlight("h2", cfi = "epubcfi(/6/4!/4/2,/1:0,/1:5)", text = "EPUB quote").copy(createdAt = Now),
+            ),
+        )
+        show(base.copy(panelTab = PanelTab.Notes, marks = marks))
+
+        compose.onNodeWithText("Comic splash note").assertDoesNotExist()
+        compose.onNodeWithText("EPUB quote").assertIsDisplayed()
+    }
+
     private companion object {
         val Now: Instant = Instant.parse("2026-11-14T10:00:00Z")
         val Day: Duration = Duration.ofDays(1)

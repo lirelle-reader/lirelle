@@ -29,6 +29,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.feature.comics.end.ComicEndSheet
 import app.tfdn.lirelle.feature.comics.end.EndedBook
+import app.tfdn.lirelle.feature.comics.notes.ComicNoteEditorSheet
+import app.tfdn.lirelle.feature.comics.notes.ComicNotesSheet
 import app.tfdn.lirelle.feature.comics.page.ComicSpreadView
 import app.tfdn.lirelle.feature.comics.page.SpreadColours
 import app.tfdn.lirelle.feature.comics.page.colours
@@ -136,6 +138,7 @@ private fun BoxScope.OpenAlbum(state: ComicReaderUiState, actions: ComicReaderAc
             onBack = actions::leave,
             onSettings = { settingsOpen = true },
             onPanelMode = actions::setPanelMode,
+            onNotes = actions::openNotesSheet,
         )
     }
     Column(Modifier.align(Alignment.BottomCenter)) {
@@ -145,6 +148,13 @@ private fun BoxScope.OpenAlbum(state: ComicReaderUiState, actions: ComicReaderAc
     if (settingsOpen) {
         val onZones = (actions::showZones).takeIf { debuggable }
         ComicSettingsSheet(state, actions, onDismiss = { settingsOpen = false }, onZones = onZones)
+    }
+    if (state.notes.sheetOpen && state.notes.editor == null) {
+        ComicNotesSheet(state, actions)
+    }
+    state.notes.editor?.let { editor ->
+        BackHandler(onBack = actions::closeNoteEditor)
+        ComicNoteEditorSheet(editor, actions)
     }
     if (state.panels.notice) PanelNoticeDialog(onClose = actions::closePanelNotice)
 }

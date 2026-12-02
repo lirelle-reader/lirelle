@@ -153,4 +153,34 @@ class ReadDetailScreenTest {
         compose.onAllNodesWithContentDescription(starDescription("1")).assertCountEquals(0)
         compose.onAllNodesWithText(text(UiR.string.star_rating_whole_hint)).assertCountEquals(0)
     }
+
+    @Test
+    fun `blank-text comic page notes show their note and optional page number`() {
+        val pageNotes = app.tfdn.lirelle.core.history.model.ReadMarks(
+            highlights = listOf(
+                app.tfdn.lirelle.core.history.model.Highlight(
+                    id = app.tfdn.lirelle.core.ids.MarkId("1"),
+                    text = "",
+                    note = "Great panel lighting",
+                    chapterTitle = null,
+                    pageNumber = 12,
+                ),
+                app.tfdn.lirelle.core.history.model.Highlight(
+                    id = app.tfdn.lirelle.core.ids.MarkId("2"),
+                    text = "",
+                    note = "Note without pageno",
+                    chapterTitle = null,
+                    pageNumber = null,
+                ),
+            ),
+            highlightCount = 2,
+            journal = emptyList(),
+            journalCount = 0,
+        )
+        show(detailState(marks = MarksUi.Loaded(pageNotes)))
+
+        compose.onNodeWithText("Great panel lighting").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Page 12").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Note without pageno").performScrollTo().assertIsDisplayed()
+    }
 }

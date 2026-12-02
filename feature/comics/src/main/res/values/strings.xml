@@ -87,4 +87,36 @@
     <string name="comics_panels_note">Panels are found automatically. A page that does not lend itself to it is shown whole.</string>
     <!-- Debug builds only: draws over each page the zones it is cut into. Never shown in the published app. -->
     <string name="comics_debug_zones" translatable="false">Zones (debug)</string>
+    <!-- Page-level notes in the comic/DjVu reader (BookOrbit 3.11.0+). -->
+    <string name="comics_notes_button">Notes</string>
+    <plurals name="comics_notes_button_count">
+        <item quantity="one">Notes, %d note</item>
+        <item quantity="other">Notes, %d notes</item>
+    </plurals>
+    <string name="comics_notes_heading">Notes</string>
+    <string name="comics_notes_heading_count">Notes · %1$d</string>
+    <string name="comics_notes_add">Add note</string>
+    <string name="comics_notes_add_page">Add note (p. %1$d)</string>
+    <string name="comics_notes_add_pages">Add note (pp. %1$d–%2$d)</string>
+    <string name="comics_notes_current_page">Current</string>
+    <string name="comics_notes_empty">No notes yet. Tap Add note to jot down a note for this page.</string>
+    <string name="comics_notes_empty_readonly">No notes for this album.</string>
+    <string name="comics_notes_edit_description">Edit note on page %1$d</string>
+    <string name="comics_notes_delete_description">Delete note on page %1$d</string>
+    <string name="comics_notes_deleted">Note deleted</string>
+    <string name="comics_note_new_title">New note</string>
+    <string name="comics_note_edit_title">Edit note</string>
+    <string name="comics_note_page_label">Page</string>
+    <string name="comics_note_field_label">Note</string>
+    <string name="comics_note_count">%1$s / %2$s</string>
+    <string name="comics_note_save">Save</string>
+    <string name="comics_note_cancel">Cancel</string>
+    <string name="comics_note_discard_title">Discard changes?</string>
+    <string name="comics_note_discard">Discard</string>
+    <string name="comics_note_keep_editing">Keep editing</string>
+    <string name="comics_note_color_yellow">Yellow</string>
+    <string name="comics_note_color_green">Green</string>
+    <string name="comics_note_color_blue">Blue</string>
+    <string name="comics_note_color_pink">Pink</string>
+    <string name="comics_note_color_custom">Current colour</string>
 </resources>

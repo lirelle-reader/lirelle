@@ -43,7 +43,10 @@ internal suspend fun MarksRepository.duplicateOf(
         is ApiResult.Failure -> list
         is ApiResult.Success -> ApiResult.Success(
             list.value.firstOrNull {
-                it.cfi == add.highlight.cfi && it.text == add.highlight.text &&
+                it.cfi == add.highlight.cfi &&
+                    it.page == add.highlight.page &&
+                    it.text == add.highlight.text &&
+                    (add.highlight.page == null || it.note == add.highlight.note) &&
                     !it.createdAt.isBefore(since) && it.id !in bound
             }?.id,
         )

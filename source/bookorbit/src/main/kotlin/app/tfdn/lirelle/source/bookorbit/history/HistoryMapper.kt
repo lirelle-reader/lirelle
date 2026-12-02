@@ -56,7 +56,7 @@ internal class HistoryMapper(serverUrl: String) {
     )
 
     fun marks(dto: MarksDto) = ReadMarks(
-        highlights = dto.highlights.map { Highlight(markIdOf(it.id), it.text, it.note, it.chapterTitle) },
+        highlights = dto.highlights.map { Highlight(markIdOf(it.id), it.text, it.note, it.chapterTitle, it.pageno) },
         highlightCount = dto.highlightCount,
         journal = dto.journal.map { JournalNote(markIdOf(it.id), it.body, it.chapterTitle) },
         journalCount = dto.journalCount,

@@ -32,8 +32,8 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   readers, or the book's own), text size, line spacing, margins, alignment and hyphenation, a header and a footer of
   your choice, brightness and page-turn gestures, volume keys.
 - **Comics and manga** (CBZ, CBR, CB7) **and page-based documents** (PDF, DjVu): fit to the page or the width, two
-  pages side by side, left-to-right or right-to-left reading set per series; comics can also be read vertically (a
-  continuous scroll, for webtoons).
+  pages side by side, left-to-right or right-to-left reading set per series, and page notes on comics and DjVu (on
+  BookOrbit); comics can also be read vertically (a continuous scroll, for webtoons).
 - **Comics panel by panel**: the panels are found on the device, with no server work and no editing by hand, and are
   shown one after the other; a page that does not cut well is shown whole.
 - **Audiobooks**, with read-along for the books that carry it, audio bookmarks, playback speed and a sleep timer.
@@ -79,8 +79,8 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 - Android 14 or later. Books need Android System WebView 120 or later, which the Play Store keeps up to date.
 - A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), an Audiobookshelf server, 2.26 or later
   (tested with Audiobookshelf 2.26.3 and 2.38.0), or a Kavita server, 0.8.9 or later (tested with Kavita 0.9.1.4). The
-  editions of a book are grouped from BookOrbit 3.10.0; half-star ratings, rating a book from its page, and series
-  volumes, chapters, issues and comic runs require BookOrbit 3.11.0 or later.
+  editions of a book are grouped from BookOrbit 3.10.0; half-star ratings, rating a book from its page, series
+  volumes, chapters, issues and comic runs, and comic and DjVu page notes require BookOrbit 3.11.0 or later.
 - On BookOrbit and Audiobookshelf, sign in with your password or through the server's identity provider in your browser
   (passkeys work; Audiobookshelf uses `lirelle://oauth` when allowed in the server's redirect URIs, else
   `audiobookshelf://oauth`).

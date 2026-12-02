@@ -105,6 +105,7 @@ internal data class HighlightDto(
     val note: String? = null,
     val color: String? = null,
     val chapterTitle: String? = null,
+    val pageno: Int? = null,
     val createdAt: String? = null,
 )
 

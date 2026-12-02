@@ -24,10 +24,10 @@ data class ServerBookmark(
 )
 
 /**
- * [cfi] is null for a highlight that cannot be placed in the file. [color] is kept as the server
- * holds it: usually `#RRGGBB`, but a legacy name such as `yellow` occurs. [createdAt] is when the
- * text was highlighted (the server's `highlightedAt`, which a device import sets to the device's
- * time), else when the row was made.
+ * [cfi] is null for a highlight that cannot be placed in the file (or for a comic/DjVu page note, which
+ * sets [page] to its 0-based page index). [color] is kept as the server holds it: usually `#RRGGBB`,
+ * but a legacy name such as `yellow` occurs. [createdAt] is when the text was highlighted (the server's
+ * `highlightedAt`, which a device import sets to the device's time), else when the row was made.
  */
 data class ServerHighlight(
     val id: MarkId,
@@ -42,14 +42,16 @@ data class ServerHighlight(
     val positionStatus: PositionStatus?,
     val createdAt: Instant,
     val updatedAt: Instant?,
+    val page: Int? = null,
 )
 
-/** The style is always `highlight`. */
+/** The style is always `highlight`. Exactly one of [cfi] or 0-based [page] is set. */
 data class NewHighlight(
-    val cfi: String,
+    val cfi: String?,
     val fileId: FileId,
-    val text: String,
+    val text: String = "",
     val color: String,
     val note: String?,
     val chapterTitle: String?,
+    val page: Int? = null,
 )

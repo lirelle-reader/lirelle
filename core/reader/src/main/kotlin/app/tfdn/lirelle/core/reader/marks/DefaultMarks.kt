@@ -21,6 +21,7 @@ class DefaultMarks(
     private val refresher: MarksRefresher,
     private val flusher: MarksFlusher,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    override val supportsPageNotes: suspend () -> Boolean = { false },
 ) : Marks {
     override fun of(bookId: BookId): Flow<BookMarks> = store.book(bookId)
 

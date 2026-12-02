@@ -55,11 +55,10 @@ internal fun StoredMarksState.remade(
 
 /** The highlight [id] as an add of the values held; null when it cannot be placed. */
 private fun StoredBook.addOf(id: MarkId): MarkChange.AddHighlight? {
-    val item = highlights.firstOrNull { it.id == id.value }
-    val cfi = item?.cfi
-    val file = fileId
-    if (item == null || cfi == null || file == null) return null
+    val item = highlights.firstOrNull { it.id == id.value } ?: return null
+    val file = fileId ?: return null
+    if (item.cfi == null && item.page == null) return null
     val color = HighlightColour.display(item.color)
-    val highlight = NewHighlight(cfi, file, item.text, color, item.note, item.chapterTitle)
+    val highlight = NewHighlight(item.cfi, file, item.text, color, item.note, item.chapterTitle, item.page)
     return MarkChange.AddHighlight(bookId, id, file, highlight)
 }

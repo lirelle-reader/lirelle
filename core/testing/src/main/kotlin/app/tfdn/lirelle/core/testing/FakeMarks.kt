@@ -39,6 +39,11 @@ class FakeMarks : Marks {
     /** When set, every write fails with it once noted. */
     var failure: Exception? = null
 
+    /** Whether [supportsPageNotes] reports true (off by default for non-page-note tests). */
+    var pageNotesSupported: Boolean = false
+
+    override val supportsPageNotes: suspend () -> Boolean = { pageNotesSupported }
+
     private val deletedHighlights = mutableMapOf<MarkId, Highlight>()
     private val deletedBookmarks = mutableMapOf<MarkId, Bookmark>()
     private var nextId = 1
@@ -58,7 +63,12 @@ class FakeMarks : Marks {
             text = highlight.text,
             color = highlight.color,
             note = highlight.note?.takeUnless { it.isBlank() },
-        ).copy(chapterTitle = highlight.chapterTitle, createdAt = now)
+        ).copy(
+            chapterTitle = highlight.chapterTitle,
+            createdAt = now,
+            page = highlight.page,
+            positionStatus = if (highlight.page != null) null else PositionStatus.Exact,
+        )
         books.change(bookId) { it.copy(highlights = it.highlights + made) }
         return made.id
     }
@@ -129,13 +139,22 @@ private fun MutableStateFlow<Map<BookId, BookMarks>>.changeHighlight(
     marks.copy(highlights = marks.highlights.map { if (it.id == id) transform(it) else it })
 }
 
+private val FakeHighlightOrder = Comparator<Highlight> { a, b ->
+    when {
+        a.page != null && b.page != null -> compareValuesBy(a, b, { it.page }, { it.createdAt })
+        a.page != null -> 1
+        b.page != null -> -1
+        else -> CfiOrder.compare(a.cfi, b.cfi)
+    }
+}
+
 /** Changes a book's marks, kept in reading order. */
 private fun MutableStateFlow<Map<BookId, BookMarks>>.change(bookId: BookId, transform: (BookMarks) -> BookMarks) =
     update { all ->
         val changed = transform(all[bookId] ?: BookMarks())
         val sorted = BookMarks(
             bookmarks = changed.bookmarks.sortedWith(compareBy(CfiOrder) { it.cfi }),
-            highlights = changed.highlights.sortedWith(compareBy(CfiOrder) { it.cfi }),
+            highlights = changed.highlights.sortedWith(FakeHighlightOrder),
         )
         all + (bookId to sorted)
     }

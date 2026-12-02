@@ -20,13 +20,14 @@ internal data class StoredAddHighlight(
     override val bookId: BookId,
     override val id: String,
     val fileId: FileId,
-    val cfi: String,
+    val cfi: String? = null,
     val highlightFileId: FileId,
     val text: String,
     val color: String,
     val note: String? = null,
     val chapterTitle: String? = null,
     @Serializable(InstantAsText::class) val attemptedAt: Instant? = null,
+    val page: Int? = null,
 ) : StoredChange()
 
 /** [clearNote] with no [note]: the note is cleared; neither: it is left as it is. */
@@ -65,7 +66,7 @@ internal data class StoredDeleteBookmark(override val bookId: BookId, override v
 internal fun MarkChange.stored(): StoredChange = when (this) {
     is MarkChange.AddHighlight -> StoredAddHighlight(
         bookId, id.value, fileId, highlight.cfi, highlight.fileId, highlight.text, highlight.color, highlight.note,
-        highlight.chapterTitle, attemptedAt,
+        highlight.chapterTitle, attemptedAt, highlight.page,
     )
     is MarkChange.ChangeHighlight ->
         StoredChangeHighlight(bookId, id.value, color, (note as? NoteEdit.Set)?.text, note == NoteEdit.Clear)
@@ -77,7 +78,8 @@ internal fun MarkChange.stored(): StoredChange = when (this) {
 
 internal fun StoredChange.change(): MarkChange = when (this) {
     is StoredAddHighlight -> MarkChange.AddHighlight(
-        bookId, MarkId(id), fileId, NewHighlight(cfi, highlightFileId, text, color, note, chapterTitle), attemptedAt,
+        bookId, MarkId(id), fileId, NewHighlight(cfi, highlightFileId, text, color, note, chapterTitle, page),
+        attemptedAt,
     )
     is StoredChangeHighlight -> MarkChange.ChangeHighlight(bookId, MarkId(id), color, noteEdit())
     is StoredDeleteHighlight -> MarkChange.DeleteHighlight(bookId, MarkId(id))
