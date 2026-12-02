@@ -173,4 +173,22 @@ class ComicNotesPartTest {
         assertThat(vm.state.value.notes.sheetOpen).isFalse()
         assertThat(vm.state.value.spread?.first).isEqualTo(10)
     }
+
+    @Test
+    fun `foreground retries capability lookup when initial check failed offline`() = runTest {
+        val marks = FakeMarks().apply { pageNotesSupported = false }
+        val vm = ComicHarness(this, marks = marks).reader()
+        runCurrent()
+        assertThat(vm.state.value.notes.offered).isFalse()
+        assertThat(vm.state.value.notes.canCreate).isFalse()
+
+        // Network returns and app-info now succeeds on foreground
+        marks.pageNotesSupported = true
+        vm.onForeground()
+        runCurrent()
+
+        assertThat(vm.state.value.notes.offered).isTrue()
+        assertThat(vm.state.value.notes.canCreate).isTrue()
+        assertThat(marks.calls).contains("refresh $AlbumBook $AlbumFile force=true")
+    }
 }

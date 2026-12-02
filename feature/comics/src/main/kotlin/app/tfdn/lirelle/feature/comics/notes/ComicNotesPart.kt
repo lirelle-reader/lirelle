@@ -68,25 +68,29 @@ internal class ComicNotesPart(
                 }
             }
         }
-        core.scope.launch {
-            serverSupported = marks.supportsPageNotes()
-            core.update {
-                it.copy(
-                    notes = it.notes.copy(
-                        offered = serverSupported || it.notes.items.isNotEmpty(),
-                        canCreate = serverSupported,
-                    ),
-                )
-            }
-            if (serverSupported) marks.refresh(core.bookId, fileId, force = true)
-        }
+        onForeground()
     }
 
-    /** Throttled refresh when the reader returns to the foreground. */
+    /** Refreshes marks on foreground, retrying server capability lookup if it had not succeeded yet. */
     fun onForeground() {
         val id = fileId ?: return
-        if (!eligible || !serverSupported) return
-        core.scope.launch { marks.refresh(core.bookId, id, force = false) }
+        if (!eligible) return
+        core.scope.launch {
+            if (!serverSupported) {
+                serverSupported = marks.supportsPageNotes()
+                core.update {
+                    it.copy(
+                        notes = it.notes.copy(
+                            offered = serverSupported || it.notes.items.isNotEmpty(),
+                            canCreate = serverSupported,
+                        ),
+                    )
+                }
+                if (serverSupported) marks.refresh(core.bookId, id, force = true)
+            } else {
+                marks.refresh(core.bookId, id, force = false)
+            }
+        }
     }
 
     override fun openNotesSheet() {
