@@ -293,4 +293,19 @@ class HistoryViewModelTest {
 
         assertThat(HistoryViewModel(repo, ReadRecordCache()).state.value.years).isEmpty()
     }
+
+    @Test
+    fun `removing a read from history reloads both the summary and the log`() = runTest {
+        val cache = ReadRecordCache().apply { put(listOf(record(1, LocalDate.of(2026, 3, 5)))) }
+        val viewModel = HistoryViewModel(repo, cache)
+        assertThat(repo.summaryCalls).hasSize(1)
+        assertThat(repo.logCalls).hasSize(1)
+
+        repo.pages = { offset -> page(offset, emptyList(), total = 0) }
+        cache.remove(ReadId("1"))
+
+        assertThat(repo.summaryCalls).hasSize(2)
+        assertThat(repo.logCalls).hasSize(2)
+        assertThat(viewModel.state.value.log).isEqualTo(LogUi.Empty)
+    }
 }

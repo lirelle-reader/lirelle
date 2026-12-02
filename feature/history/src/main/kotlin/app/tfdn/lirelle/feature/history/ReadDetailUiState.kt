@@ -31,6 +31,17 @@ sealed interface MarksUi {
     data object Error : MarksUi
 }
 
+/** Whether the entry can be permanently removed from reading history (deleted books on BookOrbit 3.11.0+). */
+sealed interface RemovalUi {
+    data object Hidden : RemovalUi
+
+    data class Available(
+        val confirming: Boolean = false,
+        val removing: Boolean = false,
+        val error: Boolean = false,
+    ) : RemovalUi
+}
+
 /**
  * The read-detail screen. [record] is null only when the read was not in the record cache; [openBookId] is the
  * book the "Open book page" button leads to: the record's, else the navigation argument's.
@@ -41,4 +52,6 @@ data class ReadDetailUiState(
     val openBookId: BookId?,
     val rating: RatingUi,
     val marks: MarksUi,
+    val removal: RemovalUi = RemovalUi.Hidden,
+    val removedFromHistory: Boolean = false,
 )

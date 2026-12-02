@@ -70,4 +70,9 @@ internal class BookOrbitHistoryRepository(
     }
 
     override suspend fun supportsHalfStarRatings(): Boolean = features.has(ServerFeatures.HalfStarRatings)
+
+    override suspend fun supportsHistoryRemoval(): Boolean = features.supportsHistoryRemoval()
+
+    override suspend fun remove(readId: ReadId): ApiResult<Unit> =
+        call { remote, _ -> remote.remove(readId.bookOrbit()) }
 }

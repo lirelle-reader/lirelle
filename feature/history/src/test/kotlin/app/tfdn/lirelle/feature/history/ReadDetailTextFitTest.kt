@@ -46,6 +46,48 @@ class ReadDetailTextFitTest(
         compose.assertAllTextFits()
     }
 
+    @Test
+    fun `removed read detail with remove action and error fits`() {
+        val removed = readRecord(1, "A Wizard of Earthsea").copy(bookId = null, removed = true)
+        compose.setContent {
+            LirelleTheme {
+                ReadDetailScreen(
+                    state = detailState(
+                        record = removed,
+                        removal = RemovalUi.Available(error = true),
+                    ),
+                    onSetRating = {},
+                    onOpenBook = {},
+                    onBack = {},
+                    onRetryMarks = {},
+                )
+            }
+        }
+
+        compose.assertAllTextFits()
+    }
+
+    @Test
+    fun `remove confirmation dialog fits`() {
+        val removed = readRecord(1, "A Wizard of Earthsea").copy(bookId = null, removed = true)
+        compose.setContent {
+            LirelleTheme {
+                ReadDetailScreen(
+                    state = detailState(
+                        record = removed,
+                        removal = RemovalUi.Available(confirming = true),
+                    ),
+                    onSetRating = {},
+                    onOpenBook = {},
+                    onBack = {},
+                    onRetryMarks = {},
+                )
+            }
+        }
+
+        compose.assertAllTextFits()
+    }
+
     companion object {
         @JvmStatic
         @Parameters(name = "{0}, {1} dp, font scale {2}")

@@ -152,8 +152,12 @@ internal fun detailState(
     rating: RatingUi = RatingUi.Editable(stars = 3f),
     marks: MarksUi = MarksUi.Loaded(detailMarks()),
     capabilities: HistoryCapabilities = HistoryCapabilities.All,
+    removal: RemovalUi = RemovalUi.Hidden,
 ) = ReadDetailUiState(
     capabilities = capabilities,
     record = record,
     openBookId = record?.bookId,
-    rating = rating, marks = marks)
+    rating = rating,
+    marks = marks,
+    removal = removal,
+)

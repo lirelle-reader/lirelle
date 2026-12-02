@@ -48,12 +48,19 @@ class HistoryViewModel @Inject constructor(
     private var fetched = 0
     private var months: List<MonthBucket>? = null
     private var total = 0
+    private var summaryJob: Job? = null
     private var logJob: Job? = null
 
     init {
         loadSummary()
         loadLog()
         viewModelScope.launch { cache.ratingUpdates.collect(::applyRating) }
+        viewModelScope.launch {
+            cache.removals.collect {
+                loadSummary()
+                loadLog()
+            }
+        }
     }
 
     fun selectPeriod(period: HistoryPeriod) {
@@ -96,9 +103,10 @@ class HistoryViewModel @Inject constructor(
 
     private fun loadSummary() {
         if (!repo.capabilities.summary) return
+        summaryJob?.cancel()
         mutableState.update { it.copy(summary = SummaryUi.Loading) }
         val period = state.value.period
-        viewModelScope.launch {
+        summaryJob = viewModelScope.launch {
             val result = repo.summary(period)
             if (state.value.period != period) return@launch
             mutableState.update {

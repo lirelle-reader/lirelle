@@ -198,4 +198,37 @@ class BookOrbitHistoryRepositoryTest {
 
         assertThat(result).isInstanceOf(ApiResult.Failure::class.java)
     }
+
+    @Test
+    fun `removing a history entry sends DELETE and succeeds on 204`() = runBlocking {
+        server.enqueue(MockResponse(code = 204))
+
+        val result = repository.remove(ReadId("7"))
+
+        assertThat(result).isEqualTo(ApiResult.Success(Unit))
+        val request = server.takeRequest()
+        assertThat(request.method).isEqualTo("DELETE")
+        assertThat(request.url.encodedPath).isEqualTo("/api/v1/reading-history/7")
+    }
+
+    @Test
+    fun `removing a history entry maps 404 to NotFound`() = runBlocking {
+        enqueue("""{"message":"Not found"}""", code = 404)
+
+        val result = repository.remove(ReadId("7"))
+
+        assertThat(result).isEqualTo(ApiResult.Failure(ApiError.NotFound))
+    }
+
+    @Test
+    fun `history removal support is gated on server version 3_11_0`() = runBlocking {
+        enqueue("""{"version":"v3.11.0","features":[]}""")
+        assertThat(repository.supportsHistoryRemoval()).isTrue()
+    }
+
+    @Test
+    fun `history removal support is false on servers older than 3_11_0`() = runBlocking {
+        enqueue("""{"version":"3.10.4","features":[]}""")
+        assertThat(repository.supportsHistoryRemoval()).isFalse()
+    }
 }
