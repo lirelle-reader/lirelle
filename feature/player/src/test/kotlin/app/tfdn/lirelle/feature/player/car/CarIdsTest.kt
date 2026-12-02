@@ -27,15 +27,17 @@ class CarIdsTest {
 
     @Test
     fun `a node has the id of its place, a book its own`() {
-        assertThat(CarIds.of(CarNode.Tab(CarPlace.Tab.Series))).isEqualTo("tab/series")
-        assertThat(CarIds.of(CarNode.Series(SeriesId("4"), "A Saga", 2))).isEqualTo("series/4")
-        assertThat(CarIds.of(CarNode.Book(BookId("42"), "The Long Road", null))).isEqualTo("book/42")
+        assertThat(CarIds.of(CarNode.Tab(CarPlace.Tab.Series), "p1")).isEqualTo("tab/series")
+        assertThat(CarIds.of(CarNode.Series(SeriesId("4"), "A Saga", 2), "p1")).isEqualTo("series/4")
+        assertThat(CarIds.of(CarNode.Book(BookId("42"), "The Long Road", null), "p1")).isEqualTo("book/p1/42")
     }
 
     @Test
-    fun `a book is found again from its id`() {
-        assertThat(CarIds.bookOf(CarIds.book(BookId("42")))).isEqualTo(BookId("42"))
-        assertThat(CarIds.bookOf("book/42")).isEqualTo(BookId("42"))
+    fun `a book is found again from its id only for its own profile`() {
+        assertThat(CarIds.bookOf(CarIds.book(BookId("42"), "p1"), "p1")).isEqualTo(BookId("42"))
+        assertThat(CarIds.bookOf("book/p1/42", "p1")).isEqualTo(BookId("42"))
+        assertThat(CarIds.bookOf("book/p1/42", "p2")).isNull()
+        assertThat(CarIds.isBook("book/p1/42")).isTrue()
     }
 
     @Test
@@ -43,26 +45,27 @@ class CarIdsTest {
         val book = BookId("0J4M/x y?é")
         val series = SeriesId("a/b/c")
 
-        assertThat(CarIds.bookOf(CarIds.book(book))).isEqualTo(book)
+        assertThat(CarIds.bookOf(CarIds.book(book, "p1"), "p1")).isEqualTo(book)
         assertThat(CarIds.placeOf(CarIds.of(CarPlace.OneSeries(series)))).isEqualTo(CarPlace.OneSeries(series))
     }
 
     @Test
     fun `a book is not a place, nor a place a book`() {
-        assertThat(CarIds.placeOf("book/42")).isNull()
-        assertThat(CarIds.bookOf("series/4")).isNull()
-        assertThat(CarIds.bookOf("tab/home")).isNull()
+        assertThat(CarIds.placeOf("book/p1/42")).isNull()
+        assertThat(CarIds.bookOf("series/4", "p1")).isNull()
+        assertThat(CarIds.bookOf("tab/home", "p1")).isNull()
     }
 
     @Test
     fun `ids of elsewhere name nothing`() {
         // The player's own items: the last book, a chapter.
-        val foreign =
-            listOf("", "resume/42", "42/3", "42", "tab/", "tab/elsewhere", "series/", "book/", "Root", "root/")
+        val foreign = listOf(
+            "", "resume/42", "42/3", "42", "tab/", "tab/elsewhere", "series/", "book/", "book/p1/", "Root", "root/",
+        )
 
         foreign.forEach {
             assertThat(CarIds.placeOf(it)).isNull()
-            assertThat(CarIds.bookOf(it)).isNull()
+            assertThat(CarIds.bookOf(it, "p1")).isNull()
         }
     }
 }

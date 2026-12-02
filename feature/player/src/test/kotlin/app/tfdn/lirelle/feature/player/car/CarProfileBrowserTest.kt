@@ -111,7 +111,7 @@ class CarProfileBrowserTest {
         val home = router.children(link, "profile/bob", 0, 100).now()
 
         assertThat(switchedTo).containsExactly("bob")
-        assertThat(home.ids()).containsExactly("book/2")
+        assertThat(home.ids()).containsExactly("book/bob/2")
         assertThat(checkNotNull(home.value).single().mediaMetadata.title.toString()).isEqualTo("Bob's Book")
     }
 
@@ -120,7 +120,7 @@ class CarProfileBrowserTest {
         val home = router.children(link, "profile/ann", 0, 100).now()
 
         assertThat(switchedTo).isEmpty()
-        assertThat(home.ids()).containsExactly("book/1")
+        assertThat(home.ids()).containsExactly("book/ann/1")
     }
 
     @Test

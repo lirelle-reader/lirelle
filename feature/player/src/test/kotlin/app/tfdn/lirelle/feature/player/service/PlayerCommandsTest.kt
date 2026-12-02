@@ -254,9 +254,11 @@ class PlayerCommandsTest {
         withSession { session ->
             val shelves = FakeCarShelves()
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val asks = CarAsks(shelves, CarTexts(context.resources), CoroutineScope(Dispatchers.Unconfined))
+            val asks = CarAsks(
+                shelves, CarTexts(context.resources), CoroutineScope(Dispatchers.Unconfined), profileId = "profile-1",
+            )
             val commands = PlayerCommands("app.tfdn.lirelle", {}, { emptyList() }, cars, asks = asks)
-            val tapped = listOf(MediaItem.Builder().setMediaId("book/7").build())
+            val tapped = listOf(MediaItem.Builder().setMediaId("book/profile-1/7").build())
             val car = controller(AndroidAutoPackage)
             val watch = controller("com.example.watch")
 
@@ -282,7 +284,9 @@ class PlayerCommandsTest {
                 listOf(CarNode.Book(BookId("2"), "Begun", null, CarSection.Continue)),
             )
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val asks = CarAsks(shelves, CarTexts(context.resources), CoroutineScope(Dispatchers.Unconfined))
+            val asks = CarAsks(
+                shelves, CarTexts(context.resources), CoroutineScope(Dispatchers.Unconfined), profileId = "profile-1",
+            )
             var resumed = 0
             val commands = PlayerCommands("app.tfdn.lirelle", {}, { emptyList() }, cars, asks = asks) {
                 resumed++

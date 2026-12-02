@@ -167,10 +167,10 @@ class PlaybackServiceProfileCarTest {
         }
         assertWithMessage("tabs").that(children(Tabs).ids()).containsExactlyElementsIn(expectedTabs).inOrder()
         val listed = children(Audiobooks)
-        assertWithMessage("audiobooks").that(listed.ids()).containsExactly("book/$book")
+        assertWithMessage("audiobooks").that(listed.ids()).containsExactly("book/$profileId/$book")
         assertWithMessage("cover's address").that(listed.value?.single()?.mediaMetadata?.artworkUri)
             .isEqualTo(coverUri(profileId, book))
-        assertWithMessage("search").that(search("road").ids()).containsExactly("book/$book")
+        assertWithMessage("search").that(search("road").ids()).containsExactly("book/$profileId/$book")
     }
 
     @Test
@@ -214,7 +214,7 @@ class PlaybackServiceProfileCarTest {
 
             val bob = device.signsInOn(bobs, Bob)
             until("the service switches to Bob without stopping") {
-                !service.stopped() && car.children(Audiobooks).ids() == listOf("book/$BobBook")
+                !service.stopped() && car.children(Audiobooks).ids() == listOf("book/${bob.id}/$BobBook")
             }
             val heardByAnns = anns.heard
 

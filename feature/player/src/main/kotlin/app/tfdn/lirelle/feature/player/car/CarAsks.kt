@@ -35,6 +35,7 @@ class CarAsks(
     private val shelves: CarShelves,
     private val texts: CarTexts,
     private val scope: CoroutineScope,
+    private val profileId: String,
     private val listed: (mediaId: String) -> CarNode.Book? = { null },
     private val closed: () -> Boolean = { false },
     private val lastBook: suspend () -> LastBook? = { null },
@@ -61,9 +62,13 @@ class CarAsks(
 
     private suspend fun itemFor(car: CarLink, asked: MediaItem?): MediaItem {
         val query = asked?.requestMetadata?.searchQuery?.trim().orEmpty()
-        val tapped = asked?.mediaId?.let { id -> CarIds.bookOf(id)?.let { it to listed(id)?.title } }
+        val mediaId = asked?.mediaId
+        if (mediaId != null && CarIds.isBook(mediaId)) {
+            val bookId = CarIds.bookOf(mediaId, profileId)
+                ?: throw NothingToStart("Book belongs to another profile")
+            return PlayerSessionContract.startItem(bookId, listed(mediaId)?.title)
+        }
         return when {
-            tapped != null -> PlayerSessionContract.startItem(tapped.first, tapped.second)
             query.isNotEmpty() -> found(car, query)
             else -> toResume(car)
         }

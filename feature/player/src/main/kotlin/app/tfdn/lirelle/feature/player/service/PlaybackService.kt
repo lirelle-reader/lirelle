@@ -286,7 +286,7 @@ class PlaybackService : MediaLibraryService() {
         }
         ended = true
         PlaybackServiceRunning.set(false)
-        active?.releaseResources()
+        active?.destroy()
         active = null
         activeProfileId.value = null
         session?.release()

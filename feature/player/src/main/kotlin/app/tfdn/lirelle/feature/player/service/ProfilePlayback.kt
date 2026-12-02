@@ -126,7 +126,9 @@ internal class ProfilePlayback(
         )
         val carItems = CarItems(service.resources, CarCovers.authority(service.packageName), open.profileId)
         browser = CarBrowser(parts.car.library, carItems, NoticeAsLine(texts.car), main) { left }
-        asks = CarAsks(parts.car.library, texts.car, main, browser::listedBook, { left }) { parts.lastBooks.get() }
+        asks = CarAsks(
+            parts.car.library, texts.car, main, open.profileId, browser::listedBook, { left },
+        ) { parts.lastBooks.get() }
         val carStart = CarBookStart(book, main, whileOpen({ left }, parts.car.start::requestFor), asks::failed)
         val cover = PlayingCover(CarCovers.authority(service.packageName), open.profileId)
         bitmapLoader = cover.loader(parts.streams.sessionCovers(service))
@@ -171,7 +173,9 @@ internal class ProfilePlayback(
 
     /**
      * Closes this profile's book without forgetting it (the profile sleeps and may reopen), swaps the session off
-     * [chapters] via [swapOut], and releases [engine] and every profile object at once.
+     * [chapters] via [swapOut], and releases [engine] and every profile object at once. The [PlaybackShutdown]
+     * callback stays registered so `ProfileGraphs` still joins [lasting]'s pending final writes when it closes
+     * the profile.
      */
     fun leave(swapOut: () -> Unit) {
         if (left) return
@@ -183,12 +187,17 @@ internal class ProfilePlayback(
         releaseResources()
     }
 
+    /** Called on service destruction: unregisters the shutdown callback and releases all profile objects. */
+    fun destroy() {
+        parts.shutdown.unregister()
+        releaseResources()
+    }
+
     /** Releases every profile object on service destruction or after [leave]. Safe to call twice. */
-    fun releaseResources() {
+    private fun releaseResources() {
         if (resourcesReleased) return
         resourcesReleased = true
         left = true
-        parts.shutdown.unregister()
         followers.release()
         loop.leave()
         loop.stop()

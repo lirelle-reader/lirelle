@@ -26,7 +26,7 @@ import app.tfdn.lirelle.feature.player.R
 class CarItems(
     private val resources: Resources,
     private val coverAuthority: String,
-    private val profileId: String,
+    val profileId: String,
 ) {
     private val texts = CarTexts(resources)
 
@@ -57,7 +57,7 @@ class CarItems(
             .setSubtitle(node.line?.let(texts::line))
             .setArtworkUri(CarCovers.uri(coverAuthority, profileId, node.id))
             .setExtras(node.section?.let(::group))
-    }.build().item(CarIds.of(node))
+    }.build().item(CarIds.of(node, profileId))
 
     /** What is opened, never played: its books show as a grid of covers, its folders as a list. */
     private fun folder(mediaType: @MediaMetadata.MediaType Int): MediaMetadata.Builder = MediaMetadata.Builder()

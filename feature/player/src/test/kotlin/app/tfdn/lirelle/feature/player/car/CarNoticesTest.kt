@@ -59,7 +59,7 @@ class CarNoticesTest {
         assertThat(ids.toSet()).hasSize(CarNotice.entries.size)
         ids.forEach {
             assertThat(CarIds.placeOf(it)).isNull()
-            assertThat(CarIds.bookOf(it)).isNull()
+            assertThat(CarIds.isBook(it)).isFalse()
         }
     }
 }

@@ -101,7 +101,7 @@ class CarItemsTest {
     fun `a book is played, not browsed, with its id, its title and the cover the app serves`() {
         val book = book()
 
-        assertThat(book.mediaId).isEqualTo("book/42")
+        assertThat(book.mediaId).isEqualTo("book/profile-1/42")
         assertThat(book.mediaMetadata.isPlayable).isTrue()
         assertThat(book.mediaMetadata.isBrowsable).isFalse()
         assertThat(book.mediaMetadata.mediaType).isEqualTo(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK)

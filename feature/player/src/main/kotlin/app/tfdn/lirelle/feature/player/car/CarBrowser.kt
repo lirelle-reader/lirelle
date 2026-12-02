@@ -133,7 +133,7 @@ class CarBrowser(
             val answer = library.search(query)
             searches[car.controller] = Search(query, answer)
             // The first one found may be asked by its id without the list being read.
-            if (answer is CarAnswer.Nodes) answer.nodes.forEach { listed[CarIds.of(it)] = it }
+            if (answer is CarAnswer.Nodes) answer.nodes.forEach { listed[CarIds.of(it, items.profileId)] = it }
             // Media3 refuses to tell of a search without words; the library found nothing for it.
             if (query.isNotEmpty()) car.searchChanged(query, (answer as? CarAnswer.Nodes)?.nodes?.size ?: 1, params)
             LibraryResult.ofVoid()
@@ -167,7 +167,7 @@ class CarBrowser(
             is CarAnswer.Notice ->
                 if (page > 0) LibraryResult.ofItemList(emptyList(), null) else notices.answer(answer.notice, car)
             is CarAnswer.Nodes -> {
-                answer.nodes.forEach { listed[CarIds.of(it)] = it }
+                answer.nodes.forEach { listed[CarIds.of(it, items.profileId)] = it }
                 LibraryResult.ofItemList(answer.nodes.map(items::of), null)
             }
         }

@@ -88,7 +88,7 @@ class CarLibraryCallbackTest {
         assertThat(commands.onSearch(session, car, "road", null).get().resultCode)
             .isEqualTo(LibraryResult.RESULT_SUCCESS)
         assertThat(commands.onGetSearchResult(session, car, "road", 0, 100, null).get().value?.map { it.mediaId })
-            .containsExactly("book/1")
+            .containsExactly("book/profile-1/1")
         assertThat(service.shelves.searches).containsExactly("road")
     }
 
