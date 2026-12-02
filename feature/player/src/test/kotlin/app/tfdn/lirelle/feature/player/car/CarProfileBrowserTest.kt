@@ -85,7 +85,7 @@ class CarProfileBrowserTest {
 
         val tabs = router.children(link, "root", 0, 100).now()
 
-        assertThat(tabs.ids()).containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series").inOrder()
+        assertThat(tabs.ids()).containsExactly("tab/home", "tab/audiobooks", "tab/series", "tab/downloaded").inOrder()
     }
 
     @Test
@@ -93,7 +93,7 @@ class CarProfileBrowserTest {
         val tabs = router.children(link, "root", 0, 100).now()
 
         assertThat(tabs.ids())
-            .containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series", "tab/profiles")
+            .containsExactly("tab/home", "tab/audiobooks", "tab/series", "tab/downloaded", "tab/profiles")
             .inOrder()
     }
 

@@ -67,7 +67,7 @@ class CarBrowserTest {
 
         val tabs = browser.children(link, "root", 0, 100).now()
 
-        assertThat(tabs.ids()).containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series").inOrder()
+        assertThat(tabs.ids()).containsExactly("tab/home", "tab/audiobooks", "tab/series", "tab/downloaded").inOrder()
         assertThat(checkNotNull(tabs.value).first().mediaMetadata.title.toString()).isEqualTo("Home")
     }
 

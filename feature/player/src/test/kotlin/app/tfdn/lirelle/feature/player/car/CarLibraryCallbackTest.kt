@@ -83,7 +83,7 @@ class CarLibraryCallbackTest {
 
         assertThat(commands.onGetLibraryRoot(session, car, null).get().value?.mediaId).isEqualTo("root")
         assertThat(commands.onGetChildren(session, car, "root", 0, 100, null).get().value?.map { it.mediaId })
-            .containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series").inOrder()
+            .containsExactly("tab/home", "tab/audiobooks", "tab/series", "tab/downloaded").inOrder()
         assertThat(commands.onGetItem(session, car, "tab/home").get().value?.mediaId).isEqualTo("tab/home")
         assertThat(commands.onSearch(session, car, "road", null).get().resultCode)
             .isEqualTo(LibraryResult.RESULT_SUCCESS)

@@ -12,7 +12,7 @@ class CarIdsTest {
     fun `the root and the tabs have the ids the car is given`() {
         assertThat(CarIds.of(CarPlace.Root)).isEqualTo("root")
         assertThat(CarPlace.Tab.entries.map { CarIds.of(it) })
-            .containsExactly("tab/home", "tab/downloaded", "tab/audiobooks", "tab/series", "tab/profiles").inOrder()
+            .containsExactly("tab/home", "tab/audiobooks", "tab/series", "tab/downloaded", "tab/profiles").inOrder()
     }
 
     @Test

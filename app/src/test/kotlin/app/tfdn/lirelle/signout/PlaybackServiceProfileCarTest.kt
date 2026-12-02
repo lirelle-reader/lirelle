@@ -161,9 +161,9 @@ class PlaybackServiceProfileCarTest {
         val root = root()
         assertWithMessage("root").that(root.value?.mediaId).isEqualTo(Tabs)
         val expectedTabs = if (severalProfiles) {
-            listOf("tab/home", "tab/downloaded", Audiobooks, "tab/series", "tab/profiles")
+            listOf("tab/home", Audiobooks, "tab/series", "tab/downloaded", "tab/profiles")
         } else {
-            listOf("tab/home", "tab/downloaded", Audiobooks, "tab/series")
+            listOf("tab/home", Audiobooks, "tab/series", "tab/downloaded")
         }
         assertWithMessage("tabs").that(children(Tabs).ids()).containsExactlyElementsIn(expectedTabs).inOrder()
         val listed = children(Audiobooks)

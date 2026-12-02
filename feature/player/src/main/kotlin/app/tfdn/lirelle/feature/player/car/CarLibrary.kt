@@ -98,9 +98,10 @@ class CarLibrary(
     private fun BookSummary.listed(line: CarLine?, section: CarSection? = null): CarNode.Book =
         carBook(line, section).also { covers.remember(id, coverUrl) }
 
-    /** A list the server could not give is said as one thing: the car has one way to say it. */
+    /** A list the server could not give is said as one thing: sign-in if the session expired, else unreachable. */
     private fun List<CarNode>?.answered(): CarAnswer =
-        this?.let(CarAnswer::Nodes) ?: CarAnswer.Notice(CarNotice.Unreachable)
+        this?.let(CarAnswer::Nodes)
+            ?: CarAnswer.Notice(if (signInNeeded()) CarNotice.SignInNeeded else CarNotice.Unreachable)
 
     /** Why nothing is listed, known before anything is asked; null when the place can be listed. */
     private fun refusal(asksServer: Boolean): CarNotice? = when {

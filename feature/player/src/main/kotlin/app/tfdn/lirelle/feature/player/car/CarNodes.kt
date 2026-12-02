@@ -17,15 +17,15 @@ sealed interface CarPlace {
     /** The tabs of the root, in the order the car shows them. */
     enum class Tab : CarPlace {
         Home,
-        Downloaded,
         Audiobooks,
         Series,
+        Downloaded,
         Profiles,
         ;
 
         companion object {
-            /** The four tabs of a single profile, always shown in the car's tab bar. */
-            val main: List<Tab> = listOf(Home, Downloaded, Audiobooks, Series)
+            /** The four tabs of a single profile; with Profiles added, Downloaded and Profiles share More. */
+            val main: List<Tab> = listOf(Home, Audiobooks, Series, Downloaded)
         }
     }
 
