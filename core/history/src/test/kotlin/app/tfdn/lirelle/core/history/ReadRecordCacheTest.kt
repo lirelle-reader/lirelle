@@ -66,4 +66,17 @@ class ReadRecordCacheTest {
         assertThat(cache.get(id(51))).isNotNull()
         assertThat(cache.get(id(250))).isNotNull()
     }
+
+    @Test
+    fun `removing a read drops it from the cache and announces it`() = runTest {
+        val cache = ReadRecordCache()
+        cache.put(listOf(record(1), record(2)))
+        cache.removals.test {
+            cache.remove(id(1))
+
+            assertThat(awaitItem()).isEqualTo(id(1))
+            assertThat(cache.get(id(1))).isNull()
+            assertThat(cache.get(id(2))).isNotNull()
+        }
+    }
 }

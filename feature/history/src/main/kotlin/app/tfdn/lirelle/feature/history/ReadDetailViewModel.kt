@@ -61,6 +61,13 @@ class ReadDetailViewModel @Inject constructor(
                 }
             }
         }
+        if (capabilities.removeDeleted && record?.removed == true) {
+            viewModelScope.launch {
+                if (repo.supportsHistoryRemoval()) {
+                    mutableState.update { it.copy(removal = RemovalUi.Available()) }
+                }
+            }
+        }
     }
 
     /** Sets the rating to [target] stars (`0.5..5`, or `1..5` without half-stars), or null to clear it. */
@@ -84,6 +91,38 @@ class ReadDetailViewModel @Inject constructor(
     }
 
     fun retryMarks() = loadMarks()
+
+    fun requestRemove() {
+        mutableState.update { state ->
+            val current = state.removal as? RemovalUi.Available ?: return@update state
+            if (current.removing) return@update state
+            state.copy(removal = current.copy(confirming = true, error = false))
+        }
+    }
+
+    fun dismissRemove() {
+        mutableState.update { state ->
+            val current = state.removal as? RemovalUi.Available ?: return@update state
+            state.copy(removal = current.copy(confirming = false))
+        }
+    }
+
+    fun confirmRemove() {
+        val current = state.value.removal as? RemovalUi.Available ?: return
+        if (current.removing) return
+        mutableState.update { it.copy(removal = current.copy(confirming = false, removing = true, error = false)) }
+        viewModelScope.launch {
+            when (repo.remove(readId)) {
+                is ApiResult.Success -> {
+                    cache.remove(readId)
+                    mutableState.update { it.copy(removedFromHistory = true) }
+                }
+                is ApiResult.Failure -> {
+                    mutableState.update { it.copy(removal = RemovalUi.Available(error = true)) }
+                }
+            }
+        }
+    }
 
     private fun loadMarks() {
         if (!capabilities.marks) return

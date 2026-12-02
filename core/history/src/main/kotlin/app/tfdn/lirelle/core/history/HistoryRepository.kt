@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.history.model.ReadPage
 import app.tfdn.lirelle.core.history.model.ReadingSummary
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 
 /** The reading history of the signed-in account. */
@@ -31,4 +32,10 @@ interface HistoryRepository {
 
     /** Whether the connected server accepts half-star increments (`0.5..5`) when rating. */
     suspend fun supportsHalfStarRatings(): Boolean = false
+
+    /** Whether the connected server allows removing history entries of books deleted from the library. */
+    suspend fun supportsHistoryRemoval(): Boolean = false
+
+    /** Permanently deletes a reading-history entry for a book removed from the server. */
+    suspend fun remove(readId: ReadId): ApiResult<Unit> = ApiResult.Failure(ApiError.NotFound)
 }

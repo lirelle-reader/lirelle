@@ -6,6 +6,7 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.ReadingHistoryPageDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ReadingSummaryDto
 import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.Path
@@ -32,4 +33,8 @@ internal interface HistoryApi {
     /** [rating] is `{"rating": 1..5}` or `{"rating": null}`; a JSON object so that the null is written. */
     @PATCH("reading-history/{attemptId}/rating")
     suspend fun rate(@Path("attemptId") attemptId: Long, @Body rating: JsonObject): RatingResultDto
+
+    /** Permanently deletes a reading-history entry for a book removed from the server (204 No Content). */
+    @DELETE("reading-history/{attemptId}")
+    suspend fun remove(@Path("attemptId") attemptId: Long)
 }

@@ -82,5 +82,11 @@
     <string name="read_detail_open_book">Ouvrir la fiche</string>
     <string name="read_detail_untitled">Livre inconnu</string>
     <string name="read_detail_removed">Retiré du serveur</string>
+    <string name="read_detail_remove_from_history">Retirer de l’historique</string>
+    <string name="read_detail_remove_confirm_title">Retirer de l’historique ?</string>
+    <string name="read_detail_remove_confirm_body">Cette lecture sera définitivement supprimée et vos statistiques et objectifs seront mis à jour.</string>
+    <string name="read_detail_remove_confirm_action">Retirer</string>
+    <string name="read_detail_remove_cancel">Annuler</string>
+    <string name="read_detail_remove_error">Cette lecture n’a pas pu être retirée</string>
     <string name="history_removed_short">Retiré</string>
 </resources>

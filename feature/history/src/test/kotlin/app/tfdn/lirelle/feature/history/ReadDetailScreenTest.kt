@@ -5,6 +5,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -37,6 +40,7 @@ class ReadDetailScreenTest {
         state: ReadDetailUiState,
         onSetRating: (Float?) -> Unit = {},
         onOpenBook: (BookId) -> Unit = {},
+        removal: ReadDetailRemovalActions = ReadDetailRemovalActions(),
     ) {
         compose.setContent {
             LirelleTheme {
@@ -46,6 +50,7 @@ class ReadDetailScreenTest {
                     onOpenBook = onOpenBook,
                     onBack = {},
                     onRetryMarks = {},
+                    removal = removal,
                 )
             }
         }
@@ -182,5 +187,50 @@ class ReadDetailScreenTest {
         compose.onNodeWithText("Great panel lighting").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Page 12").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Note without pageno").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `removed book shows remove button and error message without open button`() {
+        var requested = 0
+        val removedRecord = readRecord(1, "Gone Book").copy(bookId = null, removed = true)
+        show(
+            state = detailState(
+                record = removedRecord,
+                removal = RemovalUi.Available(error = true),
+            ),
+            removal = ReadDetailRemovalActions(onRequest = { requested++ }),
+        )
+
+        compose.onAllNodesWithText(text(R.string.read_detail_open_book)).assertCountEquals(0)
+        compose.onNodeWithText(text(R.string.read_detail_removed)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.read_detail_remove_error)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Remove").performScrollTo().performClick()
+        assertThat(requested).isEqualTo(1)
+    }
+
+    @Test
+    fun `remove confirmation dialog reports confirm and cancel`() {
+        var confirmed = 0
+        var dismissed = 0
+        val removedRecord = readRecord(1, "Gone Book").copy(bookId = null, removed = true)
+        show(
+            state = detailState(
+                record = removedRecord,
+                removal = RemovalUi.Available(confirming = true),
+            ),
+            removal = ReadDetailRemovalActions(
+                onConfirm = { confirmed++ },
+                onDismiss = { dismissed++ },
+            ),
+        )
+
+        compose.onNodeWithText(text(R.string.read_detail_remove_confirm_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.read_detail_remove_confirm_body)).assertIsDisplayed()
+        compose.onNode(hasText(text(R.string.read_detail_remove_confirm_action)) and hasAnyAncestor(isDialog()))
+            .performClick()
+        compose.onNode(hasText(text(R.string.read_detail_remove_cancel)) and hasAnyAncestor(isDialog()))
+            .performClick()
+        assertThat(confirmed).isEqualTo(1)
+        assertThat(dismissed).isEqualTo(1)
     }
 }

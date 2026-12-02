@@ -25,9 +25,13 @@ class ReadRecordCache @Inject constructor() {
     }
 
     private val mutableRatingUpdates = MutableSharedFlow<RatingUpdate>(extraBufferCapacity = 16)
+    private val mutableRemovals = MutableSharedFlow<ReadId>(extraBufferCapacity = 16)
 
     /** The rating changes of cached reads, so a list showing them can follow. */
     val ratingUpdates: SharedFlow<RatingUpdate> = mutableRatingUpdates.asSharedFlow()
+
+    /** The reads deleted from history, so the list and summary can reload. */
+    val removals: SharedFlow<ReadId> = mutableRemovals.asSharedFlow()
 
     fun put(list: List<ReadRecord>) = synchronized(records) {
         list.forEach {
@@ -45,5 +49,11 @@ class ReadRecordCache @Inject constructor() {
             records[id] = record.copy(rating = stars)
         }
         mutableRatingUpdates.tryEmit(RatingUpdate(id, stars))
+    }
+
+    /** Drops [id] from the cache if present and announces its removal from reading history. */
+    fun remove(id: ReadId) {
+        synchronized(records) { records.remove(id) }
+        mutableRemovals.tryEmit(id)
     }
 }

@@ -117,9 +117,20 @@ data class HistoryCapabilities(
     val sessions: Boolean,
     val rereads: Boolean,
     val pages: Boolean = true,
+    val removeDeleted: Boolean = false,
 ) {
     companion object {
-        val All = HistoryCapabilities(true, true, true, true, true, true, true)
+        val All = HistoryCapabilities(
+            summary = true,
+            outcomes = true,
+            rating = true,
+            marks = true,
+            durations = true,
+            sessions = true,
+            rereads = true,
+            pages = true,
+            removeDeleted = true,
+        )
     }
 }
 

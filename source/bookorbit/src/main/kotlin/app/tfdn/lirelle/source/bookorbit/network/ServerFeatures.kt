@@ -31,8 +31,13 @@ internal class ServerFeatures(
     suspend fun all(): Set<String> = info()?.features?.toSet().orEmpty()
 
     /** Since 3.11.0: comic and DjVu files accept page-level notes (`page: { page }`) on annotation routes. */
-    suspend fun supportsPageNotes(): Boolean =
-        info()?.version?.let { versionAtLeast(it, PageNotesMajor, PageNotesMinor) } == true
+    suspend fun supportsPageNotes(): Boolean = isAtLeast(Version311Major, Version311Minor)
+
+    /** Since 3.11.0: deleted books can be removed from reading history via `DELETE reading-history/:attemptId`. */
+    suspend fun supportsHistoryRemoval(): Boolean = isAtLeast(Version311Major, Version311Minor)
+
+    private suspend fun isAtLeast(major: Int, minor: Int): Boolean =
+        info()?.version?.let { versionAtLeast(it, major, minor) } == true
 
     private suspend fun info(): AppInfoDto? = appInfo ?: reading.withLock {
         appInfo ?: ask()?.also { appInfo = it }
@@ -45,8 +50,8 @@ internal class ServerFeatures(
     }
 
     companion object {
-        private const val PageNotesMajor = 3
-        private const val PageNotesMinor = 11
+        private const val Version311Major = 3
+        private const val Version311Minor = 11
 
         /** Since 3.10.0: linked books are editions of one work, and the books of an author can be folded. */
         const val BookEditions = "book-editions"

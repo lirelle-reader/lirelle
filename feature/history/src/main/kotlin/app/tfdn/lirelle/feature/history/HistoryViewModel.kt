@@ -54,6 +54,12 @@ class HistoryViewModel @Inject constructor(
         loadSummary()
         loadLog()
         viewModelScope.launch { cache.ratingUpdates.collect(::applyRating) }
+        viewModelScope.launch {
+            cache.removals.collect {
+                loadSummary()
+                loadLog()
+            }
+        }
     }
 
     fun selectPeriod(period: HistoryPeriod) {

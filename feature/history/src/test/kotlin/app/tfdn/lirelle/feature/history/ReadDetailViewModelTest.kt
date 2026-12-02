@@ -35,10 +35,13 @@ private class FakeDetailHistory(override val capabilities: HistoryCapabilities =
     HistoryRepository {
     val ratingCalls = mutableListOf<Float?>()
     val ratedReads = mutableListOf<ReadId>()
+    val removedReads = mutableListOf<ReadId>()
     var marksCalls = 0
     var failMarks = false
     var failRating = false
+    var failRemove = false
     var halfStars = false
+    var historyRemoval = false
 
     /** When set, [setRating] waits for it, so a test can look at the state while the call is in flight. */
     var gate: CompletableDeferred<Unit>? = null
@@ -70,6 +73,14 @@ private class FakeDetailHistory(override val capabilities: HistoryCapabilities =
     }
 
     override suspend fun supportsHalfStarRatings(): Boolean = halfStars
+
+    override suspend fun supportsHistoryRemoval(): Boolean = historyRemoval
+
+    override suspend fun remove(readId: ReadId): ApiResult<Unit> {
+        removedReads += readId
+        gate?.await()
+        return if (failRemove) ApiResult.Failure(ApiError.ServerFailed) else ApiResult.Success(Unit)
+    }
 }
 
 class ReadDetailViewModelTest {
@@ -233,5 +244,63 @@ class ReadDetailViewModelTest {
     @Test
     fun `without a record or a route book there is nothing to open`() = runTest {
         assertThat(viewModel(records = ReadRecordCache()).state.value.openBookId).isNull()
+    }
+
+    @Test
+    fun `removal is hidden for live books, older servers, and sources without the capability`() = runTest {
+        repo.historyRemoval = true
+        assertThat(viewModel().state.value.removal).isEqualTo(RemovalUi.Hidden)
+
+        val removedCache = ReadRecordCache().apply {
+            put(listOf(readRecord(ReadNumber, "Deleted").copy(bookId = null, removed = true)))
+        }
+        repo.historyRemoval = false
+        assertThat(viewModel(records = removedCache).state.value.removal).isEqualTo(RemovalUi.Hidden)
+
+        val noCap = FakeDetailHistory(HistoryCapabilities.All.copy(removeDeleted = false)).apply {
+            historyRemoval = true
+        }
+        assertThat(viewModel(fake = noCap, records = removedCache).state.value.removal).isEqualTo(RemovalUi.Hidden)
+    }
+
+    @Test
+    fun `confirming removal deletes the entry, clears the cache, and signals navigation back`() = runTest {
+        repo.historyRemoval = true
+        val removedCache = ReadRecordCache().apply {
+            put(listOf(readRecord(ReadNumber, "Deleted").copy(bookId = null, removed = true)))
+        }
+        val vm = viewModel(records = removedCache)
+        assertThat(vm.state.value.removal).isEqualTo(RemovalUi.Available())
+
+        vm.requestRemove()
+        assertThat(vm.state.value.removal).isEqualTo(RemovalUi.Available(confirming = true))
+        vm.dismissRemove()
+        assertThat(vm.state.value.removal).isEqualTo(RemovalUi.Available(confirming = false))
+
+        vm.requestRemove()
+        removedCache.removals.test {
+            vm.confirmRemove()
+            assertThat(awaitItem()).isEqualTo(Read)
+        }
+        assertThat(repo.removedReads).containsExactly(Read)
+        assertThat(removedCache.get(Read)).isNull()
+        assertThat(vm.state.value.removedFromHistory).isTrue()
+    }
+
+    @Test
+    fun `a failed removal stays on the detail screen and flags an error`() = runTest {
+        repo.historyRemoval = true
+        repo.failRemove = true
+        val removedCache = ReadRecordCache().apply {
+            put(listOf(readRecord(ReadNumber, "Deleted").copy(bookId = null, removed = true)))
+        }
+        val vm = viewModel(records = removedCache)
+
+        vm.requestRemove()
+        vm.confirmRemove()
+
+        assertThat(vm.state.value.removedFromHistory).isFalse()
+        assertThat(vm.state.value.removal).isEqualTo(RemovalUi.Available(error = true))
+        assertThat(removedCache.get(Read)).isNotNull()
     }
 }

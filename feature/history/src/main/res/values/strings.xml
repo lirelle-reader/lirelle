@@ -73,5 +73,11 @@
     <string name="read_detail_open_book">Open book page</string>
     <string name="read_detail_untitled">Unknown book</string>
     <string name="read_detail_removed">Removed from server</string>
+    <string name="read_detail_remove_from_history">Remove from history</string>
+    <string name="read_detail_remove_confirm_title">Remove from reading history?</string>
+    <string name="read_detail_remove_confirm_body">This permanently deletes this entry and updates your reading statistics and goals.</string>
+    <string name="read_detail_remove_confirm_action">Remove</string>
+    <string name="read_detail_remove_cancel">Cancel</string>
+    <string name="read_detail_remove_error">This entry could not be removed</string>
     <string name="history_removed_short">Removed</string>
 </resources>
