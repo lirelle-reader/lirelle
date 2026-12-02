@@ -38,9 +38,10 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   shown one after the other; a page that does not cut well is shown whole.
 - **Audiobooks**, with read-along for the books that carry it, audio bookmarks, playback speed and a sleep timer.
 - **In the car, with Android Auto**: the audiobooks and read-along books of the open profile — the Home rows, the
-  downloaded books, the audio library and its series, search, and switching between profiles from the car when
-  several accounts are signed in. A build installed outside Google Play shows in Android Auto once "Unknown
-  sources" is turned on in Android Auto's developer settings.
+  audio library and its series, downloaded books, search, and switching profiles from **More → Profiles** when at
+  least two qualifying profiles exist (BookOrbit or Audiobookshelf accounts, plus the active profile if it has no
+  audio). A build installed outside Google Play shows in Android Auto once "Unknown sources" is turned on in
+  Android Auto's developer settings.
 - **Offline**: download books, comics and audiobooks to read and listen without a network; your progress is sent to
   the server when the network is back.
 - **Reading history**, and the progress made on your other devices.

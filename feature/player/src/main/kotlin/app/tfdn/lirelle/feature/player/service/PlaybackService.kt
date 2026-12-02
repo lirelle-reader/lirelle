@@ -35,6 +35,7 @@ import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.session.ProfileStore
+import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.OpenEntry
 import app.tfdn.lirelle.core.session.profile.OpenProfiles
@@ -50,6 +51,7 @@ import app.tfdn.lirelle.feature.player.car.CarProfileBrowser
 import app.tfdn.lirelle.feature.player.car.CarProfileSwitcher
 import app.tfdn.lirelle.feature.player.car.CarStart
 import app.tfdn.lirelle.feature.player.car.carProfilesOf
+import app.tfdn.lirelle.feature.player.car.isAudioCapable
 import app.tfdn.lirelle.feature.player.di.MediaClient
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import com.google.common.util.concurrent.Futures
@@ -199,7 +201,7 @@ class PlaybackService : MediaLibraryService() {
     private var startSeen = false
 
     /** Made with the service, not with its profile: a start may owe the foreground while nobody is signed in. */
-    private val debt = ForegroundDebt(this) { PlayerNotification.startingNotification(this) }
+    internal val debt = ForegroundDebt(this) { PlayerNotification.startingNotification(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -212,45 +214,37 @@ class PlaybackService : MediaLibraryService() {
             debt = debt,
             onExtras = { session?.held?.setSessionExtras(it) },
             onButtons = { session?.held?.setMediaButtonPreferences(it) },
-            onSessionActivity = { loaded, profileId ->
-                sessionActivity(loaded.readerBookId, profileId)?.let { tap -> session?.held?.setSessionActivity(tap) }
+            onSessionActivity = { loaded, id ->
+                sessionActivity(loaded.readerBookId, id)?.let { session?.held?.setSessionActivity(it) }
             },
-            onTabChanged = { tab -> session?.held?.notifyChildrenChanged(CarIds.of(tab), Int.MAX_VALUE, null) },
+            onTabChanged = { session?.held?.notifyChildrenChanged(CarIds.of(it), Int.MAX_VALUE, null) },
             onProfileClosed = ::onProfileClosed,
         )
-        active = first
-        activeProfileId.value = first.profileId
-        val shellItems = CarItems(resources, CarCovers.authority(packageName), open.profileId)
-        val carBrowser = CarProfileBrowser(
-            items = shellItems,
-            profiles = carProfileSwitcher(profileStore, openProfiles, activeProfileId) { ended },
-            active = { active?.browser },
-            scope = serviceScope,
-            closed = { ended },
-        )
+        val initialPlayer: Player = if (first.left) {
+            checkNotNull(idlePlayer)
+        } else {
+            active = first
+            activeProfileId.value = first.profileId
+            first.chapters
+        }
         val commands = PlayerCommands(
             ownPackage = packageName,
-            handle = { command ->
-                val current = active
-                if (current != null) {
-                    if (command != PlayerCommand.CloseBook) {
-                        if (!current.left) current.book.handle(command)
-                    } else {
-                        debt.settle()
-                        current.book.handle(PlayerCommand.CloseBook)
-                        pauseAllPlayersAndStopSelf()
-                    }
-                }
-            },
+            handle = { cmd -> active?.let { handleCommand(it, cmd) } },
             buttons = { active?.publisher?.buttons().orEmpty() },
             cars = androidAuto(),
-            browser = carBrowser,
+            browser = CarProfileBrowser(
+                items = CarItems(resources, CarCovers.authority(packageName), open.profileId),
+                profiles = carProfileSwitcher(profileStore, openProfiles, activeProfileId) { ended },
+                active = { active?.browser },
+                scope = serviceScope,
+                closed = { ended },
+            ),
             asks = { active?.asks },
             resume = { active?.resume() ?: Futures.immediateFailedFuture(UnsupportedOperationException("No profile")) },
         )
-        val mediaSession = MediaLibrarySession.Builder(this, first.chapters, commands)
+        val mediaSession = MediaLibrarySession.Builder(this, initialPlayer, commands)
             .setBitmapLoader(DelegatingBitmapLoader { active?.bitmapLoader })
-            .apply { sessionActivity(null, first.profileId)?.let(::setSessionActivity) }
+            .apply { if (!first.left) sessionActivity(null, first.profileId)?.let(::setSessionActivity) }
             .build()
         session = SessionHold(this, mediaSession)
         setMediaNotificationProvider(PlayerNotification.provider(this))
@@ -306,7 +300,7 @@ class PlaybackService : MediaLibraryService() {
         val current = active
         if (current != null && !current.open.isOpen) {
             onProfileClosed(current)
-            if (openProfiles.current.value == null && !openProfiles.shown.value.switching) {
+            if (openProfiles.current.value == null && openProfiles.shown.value.state is SessionState.SignedOut) {
                 endService()
                 return false
             }
@@ -341,6 +335,7 @@ class PlaybackService : MediaLibraryService() {
             onTabChanged = { tab -> session?.held?.notifyChildrenChanged(CarIds.of(tab), Int.MAX_VALUE, null) },
             onProfileClosed = ::onProfileClosed,
         )
+        if (next.left) return
         active = next
         session?.held?.setPlayer(next.chapters)
         sessionActivity(null, next.profileId)?.let { session?.held?.setSessionActivity(it) }
@@ -363,15 +358,15 @@ class PlaybackService : MediaLibraryService() {
 
     private fun watchProfiles() {
         serviceScope.launch {
-            combine(openProfiles.current, openProfiles.shown) { graph, shown -> graph to shown.switching }
-                .collect { (graph, switching) ->
+            combine(openProfiles.current, openProfiles.shown) { graph, shown -> graph to shown.state }
+                .collect { (graph, state) ->
                     if (ended) return@collect
                     when {
                         graph != null -> {
                             val open = profile.openEntryOrNull<PlayerProfileEntry>()
                             if (open != null && open.profileId == graph.profileId) activate(open)
                         }
-                        !switching -> endService()
+                        state is SessionState.SignedOut -> endService()
                         else -> active?.let(::onProfileClosed)
                     }
                 }
@@ -413,15 +408,27 @@ private fun carProfileSwitcher(
 
     override fun activeProfileId(): String? = activeProfileId.value
 
-    override suspend fun switchTo(profileId: String): Boolean {
-        if (ended()) return false
-        if (activeProfileId.value == profileId) return true
-        if (profileStore.profile(profileId) == null) return false
-        profileStore.switchTo(profileId)
-        return withTimeoutOrNull(SwitchTimeoutMillis) {
-            activeProfileId.first { it == profileId || ended() }
-        } == profileId
+    override suspend fun switchTo(profileId: String): Boolean = when {
+        ended() -> false
+        activeProfileId.value == profileId -> true
+        profileStore.profile(profileId)?.kind?.isAudioCapable() != true -> false
+        else -> {
+            profileStore.switchTo(profileId)
+            withTimeoutOrNull(SwitchTimeoutMillis) {
+                activeProfileId.first { it == profileId || ended() }
+            } == profileId
+        }
     }
+}
+
+private fun PlaybackService.handleCommand(current: ProfilePlayback, command: PlayerCommand) {
+    if (command != PlayerCommand.CloseBook) {
+        if (!current.left) current.book.handle(command)
+        return
+    }
+    debt.settle()
+    current.book.handle(PlayerCommand.CloseBook)
+    pauseAllPlayersAndStopSelf()
 }
 
 /**

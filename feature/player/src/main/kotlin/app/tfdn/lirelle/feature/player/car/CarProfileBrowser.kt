@@ -128,7 +128,8 @@ class CarProfileBrowser(
             if (browser == null || closed()) {
                 gone()
             } else {
-                future.set(browser.childrenResult(car, CarPlace.Tab.Home, page, pageSize))
+                val result = browser.childrenResult(car, CarPlace.Tab.Home, page, pageSize)
+                if (active() === browser && !closed()) future.set(result) else gone()
             }
         }.invokeOnCompletion { gone() }
         return future
