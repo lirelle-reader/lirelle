@@ -189,7 +189,9 @@ private fun BookmarkList(state: ReaderUiState, actions: ReaderActions, day: (Ins
 private fun NoteList(state: ReaderUiState, actions: ReaderActions, day: (Instant) -> String) {
     val highlights = state.marks.highlights
     val rows = remember(highlights) {
-        highlights.filterNot { it.cfi == null && it.positionStatus == PositionStatus.Pending }
+        highlights
+            .filterNot { it.page != null && it.cfi == null }
+            .filterNot { it.cfi == null && it.positionStatus == PositionStatus.Pending }
             .sortedWith(compareBy(CfiOrder) { it.cfi })
     }
     if (rows.isEmpty()) {

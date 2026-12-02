@@ -11,13 +11,19 @@ import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.PageDirection
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.feature.comics.notes.ComicNotesPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** What the opening hands the album to, once it is open. */
-internal class OpenedParts(val settings: SettingsPart, val turning: Turning, val bars: Bars)
+internal class OpenedParts(
+    val settings: SettingsPart,
+    val turning: Turning,
+    val bars: Bars,
+    val notes: ComicNotesPart,
+)
 
 /**
  * From a book's id to an album open at its position: the book's details, its file read by pages (a comic, a
@@ -95,6 +101,7 @@ internal class ComicOpening(
         // Where the album opens is not a page turned: nothing is written for it.
         parts.turning.arrived(moved = false)
         parts.bars.open()
+        parts.notes.onOpened(file.id, core.current.kind)
         services.books.opened(core.bookId)
         return null
     }
@@ -132,10 +139,10 @@ internal class ComicOpening(
 
     private fun sessionOf(file: BookFile): ComicSession = core.session ?: ComicSession(
         fileId = file.id,
-        positions = services.positions.create(file.id, core.scope),
-        clock = services.clocks.create(),
-        outbox = services.outbox,
-        kick = services.flusher::kick,
+        positions = services.session.positions.create(file.id, core.scope),
+        clock = services.session.clocks.create(),
+        outbox = services.session.outbox,
+        kick = services.session.flusher::kick,
         lasting = lasting,
     ).also { core.session = it }
 }

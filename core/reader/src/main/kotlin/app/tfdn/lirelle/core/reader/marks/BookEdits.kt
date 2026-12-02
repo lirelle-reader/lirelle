@@ -66,9 +66,10 @@ private fun MarkChange.AddHighlight.stored(existing: StoredHighlight?, now: Inst
     style = HighlightStyle.Highlight,
     note = highlight.note,
     chapterTitle = highlight.chapterTitle,
-    chapterIndex = spineIndexOf(highlight.cfi),
+    chapterIndex = highlight.cfi?.let(::spineIndexOf),
     origin = MarkOrigin.Web,
     createdAt = existing?.createdAt ?: now,
+    page = highlight.page,
 )
 
 private fun MarkChange.AddBookmark.stored(existing: StoredBookmark?, now: Instant) = StoredBookmark(

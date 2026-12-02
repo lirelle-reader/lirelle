@@ -29,6 +29,9 @@ class FakeMarksRepository : MarksRepository {
     val trash = mutableListOf<ServerHighlight>()
     var failure: ApiError? = null
     var gate: CompletableDeferred<Unit>? = null
+    var pageNotesSupported: Boolean = true
+
+    override suspend fun supportsPageNotes(): Boolean = pageNotesSupported
 
     /** The clock of the created items. */
     var now: Instant = Instant.parse("2026-11-14T12:00:00Z")
@@ -37,8 +40,6 @@ class FakeMarksRepository : MarksRepository {
 
     /** The next item's id is this count's text: `1`, `2`… */
     private var nextId = 1
-
-    private fun newId() = MarkId("${nextId++}")
 
     /** Records the call, waits at the gate, then runs [result]; a null from it is a missing row. */
     private suspend fun <T : Any> answer(call: String, result: () -> T?): ApiResult<T> {
@@ -62,7 +63,8 @@ class FakeMarksRepository : MarksRepository {
         if (clean.isEmpty()) return ApiResult.Failure(ApiError.Unexpected)
         return answer("addBookmark $bookId $fileId $cfi $title") {
             bookmarkList.firstOrNull { it.cfi == cfi }
-                ?: ServerBookmark(newId(), cfi, clean, null, MarkOrigin.Web, now).also { bookmarkList += it }
+                ?: ServerBookmark(MarkId("${nextId++}"), cfi, clean, null, MarkOrigin.Web, now)
+                    .also { bookmarkList += it }
         }
     }
 
@@ -77,9 +79,9 @@ class FakeMarksRepository : MarksRepository {
         answer("highlights $bookId $fileId") { highlightList.toList() }
 
     override suspend fun addHighlight(bookId: BookId, highlight: NewHighlight) =
-        answer("addHighlight $bookId ${highlight.cfi}") {
+        answer("addHighlight $bookId ${highlight.cfi ?: "page:${highlight.page}"}") {
             ServerHighlight(
-                id = newId(),
+                id = MarkId("${nextId++}"),
                 cfi = highlight.cfi,
                 text = highlight.text,
                 color = highlight.color,
@@ -88,9 +90,10 @@ class FakeMarksRepository : MarksRepository {
                 chapterTitle = highlight.chapterTitle,
                 chapterIndex = null,
                 origin = MarkOrigin.Web,
-                positionStatus = PositionStatus.Exact,
+                positionStatus = if (highlight.page != null) null else PositionStatus.Exact,
                 createdAt = now,
                 updatedAt = null,
+                page = highlight.page,
             ).also { highlightList += it }
         }
 

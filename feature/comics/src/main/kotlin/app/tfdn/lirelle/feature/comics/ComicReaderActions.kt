@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.Fit
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
+import app.tfdn.lirelle.core.reader.marks.MarkId
 
 /** Moving in the album. Pages are indexes from 0. */
 interface ComicNavigation {
@@ -131,6 +132,47 @@ interface ComicEndActions : DeviceCopyActions {
     fun dismissEndPanel()
 }
 
+/** Notes list sheet actions for comic and DjVu albums (BookOrbit 3.11.0+). */
+interface ComicNotesListActions {
+    fun openNotesSheet()
+
+    fun closeNotesSheet()
+
+    fun startNewNote()
+
+    fun startEditNote(id: MarkId)
+
+    fun deleteNote(id: MarkId)
+
+    fun undoDeleteNote()
+
+    fun dismissUndoNote(id: MarkId)
+
+    fun jumpToNote(page: Int)
+}
+
+/** Add/edit sheet actions for one comic page note. */
+interface ComicNoteEditorActions {
+    fun selectNotePage(page: Int)
+
+    fun setNoteColour(color: String)
+
+    fun editNoteText(text: String)
+
+    fun saveNote()
+
+    fun deleteNote(id: MarkId)
+
+    fun closeNoteEditor()
+
+    fun discardNoteEditor()
+
+    fun keepEditingNote()
+}
+
+/** Combined page-note actions in the comics reader. */
+interface ComicNotesActions : ComicNotesListActions, ComicNoteEditorActions
+
 /** What the user does in the comics reader. */
 interface ComicReaderActions :
     ComicNavigation,
@@ -138,7 +180,8 @@ interface ComicReaderActions :
     ComicSettingsActions,
     NewerPageActions,
     ComicEndActions,
-    PanelModeActions {
+    PanelModeActions,
+    ComicNotesActions {
     fun toggleBars()
 
     /** The page moved under a tap on its edge, without a turn: the bars go, as they do when a page is turned. */

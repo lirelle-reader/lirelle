@@ -10,6 +10,9 @@ import app.tfdn.lirelle.core.network.ApiResult
 
 /** The bookmarks and highlights of a book on the server. Places are given in the file [fileId]. */
 interface MarksRepository {
+    /** Whether the open profile's server accepts comic/DjVu page-level notes (`page: { page }`). */
+    suspend fun supportsPageNotes(): Boolean = false
+
     suspend fun bookmarks(bookId: BookId, fileId: FileId): ApiResult<List<ServerBookmark>>
 
     /** The same place gives the same bookmark. [title] is trimmed and cut to 500; empty is refused. */

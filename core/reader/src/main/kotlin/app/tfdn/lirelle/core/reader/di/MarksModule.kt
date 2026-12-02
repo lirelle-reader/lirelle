@@ -89,5 +89,12 @@ internal object MarksModule {
         outbox: MarkOutbox,
         refresher: MarksRefresher,
         flusher: MarksFlusher,
-    ): Marks = DefaultMarks(outbox = outbox, store = marks, refresher = refresher, flusher = flusher)
+        repository: MarksRepository,
+    ): Marks = DefaultMarks(
+        outbox = outbox,
+        store = marks,
+        refresher = refresher,
+        flusher = flusher,
+        supportsPageNotes = repository::supportsPageNotes,
+    )
 }

@@ -79,8 +79,14 @@ data class ReadingSummary(
     val records: List<ReadingRecord>,
 )
 
-/** A highlight made during a read. */
-data class Highlight(val id: MarkId, val text: String, val note: String?, val chapterTitle: String?)
+/** A highlight or page note made during a read; [pageNumber] is 1-based when provided by the server. */
+data class Highlight(
+    val id: MarkId,
+    val text: String,
+    val note: String?,
+    val chapterTitle: String?,
+    val pageNumber: Int? = null,
+)
 
 /** A journal note written during a read. */
 data class JournalNote(val id: MarkId, val body: String, val chapterTitle: String?)

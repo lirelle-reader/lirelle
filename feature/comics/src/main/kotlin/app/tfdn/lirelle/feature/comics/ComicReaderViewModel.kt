@@ -5,12 +5,15 @@ import app.tfdn.lirelle.core.comics.ComicPagesOpener
 import app.tfdn.lirelle.core.comics.panels.PagePanelsOpener
 import app.tfdn.lirelle.core.comics.settings.ComicSettingsStore
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.reader.marks.MarkId
+import app.tfdn.lirelle.core.reader.marks.Marks
 import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
 import app.tfdn.lirelle.core.reader.sync.PositionSyncFactory
 import app.tfdn.lirelle.core.reader.sync.SessionClockFactory
 import app.tfdn.lirelle.feature.comics.end.EndOfAlbum
 import app.tfdn.lirelle.feature.comics.end.EndOfAlbumServices
+import app.tfdn.lirelle.feature.comics.notes.ComicNotesPart
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -33,17 +36,23 @@ class ComicOpeners @Inject constructor(
     internal val panels: PagePanelsOpener,
 )
 
+/** Reading position and session sync dependencies injected together. */
+class ComicSessionServices @Inject constructor(
+    internal val positions: PositionSyncFactory,
+    internal val clocks: SessionClockFactory,
+    internal val outbox: Outbox,
+    internal val flusher: OutboxFlusher,
+)
+
 /** What a comics reader is made of besides its album, injected together. */
 class ComicReaderServices @Inject constructor(
     internal val books: ComicBooks,
     internal val end: EndOfAlbumServices,
     internal val openers: ComicOpeners,
-    internal val positions: PositionSyncFactory,
-    internal val clocks: SessionClockFactory,
-    internal val outbox: Outbox,
-    internal val flusher: OutboxFlusher,
+    internal val session: ComicSessionServices,
     internal val settings: ComicSettingsStore,
     internal val timings: ComicTimings,
+    internal val marks: Marks,
 )
 
 /**
@@ -65,9 +74,10 @@ internal class ComicReader(
     val turning = Turning(core, services.timings, bars, end)
     val scrolling = Scrolling(core, turning, bars, end)
     val settings = SettingsPart(core, services.settings, bars, scrolling)
-    val opening = ComicOpening(core, services, lasting, fromStart, OpenedParts(settings, turning, bars))
+    val notes = ComicNotesPart(core, services.marks, turning, lasting)
+    val opening = ComicOpening(core, services, lasting, fromStart, OpenedParts(settings, turning, bars, notes))
     private val network = NetworkReturn(core, online, opening)
-    val host = ComicHost(core, turning, scrolling, network)
+    val host = ComicHost(core, turning, scrolling, network, notes)
     val panelMode = PanelMode(core, settings, bars, services.settings)
 
     init {
@@ -118,7 +128,11 @@ class ComicReaderViewModel private constructor(private val reader: ComicReader) 
     NewerPageActions by reader.host,
     ComicEndActions by reader.end,
     PanelModeActions by reader.panelMode,
+    ComicNotesListActions by reader.notes,
+    ComicNoteEditorActions by reader.notes.editor,
     ComicHostEvents by reader.host {
+
+    override fun deleteNote(id: MarkId) = reader.notes.deleteNote(id)
 
     @AssistedInject
     constructor(

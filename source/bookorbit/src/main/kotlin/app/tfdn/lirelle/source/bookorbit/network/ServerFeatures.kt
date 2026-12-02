@@ -1,12 +1,16 @@
 package app.tfdn.lirelle.source.bookorbit.network
 
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.bookorbit.network.dto.AppInfoDto
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+private val SemverPrefix = Regex("""^v?(\d+)\.(\d+)(?:\.(\d+))?""")
+
 /**
- * What the open profile's server says it can do: the `features` of `GET app-info`. A BookOrbit server refuses a
- * parameter it does not know, so what a later version added is sent only to a server that announces it.
+ * What the open profile's server says it can do: the `version` and `features` of `GET app-info`. A BookOrbit
+ * server refuses a parameter it does not know, so what a later version added is sent only to a server that
+ * supports it.
  *
  * Asked once and kept for the profile's session: a server upgraded meanwhile is seen at the next start of the
  * app. A read that failed keeps nothing, so the next question asks again; until then the server has no feature.
@@ -19,24 +23,31 @@ internal class ServerFeatures(
     private val reading = Mutex()
 
     @Volatile
-    private var announced: Set<String>? = null
+    private var appInfo: AppInfoDto? = null
 
     suspend fun has(feature: String): Boolean = feature in all()
 
     /** All features announced by the server, empty when the server could not be asked. */
-    suspend fun all(): Set<String> = (announced ?: read()).orEmpty()
+    suspend fun all(): Set<String> = info()?.features?.toSet().orEmpty()
 
-    private suspend fun read(): Set<String>? = reading.withLock {
-        announced ?: ask()?.also { announced = it }
+    /** Since 3.11.0: comic and DjVu files accept page-level notes (`page: { page }`) on annotation routes. */
+    suspend fun supportsPageNotes(): Boolean =
+        info()?.version?.let { versionAtLeast(it, PageNotesMajor, PageNotesMinor) } == true
+
+    private suspend fun info(): AppInfoDto? = appInfo ?: reading.withLock {
+        appInfo ?: ask()?.also { appInfo = it }
     }
 
-    private suspend fun ask(): Set<String>? {
+    private suspend fun ask(): AppInfoDto? {
         val url = serverUrl() ?: return null
-        val answer = errors.call(CallKind.Authenticated) { api.forServer(url).appInfo().features.toSet() }
+        val answer = errors.call(CallKind.Authenticated) { api.forServer(url).appInfo() }
         return (answer as? ApiResult.Success)?.value
     }
 
     companion object {
+        private const val PageNotesMajor = 3
+        private const val PageNotesMinor = 11
+
         /** Since 3.10.0: linked books are editions of one work, and the books of an author can be folded. */
         const val BookEditions = "book-editions"
 
@@ -51,5 +62,13 @@ internal class ServerFeatures(
 
         /** Since 3.11.0: chapters and issues are ordered run by run (`seriesVolumeIndex`, e.g. `v2 #1`). */
         const val SeriesRuns = "series-runs"
+
+        /** Whether a server semantic version string such as `"3.11.0"` is at least `[major].[minor].0`. */
+        internal fun versionAtLeast(version: String, major: Int, minor: Int): Boolean {
+            val match = SemverPrefix.find(version.trim()) ?: return false
+            val vMajor = match.groupValues[1].toIntOrNull() ?: return false
+            val vMinor = match.groupValues[2].toIntOrNull() ?: return false
+            return vMajor > major || (vMajor == major && vMinor >= minor)
+        }
     }
 }

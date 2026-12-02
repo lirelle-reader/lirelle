@@ -2,6 +2,7 @@ package app.tfdn.lirelle.feature.comics
 
 import app.tfdn.lirelle.core.comics.layout.pageNumberOf
 import app.tfdn.lirelle.core.library.model.ReadingPosition
+import app.tfdn.lirelle.feature.comics.notes.ComicNotesPart
 import kotlinx.coroutines.launch
 
 /** What the screen and its window tell the reader, and the newer position the server may hold meanwhile. */
@@ -10,6 +11,7 @@ internal class ComicHost(
     private val turning: Turning,
     private val scrolling: Scrolling,
     private val network: NetworkReturn,
+    private val notes: ComicNotesPart,
 ) :
     ComicHostEvents,
     NewerPageActions {
@@ -26,6 +28,7 @@ internal class ComicHost(
 
     override fun onForeground() {
         network.foreground()
+        notes.onForeground()
         val session = core.session ?: return
         core.scope.launch { offer(session.resumed()) }
     }
