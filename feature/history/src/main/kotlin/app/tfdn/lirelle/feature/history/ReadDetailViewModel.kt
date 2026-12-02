@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.history.ReadRecordCache
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -112,14 +113,13 @@ class ReadDetailViewModel @Inject constructor(
         if (current.removing) return
         mutableState.update { it.copy(removal = current.copy(confirming = false, removing = true, error = false)) }
         viewModelScope.launch {
-            when (repo.remove(readId)) {
-                is ApiResult.Success -> {
-                    cache.remove(readId)
-                    mutableState.update { it.copy(removedFromHistory = true) }
-                }
-                is ApiResult.Failure -> {
-                    mutableState.update { it.copy(removal = RemovalUi.Available(error = true)) }
-                }
+            val result = repo.remove(readId)
+            val gone = result is ApiResult.Success || (result is ApiResult.Failure && result.error == ApiError.NotFound)
+            if (gone) {
+                cache.remove(readId)
+                mutableState.update { it.copy(removedFromHistory = true) }
+            } else {
+                mutableState.update { it.copy(removal = RemovalUi.Available(error = true)) }
             }
         }
     }

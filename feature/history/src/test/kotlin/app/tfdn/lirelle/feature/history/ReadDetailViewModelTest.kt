@@ -39,7 +39,7 @@ private class FakeDetailHistory(override val capabilities: HistoryCapabilities =
     var marksCalls = 0
     var failMarks = false
     var failRating = false
-    var failRemove = false
+    var removeFailure: ApiError? = null
     var halfStars = false
     var historyRemoval = false
 
@@ -79,7 +79,7 @@ private class FakeDetailHistory(override val capabilities: HistoryCapabilities =
     override suspend fun remove(readId: ReadId): ApiResult<Unit> {
         removedReads += readId
         gate?.await()
-        return if (failRemove) ApiResult.Failure(ApiError.ServerFailed) else ApiResult.Success(Unit)
+        return removeFailure?.let { ApiResult.Failure(it) } ?: ApiResult.Success(Unit)
     }
 }
 
@@ -290,7 +290,7 @@ class ReadDetailViewModelTest {
     @Test
     fun `a failed removal stays on the detail screen and flags an error`() = runTest {
         repo.historyRemoval = true
-        repo.failRemove = true
+        repo.removeFailure = ApiError.ServerFailed
         val removedCache = ReadRecordCache().apply {
             put(listOf(readRecord(ReadNumber, "Deleted").copy(bookId = null, removed = true)))
         }
@@ -302,5 +302,23 @@ class ReadDetailViewModelTest {
         assertThat(vm.state.value.removedFromHistory).isFalse()
         assertThat(vm.state.value.removal).isEqualTo(RemovalUi.Available(error = true))
         assertThat(removedCache.get(Read)).isNotNull()
+    }
+
+    @Test
+    fun `a 404 on removal reconciles the cache and navigates back as already removed`() = runTest {
+        repo.historyRemoval = true
+        repo.removeFailure = ApiError.NotFound
+        val removedCache = ReadRecordCache().apply {
+            put(listOf(readRecord(ReadNumber, "Deleted").copy(bookId = null, removed = true)))
+        }
+        val vm = viewModel(records = removedCache)
+
+        vm.requestRemove()
+        removedCache.removals.test {
+            vm.confirmRemove()
+            assertThat(awaitItem()).isEqualTo(Read)
+        }
+        assertThat(removedCache.get(Read)).isNull()
+        assertThat(vm.state.value.removedFromHistory).isTrue()
     }
 }
