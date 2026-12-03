@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.0](https://github.com/lirelle-reader/lirelle/compare/v1.0.0...v1.1.0) (2026-12-03)
+
+
+### Features
+
+* allow removing deleted books from BookOrbit reading history ([#104](https://github.com/lirelle-reader/lirelle/issues/104)) ([06cac1b](https://github.com/lirelle-reader/lirelle/commit/06cac1b156c817b2ebee7b2d3069b435714548af))
+* BookOrbit half-star ratings and personal rating from book page ([#99](https://github.com/lirelle-reader/lirelle/issues/99)) ([94c5101](https://github.com/lirelle-reader/lirelle/commit/94c5101af045721dc305f8dcded0376630202b15))
+* BookOrbit page notes in the comic reader ([#103](https://github.com/lirelle-reader/lirelle/issues/103)) ([cc35133](https://github.com/lirelle-reader/lirelle/commit/cc351337319c10b6fcedd2e82b238f28f6ad24b9))
+* BookOrbit series volumes, chapters, issues and comic runs ([#101](https://github.com/lirelle-reader/lirelle/issues/101)) ([a9e9b50](https://github.com/lirelle-reader/lirelle/commit/a9e9b501a5d0e16507209bce0e5afa0fd5bcb6c7))
+* **car:** switch profiles from Android Auto ([#106](https://github.com/lirelle-reader/lirelle/issues/106)) ([ef0643c](https://github.com/lirelle-reader/lirelle/commit/ef0643c6eac3f8904a8079e8933e342266872750))
+
 ## [1.0.0](https://github.com/lirelle-reader/lirelle/compare/v0.8.0...v1.0.0) (2026-12-01)
 
 
