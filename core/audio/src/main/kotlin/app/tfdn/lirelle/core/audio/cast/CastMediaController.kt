@@ -54,6 +54,7 @@ class CastMediaController(
 
     private var loadedTracks: List<CastTrack> = emptyList()
     private var usingQueueLoad: Boolean = false
+    private var queueItemIds: List<Int> = emptyList()
     private var desiredSpeed: Float = 1f
 
     /** Connects to the CastV2 receiver and launches the Default Media Receiver (`CC1AD845`). */
@@ -77,9 +78,9 @@ class CastMediaController(
             },
             onMedia = { status ->
                 mediaSessionId = status.mediaSessionId
-                val shouldAdvance = applyCastMediaStatus(
-                    status, loadedTracks.size, usingQueueLoad, monotonicMs(), _state,
-                )
+                if (status.queueItemIds.isNotEmpty()) queueItemIds = status.queueItemIds
+                val queue = CastQueueSnapshot(loadedTracks.size, usingQueueLoad, queueItemIds)
+                val shouldAdvance = applyCastMediaStatus(status, queue, monotonicMs(), _state)
                 if (shouldAdvance) jumpToItem(_state.value.currentItemIndex + 1, 0L, autoplay = true)
             },
             onClose = notifyDisconnect,
@@ -110,7 +111,8 @@ class CastMediaController(
         if (spec.tracks.isEmpty()) return
         val dest = transportId ?: throw IOException("Cast receiver not launched")
         loadedTracks = spec.tracks
-        desiredSpeed = spec.playbackRate
+        queueItemIds = emptyList()
+        desiredSpeed = spec.playbackRate.coerceIn(CastMinPlaybackRate, CastMaxPlaybackRate)
         val safeIndex = spec.startIndex.coerceIn(0, spec.tracks.lastIndex)
         usingQueueLoad = CastProtocol.shouldUseQueueLoad(spec.tracks)
         val payload = if (usingQueueLoad) {
@@ -152,8 +154,9 @@ class CastMediaController(
         val track = loadedTracks.getOrNull(index) ?: return
         val dest = transportId ?: return
         val sessionId = mediaSessionId
-        if (usingQueueLoad && sessionId != null) {
-            val payload = CastProtocol.queueJumpPayload(requestIds.getAndIncrement(), sessionId, index + 1)
+        val queueItemId = queueItemIds.getOrNull(index)
+        if (usingQueueLoad && sessionId != null && queueItemId != null) {
+            val payload = CastProtocol.queueJumpPayload(requestIds.getAndIncrement(), sessionId, queueItemId)
             sendCastString(channel, dest, NamespaceMedia, payload)
             if (positionMs > 0L) seek(positionMs)
         } else {
@@ -172,10 +175,11 @@ class CastMediaController(
     }
 
     suspend fun setPlaybackRate(rate: Float) {
-        desiredSpeed = rate
+        val clamped = rate.coerceIn(CastMinPlaybackRate, CastMaxPlaybackRate)
+        desiredSpeed = clamped
         val dest = transportId ?: return
         val sessionId = mediaSessionId ?: return
-        val payload = CastProtocol.setPlaybackRatePayload(requestIds.getAndIncrement(), sessionId, rate)
+        val payload = CastProtocol.setPlaybackRatePayload(requestIds.getAndIncrement(), sessionId, clamped)
         sendCastString(channel, dest, NamespaceMedia, payload)
     }
 
@@ -240,17 +244,25 @@ private suspend fun dispatchCastInbound(msg: CastMessage, channel: CastChannel, 
     }
 }
 
+private class CastQueueSnapshot(
+    val trackCount: Int,
+    val usingQueueLoad: Boolean,
+    val itemIds: List<Int>,
+)
+
 private fun applyCastMediaStatus(
     status: MediaStatus,
-    trackCount: Int,
-    usingQueueLoad: Boolean,
+    queue: CastQueueSnapshot,
     nowMs: Long,
     state: MutableStateFlow<CastSessionState>,
 ): Boolean {
-    val maxIdx = (trackCount - 1).coerceAtLeast(0)
-    val itemIndex = status.currentItemId?.let { (it - 1).coerceIn(0, maxIdx) } ?: state.value.currentItemIndex
+    val maxIdx = (queue.trackCount - 1).coerceAtLeast(0)
+    val itemIndex = status.currentItemId?.let { id ->
+        val mapped = queue.itemIds.indexOf(id)
+        if (mapped >= 0) mapped else (id - 1).coerceIn(0, maxIdx)
+    } ?: state.value.currentItemIndex
     val finished = status.playerState == CastMediaState.Idle && status.idleReason == CastIdleReason.Finished
-    if (!usingQueueLoad && finished && state.value.currentItemIndex + 1 < trackCount) return true
+    if (!queue.usingQueueLoad && finished && state.value.currentItemIndex + 1 < queue.trackCount) return true
     val trustZeroTime = status.playerState == CastMediaState.Playing || status.playerState == CastMediaState.Paused
     state.update { cur ->
         val nextPosition = if (status.currentTimeMs > 0L || trustZeroTime) status.currentTimeMs else cur.positionMs

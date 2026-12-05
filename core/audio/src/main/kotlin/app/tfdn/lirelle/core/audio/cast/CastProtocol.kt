@@ -30,6 +30,8 @@ internal const val PongPayload = """{"type":"PONG"}"""
 private const val MetadataTypeMusicTrack = 3
 private const val MsPerSecond = 1_000.0
 private const val MaxQueueLoadItems = 50
+internal const val CastMinPlaybackRate = 0.5f
+internal const val CastMaxPlaybackRate = 2.0f
 
 /** A single audio file to play on a Chromecast receiver. */
 data class CastTrack(
@@ -135,11 +137,12 @@ internal object CastProtocol {
 
     fun loadSinglePayload(requestId: Int, track: CastTrack, spec: CastLoadSpec): String =
         buildJsonObject {
+            val rate = spec.playbackRate.coerceIn(CastMinPlaybackRate, CastMaxPlaybackRate)
             put("type", "LOAD")
             put("requestId", requestId)
             put("autoplay", spec.autoplay)
             put("currentTime", spec.startPositionMs.coerceAtLeast(0L) / MsPerSecond)
-            if (spec.playbackRate != 1f) put("playbackRate", spec.playbackRate.toDouble())
+            if (rate != 1f) put("playbackRate", rate.toDouble())
             put("media", mediaInfoJson(track))
         }.toString()
 
@@ -171,10 +174,11 @@ internal object CastProtocol {
 
     fun setPlaybackRatePayload(requestId: Int, mediaSessionId: Long, rate: Float): String =
         buildJsonObject {
+            val clamped = rate.coerceIn(CastMinPlaybackRate, CastMaxPlaybackRate)
             put("type", "SET_PLAYBACK_RATE")
             put("requestId", requestId)
             put("mediaSessionId", mediaSessionId)
-            put("playbackRate", rate.toDouble())
+            put("playbackRate", clamped.toDouble())
         }.toString()
 
     fun queueJumpPayload(requestId: Int, mediaSessionId: Long, itemId: Int): String =
