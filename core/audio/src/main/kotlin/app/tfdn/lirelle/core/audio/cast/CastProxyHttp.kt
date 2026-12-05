@@ -101,6 +101,10 @@ internal fun writeHttpStatus(output: OutputStream, code: Int, reason: String) {
 internal fun writeHttpHeaders(output: OutputStream, code: Int, reason: String, headers: List<String>) {
     val text = buildString {
         append("HTTP/1.1 ").append(code).append(' ').append(reason).append("\r\n")
+        append("Access-Control-Allow-Origin: *\r\n")
+        append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n")
+        append("Access-Control-Allow-Headers: Range, Content-Type\r\n")
+        append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\n")
         for (h in headers) append(h).append("\r\n")
         append("Connection: close\r\n\r\n")
     }

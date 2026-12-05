@@ -19,6 +19,7 @@ import java.security.SecureRandom
 import java.util.Locale
 
 private const val TokenBytes = 16
+private const val HttpNoContent = 204
 private const val HttpForbidden = 403
 private const val HttpNotFound = 404
 private const val HttpMethodNotAllowed = 405
@@ -91,16 +92,13 @@ class CastMediaProxy(
         val path = parts[1].substringBefore('?')
         val headers = readHttpHeaders(input)
 
-        if (method != "GET" && method != "HEAD") {
-            writeHttpStatus(output, HttpMethodNotAllowed, "Method Not Allowed")
-            return
-        }
         val prefix = "/cast/$token/"
-        if (!path.startsWith(prefix)) {
-            writeHttpStatus(output, HttpForbidden, "Forbidden")
-            return
+        when {
+            method == "OPTIONS" -> writeHttpStatus(output, HttpNoContent, "No Content")
+            method != "GET" && method != "HEAD" -> writeHttpStatus(output, HttpMethodNotAllowed, "Method Not Allowed")
+            !path.startsWith(prefix) -> writeHttpStatus(output, HttpForbidden, "Forbidden")
+            else -> routeRequest(output, path.removePrefix(prefix), headers["range"], headOnly = method == "HEAD")
         }
-        routeRequest(output, path.removePrefix(prefix), headers["range"], headOnly = method == "HEAD")
     }
 
     private fun routeRequest(output: OutputStream, route: String, rangeHeader: String?, headOnly: Boolean) {
