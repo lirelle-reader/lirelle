@@ -9,9 +9,11 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val MinPauseDelayMs = 100L
+private const val MaxPausePollMs = 500L
 private const val MinCastSpeed = 0.5f
 
 /**
@@ -65,12 +67,22 @@ class CastExactPause(
     override fun at(bookTimeMs: Long, action: () -> Unit) {
         if (plannedAt == bookTimeMs && job?.isActive == true) return
         cancel()
-        val now = navigator.bookTimeMs() ?: return
-        val speed = engine.playbackParameters.speed.coerceAtLeast(MinCastSpeed)
-        val remainingRealMs = ((bookTimeMs - now).coerceAtLeast(0L) / speed).toLong()
+        if (navigator.bookTimeMs() == null) return
         plannedAt = bookTimeMs
         job = scope.launch {
-            if (remainingRealMs > 0L) delay(remainingRealMs.coerceAtLeast(MinPauseDelayMs))
+            // Re-check playback state and live position so pausing or buffering never consumes the timer early.
+            while (isActive) {
+                val now = navigator.bookTimeMs()
+                val remainingBookMs = if (now != null && engine.isPlaying) bookTimeMs - now else null
+                if (remainingBookMs != null && remainingBookMs <= 0L) break
+                val waitMs = if (remainingBookMs == null) {
+                    MaxPausePollMs
+                } else {
+                    val speed = engine.playbackParameters.speed.coerceAtLeast(MinCastSpeed)
+                    (remainingBookMs / speed).toLong().coerceIn(MinPauseDelayMs, MaxPausePollMs)
+                }
+                delay(waitMs)
+            }
             plannedAt = null
             action()
         }

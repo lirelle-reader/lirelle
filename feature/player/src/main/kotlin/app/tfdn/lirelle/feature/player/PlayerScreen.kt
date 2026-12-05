@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -271,23 +273,7 @@ private fun PlayerTopBar(
             }
         }
         if (showCast) {
-            IconButton(onClick = onCast, modifier = Modifier.testTag(PlayerCastButtonTag)) {
-                when {
-                    cast.isConnecting -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    cast.isConnected -> Icon(
-                        imageVector = Icons.Rounded.CastConnected,
-                        contentDescription = stringResource(
-                            R.string.player_cast_connected_to,
-                            cast.deviceName.orEmpty(),
-                        ),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    else -> Icon(
-                        imageVector = Icons.Rounded.Cast,
-                        contentDescription = stringResource(R.string.player_cast_button),
-                    )
-                }
-            }
+            CastTopBarButton(cast = cast, onClick = onCast)
         }
         Box {
             IconButton(onClick = { menu = true }, modifier = Modifier.testTag(PlayerMenuTag)) {
@@ -369,6 +355,39 @@ private fun NoBook(failed: Boolean, onRetry: (() -> Unit)?) {
             Button(onClick = onRetry, modifier = Modifier.testTag(PlayerRetryTag)) {
                 SingleLineLabel(stringResource(R.string.player_load_retry))
             }
+        }
+    }
+}
+
+@Composable
+private fun CastTopBarButton(cast: CastSessionExtras, onClick: () -> Unit) {
+    val connectingDesc = if (cast.isConnecting) {
+        val name = cast.deviceName.orEmpty()
+        if (name.isNotBlank()) {
+            stringResource(R.string.player_cast_connecting, name)
+        } else {
+            stringResource(R.string.player_cast_button)
+        }
+    } else {
+        null
+    }
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .testTag(PlayerCastButtonTag)
+            .then(if (connectingDesc != null) Modifier.semantics { contentDescription = connectingDesc } else Modifier),
+    ) {
+        when {
+            cast.isConnecting -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            cast.isConnected -> Icon(
+                imageVector = Icons.Rounded.CastConnected,
+                contentDescription = stringResource(R.string.player_cast_connected_to, cast.deviceName.orEmpty()),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            else -> Icon(
+                imageVector = Icons.Rounded.Cast,
+                contentDescription = stringResource(R.string.player_cast_button),
+            )
         }
     }
 }

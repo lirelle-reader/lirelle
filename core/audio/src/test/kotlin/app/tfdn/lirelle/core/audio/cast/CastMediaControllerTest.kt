@@ -162,4 +162,70 @@ class CastMediaControllerTest {
         assertThat(controller.state.value.positionMs).isEqualTo(421_000L)
         controller.close()
     }
+
+    @Test
+    fun queueLoadSendsResumeOffsetOnceAndAppliesRateWhenSessionExists() = runTest {
+        val channel = FakeCastChannel()
+        val bgScope = TestScope(StandardTestDispatcher(testScheduler))
+        val controller = CastMediaController(channel, bgScope, monotonicMs = { 1_000L })
+        controller.connect()
+
+        controller.load(CastLoadSpec(tracks(3), startIndex = 1, 30_000L, 1.5f, autoplay = false))
+        val queueLoad = channel.sent.last().payloadUtf8.orEmpty()
+        assertThat(queueLoad).contains("\"type\":\"QUEUE_LOAD\"")
+        assertThat(queueLoad).contains("\"currentTime\":30.0")
+        assertThat(queueLoad).doesNotContain("\"startTime\":30.0")
+        // Only the start item honours the paused handoff.
+        assertThat(Regex("\"autoplay\":false").findAll(queueLoad).count()).isEqualTo(1)
+        assertThat(channel.countType("SET_PLAYBACK_RATE")).isEqualTo(0)
+
+        controller.pause()
+        assertThat(channel.countType("PAUSE")).isEqualTo(0)
+
+        channel.mediaStatus(sessionId = 7, state = "PLAYING", time = 30.0)
+        bgScope.runCurrent()
+
+        assertThat(channel.countType("SET_PLAYBACK_RATE")).isEqualTo(1)
+        assertThat(channel.countType("PAUSE")).isEqualTo(1)
+        controller.close()
+    }
+
+    @Test
+    fun duplicateFinishedStatusDoesNotSkipNextFile() = runTest {
+        val channel = FakeCastChannel()
+        val bgScope = TestScope(StandardTestDispatcher(testScheduler))
+        val controller = CastMediaController(channel, bgScope, monotonicMs = { 1_000L })
+        controller.connect()
+        // More files than a queue holds: single-file LOADs advanced by the controller.
+        controller.load(CastLoadSpec(tracks(60), 0, 0L, 1f, autoplay = true))
+        channel.mediaStatus(sessionId = 1, state = "PLAYING", time = 10.0)
+        bgScope.runCurrent()
+
+        channel.mediaStatus(sessionId = 1, state = "IDLE", time = 0.0, idleReason = "FINISHED")
+        channel.mediaStatus(sessionId = 1, state = "IDLE", time = 0.0, idleReason = "FINISHED")
+        bgScope.runCurrent()
+
+        assertThat(channel.countType("LOAD")).isEqualTo(2)
+        assertThat(controller.state.value.currentItemIndex).isEqualTo(1)
+        controller.close()
+    }
+
+    private fun tracks(count: Int): List<CastTrack> =
+        List(count) { CastTrack("http://192.168.1.10:9000/cast/tok/asset/$it?v=1", "audio/mpeg", "Part $it") }
+
+    private fun FakeCastChannel.countType(type: String): Int =
+        sent.count { it.payloadUtf8?.contains("\"type\":\"$type\"") == true }
+
+    private fun FakeCastChannel.mediaStatus(sessionId: Long, state: String, time: Double, idleReason: String? = null) {
+        val reason = idleReason?.let { ",\"idleReason\":\"$it\"" }.orEmpty()
+        incoming.trySend(
+            CastMessage(
+                sourceId = "web-42",
+                destinationId = "*",
+                namespace = NamespaceMedia,
+                payloadUtf8 = """{"type":"MEDIA_STATUS","status":[""" +
+                    """{"mediaSessionId":$sessionId,"playerState":"$state","currentTime":$time$reason}]}""",
+            ),
+        )
+    }
 }

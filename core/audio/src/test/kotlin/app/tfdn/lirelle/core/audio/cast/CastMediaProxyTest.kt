@@ -18,6 +18,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.net.InetAddress
+import java.net.Socket
 
 class CastMediaProxyTest {
     @get:Rule
@@ -150,14 +151,20 @@ class CastMediaProxyTest {
     }
 
     @Test
-    fun setCatalogBumpsUrlVersionForCacheBusting() {
+    fun setCatalogBumpsUrlVersionAndRejectsStaleUrls() {
+        val offlineFile = tempFolder.newFile("part.mp3").apply { writeBytes("abc".encodeToByteArray()) }
+        val downloaded = object : DownloadedFiles {
+            override suspend fun text(bookId: BookId, fileId: FileId): File? = null
+            override fun audio(url: String): File? = offlineFile
+        }
         val proxy = CastMediaProxy(
             bindAddress = InetAddress.getLoopbackAddress(),
             audioClient = client,
             coverClient = client,
-            downloaded = DownloadedFiles.None,
+            downloaded = downloaded,
             scope = scope,
         )
+        proxy.start()
         proxy.use {
             proxy.setCatalog(
                 assets = listOf(ProxyAsset("https://example.test/1.mp3", "audio/mpeg")),
@@ -171,6 +178,37 @@ class CastMediaProxyTest {
             )
             assertThat(proxy.assetUrl(0)).isNotEqualTo(firstAssetUrl)
             assertThat(proxy.coverProxyUrl()).isNotEqualTo(firstCoverUrl)
+
+            client.newCall(Request.Builder().url(firstAssetUrl).build()).execute().use { res ->
+                assertThat(res.code).isEqualTo(404)
+            }
+            client.newCall(Request.Builder().url(proxy.assetUrl(0)).build()).execute().use { res ->
+                assertThat(res.code).isEqualTo(200)
+            }
+        }
+    }
+
+    @Test
+    fun oversizedRequestLineIsRejectedWithoutReadingItAll() {
+        val proxy = CastMediaProxy(
+            bindAddress = InetAddress.getLoopbackAddress(),
+            audioClient = client,
+            coverClient = client,
+            downloaded = DownloadedFiles.None,
+            scope = scope,
+        )
+        proxy.start()
+        proxy.use {
+            Socket(InetAddress.getLoopbackAddress(), proxy.port).use { socket ->
+                socket.soTimeout = 5_000
+                val out = socket.getOutputStream()
+                // No newline: the proxy must give up after its line limit and close the connection.
+                runCatching {
+                    out.write(ByteArray(64 * 1024) { 'a'.code.toByte() })
+                    out.flush()
+                }
+                assertThat(socket.getInputStream().read()).isEqualTo(-1)
+            }
         }
     }
 }

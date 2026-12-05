@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.core.audio.cast
 
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -11,6 +12,8 @@ import java.util.Locale
 
 private const val BufferSize = 16 * 1024
 private const val MaxHeaderLines = 64
+private const val MaxLineBytes = 8 * 1024
+private const val MaxHeaderBytes = 32 * 1024
 private const val HttpOk = 200
 private const val HttpPartialContent = 206
 private const val HttpRangeNotSatisfiable = 416
@@ -22,6 +25,8 @@ internal data class RelayRequest(
     val fallbackContentType: String,
     val rangeHeader: String?,
     val headOnly: Boolean,
+    /** Upstream calls in flight, cancelled when the proxy closes. */
+    val activeCalls: MutableSet<Call>? = null,
 )
 
 private data class ByteRange(val start: Long, val end: Long)
@@ -63,33 +68,45 @@ internal fun relayRemote(output: OutputStream, req: RelayRequest) {
         if (req.headOnly) head() else get()
         if (req.rangeHeader != null) header("Range", req.rangeHeader)
     }.build()
-    val response = runCatching { req.client.newCall(request).execute() }.getOrNull()
-    if (response == null) {
-        writeHttpStatus(output, HttpBadGateway, "Bad Gateway")
-        return
+    val call = req.client.newCall(request)
+    req.activeCalls?.add(call)
+    try {
+        val response = runCatching { call.execute() }.getOrNull()
+        if (response == null) {
+            writeHttpStatus(output, HttpBadGateway, "Bad Gateway")
+            return
+        }
+        response.use { res -> forwardResponse(output, res, req.fallbackContentType, req.headOnly) }
+    } finally {
+        req.activeCalls?.remove(call)
     }
-    response.use { res -> forwardResponse(output, res, req.fallbackContentType, req.headOnly) }
 }
 
-internal fun readHttpHeaders(input: BufferedInputStream): Map<String, String> {
+/** Reads the header block after the request line; null when it exceeds [MaxHeaderBytes] or [MaxHeaderLines]. */
+internal fun readHttpHeaders(input: BufferedInputStream): Map<String, String>? {
     val map = mutableMapOf<String, String>()
+    var totalBytes = 0
     repeat(MaxHeaderLines) {
-        val line = readHttpLine(input) ?: return map
+        val line = readHttpLine(input) ?: return null
         if (line.isEmpty()) return map
+        totalBytes += line.length
+        if (totalBytes > MaxHeaderBytes) return null
         val sep = line.indexOf(':')
         if (sep > 0) {
             map[line.substring(0, sep).trim().lowercase(Locale.US)] = line.substring(sep + 1).trim()
         }
     }
-    return map
+    return null
 }
 
-internal fun readHttpLine(input: BufferedInputStream): String? {
+/** Reads one CRLF/LF-terminated line; null at end of stream or when the line exceeds [maxBytes]. */
+internal fun readHttpLine(input: BufferedInputStream, maxBytes: Int = MaxLineBytes): String? {
     val sb = StringBuilder()
     while (true) {
         val b = input.read()
         if (b < 0) return if (sb.isEmpty()) null else sb.toString()
         if (b == '\n'.code) return sb.toString().trimEnd('\r')
+        if (sb.length >= maxBytes) return null
         sb.append(b.toChar())
     }
 }

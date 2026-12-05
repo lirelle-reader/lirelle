@@ -49,9 +49,17 @@ class TlsCastChannel(
             init(null, arrayOf(CastSelfSignedTrustManager), SecureRandom())
         }
         val target = InetSocketAddress(host, port)
-        val tlsSocket = (sslContext.socketFactory.createSocket() as SSLSocket).apply {
-            connect(target, connectTimeoutMs)
-            startHandshake()
+        val tlsSocket = sslContext.socketFactory.createSocket() as SSLSocket
+        try {
+            tlsSocket.connect(target, connectTimeoutMs)
+            // Bound each handshake read so a receiver that accepts TCP but stalls TLS cannot block forever,
+            // then restore indefinite reads for the long-lived message loop.
+            tlsSocket.soTimeout = connectTimeoutMs
+            tlsSocket.startHandshake()
+            tlsSocket.soTimeout = 0
+        } catch (e: IOException) {
+            runCatching { tlsSocket.close() }
+            throw e
         }
         socket = tlsSocket
         input = tlsSocket.inputStream

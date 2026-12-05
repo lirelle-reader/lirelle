@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-*Dernière mise à jour : 30 novembre 2026.* [English version](PRIVACY.md)
+*Dernière mise à jour : 5 décembre 2026.* [English version](PRIVACY.md)
 
 Lirelle est une application Android qui lit, affiche et fait écouter les livres, BD et livres audio d’un serveur
 BookOrbit, Komga, Audiobookshelf ou Kavita que vous y ajoutez. Cette politique dit ce que l’application fait de vos
@@ -42,6 +42,11 @@ lui rend pour rester connectée.
 
 **La clé d’accès de Kavita :** sur Kavita, la connexion crée une clé d’accès dans votre compte, au nom de
 l’application, que l’application garde pour rester connectée ; supprimer le profil la supprime.
+
+**Diffusion vers un appareil Chromecast :** lorsque vous ouvrez le sélecteur Cast et choisissez un appareil Chromecast
+sur votre réseau local, Lirelle communique directement avec cet appareil sur votre réseau local pour lire votre livre
+audio (titre, auteur, couverture et flux audio servis via un relais local temporaire sur votre appareil). Elle n’utilise
+pas les services Google Play et n’envoie rien à des serveurs externes.
 
 ## Ce qui reste sur votre appareil
 

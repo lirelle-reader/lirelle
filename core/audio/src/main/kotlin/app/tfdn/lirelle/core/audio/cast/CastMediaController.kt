@@ -17,6 +17,7 @@ private const val HeartbeatIntervalMs = 5_000L
 private const val HeartbeatTimeoutMs = 15_000L
 private const val StatusPollIntervalMs = 5_000L
 private const val LaunchTimeoutMs = 10_000L
+private const val LoadSettleMs = 5_000L
 
 /** Timing parameters for [CastMediaController] background loops. */
 data class CastTimings(
@@ -54,6 +55,7 @@ class CastMediaController(
     private var usingQueueLoad: Boolean = false
     private var queueItemIds: List<Int> = emptyList()
     private var desiredSpeed: Float = 1f
+    private val loadGate = PendingLoadGate()
 
     /** Connects to the CastV2 receiver and launches the Default Media Receiver (`CC1AD845`). */
     suspend fun connect() {
@@ -75,11 +77,14 @@ class CastMediaController(
                 }
             },
             onMedia = { status ->
-                mediaSessionId = status.mediaSessionId
-                if (status.queueItemIds.isNotEmpty()) queueItemIds = status.queueItemIds
-                val queue = CastQueueSnapshot(loadedTracks.size, usingQueueLoad, queueItemIds)
-                val shouldAdvance = applyCastMediaStatus(status, queue, monotonicMs(), _state)
-                if (shouldAdvance) jumpToItem(_state.value.currentItemIndex + 1, 0L, autoplay = true)
+                if (loadGate.accept(status, monotonicMs())) {
+                    mediaSessionId = status.mediaSessionId
+                    loadGate.flush(status, channel, transportId, requestIds)
+                    if (status.queueItemIds.isNotEmpty()) queueItemIds = status.queueItemIds
+                    val queue = CastQueueSnapshot(loadedTracks.size, usingQueueLoad, queueItemIds)
+                    val shouldAdvance = applyCastMediaStatus(status, queue, monotonicMs(), _state)
+                    if (shouldAdvance) jumpToItem(_state.value.currentItemIndex + 1, 0L, autoplay = true)
+                }
             },
             onClose = notifyDisconnect,
         )
@@ -125,25 +130,44 @@ class CastMediaController(
                 currentItemIndex = safeIndex,
                 positionMs = spec.startPositionMs.coerceAtLeast(0L),
                 positionUpdatedAtMs = monotonicMs(),
-                playbackRate = spec.playbackRate,
+                playbackRate = desiredSpeed,
             )
         }
+        loadGate.markLoadSent(mediaSessionId, monotonicMs())
+        // QUEUE_LOAD carries no playback rate: apply it once the receiver reports the new media session.
+        if (usingQueueLoad && desiredSpeed != 1f) loadGate.pendingRate = desiredSpeed
         sendCastString(channel, dest, NamespaceMedia, payload)
     }
 
-    suspend fun play() = sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "PLAY")
+    suspend fun play() {
+        if (loadGate.inFlight || mediaSessionId == null) {
+            loadGate.pendingPlay = true
+            return
+        }
+        sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "PLAY")
+    }
 
-    suspend fun pause() = sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "PAUSE")
+    suspend fun pause() {
+        if (loadGate.inFlight || mediaSessionId == null) {
+            loadGate.pendingPlay = false
+            return
+        }
+        sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "PAUSE")
+    }
 
     suspend fun stopMedia() {
         runCatching { sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "STOP") }
     }
 
     suspend fun seek(positionMs: Long) {
-        val dest = transportId ?: return
-        val sessionId = mediaSessionId ?: return
         val clamped = positionMs.coerceAtLeast(0L)
         _state.update { it.copy(positionMs = clamped, positionUpdatedAtMs = monotonicMs()) }
+        if (loadGate.inFlight) {
+            loadGate.pendingSeekMs = clamped
+            return
+        }
+        val dest = transportId ?: return
+        val sessionId = mediaSessionId ?: return
         val payload = CastProtocol.seekPayload(requestIds.getAndIncrement(), sessionId, clamped)
         sendCastString(channel, dest, NamespaceMedia, payload)
     }
@@ -153,21 +177,27 @@ class CastMediaController(
         val dest = transportId ?: return
         val sessionId = mediaSessionId
         val queueItemId = queueItemIds.getOrNull(index)
-        if (usingQueueLoad && sessionId != null && queueItemId != null) {
+        val canQueueJump = usingQueueLoad && !loadGate.inFlight
+        if (canQueueJump && sessionId != null && queueItemId != null) {
             val payload = CastProtocol.queueJumpPayload(requestIds.getAndIncrement(), sessionId, queueItemId)
             sendCastString(channel, dest, NamespaceMedia, payload)
             if (positionMs > 0L) seek(positionMs)
         } else {
+            // Single-file LOAD: from now on this controller advances files itself when each one finishes.
+            usingQueueLoad = false
+            queueItemIds = emptyList()
             val spec = CastLoadSpec(loadedTracks, index, positionMs, desiredSpeed, autoplay)
             val payload = CastProtocol.loadSinglePayload(requestIds.getAndIncrement(), track, spec)
             _state.update {
                 it.copy(
                     mediaState = CastMediaState.Buffering,
+                    idleReason = CastIdleReason.None,
                     currentItemIndex = index,
                     positionMs = positionMs.coerceAtLeast(0L),
                     positionUpdatedAtMs = monotonicMs(),
                 )
             }
+            loadGate.markLoadSent(mediaSessionId, monotonicMs())
             sendCastString(channel, dest, NamespaceMedia, payload)
         }
     }
@@ -175,6 +205,10 @@ class CastMediaController(
     suspend fun setPlaybackRate(rate: Float) {
         val clamped = rate.coerceIn(CastMinPlaybackRate, CastMaxPlaybackRate)
         desiredSpeed = clamped
+        if (loadGate.inFlight || mediaSessionId == null) {
+            loadGate.pendingRate = clamped
+            return
+        }
         val dest = transportId ?: return
         val sessionId = mediaSessionId ?: return
         val payload = CastProtocol.setPlaybackRatePayload(requestIds.getAndIncrement(), sessionId, clamped)
@@ -196,6 +230,67 @@ class CastMediaController(
         launchReady?.cancel()
         runCatching { channel.close() }
         _state.update { it.copy(connected = false) }
+    }
+}
+
+/**
+ * Tracks an in-flight LOAD/QUEUE_LOAD so stale statuses of the previous session are dropped and commands issued
+ * before the new media session exists are sent as soon as it arrives.
+ */
+private class PendingLoadGate {
+    var inFlight: Boolean = false
+        private set
+    private var preLoadSessionId: Long? = null
+    private var loadSentAtMs: Long = 0L
+    var pendingPlay: Boolean? = null
+    var pendingRate: Float? = null
+    var pendingSeekMs: Long? = null
+
+    fun markLoadSent(previousSessionId: Long?, nowMs: Long) {
+        preLoadSessionId = previousSessionId
+        inFlight = true
+        loadSentAtMs = nowMs
+        pendingPlay = null
+        pendingSeekMs = null
+    }
+
+    fun accept(status: MediaStatus, nowMs: Long): Boolean {
+        if (!inFlight) return true
+        val fresh = status.mediaSessionId != preLoadSessionId || nowMs - loadSentAtMs >= LoadSettleMs
+        if (!fresh) return false
+        inFlight = false
+        return true
+    }
+
+    suspend fun flush(
+        status: MediaStatus,
+        channel: CastChannel,
+        transportId: String?,
+        requestIds: AtomicInteger,
+    ) {
+        val dest = transportId ?: return
+        val sessionId = status.mediaSessionId
+        pendingRate?.let { rate ->
+            pendingRate = null
+            if (status.playbackRate != rate) {
+                val payload = CastProtocol.setPlaybackRatePayload(requestIds.getAndIncrement(), sessionId, rate)
+                sendCastString(channel, dest, NamespaceMedia, payload)
+            }
+        }
+        pendingSeekMs?.let { pos ->
+            pendingSeekMs = null
+            val payload = CastProtocol.seekPayload(requestIds.getAndIncrement(), sessionId, pos)
+            sendCastString(channel, dest, NamespaceMedia, payload)
+        }
+        pendingPlay?.let { play ->
+            pendingPlay = null
+            val target = if (play) CastMediaState.Playing else CastMediaState.Paused
+            if (status.playerState != target) {
+                val type = if (play) "PLAY" else "PAUSE"
+                val payload = CastProtocol.mediaActionPayload(requestIds.getAndIncrement(), sessionId, type)
+                sendCastString(channel, dest, NamespaceMedia, payload)
+            }
+        }
     }
 }
 

@@ -21,6 +21,7 @@ import app.tfdn.lirelle.core.audio.cast.CastTrack
 import app.tfdn.lirelle.core.audio.cast.ProxyAsset
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -29,6 +30,8 @@ import kotlin.math.roundToInt
 private const val VolumeSteps = 100
 private const val VolumeStepDelta = 0.05f
 private const val UsPerMs = 1_000L
+private const val CastMinSpeed = 0.5f
+private const val CastMaxSpeed = 2.0f
 
 private val RemoteDeviceInfo = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
     .setMinVolume(0)
@@ -54,6 +57,7 @@ private val CastCommands = Player.Commands.Builder().addAll(
     Player.COMMAND_GET_DEVICE_VOLUME,
     Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS,
     Player.COMMAND_ADJUST_DEVICE_VOLUME_WITH_FLAGS,
+    Player.COMMAND_RELEASE,
 ).build()
 
 /** Initial playback snapshot handed to [CastV2Player] during a local → Cast handoff. */
@@ -81,10 +85,11 @@ class CastV2Player(
     private val monotonicMs: () -> Long,
     private val playlistProvider: () -> BookPlaylist?,
     seed: CastPlayerSeed,
+    private val onTransportError: () -> Unit = {},
 ) : SimpleBasePlayer(looper) {
     private var mediaItems: List<MediaItem> = seed.items
     private var desiredPlayWhenReady: Boolean = seed.playWhenReady
-    private var desiredSpeed: Float = seed.speed
+    private var desiredSpeed: Float = seed.speed.coerceIn(CastMinSpeed, CastMaxSpeed)
     private var streamVolume: Float = 1f
     private var lastIndex: Int = seed.index.coerceIn(0, (seed.items.size - 1).coerceAtLeast(0))
     private var lastPositionMs: Long = seed.positionMs.coerceAtLeast(0L)
@@ -130,7 +135,7 @@ class CastV2Player(
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         desiredPlayWhenReady = playWhenReady
-        scope.launch {
+        launchCast {
             if (playWhenReady) controller.play() else controller.pause()
         }
         return Futures.immediateVoidFuture()
@@ -142,7 +147,7 @@ class CastV2Player(
         val sameItem = targetIndex == lastIndex
         lastIndex = targetIndex
         lastPositionMs = targetPos
-        scope.launch {
+        launchCast {
             if (sameItem) {
                 controller.seek(targetPos)
             } else {
@@ -153,8 +158,8 @@ class CastV2Player(
     }
 
     override fun handleSetPlaybackParameters(playbackParameters: PlaybackParameters): ListenableFuture<*> {
-        desiredSpeed = playbackParameters.speed
-        scope.launch { controller.setPlaybackRate(desiredSpeed) }
+        desiredSpeed = playbackParameters.speed.coerceIn(CastMinSpeed, CastMaxSpeed)
+        launchCast { controller.setPlaybackRate(desiredSpeed) }
         return Futures.immediateVoidFuture()
     }
 
@@ -169,10 +174,10 @@ class CastV2Player(
         lastIndex = safeIndex
         lastPositionMs = safePos
         if (mediaItems.isEmpty()) {
-            scope.launch { controller.stopMedia() }
+            launchCast { controller.stopMedia() }
         } else {
             val tracks = buildCastTracks(proxy, playlistProvider(), mediaItems)
-            scope.launch {
+            launchCast {
                 controller.load(CastLoadSpec(tracks, safeIndex, safePos, desiredSpeed, desiredPlayWhenReady))
             }
         }
@@ -181,7 +186,7 @@ class CastV2Player(
 
     override fun handleStop(): ListenableFuture<*> {
         desiredPlayWhenReady = false
-        scope.launch { controller.stopMedia() }
+        launchCast { controller.stopMedia() }
         return Futures.immediateVoidFuture()
     }
 
@@ -192,24 +197,24 @@ class CastV2Player(
 
     override fun handleSetDeviceVolume(deviceVolume: Int, flags: Int): ListenableFuture<*> {
         val level = (deviceVolume / VolumeSteps.toFloat()).coerceIn(0f, 1f)
-        scope.launch { controller.setVolume(level = level) }
+        launchCast { controller.setVolume(level = level) }
         return Futures.immediateVoidFuture()
     }
 
     override fun handleIncreaseDeviceVolume(flags: Int): ListenableFuture<*> {
         val next = (controller.state.value.volume + VolumeStepDelta).coerceIn(0f, 1f)
-        scope.launch { controller.setVolume(level = next) }
+        launchCast { controller.setVolume(level = next) }
         return Futures.immediateVoidFuture()
     }
 
     override fun handleDecreaseDeviceVolume(flags: Int): ListenableFuture<*> {
         val next = (controller.state.value.volume - VolumeStepDelta).coerceIn(0f, 1f)
-        scope.launch { controller.setVolume(level = next) }
+        launchCast { controller.setVolume(level = next) }
         return Futures.immediateVoidFuture()
     }
 
     override fun handleSetDeviceMuted(muted: Boolean, flags: Int): ListenableFuture<*> {
-        scope.launch { controller.setVolume(muted = muted) }
+        launchCast { controller.setVolume(muted = muted) }
         return Futures.immediateVoidFuture()
     }
 
@@ -217,6 +222,15 @@ class CastV2Player(
         observerJob?.cancel()
         observerJob = null
         return Futures.immediateVoidFuture()
+    }
+
+    private fun launchCast(block: suspend () -> Unit) {
+        scope.launch {
+            runCatching { block() }.onFailure { error ->
+                if (error is CancellationException) throw error
+                onTransportError()
+            }
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 30 November 2026.* [Version française](PRIVACY.fr.md)
+*Last updated: 5 December 2026.* [Version française](PRIVACY.fr.md)
 
 Lirelle is an Android app that reads, shows and plays the books, comics and audiobooks of a BookOrbit, Komga,
 Audiobookshelf or Kavita server that you add to it. This policy says what the app does with your data.
@@ -37,6 +37,11 @@ with the app's name and version added. The app keeps only what the server gives 
 
 **Kavita's auth key:** on Kavita, signing in creates an auth key in your account, named after the app, which the app
 keeps to stay signed in; removing the profile deletes it.
+
+**Casting to Chromecast receivers:** when you open the Cast picker and choose a Chromecast receiver on your local
+network, Lirelle talks directly to that receiver over your local network to play your audiobook (title, author, cover
+art and audio stream served through a temporary local proxy on your device). It uses no Google Play Services and sends
+nothing to external servers.
 
 ## What stays on your device
 

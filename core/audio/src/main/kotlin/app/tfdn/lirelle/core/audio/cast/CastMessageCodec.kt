@@ -217,7 +217,7 @@ object CastMessageCodec {
 
         fun readBytes(): ByteArray {
             val len = readVarint()
-            if (len < 0 || pos + len > data.size) throw IOException("Invalid field length in CastMessage: $len")
+            if (len < 0 || len > data.size - pos) throw IOException("Invalid field length in CastMessage: $len")
             val slice = data.copyOfRange(pos, pos + len)
             pos += len
             return slice
@@ -228,7 +228,7 @@ object CastMessageCodec {
                 WireTypeVarint -> readVarint()
                 WireTypeLengthDelimited -> {
                     val len = readVarint()
-                    if (len < 0 || pos + len > data.size) throw IOException("Invalid skip length: $len")
+                    if (len < 0 || len > data.size - pos) throw IOException("Invalid skip length: $len")
                     pos += len
                 }
                 else -> throw IOException("Unsupported wire type in CastMessage: $wireType")

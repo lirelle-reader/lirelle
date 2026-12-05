@@ -152,6 +152,8 @@ internal object CastProtocol {
         put("requestId", requestId)
         put("startIndex", safeStart)
         put("repeatMode", "REPEAT_OFF")
+        // The resume offset applies to the initial play only; each item's own startTime stays at zero.
+        put("currentTime", spec.startPositionMs.coerceAtLeast(0L) / MsPerSecond)
         put("items", queueItemsJson(spec, safeStart))
     }.toString()
 
@@ -192,11 +194,11 @@ internal object CastProtocol {
 
 private fun queueItemsJson(spec: CastLoadSpec, safeStart: Int): JsonArray = buildJsonArray {
     spec.tracks.forEachIndexed { index, track ->
-        val startSec = if (index == safeStart) spec.startPositionMs.coerceAtLeast(0L) / MsPerSecond else 0.0
         add(
             buildJsonObject {
-                put("autoplay", spec.autoplay)
-                put("startTime", startSec)
+                // Only the start item honours a paused handoff; later files play on when they become current.
+                put("autoplay", if (index == safeStart) spec.autoplay else true)
+                put("startTime", 0.0)
                 put("media", mediaInfoJson(track))
             },
         )

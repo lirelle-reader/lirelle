@@ -153,7 +153,12 @@ internal class CastBridge(
         val startPlace = playlist.itemPositionOf(bookTimeMs) ?: ItemPosition(0, 0L)
         val seed = CastPlayerSeed(playlist.items, startPlace.index, startPlace.positionMs, wasPlaying, speed)
 
-        // Disconnect any previous Cast session before switching to the new device.
+        // Disconnect any previous Cast session and restore local delegate so a failed switch stays usable.
+        if (switchable.isRemote) {
+            switchable.switchToLocal()
+            switchable.local.setMediaItems(playlist.items, startPlace.index, startPlace.positionMs)
+            switchable.local.playbackParameters = PlaybackParameters(speed)
+        }
         teardownRemote(sendStop = true)
         switchable.local.pause()
 
@@ -183,10 +188,11 @@ internal class CastBridge(
         var newController: CastMediaController? = null
         try {
             val createdProxy = withContext(Dispatchers.IO) {
-                CastMediaProxy(wifi, streams.client, streams.coverClient, streams.downloaded, mainScope)
-                    .also { it.start() }
+                CastMediaProxy(wifi, streams.client, streams.coverClient, streams.downloaded, mainScope).also {
+                    newProxy = it
+                    it.start()
+                }
             }
-            newProxy = createdProxy
             val createdController = CastMediaController(
                 channel = deps.channelFactory(device),
                 scope = mainScope,
@@ -196,13 +202,21 @@ internal class CastBridge(
                 },
             )
             newController = createdController
-            val tracks = buildCastTracks(createdProxy, playlist, playlist.items)
             Log.i(CastLogTag, "Connecting CastV2 to ${device.friendlyName} (${device.host}:${device.port})")
             createdController.connect()
-            createdController.load(
-                CastLoadSpec(tracks, seed.index, seed.positionMs, seed.speed, seed.playWhenReady),
-            )
-            installCastSession(device, createdProxy, createdController, seed)
+            if (navigator.playlist !== playlist) {
+                activeDevice = null
+                abortStaleConnect(createdController, createdProxy, _extras)
+                return
+            }
+            val (effectiveSeed, spec) = buildLiveCastSpec(navigator, playlist, seed, createdProxy)
+            createdController.load(spec)
+            if (navigator.playlist !== playlist) {
+                activeDevice = null
+                abortStaleConnect(createdController, createdProxy, _extras)
+                return
+            }
+            installCastSession(device, createdProxy, createdController, effectiveSeed)
         } catch (e: CancellationException) {
             newController?.close()
             newProxy?.close()
@@ -232,6 +246,7 @@ internal class CastBridge(
             monotonicMs = monotonicMs,
             playlistProvider = { navigator.playlist },
             seed = seed,
+            onTransportError = { disconnect(userInitiated = false) },
         )
         castPlayer = remote
         switchable.switchTo(remote)
@@ -263,7 +278,7 @@ internal class CastBridge(
             switchable.switchToLocal()
             if (playlist != null && bookTimeMs != null) {
                 val place = playlist.itemPositionOf(bookTimeMs) ?: ItemPosition(0, 0L)
-                switchable.local.seekTo(place.index, place.positionMs)
+                switchable.local.setMediaItems(playlist.items, place.index, place.positionMs)
             }
             if (speed != null) switchable.local.playbackParameters = PlaybackParameters(speed)
             // Always pause local playback on stop/drop so audio never blasts out of the phone speaker unexpectedly.
@@ -315,6 +330,40 @@ private fun sortCastDevices(list: List<CastDevice>, lastId: String?): List<CastD
         compareByDescending<CastDevice> { it.id == lastId }
             .thenBy { it.friendlyName.lowercase() },
     ).map { it.toSummary() }
+
+private fun buildLiveCastSpec(
+    navigator: BookNavigator,
+    playlist: BookPlaylist,
+    seed: CastPlayerSeed,
+    proxy: CastMediaProxy,
+): Pair<CastPlayerSeed, CastLoadSpec> {
+    // Re-read current position so any seek made while connecting is preserved.
+    val livePlace = navigator.bookTimeMs()?.let(playlist::itemPositionOf)
+    val effectiveSeed = if (livePlace != null) {
+        seed.copy(index = livePlace.index, positionMs = livePlace.positionMs)
+    } else {
+        seed
+    }
+    val tracks = buildCastTracks(proxy, playlist, playlist.items)
+    val spec = CastLoadSpec(
+        tracks = tracks,
+        startIndex = effectiveSeed.index,
+        startPositionMs = effectiveSeed.positionMs,
+        playbackRate = effectiveSeed.speed,
+        autoplay = effectiveSeed.playWhenReady,
+    )
+    return effectiveSeed to spec
+}
+
+private fun abortStaleConnect(
+    staleController: CastMediaController,
+    staleProxy: CastMediaProxy,
+    extras: MutableStateFlow<CastSessionExtras>,
+) {
+    staleController.close()
+    staleProxy.close()
+    extras.update { it.copy(status = CastConnectionStatus.Idle, deviceId = null, deviceName = null) }
+}
 
 private fun failCastConnect(
     device: CastDevice,

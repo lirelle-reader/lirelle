@@ -71,9 +71,11 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
 
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                 val key = serviceInfo.serviceName ?: return
-                if (serviceCallbacks.containsKey(key)) return
-                val callback = createServiceCallback(key)
-                if (serviceCallbacks.putIfAbsent(key, callback) == null) {
+                synchronized(lock) {
+                    // A late callback from a discovery already stopped must not register anything.
+                    if (discoveryListener !== this || serviceCallbacks.containsKey(key)) return
+                    val callback = createServiceCallback(key)
+                    serviceCallbacks[key] = callback
                     runCatching {
                         nsdManager.registerServiceInfoCallback(serviceInfo, DirectExecutor, callback)
                     }.onFailure {
@@ -84,10 +86,13 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
 
             override fun onServiceLost(serviceInfo: NsdServiceInfo) {
                 val key = serviceInfo.serviceName ?: return
-                serviceCallbacks.remove(key)?.let { cb ->
-                    runCatching { nsdManager.unregisterServiceInfoCallback(cb) }
+                synchronized(lock) {
+                    if (discoveryListener !== this) return
+                    serviceCallbacks.remove(key)?.let { cb ->
+                        runCatching { nsdManager.unregisterServiceInfoCallback(cb) }
+                    }
+                    if (resolvedByService.remove(key) != null) publishDevices()
                 }
-                if (resolvedByService.remove(key) != null) publishDevices()
             }
 
             override fun onDiscoveryStopped(serviceType: String) = Unit
@@ -100,7 +105,7 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
     private fun createServiceCallback(serviceKey: String): NsdManager.ServiceInfoCallback =
         object : NsdManager.ServiceInfoCallback {
             override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
-                serviceCallbacks.remove(serviceKey)
+                synchronized(lock) { serviceCallbacks.remove(serviceKey, this) }
             }
 
             override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
@@ -109,16 +114,23 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
                     ?: return
                 val host = address.hostAddress ?: return
                 val parsed = parseCastTxtRecord(host, serviceInfo.port, serviceInfo.attributes)
-                if (parsed != null) {
-                    resolvedByService[serviceKey] = parsed
-                } else {
-                    resolvedByService.remove(serviceKey)
+                synchronized(lock) {
+                    // Only the callback currently registered for this service may publish it.
+                    if (serviceCallbacks[serviceKey] !== this) return
+                    if (parsed != null) {
+                        resolvedByService[serviceKey] = parsed
+                    } else {
+                        resolvedByService.remove(serviceKey)
+                    }
+                    publishDevices()
                 }
-                publishDevices()
             }
 
             override fun onServiceLost() {
-                if (resolvedByService.remove(serviceKey) != null) publishDevices()
+                synchronized(lock) {
+                    if (serviceCallbacks[serviceKey] !== this) return
+                    if (resolvedByService.remove(serviceKey) != null) publishDevices()
+                }
             }
 
             override fun onServiceInfoCallbackUnregistered() = Unit

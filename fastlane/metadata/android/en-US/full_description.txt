@@ -25,7 +25,7 @@ Lirelle reads, shows and plays the books, comics and audiobooks of your own serv
 • Layouts made for phones and tablets, in English and French
 
 <b>Your data stays yours</b>
-Lirelle has no ads, no analytics and no tracking: it only talks to the servers you add.
+Lirelle has no ads, no analytics and no tracking: it only talks to the servers you add and the Chromecast receivers you choose on your local network.
 
 <b>Free software</b>
 Lirelle is free software under the GNU GPL, version 3 or later: https://github.com/lirelle-reader/lirelle

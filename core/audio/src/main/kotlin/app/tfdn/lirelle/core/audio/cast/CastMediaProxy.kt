@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import java.io.BufferedInputStream
 import java.io.Closeable
@@ -17,6 +18,7 @@ import java.net.Socket
 import java.net.URI
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val TokenBytes = 16
@@ -53,6 +55,8 @@ class CastMediaProxy(
     @Volatile private var coverUrl: String? = null
     @Volatile private var closed: Boolean = false
     private val catalogVersion = AtomicInteger(0)
+    private val activeSockets: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
+    private val activeCalls: MutableSet<Call> = ConcurrentHashMap.newKeySet()
 
     val port: Int get() = serverSocket.localPort
     val baseUrl: String get() = "http://${bindAddress.hostAddress}:$port/cast/$token"
@@ -62,8 +66,10 @@ class CastMediaProxy(
         acceptJob = scope.launch(Dispatchers.IO) {
             while (isActive && !closed) {
                 val client = runCatching { serverSocket.accept() }.getOrNull() ?: break
+                activeSockets += client
                 launch(Dispatchers.IO) {
                     runCatching { client.use { handleClient(it) } }
+                    activeSockets -= client
                 }
             }
         }
@@ -85,6 +91,9 @@ class CastMediaProxy(
         closed = true
         acceptJob?.cancel()
         runCatching { serverSocket.close() }
+        // Release handlers blocked on a client read or an upstream transfer.
+        activeCalls.toList().forEach { runCatching { it.cancel() } }
+        activeSockets.toList().forEach { runCatching { it.close() } }
     }
 
     private fun handleClient(socket: Socket) {
@@ -94,14 +103,18 @@ class CastMediaProxy(
         val parts = requestLine.split(' ')
         if (parts.size < 2) return
         val method = parts[0].uppercase(Locale.US)
-        val path = parts[1].substringBefore('?')
-        val headers = readHttpHeaders(input)
+        val target = parts[1]
+        val path = target.substringBefore('?')
+        val headers = readHttpHeaders(input) ?: return
 
         val prefix = "/cast/$token/"
         when {
             method == "OPTIONS" -> writeHttpStatus(output, HttpNoContent, "No Content")
             method != "GET" && method != "HEAD" -> writeHttpStatus(output, HttpMethodNotAllowed, "Method Not Allowed")
             !path.startsWith(prefix) -> writeHttpStatus(output, HttpForbidden, "Forbidden")
+            // A URL from a previous catalog (another book) must not serve the current book's files.
+            queryParam(target, "v") != catalogVersion.get().toString() ->
+                writeHttpStatus(output, HttpNotFound, "Not Found")
             else -> routeRequest(output, path.removePrefix(prefix), headers["range"], headOnly = method == "HEAD")
         }
     }
@@ -126,7 +139,7 @@ class CastMediaProxy(
         if (localFile != null && localFile.isFile) {
             serveLocalFile(output, localFile, asset.contentType, rangeHeader, headOnly)
         } else {
-            val req = RelayRequest(audioClient, asset.remoteUrl, asset.contentType, rangeHeader, headOnly)
+            val req = RelayRequest(audioClient, asset.remoteUrl, asset.contentType, rangeHeader, headOnly, activeCalls)
             relayRemote(output, req)
         }
     }
@@ -141,10 +154,16 @@ class CastMediaProxy(
         if (local != null && local.isFile) {
             serveLocalFile(output, local, guessImageType(local.name), rangeHeader = null, headOnly = headOnly)
         } else {
-            relayRemote(output, RelayRequest(coverClient, url, "image/jpeg", rangeHeader = null, headOnly = headOnly))
+            val req = RelayRequest(coverClient, url, "image/jpeg", rangeHeader = null, headOnly, activeCalls)
+            relayRemote(output, req)
         }
     }
 }
+
+private fun queryParam(target: String, name: String): String? =
+    target.substringAfter('?', "").split('&')
+        .firstOrNull { it.substringBefore('=') == name }
+        ?.substringAfter('=', "")
 
 private fun randomHexToken(): String {
     val bytes = ByteArray(TokenBytes)
