@@ -126,6 +126,8 @@ class CastV2Player(
             .build()
     }
 
+    override fun handlePrepare(): ListenableFuture<*> = Futures.immediateVoidFuture()
+
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         desiredPlayWhenReady = playWhenReady
         scope.launch {
