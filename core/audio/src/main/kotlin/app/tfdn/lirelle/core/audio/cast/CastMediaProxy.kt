@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.core.audio.cast
 
+import android.util.Log
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +92,7 @@ class CastMediaProxy(
         val method = parts[0].uppercase(Locale.US)
         val path = parts[1].substringBefore('?')
         val headers = readHttpHeaders(input)
+        runCatching { Log.d("CastProxy", "$method $path Range=${headers["range"]}") }
 
         val prefix = "/cast/$token/"
         when {

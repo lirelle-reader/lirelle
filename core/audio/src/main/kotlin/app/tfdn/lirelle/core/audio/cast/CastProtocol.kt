@@ -3,8 +3,6 @@ package app.tfdn.lirelle.core.audio.cast
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -141,7 +139,7 @@ internal object CastProtocol {
             put("requestId", requestId)
             put("autoplay", spec.autoplay)
             put("currentTime", spec.startPositionMs.coerceAtLeast(0L) / MsPerSecond)
-            put("playbackRate", spec.playbackRate.toDouble())
+            if (spec.playbackRate != 1f) put("playbackRate", spec.playbackRate.toDouble())
             put("media", mediaInfoJson(track))
         }.toString()
 
@@ -152,8 +150,6 @@ internal object CastProtocol {
         put("startIndex", safeStart)
         put("repeatMode", "REPEAT_OFF")
         put("items", queueItemsJson(spec, safeStart))
-        put("currentTime", spec.startPositionMs.coerceAtLeast(0L) / MsPerSecond)
-        put("playbackRate", spec.playbackRate.toDouble())
     }.toString()
 
     fun shouldUseQueueLoad(tracks: List<CastTrack>): Boolean = tracks.size in 2..MaxQueueLoadItems
@@ -195,10 +191,8 @@ private fun queueItemsJson(spec: CastLoadSpec, safeStart: Int): JsonArray = buil
         val startSec = if (index == safeStart) spec.startPositionMs.coerceAtLeast(0L) / MsPerSecond else 0.0
         add(
             buildJsonObject {
-                put("itemId", index + 1)
                 put("autoplay", spec.autoplay)
                 put("startTime", startSec)
-                putOptionalDouble("playbackDuration", track.durationMs?.let { it / MsPerSecond })
                 put("media", mediaInfoJson(track))
             },
         )
@@ -221,10 +215,6 @@ private fun mediaInfoJson(track: CastTrack): JsonObject = buildJsonObject {
             }
         },
     )
-}
-
-private fun JsonObjectBuilder.putOptionalDouble(key: String, value: Double?) {
-    if (value != null) put(key, JsonPrimitive(value))
 }
 
 internal fun parseCastMessageType(payload: String): String? = runCatching {

@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.core.audio.cast
 
+import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
@@ -13,6 +14,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val DefaultSenderId = "sender-lirelle"
+private const val CastV2LogTag = "CastV2"
 private const val HeartbeatIntervalMs = 5_000L
 private const val HeartbeatTimeoutMs = 15_000L
 private const val StatusPollIntervalMs = 5_000L
@@ -224,6 +226,9 @@ private class InboundHandlers(
 
 private suspend fun dispatchCastInbound(msg: CastMessage, channel: CastChannel, handlers: InboundHandlers) {
     val payload = msg.payloadUtf8 ?: return
+    if (msg.namespace != NamespaceHeartbeat) {
+        runCatching { Log.d(CastV2LogTag, "RX [${msg.namespace}] $payload") }
+    }
     when (msg.namespace) {
         NamespaceHeartbeat -> when (parseCastMessageType(payload)) {
             "PING" -> runCatching { sendCastString(channel, ReceiverDestinationId, NamespaceHeartbeat, PongPayload) }
@@ -273,5 +278,8 @@ private suspend fun sendMediaCommand(
 }
 
 private suspend fun sendCastString(channel: CastChannel, destinationId: String, namespace: String, payload: String) {
+    if (namespace != NamespaceHeartbeat) {
+        runCatching { Log.d(CastV2LogTag, "TX -> $destinationId [$namespace] $payload") }
+    }
     channel.send(CastMessage(DefaultSenderId, destinationId, namespace, payloadUtf8 = payload))
 }
