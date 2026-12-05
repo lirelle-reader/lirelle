@@ -69,8 +69,16 @@ class SleepDriver(
         }
     }
 
-    /** Playback was moved (a seek, a skip, a chapter jump): "End of chapter" now waits for the end it is in. */
-    fun onSeek() = timer.moved()
+    /**
+     * Playback was moved (a seek, a skip, a chapter jump, or a reloaded playlist): "End of chapter" waits
+     * for [chapterEndMs] at once. Pass [rearm] when the engine's media items were replaced, so [exactPause]
+     * schedules a fresh message on the new playlist even if the target timestamp did not change.
+     */
+    fun onSeek(bookTimeMs: Long, chapterEndMs: Long, rearm: Boolean = false) {
+        timer.moved(chapterEndMs)
+        if (rearm) disarm()
+        plan(bookTimeMs)
+    }
 
     /**
      * The engine moved on to its next file at [bookTimeMs]: when that crosses the end of the chapter the

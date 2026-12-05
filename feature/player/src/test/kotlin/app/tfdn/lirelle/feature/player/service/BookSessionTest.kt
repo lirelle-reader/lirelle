@@ -247,6 +247,36 @@ class BookSessionTest {
     }
 
     @Test
+    fun `reloading the same book with a revised chapter end updates the end-of-chapter timer without pausing`() =
+        runTest {
+            val session = loaded()
+            engine.positionMs = 20_000
+            engine.update()
+            session.handle(PlayerCommand.StartSleep(SleepChoice.EndOfChapter))
+            assertThat(exactPause.target).isEqualTo(60_000)
+
+            val original = Manifests.twoFiles()
+            val revised = original.copy(
+                contentVersion = "rev-2",
+                chapters = original.chapters.mapIndexed { i, c ->
+                    when (i) {
+                        0 -> c.copy(endMs = 65_000)
+                        1 -> c.copy(startMs = 65_000)
+                        else -> c
+                    }
+                },
+            )
+            audio.manifestResult = ApiResult.Success(revised)
+
+            session.load(BookId("42"), fromStart = false, play = true, at = 20_000)
+            settle()
+
+            assertThat(exactPause.target).isEqualTo(65_000)
+            assertThat(timer.onTick(20_500, 65_000).pauseNow).isFalse()
+            assertThat(engine.wantsToPlay).isTrue()
+        }
+
+    @Test
     fun `the book held is loaded again from its start when listened to again`() = runTest {
         val session = loaded()
         engine.positionMs = 33_000

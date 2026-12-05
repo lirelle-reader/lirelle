@@ -97,6 +97,8 @@ class PlaybackSessionLoopTest {
     private val store = CountingPlaybackStore()
     private lateinit var timer: SleepTimer
 
+    private var networkHeld = false
+
     private fun TestScope.loop(): PlaybackSessionLoop {
         val monotonic = MonotonicClock { currentTime }
         val flusher =
@@ -118,7 +120,10 @@ class PlaybackSessionLoopTest {
             }
         }
         val writer = PositionWriter(store, outbox, flusher, monotonic)
-        return PlaybackSessionLoop(engine, navigator, sleep, sessions, backgroundScope, events).also {
+        return PlaybackSessionLoop(
+            engine, navigator, sleep, sessions, backgroundScope, events,
+            heldForNetwork = { networkHeld },
+        ).also {
             navigator.open(playlist, 10_000)
             it.positions = BookPositions(playlist, PlaybackSink(writer, playlist, wall))
             engine.durationsMs = listOf(100_000, 60_000)
@@ -414,6 +419,40 @@ class PlaybackSessionLoopTest {
         runCurrent()
 
         assertThat(engine.wantsToPlay).isFalse()
+    }
+
+    @Test
+    fun `a network pause and automatic resume past the chapter end still pauses the sleep timer`() = runTest {
+        loop()
+        engine.positionMs = 59_000
+        play()
+        SleepDriver(engine, navigator, timer, exactPause).start(SleepChoice.EndOfChapter, fade = true)
+        listen(500)
+        // Network drops just past the chapter end: NetworkWatcher pauses with willResume = true, then resumes.
+        engine.positionMs = 60_200
+        networkHeld = true
+        pause()
+
+        networkHeld = false
+        play()
+
+        assertThat(engine.wantsToPlay).isFalse()
+        assertThat(timer.state.value).isNull()
+    }
+
+    @Test
+    fun `a seek right before the end of the chapter still pauses when playback crosses into the next`() = runTest {
+        loop()
+        play()
+        SleepDriver(engine, navigator, timer, exactPause).start(SleepChoice.EndOfChapter, fade = true)
+        listen(500)
+
+        navigator.seekBookTime(59_700)
+        idle()
+        listen(500)
+
+        assertThat(engine.wantsToPlay).isFalse()
+        assertThat(timer.state.value).isNull()
     }
 
     @Test

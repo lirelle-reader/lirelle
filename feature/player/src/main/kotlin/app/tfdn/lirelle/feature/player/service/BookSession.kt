@@ -374,6 +374,7 @@ class BookSession(
             navigator.open(book.playlist, book.startMs)
             engine.setPlaybackSpeed(book.speed)
             engine.prepare()
+            sleep.followReload(book, sameBook)
             engine.playWhenReady = playNow
             mutableExtras.value = extrasOf(book)
             opened(book)
@@ -401,4 +402,10 @@ class BookSession(
         mutableExtras.value = PlayerSessionExtras()
         closed()
     }
+}
+
+private fun SleepDriver.followReload(book: LoadedBook, sameBook: Boolean) {
+    if (!sameBook) return
+    val chapter = book.playlist.chapters.getOrNull(book.playlist.chapterIndexAt(book.startMs)) ?: return
+    onSeek(book.startMs, chapter.endOrNever, rearm = true)
 }

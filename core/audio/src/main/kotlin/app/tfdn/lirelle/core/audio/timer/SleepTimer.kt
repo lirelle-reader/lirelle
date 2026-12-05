@@ -88,7 +88,9 @@ class SleepTimer(private val clock: MonotonicClock) {
             val seeked = moved
             moved = false
             if (chapterEndMs != chapterEnd) {
-                if (!seeked && !awaitingNextChapter && bookTimeMs >= chapterEnd) return chapterEnd - bookTimeMs
+                val crossed = !seeked && !awaitingNextChapter &&
+                    (bookTimeMs >= chapterEnd || chapterEndMs > chapterEnd)
+                if (crossed) return (chapterEnd - bookTimeMs).coerceAtMost(0L)
                 // A skip, a seek, or the next chapter asked for: the target is the end of the chapter playback is in.
                 chapterEnd = chapterEndMs
                 awaitingNextChapter = false
@@ -107,7 +109,7 @@ class SleepTimer(private val clock: MonotonicClock) {
     private val mutableState = MutableStateFlow<SleepState?>(null)
     val state: StateFlow<SleepState?> = mutableState
 
-    /** True during the last minute and the fade: when a shake extends the timer. */
+    /** True during a timed choice's last minute and fade: when a shake extends the timer. */
     val inLastMinute: Boolean get() = running != null && lastMinute
 
     /** @param nowBookTimeMs where playback is; [chapterEndMs] is the end of the chapter it is in. */
@@ -142,11 +144,23 @@ class SleepTimer(private val clock: MonotonicClock) {
     }
 
     /**
-     * Playback was moved (a seek, a skip, a chapter jump): the next chapter end seen is where "End of
-     * chapter" now stops. Without it, a new chapter end seen past the old one is that end crossed.
+     * Playback was moved (a seek, a skip, a chapter jump): "End of chapter" now stops at the new
+     * chapter's end. When [chapterEndMs] is given, the target updates at once with no pending flag
+     * left for the next tick to misread across a boundary; otherwise the next chapter end seen is
+     * adopted.
      */
-    fun moved() {
-        running?.moved = true
+    fun moved(chapterEndMs: Long? = null) {
+        val timer = running ?: return
+        if (chapterEndMs == null) {
+            timer.moved = true
+            return
+        }
+        if (timer.choice != SleepChoice.EndOfChapter) return
+        if (chapterEndMs != timer.chapterEnd) {
+            timer.chapterEnd = chapterEndMs
+            timer.awaitingNextChapter = false
+        }
+        timer.moved = false
     }
 
     /** Where playback resumes after a stop by the timer: 5 seconds before the fade began. */
@@ -175,7 +189,7 @@ class SleepTimer(private val clock: MonotonicClock) {
             is SleepChoice.Minutes -> timer.countDown(clock.nowMillis())
             SleepChoice.EndOfChapter -> timer.untilChapterEnd(bookTimeMs, chapterEndMs)
         }
-        lastMinute = left <= LastMinuteMs
+        lastMinute = timer.choice is SleepChoice.Minutes && left <= LastMinuteMs
         val fading = timer.fade && timer.choice is SleepChoice.Minutes && left <= FadeMs
         if ((fading || left <= 0) && timer.fadeBeganAt == null) timer.fadeBeganAt = bookTimeMs
         if (left <= 0) {
