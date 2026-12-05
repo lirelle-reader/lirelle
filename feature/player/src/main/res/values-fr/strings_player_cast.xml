@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_cast_button">Diffuser</string>
+    <string name="player_cast_connected_to">Diffusé sur %1$s</string>
+    <string name="player_cast_connecting">Connexion à %1$s…</string>
+    <string name="player_cast_sheet_title">Diffuser sur un appareil</string>
+    <string name="player_cast_searching">Recherche…</string>
+    <string name="player_cast_empty">Aucun appareil Chromecast détecté sur ce réseau Wi-Fi.</string>
+    <string name="player_cast_wifi_hint">Les appareils doivent être sur le même réseau Wi-Fi.</string>
+    <string name="player_cast_volume">Volume de l’appareil</string>
+    <string name="player_cast_volume_percent">%1$d %%</string>
+    <string name="player_cast_mute">Couper le son</string>
+    <string name="player_cast_unmute">Rétablir le son</string>
+    <string name="player_cast_switch_device">Changer d’appareil (%1$d)</string>
+    <string name="player_cast_back">Retour</string>
+    <string name="player_cast_stop">Arrêter la diffusion</string>
+    <string name="player_cast_error_no_wifi">Connectez-vous au Wi-Fi pour diffuser sur un appareil Chromecast.</string>
+    <string name="player_cast_error_connect_failed">Impossible de se connecter à %1$s.</string>
+    <string name="player_cast_error_disconnected">Déconnecté de %1$s.</string>
+    <string name="player_mini_casting">%1$s · %2$s</string>
+</resources>

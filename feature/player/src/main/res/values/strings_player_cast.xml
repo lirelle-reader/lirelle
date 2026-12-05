@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_cast_button">Cast</string>
+    <string name="player_cast_connected_to">Casting to %1$s</string>
+    <string name="player_cast_connecting">Connecting to %1$s…</string>
+    <string name="player_cast_sheet_title">Cast to device</string>
+    <string name="player_cast_searching">Searching…</string>
+    <string name="player_cast_empty">No Chromecast devices found on this Wi-Fi network.</string>
+    <string name="player_cast_wifi_hint">Devices must be on the same Wi-Fi network as this device.</string>
+    <string name="player_cast_volume">Device volume</string>
+    <string name="player_cast_volume_percent">%1$d%%</string>
+    <string name="player_cast_mute">Mute device</string>
+    <string name="player_cast_unmute">Unmute device</string>
+    <string name="player_cast_switch_device">Switch device (%1$d)</string>
+    <string name="player_cast_back">Back</string>
+    <string name="player_cast_stop">Stop casting</string>
+    <string name="player_cast_error_no_wifi">Connect to Wi-Fi to cast to a Chromecast device.</string>
+    <string name="player_cast_error_connect_failed">Could not connect to %1$s.</string>
+    <string name="player_cast_error_disconnected">Disconnected from %1$s.</string>
+    <string name="player_mini_casting">%1$s · %2$s</string>
+</resources>

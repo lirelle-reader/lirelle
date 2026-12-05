@@ -89,6 +89,19 @@ interface LoadActions {
     fun retryLoad()
 }
 
+/** Chromecast discovery, connection, and volume controls. */
+interface CastActions {
+    fun startCastDiscovery() = Unit
+
+    fun stopCastDiscovery() = Unit
+
+    fun connectCast(deviceId: String) = Unit
+
+    fun disconnectCast() = Unit
+
+    fun setCastVolume(volume: Float? = null, muted: Boolean? = null) = Unit
+}
+
 /** What the user does on the player screen. */
 interface PlayerActions :
     PlaybackControls,
@@ -97,4 +110,5 @@ interface PlayerActions :
     EndPanelActions,
     PlayerSettingsActions,
     LoadActions,
-    BookmarkActions
+    BookmarkActions,
+    CastActions
