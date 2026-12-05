@@ -84,6 +84,12 @@ object PlayerSessionContract {
     const val ACTION_PREVIOUS_SENTENCE = "${Prefix}PREVIOUS_SENTENCE"
     const val ACTION_NEXT_SENTENCE = "${Prefix}NEXT_SENTENCE"
 
+    const val ACTION_CAST_START_DISCOVERY = "${Prefix}CAST_START_DISCOVERY"
+    const val ACTION_CAST_STOP_DISCOVERY = "${Prefix}CAST_STOP_DISCOVERY"
+    const val ACTION_CAST_CONNECT = "${Prefix}CAST_CONNECT"
+    const val ACTION_CAST_DISCONNECT = "${Prefix}CAST_DISCONNECT"
+    const val ACTION_CAST_SET_VOLUME = "${Prefix}CAST_SET_VOLUME"
+
     const val ARG_SPEED = "speed"
     const val ARG_SLEEP_MINUTES = "sleepMinutes"
     const val ARG_BOOK_ID = "bookId"
@@ -93,6 +99,9 @@ object PlayerSessionContract {
     const val ARG_FILE_ID = "fileId"
     const val ARG_SECTION_INDEX = "sectionIndex"
     const val ARG_FRAGMENT = "fragment"
+    const val ARG_CAST_DEVICE_ID = "castDeviceId"
+    const val ARG_CAST_VOLUME = "castVolume"
+    const val ARG_CAST_MUTED = "castMuted"
 
     /** Session extras. A missing key is "none" (no book, no sleep timer, not finished…). Book ids by their text. */
     const val EXTRA_BOOK_ID = "bookId"
@@ -160,7 +169,8 @@ object PlayerSessionContract {
         ACTION_BACK, ACTION_FORWARD, ACTION_PREVIOUS_CHAPTER, ACTION_NEXT_CHAPTER, ACTION_SET_SPEED,
         ACTION_SLEEP_START, ACTION_SLEEP_EXTEND, ACTION_SLEEP_CANCEL, ACTION_LOAD_BOOK, ACTION_SEEK_BOOK_TIME,
         ACTION_LISTEN_TO_NEXT, ACTION_CLOSE_BOOK, ACTION_LOAD_NARRATION, ACTION_PREVIOUS_SENTENCE,
-        ACTION_NEXT_SENTENCE, ACTION_NEXT_SPEED,
+        ACTION_NEXT_SENTENCE, ACTION_NEXT_SPEED, ACTION_CAST_START_DISCOVERY, ACTION_CAST_STOP_DISCOVERY,
+        ACTION_CAST_CONNECT, ACTION_CAST_DISCONNECT, ACTION_CAST_SET_VOLUME,
     )
 
     private const val ResumePrefix = "resume/"
@@ -279,6 +289,24 @@ sealed class PlayerCommand(val action: String) {
 
     data object NextSentence : PlayerCommand(PlayerSessionContract.ACTION_NEXT_SENTENCE)
 
+    data object CastStartDiscovery : PlayerCommand(PlayerSessionContract.ACTION_CAST_START_DISCOVERY)
+
+    data object CastStopDiscovery : PlayerCommand(PlayerSessionContract.ACTION_CAST_STOP_DISCOVERY)
+
+    data class CastConnect(val deviceId: String) : PlayerCommand(PlayerSessionContract.ACTION_CAST_CONNECT) {
+        override fun args() = Bundle().apply { putString(PlayerSessionContract.ARG_CAST_DEVICE_ID, deviceId) }
+    }
+
+    data object CastDisconnect : PlayerCommand(PlayerSessionContract.ACTION_CAST_DISCONNECT)
+
+    data class CastSetVolume(val volume: Float? = null, val muted: Boolean? = null) :
+        PlayerCommand(PlayerSessionContract.ACTION_CAST_SET_VOLUME) {
+        override fun args() = Bundle().apply {
+            volume?.let { putFloat(PlayerSessionContract.ARG_CAST_VOLUME, it) }
+            muted?.let { putBoolean(PlayerSessionContract.ARG_CAST_MUTED, it) }
+        }
+    }
+
     /** The session command to send. */
     val sessionCommand: SessionCommand get() = SessionCommand(action, Bundle.EMPTY)
 
@@ -289,7 +317,7 @@ sealed class PlayerCommand(val action: String) {
         private val withoutArgs: Map<String, PlayerCommand> by lazy {
             listOf(
                 Back, Forward, PreviousChapter, NextChapter, ExtendSleep, CancelSleep, ListenToNext, CloseBook,
-                PreviousSentence, NextSentence, NextSpeed,
+                PreviousSentence, NextSentence, NextSpeed, CastStartDiscovery, CastStopDiscovery, CastDisconnect,
             ).associateBy { it.action }
         }
 
@@ -303,6 +331,12 @@ sealed class PlayerCommand(val action: String) {
                 }
                 ACTION_SEEK_BOOK_TIME -> args.longOrNull(ARG_BOOK_TIME_MS)?.let(::SeekBookTime)
                 ACTION_LOAD_NARRATION -> loadNarrationOf(args)
+                ACTION_CAST_CONNECT ->
+                    args.getString(ARG_CAST_DEVICE_ID)?.takeIf { it.isNotEmpty() }?.let(::CastConnect)
+                ACTION_CAST_SET_VOLUME -> CastSetVolume(
+                    volume = args.floatOrNull(ARG_CAST_VOLUME),
+                    muted = if (args.containsKey(ARG_CAST_MUTED)) args.getBoolean(ARG_CAST_MUTED) else null,
+                )
                 else -> null
             }
         }
@@ -359,6 +393,7 @@ data class PlayerSessionExtras(
     val finished: FinishedBook? = null,
     val narrationFileId: FileId? = null,
     val narrationFinished: Boolean = false,
+    val cast: CastSessionExtras = CastSessionExtras.Empty,
 ) {
     fun toBundle(): Bundle = Bundle().apply {
         book?.let(::putBook)
@@ -370,6 +405,7 @@ data class PlayerSessionExtras(
         finished?.let(::putFinished)
         narrationFileId?.let { putString(PlayerSessionContract.EXTRA_NARRATION_FILE_ID, it.value) }
         putBoolean(PlayerSessionContract.EXTRA_NARRATION_FINISHED, narrationFinished)
+        cast.writeTo(this)
     }
 
     companion object {
@@ -399,6 +435,7 @@ data class PlayerSessionExtras(
                 finished = if (bundle.getBoolean(EXTRA_FINISHED)) FinishedBook(nextVolume(bundle)) else null,
                 narrationFileId = bundle.getString(EXTRA_NARRATION_FILE_ID)?.let(::FileId),
                 narrationFinished = bundle.getBoolean(EXTRA_NARRATION_FINISHED),
+                cast = CastSessionExtras.from(bundle),
             )
         }
 

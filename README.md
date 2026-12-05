@@ -37,6 +37,8 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **Comics panel by panel**: the panels are found on the device, with no server work and no editing by hand, and are
   shown one after the other; a page that does not cut well is shown whole.
 - **Audiobooks**, with read-along for the books that carry it, audio bookmarks, playback speed and a sleep timer.
+- **Chromecast**: cast audiobooks (online and downloaded offline) to Chromecast, Google TV and Google Home / Nest
+  speakers over an open-source CastV2 client, with no Google Play Services required.
 - **In the car, with Android Auto**: the audiobooks and read-along books of the open profile — the Home rows, the
   audio library and its series, downloaded books, search, and switching profiles from **More → Profiles** when at
   least two qualifying profiles exist (BookOrbit or Audiobookshelf accounts, plus the active profile if it has no

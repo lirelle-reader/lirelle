@@ -18,6 +18,7 @@ import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.feature.player.CastActions
 import app.tfdn.lirelle.feature.player.EndPanelActions
 import app.tfdn.lirelle.feature.player.LoadActions
 import app.tfdn.lirelle.feature.player.PlaybackControls
@@ -103,6 +104,7 @@ class PlayerController private constructor(
     private val running: StateFlow<Boolean>,
     private val narrations: NarrationControls,
 ) : PlaybackControls by SessionControls(connection),
+    CastActions by SessionCastControls(connection),
     EndPanelActions by ending,
     PlayerSettingsActions by SettingsChanges(sources.settings, scope),
     LoadActions by requests,

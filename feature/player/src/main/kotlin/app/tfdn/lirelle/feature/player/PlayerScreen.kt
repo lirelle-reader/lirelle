@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
@@ -28,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -56,14 +62,17 @@ import app.tfdn.lirelle.feature.player.bookmarks.BookmarkSnackbar
 import app.tfdn.lirelle.feature.player.bookmarks.PlayerBookmarks
 import app.tfdn.lirelle.feature.player.bookmarks.rememberPlayerBookmarks
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
+import app.tfdn.lirelle.feature.player.service.CastErrorKind
+import app.tfdn.lirelle.feature.player.service.CastSessionExtras
 import java.time.Instant
 
 internal const val PlayerMenuTag = "player-menu"
+internal const val PlayerCastButtonTag = "player-cast-button"
 internal const val PlayerLoadingTag = "player-loading"
 internal const val PlayerRetryTag = "player-retry"
 
 /** The sheets the player opens over itself. */
-internal enum class PlayerSheet { Chapters, Speed, Sleep }
+internal enum class PlayerSheet { Chapters, Speed, Sleep, Cast }
 
 /**
  * The player of the audiobook loaded, on the whole screen (spec 5). Each return to the front looks for
@@ -135,7 +144,15 @@ internal fun PlayerContent(
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                PlayerTopBar(state.bookId, onMinimise, onOpenBook, onOpenSettings) {
+                PlayerTopBar(
+                    bookId = state.bookId,
+                    showCast = state.bookId != null && !state.narrating,
+                    cast = state.cast,
+                    onCast = { sheet = PlayerSheet.Cast },
+                    onMinimise = onMinimise,
+                    onOpenBook = onOpenBook,
+                    onOpenSettings = onOpenSettings,
+                ) {
                     // The book closes; the screen leaves as minimising does.
                     actions.stopListening()
                     onMinimise()
@@ -176,6 +193,8 @@ internal fun PlayerContent(
 private fun PlayerStatus(state: PlayerUiState, onRetry: () -> Unit) {
     var dismissed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.loadFailed) { if (!state.loadFailed) dismissed = false }
+    var castDismissed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.cast.error, state.cast.errorDeviceName) { castDismissed = false }
     when {
         state.bookId != null && state.loadFailed && !dismissed -> StatusMessage(
             text = stringResource(R.string.player_load_failed),
@@ -184,13 +203,27 @@ private fun PlayerStatus(state: PlayerUiState, onRetry: () -> Unit) {
         )
         state.offline -> StatusMessage(stringResource(R.string.player_offline))
         state.unreachable -> StatusMessage(stringResource(R.string.player_unreachable))
+        state.cast.error != null && !castDismissed -> StatusMessage(
+            text = castErrorMessage(state.cast.error, state.cast.errorDeviceName.orEmpty()),
+            onDismiss = { castDismissed = true },
+        )
     }
 }
 
-/** Minimise, "Now playing", and the menu: the book's page, the player settings and "Stop listening". */
+@Composable
+private fun castErrorMessage(error: CastErrorKind, deviceName: String): String = when (error) {
+    CastErrorKind.NoWifi -> stringResource(R.string.player_cast_error_no_wifi)
+    CastErrorKind.ConnectFailed -> stringResource(R.string.player_cast_error_connect_failed, deviceName)
+    CastErrorKind.Disconnected -> stringResource(R.string.player_cast_error_disconnected, deviceName)
+}
+
+/** Minimise, "Now playing" (plus active Cast device), Cast button, and the menu. */
 @Composable
 private fun PlayerTopBar(
     bookId: BookId?,
+    showCast: Boolean,
+    cast: CastSessionExtras,
+    onCast: () -> Unit,
     onMinimise: () -> Unit,
     onOpenBook: (BookId) -> Unit,
     onOpenSettings: () -> Unit,
@@ -207,15 +240,41 @@ private fun PlayerTopBar(
         IconButton(onClick = onMinimise) {
             Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.player_minimise))
         }
-        Text(
-            text = stringResource(R.string.player_now_playing),
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.player_now_playing),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val castSubtitle = when {
+                cast.isConnected && !cast.deviceName.isNullOrBlank() ->
+                    stringResource(R.string.player_cast_connected_to, cast.deviceName)
+                cast.isConnecting && !cast.deviceName.isNullOrBlank() ->
+                    stringResource(R.string.player_cast_connecting, cast.deviceName)
+                else -> null
+            }
+            if (castSubtitle != null) {
+                Text(
+                    text = castSubtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (showCast) {
+            CastTopBarButton(cast = cast, onClick = onCast)
+        }
         Box {
             IconButton(onClick = { menu = true }, modifier = Modifier.testTag(PlayerMenuTag)) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.player_more))
@@ -300,6 +359,39 @@ private fun NoBook(failed: Boolean, onRetry: (() -> Unit)?) {
     }
 }
 
+@Composable
+private fun CastTopBarButton(cast: CastSessionExtras, onClick: () -> Unit) {
+    val connectingDesc = if (cast.isConnecting) {
+        val name = cast.deviceName.orEmpty()
+        if (name.isNotBlank()) {
+            stringResource(R.string.player_cast_connecting, name)
+        } else {
+            stringResource(R.string.player_cast_button)
+        }
+    } else {
+        null
+    }
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .testTag(PlayerCastButtonTag)
+            .then(if (connectingDesc != null) Modifier.semantics { contentDescription = connectingDesc } else Modifier),
+    ) {
+        when {
+            cast.isConnecting -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            cast.isConnected -> Icon(
+                imageVector = Icons.Rounded.CastConnected,
+                contentDescription = stringResource(R.string.player_cast_connected_to, cast.deviceName.orEmpty()),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            else -> Icon(
+                imageVector = Icons.Rounded.Cast,
+                contentDescription = stringResource(R.string.player_cast_button),
+            )
+        }
+    }
+}
+
 /** The sheet open, if any; choosing a chapter or a bookmark there goes to it, with "Go back". */
 @Composable
 private fun PlayerSheets(
@@ -321,6 +413,7 @@ private fun PlayerSheets(
         )
         PlayerSheet.Speed -> SpeedSheet(state, actions::setSpeed, onDismiss)
         PlayerSheet.Sleep -> SleepSheet(state, actions, actions, onDismiss)
+        PlayerSheet.Cast -> CastSheet(state, actions, onDismiss)
         null -> Unit
     }
 }

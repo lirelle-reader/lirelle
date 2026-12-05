@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.feature.player.controller
 
 import app.tfdn.lirelle.core.audio.timer.SleepChoice
+import app.tfdn.lirelle.feature.player.CastActions
 import app.tfdn.lirelle.feature.player.PlaybackControls
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import kotlin.math.roundToLong
@@ -31,4 +32,18 @@ internal class SessionControls(private val connection: PlayerConnection) : Playb
     override fun cancelSleep() = connection.send(PlayerCommand.CancelSleep)
 
     override fun stopListening() = connection.send(PlayerCommand.CloseBook)
+}
+
+/** Cast controls as the session's commands. */
+internal class SessionCastControls(private val connection: PlayerConnection) : CastActions {
+    override fun startCastDiscovery() = connection.send(PlayerCommand.CastStartDiscovery)
+
+    override fun stopCastDiscovery() = connection.send(PlayerCommand.CastStopDiscovery)
+
+    override fun connectCast(deviceId: String) = connection.send(PlayerCommand.CastConnect(deviceId))
+
+    override fun disconnectCast() = connection.send(PlayerCommand.CastDisconnect)
+
+    override fun setCastVolume(volume: Float?, muted: Boolean?) =
+        connection.send(PlayerCommand.CastSetVolume(volume, muted))
 }

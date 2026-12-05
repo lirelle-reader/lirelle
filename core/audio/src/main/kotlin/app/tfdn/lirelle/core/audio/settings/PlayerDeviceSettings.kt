@@ -43,6 +43,7 @@ internal data class StoredPlayerSettings(
     val shakeToExtend: Boolean? = null,
     val lastSleepChoice: String? = null,
     val lastSpeed: Float? = null,
+    val lastCastDeviceId: String? = null,
 )
 
 private fun SleepChoice.name(): String = when (this) {
@@ -67,6 +68,7 @@ internal fun StoredPlayerSettings.settings(): PlayerSettings {
         shakeToExtend = shakeToExtend ?: default.shakeToExtend,
         lastSleepChoice = lastSleepChoice.sleepChoice(),
         lastSpeed = lastSpeed ?: default.lastSpeed,
+        lastCastDeviceId = lastCastDeviceId,
     ).normalized()
 }
 
@@ -78,6 +80,7 @@ private fun StoredPlayerSettings.with(settings: PlayerSettings) = copy(
     shakeToExtend = settings.shakeToExtend,
     lastSleepChoice = settings.lastSleepChoice?.name(),
     lastSpeed = settings.lastSpeed,
+    lastCastDeviceId = settings.lastCastDeviceId,
 )
 
 /** [element] as [serializer] reads it; null when it is of another type. */
@@ -109,6 +112,7 @@ internal object TolerantStoredSerializer : KSerializer<StoredPlayerSettings> {
             shakeToExtend = stored.field("shakeToExtend", Boolean.serializer()),
             lastSleepChoice = stored.field("lastSleepChoice", String.serializer()),
             lastSpeed = stored.field("lastSpeed", Float.serializer()),
+            lastCastDeviceId = stored.field("lastCastDeviceId", String.serializer()),
         )
     }
 

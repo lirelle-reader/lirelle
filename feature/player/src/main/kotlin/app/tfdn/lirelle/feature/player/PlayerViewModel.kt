@@ -56,7 +56,8 @@ class PlayerViewModel private constructor(
     EndPanelActions by controller,
     PlayerSettingsActions by controller,
     LoadActions by controller,
-    BookmarkActions by marks {
+    BookmarkActions by marks,
+    CastActions by controller {
 
     /** [scope]: the controller's, as long as the profile: a bookmark changed as the screen goes is still changed. */
     @Inject

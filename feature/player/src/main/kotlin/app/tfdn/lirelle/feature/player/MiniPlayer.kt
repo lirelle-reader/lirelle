@@ -16,6 +16,7 @@ import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
@@ -246,8 +247,32 @@ private fun MiniPlayerTexts(state: PlayerUiState, narration: NarrationUi?, modif
             narration?.let { NarrationLine(it) }
             return@Column
         }
+        val castDevice = state.cast.deviceName?.takeIf { state.cast.isConnected && state.finished == null }
         val line = lineText(state)
-        if (line.isNotEmpty()) {
+        if (castDevice != null) {
+            val colour = MaterialTheme.colorScheme.primary
+            val castText = if (line.isNotEmpty()) {
+                stringResource(R.string.player_mini_casting, castDevice, line)
+            } else {
+                castDevice
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.CastConnected,
+                    contentDescription = null,
+                    tint = colour,
+                    modifier = Modifier.size(NarrationGlyphSize),
+                )
+                Text(
+                    text = castText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colour,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else if (line.isNotEmpty()) {
             val colours = MaterialTheme.colorScheme
             Text(
                 text = line,

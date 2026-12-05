@@ -7,6 +7,7 @@ Lirelle lit, affiche et fait écouter les livres, BD et livres audio de votre pr
 
 <b>Lire et écouter</b>
 • Livres audio avec chapitres, vitesse de lecture, minuterie de mise en veille et signets audio
+• Chromecast : diffusez vos livres audio (en ligne ou téléchargés) sur votre TV ou enceinte connectée, sans Google Play Services
 • Android Auto : parcourez et écoutez vos livres audio en voiture
 • Lecture synchronisée : la phrase lue est surlignée dans le livre, pour les livres qui la proposent
 
@@ -24,7 +25,7 @@ Lirelle lit, affiche et fait écouter les livres, BD et livres audio de votre pr
 • Des écrans pensés pour les téléphones et les tablettes, en français et en anglais
 
 <b>Vos données restent les vôtres</b>
-Lirelle n'a ni publicité, ni statistiques d'usage, ni pistage : il ne parle qu'aux serveurs que vous ajoutez.
+Lirelle n'a ni publicité, ni statistiques d'usage, ni pistage : il ne parle qu'aux serveurs que vous ajoutez et aux appareils Chromecast que vous choisissez sur votre réseau local.
 
 <b>Logiciel libre</b>
 Lirelle est un logiciel libre, sous licence GNU GPL version 3 ou ultérieure : https://github.com/lirelle-reader/lirelle

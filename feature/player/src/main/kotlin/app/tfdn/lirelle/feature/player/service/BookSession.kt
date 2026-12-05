@@ -238,6 +238,9 @@ class BookSession(
             is PlayerCommand.LoadNarration ->
                 load(LoadRequest.Narration(command.bookId, command.fileId, command.start), command.play)
             is PlayerCommand.SeekBookTime -> navigator.seekBookTime(command.bookTimeMs)
+            PlayerCommand.CastStartDiscovery, PlayerCommand.CastStopDiscovery, is PlayerCommand.CastConnect,
+            PlayerCommand.CastDisconnect, is PlayerCommand.CastSetVolume,
+            -> Unit
         }
     }
 
