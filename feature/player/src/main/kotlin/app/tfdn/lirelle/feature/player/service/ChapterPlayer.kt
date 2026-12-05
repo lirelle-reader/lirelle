@@ -30,6 +30,8 @@ private val BookCommands = Player.Commands.Builder().addAll(
     Player.COMMAND_SEEK_BACK, Player.COMMAND_SEEK_FORWARD, Player.COMMAND_SET_SPEED_AND_PITCH,
     Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA,
     Player.COMMAND_GET_AUDIO_ATTRIBUTES, Player.COMMAND_SET_MEDIA_ITEM,
+    Player.COMMAND_GET_DEVICE_VOLUME, Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS,
+    Player.COMMAND_ADJUST_DEVICE_VOLUME_WITH_FLAGS,
 ).build()
 
 /** At the end of the book: no play, skipping or chapter stepping (nor their buttons), only choosing a chapter. */

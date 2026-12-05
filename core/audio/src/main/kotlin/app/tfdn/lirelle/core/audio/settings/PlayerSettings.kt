@@ -19,6 +19,8 @@ data class PlayerSettings(
     val lastSleepChoice: SleepChoice? = null,
     /** The speed a book without one of its own starts at. */
     val lastSpeed: Float = 1f,
+    /** The id of the most recently connected CastV2 receiver, pinned first in the picker. */
+    val lastCastDeviceId: String? = null,
 ) {
     /** The same, with the skips from 5 to 60 seconds and the speed from 0.5 to 3 by 0.05. */
     fun normalized(): PlayerSettings = copy(

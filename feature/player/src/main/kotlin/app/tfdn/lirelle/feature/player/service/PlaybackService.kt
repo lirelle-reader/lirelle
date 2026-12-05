@@ -423,11 +423,11 @@ private fun carProfileSwitcher(
 
 private fun PlaybackService.handleCommand(current: ProfilePlayback, command: PlayerCommand) {
     if (command != PlayerCommand.CloseBook) {
-        if (!current.left) current.book.handle(command)
+        current.handle(command)
         return
     }
     debt.settle()
-    current.book.handle(PlayerCommand.CloseBook)
+    current.handle(PlayerCommand.CloseBook)
     pauseAllPlayersAndStopSelf()
 }
 

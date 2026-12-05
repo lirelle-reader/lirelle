@@ -87,10 +87,12 @@ internal class ProfilePlayback(
     /** For what must be written even as the profile closes: the last position, the last session. */
     val lasting = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, _ -> })
 
-    val engine: ExoPlayer
+    private val localEngine: ExoPlayer
+    val engine: SwitchablePlayer
     val navigator: BookNavigator
     private val timer: SleepTimer
     val book: BookSession
+    val cast: CastBridge
     val browser: CarBrowser
     val asks: CarAsks
     val chapters: ChapterPlayer
@@ -110,11 +112,17 @@ internal class ProfilePlayback(
 
     init {
         parts.shutdown.playerMade()
-        engine = newPlaybackEngine(service, parts.streams) { parts.network.unmetered }
+        localEngine = newPlaybackEngine(service, parts.streams) { parts.network.unmetered }
+        engine = SwitchablePlayer(localEngine)
         navigator = BookNavigator(engine)
         timer = SleepTimer(parts.clocks.monotonic)
         val texts = PlayerTexts(service.resources)
-        val sleep = SleepDriver(engine, navigator, timer, EngineExactPause(engine, navigator))
+        val exactPause = SwitchableExactPause(
+            local = EngineExactPause(localEngine, navigator),
+            remote = CastExactPause(navigator, engine, main),
+            isRemote = { engine.isRemote },
+        )
+        val sleep = SleepDriver(engine, navigator, timer, exactPause)
         val sources = parts.sources
         val loader = BookLoader(
             sources.audio, sources.library, sources.store, sources.settings, sources::waiting, sources::standing,
@@ -123,6 +131,15 @@ internal class ProfilePlayback(
         book = BookSession(
             engine, navigator, loader, sleep, timer, sources.settings, sources::nextVolume,
             parts.clocks.monotonic, main,
+        )
+        cast = CastBridge(
+            context = service,
+            switchable = engine,
+            navigator = navigator,
+            streams = parts.streams,
+            settings = sources.settings,
+            monotonicMs = parts.clocks.monotonic::nowMillis,
+            mainScope = main,
         )
         val carItems = CarItems(service.resources, CarCovers.authority(service.packageName), open.profileId)
         browser = CarBrowser(parts.car.library, carItems, NoticeAsLine(texts.car), main) { left }
@@ -139,7 +156,7 @@ internal class ProfilePlayback(
             if (!left) onButtons(it)
         }
         watcher = NetworkWatcher(engine, parts.network.online, main) { !book.playsDownload }.also { it.start() }
-        focus = FocusGuard(engine, main).also { it.start() }
+        focus = FocusGuard(localEngine, main).also { it.start() }
         shake = ShakeSensor(service, parts.clocks.monotonic, sleep::extend)
         loop = newLoop(sleep).also { it.start() }
         ticker = NarrationTicker(engine, navigator, parts.narration.cursor, main).also { it.start() }
@@ -156,6 +173,16 @@ internal class ProfilePlayback(
             }
         })
         watch()
+    }
+
+    /** Handles a custom session command, routing Cast commands to [cast] and the rest to [book]. */
+    fun handle(command: PlayerCommand) {
+        if (left) return
+        val narrating = book.extras.value.narrationFileId != null
+        if (cast.handle(command, narrating)) return
+        if (command is PlayerCommand.LoadNarration) cast.onNarrationStarted()
+        if (command == PlayerCommand.CloseBook) cast.close()
+        book.handle(command)
     }
 
     /** Resumes the last book of this profile, or nothing once this profile closed. */
@@ -206,7 +233,8 @@ internal class ProfilePlayback(
         watcher.stop()
         focus.stop()
         shake.active = false
-        engine.release()
+        cast.close()
+        localEngine.release()
         parts.shutdown.playerReleased()
         main.cancel()
     }
@@ -246,11 +274,15 @@ internal class ProfilePlayback(
             onProfileClosed(this@ProfilePlayback)
         }
         main.launch {
-            combine(book.extras, timer.state, watcher.reason) { extras, sleeping, reason ->
+            combine(book.extras, timer.state, watcher.reason, cast.extras) { extras, sleeping, reason, castState ->
+                if (extras.narrationFileId != null && (castState.isConnected || castState.isConnecting)) {
+                    cast.onNarrationStarted()
+                }
                 extras.copy(
                     sleep = sleeping,
                     offline = reason == NetworkPause.NoConnection,
                     unreachable = reason == NetworkPause.ServerUnreachable,
+                    cast = castState,
                 )
             }.collect(publisher::publish)
         }
