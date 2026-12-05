@@ -32,6 +32,7 @@ class PlaybackSessionLoop(
     private val scope: CoroutineScope,
     private val events: Events,
     private val period: Duration = 500.milliseconds,
+    private val heldForNetwork: () -> Boolean = { false },
 ) : Player.Listener {
 
     interface Events {
@@ -90,7 +91,7 @@ class PlaybackSessionLoop(
         playing = isPlaying
         ticker?.cancel()
         if (isPlaying) {
-            if (resumesAfterPause) sleep.onSeek()
+            if (resumesAfterPause) sleep.followSeek(navigator)
             resumesAfterPause = false
             ticker = scope.launch {
                 while (isActive) {
@@ -111,8 +112,9 @@ class PlaybackSessionLoop(
         flush()
         sessions.paused()
         // A failure stops playback too, but play then is not a resume after a pause.
+        // A network pause that resumes by itself is not a user pause either.
         if (!engine.playWhenReady) {
-            resumesAfterPause = true
+            if (!heldForNetwork()) resumesAfterPause = true
             events.onPaused()
         }
     }
@@ -121,7 +123,7 @@ class PlaybackSessionLoop(
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (playWhenReady || playing || navigator.playlist == null) return
         if (engine.playbackState == Player.STATE_ENDED) return
-        resumesAfterPause = true
+        if (!heldForNetwork()) resumesAfterPause = true
         flush()
         sessions.paused()
         events.onPaused()
@@ -130,7 +132,7 @@ class PlaybackSessionLoop(
     override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
         if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) {
             // Moved on purpose: the sleep timer's end of chapter follows; crossed by playing, it pauses.
-            sleep.onSeek()
+            sleep.followSeek(navigator)
             flush()
             lastChapter = navigator.chapterIndex()
         }
@@ -183,4 +185,11 @@ class PlaybackSessionLoop(
         val bookTime = navigator.bookTimeMs() ?: return null
         return sink to PlayingPlace(bookTime, engine.currentMediaItemIndex, engine.currentPosition.coerceAtLeast(0))
     }
+}
+
+private fun SleepDriver.followSeek(navigator: BookNavigator) {
+    val book = navigator.playlist ?: return
+    val bookTime = navigator.bookTimeMs() ?: return
+    val chapter = book.chapters.getOrNull(book.chapterIndexAt(bookTime)) ?: return
+    onSeek(bookTime, chapter.endOrNever)
 }

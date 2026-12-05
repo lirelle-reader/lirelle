@@ -229,7 +229,10 @@ internal class ProfilePlayback(
 
             override fun onFinished() = book.onFinished()
         }
-        return PlaybackSessionLoop(engine, navigator, sleep, sessions, lasting, events)
+        return PlaybackSessionLoop(
+            engine, navigator, sleep, sessions, lasting, events,
+            heldForNetwork = { watcher.willResume },
+        )
     }
 
     private fun watch() {

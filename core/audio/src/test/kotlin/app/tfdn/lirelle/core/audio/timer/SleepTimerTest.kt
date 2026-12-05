@@ -133,10 +133,20 @@ class SleepTimerTest {
     }
 
     @Test
+    fun `end of chapter never enters the last-minute shake window`() {
+        timer.start(SleepChoice.EndOfChapter, 0, chapterEnd)
+
+        tick(chapterEnd - 30_000L, chapterEnd)
+        assertThat(timer.inLastMinute).isFalse()
+
+        tick(chapterEnd - 1_000L, chapterEnd)
+        assertThat(timer.inLastMinute).isFalse()
+    }
+
+    @Test
     fun `extending the end of chapter waits for the end of the next chapter`() {
         timer.start(SleepChoice.EndOfChapter, 0, chapterEnd)
         tick(chapterEnd - 30_000L, chapterEnd)
-        assertThat(timer.inLastMinute).isTrue()
 
         timer.extend()
 
@@ -278,6 +288,35 @@ class SleepTimerTest {
         tick(chapterEnd - 60_000L, chapterEnd)
 
         assertThat(tick(chapterEnd + 100L, chapterEnd + 300_000L).pauseNow).isTrue()
+    }
+
+    @Test
+    fun `overlapping chapter timestamps still pause when playback enters the next chapter before chapterEnd`() {
+        timer.start(SleepChoice.EndOfChapter, 0, chapterEnd)
+        assertThat(tick(chapterEnd - 1_000L, chapterEnd).pauseNow).isFalse()
+        val nextEnd = chapterEnd + 300_000L
+
+        // Next chapter starts before the previous chapter's endMs: tick sees nextEnd while bookTime < chapterEnd.
+        assertThat(tick(chapterEnd - 50L, nextEnd).pauseNow).isTrue()
+        assertThat(timer.state.value).isNull()
+        assertThat(timer.consumeResumePoint()).isEqualTo(chapterEnd - 50L - 5_000L)
+    }
+
+    @Test
+    fun `moved with a chapter end updates the target right away and leaves no pending flag`() {
+        timer.start(SleepChoice.EndOfChapter, 0, chapterEnd)
+        val nextEnd = chapterEnd + 300_000L
+
+        // Seek within the same chapter right before its end: crossing into the next chapter still pauses.
+        timer.moved(chapterEnd)
+        assertThat(tick(chapterEnd + 100L, nextEnd).pauseNow).isTrue()
+
+        // Seek into another chapter: target moves right away without waiting for a tick.
+        timer.start(SleepChoice.EndOfChapter, 0, chapterEnd)
+        timer.moved(nextEnd)
+        assertThat(timer.msUntilPause(chapterEnd + 1_000L)).isEqualTo(299_000L)
+        assertThat(tick(chapterEnd + 1_000L, nextEnd).pauseNow).isFalse()
+        assertThat(tick(nextEnd, nextEnd).pauseNow).isTrue()
     }
 
     @Test

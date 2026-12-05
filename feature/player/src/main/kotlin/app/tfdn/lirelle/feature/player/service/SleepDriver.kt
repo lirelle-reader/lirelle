@@ -69,8 +69,11 @@ class SleepDriver(
         }
     }
 
-    /** Playback was moved (a seek, a skip, a chapter jump): "End of chapter" now waits for the end it is in. */
-    fun onSeek() = timer.moved()
+    /** Playback was moved (a seek, a skip, a chapter jump): "End of chapter" waits for [chapterEndMs] at once. */
+    fun onSeek(bookTimeMs: Long, chapterEndMs: Long) {
+        timer.moved(chapterEndMs)
+        plan(bookTimeMs)
+    }
 
     /**
      * The engine moved on to its next file at [bookTimeMs]: when that crosses the end of the chapter the

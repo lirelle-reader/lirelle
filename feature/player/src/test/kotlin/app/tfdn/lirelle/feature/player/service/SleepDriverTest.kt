@@ -74,14 +74,27 @@ class SleepDriverTest {
     }
 
     @Test
-    fun `a seek into the next chapter waits for its end`() {
+    fun `a seek into the next chapter waits for its end and re-arms exact pause right away`() {
         endOfChapterFrom(100_000)
 
-        driver.onSeek()
-        driver.tick(PartMs + 100_000, 2 * PartMs)
+        driver.onSeek(PartMs + 100_000, 2 * PartMs)
+        assertThat(exactPause.target).isEqualTo(2 * PartMs)
 
+        driver.tick(PartMs + 100_500, 2 * PartMs)
         assertThat(playing).isTrue()
         assertThat(exactPause.target).isEqualTo(2 * PartMs)
+    }
+
+    @Test
+    fun `a seek near the end of the chapter still pauses when playback crosses into the next`() {
+        endOfChapterFrom(100_000)
+
+        driver.onSeek(PartMs - 200, PartMs)
+        assertThat(exactPause.target).isEqualTo(PartMs)
+
+        driver.tick(PartMs + 200, 2 * PartMs)
+        assertThat(playing).isFalse()
+        assertThat(timer.state.value).isNull()
     }
 
     @Test
@@ -90,9 +103,10 @@ class SleepDriverTest {
         endOfChapterFrom(PartMs + 800)
         assertThat(exactPause.target).isEqualTo(2 * PartMs)
 
-        driver.onSeek()
-        driver.tick(PartMs - 4_200, PartMs)
+        driver.onSeek(PartMs - 4_200, PartMs)
+        assertThat(exactPause.target).isEqualTo(PartMs)
 
+        driver.tick(PartMs - 4_000, PartMs)
         assertThat(playing).isTrue()
         assertThat(exactPause.target).isEqualTo(PartMs)
         driver.tick(PartMs + 100, 2 * PartMs)
