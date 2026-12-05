@@ -4,6 +4,7 @@ package app.tfdn.lirelle.feature.player.service
 
 import android.content.Context
 import android.os.Looper
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
@@ -17,6 +18,7 @@ import app.tfdn.lirelle.core.audio.cast.NsdCastDiscovery
 import app.tfdn.lirelle.core.audio.cast.TlsCastChannel
 import app.tfdn.lirelle.core.audio.cast.findLocalWifiIpv4
 import app.tfdn.lirelle.core.audio.settings.PlayerSettingsStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,8 +27,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.Closeable
+import java.io.IOException
 import java.net.InetAddress
+import java.security.GeneralSecurityException
+
+private const val CastLogTag = "CastBridge"
 
 /** Overridable transport/discovery factories for [CastBridge] (defaulting to real LAN implementations). */
 internal class CastBridgeDeps(
@@ -72,7 +79,7 @@ internal class CastBridge(
         mainScope.launch {
             settings.settings.collect { pref ->
                 lastUsedDeviceId = pref.lastCastDeviceId
-                publishDeviceList(knownDevices.values.toList())
+                _extras.update { it.copy(devices = sortCastDevices(knownDevices.values.toList(), lastUsedDeviceId)) }
             }
         }
     }
@@ -119,7 +126,7 @@ internal class CastBridge(
         discoveryJob = mainScope.launch {
             deps.discovery.devices.collect { list ->
                 knownDevices = list.associateBy { it.id }
-                publishDeviceList(list)
+                _extras.update { it.copy(devices = sortCastDevices(list, lastUsedDeviceId)) }
             }
         }
     }
@@ -162,33 +169,50 @@ internal class CastBridge(
         }
 
         connectJob = mainScope.launch {
-            val newProxy = CastMediaProxy(wifi, streams.client, streams.coverClient, streams.downloaded, mainScope)
-            val newController = CastMediaController(
+            openCastSession(device, wifi, playlist, seed)
+        }
+    }
+
+    private suspend fun openCastSession(
+        device: CastDevice,
+        wifi: InetAddress,
+        playlist: BookPlaylist,
+        seed: CastPlayerSeed,
+    ) {
+        var newProxy: CastMediaProxy? = null
+        var newController: CastMediaController? = null
+        try {
+            val createdProxy = withContext(Dispatchers.IO) {
+                CastMediaProxy(wifi, streams.client, streams.coverClient, streams.downloaded, mainScope)
+                    .also { it.start() }
+            }
+            newProxy = createdProxy
+            val createdController = CastMediaController(
                 channel = deps.channelFactory(device),
                 scope = mainScope,
                 monotonicMs = monotonicMs,
-                onDisconnected = { mainScope.launch(Dispatchers.Main.immediate) { disconnect(userInitiated = false) } },
+                onDisconnected = {
+                    mainScope.launch(Dispatchers.Main.immediate) { disconnect(userInitiated = false) }
+                },
             )
-            try {
-                newProxy.start()
-                val tracks = buildCastTracks(newProxy, playlist, playlist.items)
-                newController.connect()
-                newController.load(CastLoadSpec(tracks, seed.index, seed.positionMs, seed.speed, seed.playWhenReady))
-                installCastSession(device, newProxy, newController, seed)
-            } catch (_: Exception) {
-                newController.close()
-                newProxy.close()
-                activeDevice = null
-                _extras.update {
-                    it.copy(
-                        status = CastConnectionStatus.Failed,
-                        deviceId = null,
-                        deviceName = null,
-                        error = CastErrorKind.ConnectFailed,
-                        errorDeviceName = device.friendlyName,
-                    )
-                }
-            }
+            newController = createdController
+            val tracks = buildCastTracks(createdProxy, playlist, playlist.items)
+            Log.i(CastLogTag, "Connecting CastV2 to ${device.friendlyName} (${device.host}:${device.port})")
+            createdController.connect()
+            createdController.load(
+                CastLoadSpec(tracks, seed.index, seed.positionMs, seed.speed, seed.playWhenReady),
+            )
+            installCastSession(device, createdProxy, createdController, seed)
+        } catch (e: CancellationException) {
+            newController?.close()
+            newProxy?.close()
+            throw e
+        } catch (e: IOException) {
+            activeDevice = null
+            failCastConnect(device, newController, newProxy, e, _extras)
+        } catch (e: GeneralSecurityException) {
+            activeDevice = null
+            failCastConnect(device, newController, newProxy, e, _extras)
         }
     }
 
@@ -284,13 +308,31 @@ internal class CastBridge(
             oldProxy?.close()
         }
     }
+}
 
-    private fun publishDeviceList(list: List<CastDevice>) {
-        val lastId = lastUsedDeviceId
-        val sorted = list.sortedWith(
-            compareByDescending<CastDevice> { it.id == lastId }
-                .thenBy { it.friendlyName.lowercase() },
-        ).map { it.toSummary() }
-        _extras.update { it.copy(devices = sorted) }
+private fun sortCastDevices(list: List<CastDevice>, lastId: String?): List<CastDeviceSummary> =
+    list.sortedWith(
+        compareByDescending<CastDevice> { it.id == lastId }
+            .thenBy { it.friendlyName.lowercase() },
+    ).map { it.toSummary() }
+
+private fun failCastConnect(
+    device: CastDevice,
+    newController: CastMediaController?,
+    newProxy: CastMediaProxy?,
+    error: Throwable,
+    extras: MutableStateFlow<CastSessionExtras>,
+) {
+    Log.w(CastLogTag, "Cast connection failed for ${device.friendlyName}", error)
+    newController?.close()
+    newProxy?.close()
+    extras.update {
+        it.copy(
+            status = CastConnectionStatus.Failed,
+            deviceId = null,
+            deviceName = null,
+            error = CastErrorKind.ConnectFailed,
+            errorDeviceName = device.friendlyName,
+        )
     }
 }
