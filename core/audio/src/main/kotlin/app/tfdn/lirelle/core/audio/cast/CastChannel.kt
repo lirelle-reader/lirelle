@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.core.audio.cast
 
+import android.annotation.SuppressLint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -79,6 +80,10 @@ class TlsCastChannel(
     }
 }
 
+/**
+ * CastV2 receivers on the local LAN present device-generated self-signed TLS certificates on port 8009.
+ */
+@SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
 private object CastSelfSignedTrustManager : X509TrustManager {
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 
