@@ -47,8 +47,9 @@ class TlsCastChannel(
         val sslContext = SSLContext.getInstance("TLS").apply {
             init(null, arrayOf(CastSelfSignedTrustManager), SecureRandom())
         }
+        val target = InetSocketAddress(host, port)
         val tlsSocket = (sslContext.socketFactory.createSocket() as SSLSocket).apply {
-            connect(InetSocketAddress(host, port), connectTimeoutMs)
+            connect(target, connectTimeoutMs)
             startHandshake()
         }
         socket = tlsSocket
