@@ -8,10 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.net.Inet4Address
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.Executor
 
 private const val GoogleCastServiceType = "_googlecast._tcp."
+private val DirectExecutor = Executor { runnable -> runnable.run() }
 
 /** Discovers CastV2 receivers on the local network while [start]ed. */
 interface CastDiscovery {
@@ -33,7 +33,6 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
     override val devices: StateFlow<List<CastDevice>> = _devices.asStateFlow()
 
     private val lock = Any()
-    private var executor: ExecutorService? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
     private val serviceCallbacks = ConcurrentHashMap<String, NsdManager.ServiceInfoCallback>()
     private val resolvedByService = ConcurrentHashMap<String, CastDevice>()
@@ -41,16 +40,12 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
     override fun start() {
         synchronized(lock) {
             if (discoveryListener != null) return
-            val exec = Executors.newSingleThreadExecutor()
-            executor = exec
-            val listener = createDiscoveryListener(exec)
+            val listener = createDiscoveryListener()
             discoveryListener = listener
             runCatching {
                 nsdManager.discoverServices(GoogleCastServiceType, NsdManager.PROTOCOL_DNS_SD, listener)
             }.onFailure {
                 discoveryListener = null
-                exec.shutdownNow()
-                executor = null
             }
         }
     }
@@ -66,13 +61,11 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
             }
             serviceCallbacks.clear()
             resolvedByService.clear()
-            executor?.shutdownNow()
-            executor = null
             _devices.value = emptyList()
         }
     }
 
-    private fun createDiscoveryListener(exec: ExecutorService): NsdManager.DiscoveryListener =
+    private fun createDiscoveryListener(): NsdManager.DiscoveryListener =
         object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) = Unit
 
@@ -82,7 +75,7 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
                 val callback = createServiceCallback(key)
                 if (serviceCallbacks.putIfAbsent(key, callback) == null) {
                     runCatching {
-                        nsdManager.registerServiceInfoCallback(serviceInfo, exec, callback)
+                        nsdManager.registerServiceInfoCallback(serviceInfo, DirectExecutor, callback)
                     }.onFailure {
                         serviceCallbacks.remove(key)
                     }
