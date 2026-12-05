@@ -61,7 +61,9 @@ class CastMediaProxy(
         acceptJob = scope.launch(Dispatchers.IO) {
             while (isActive && !closed) {
                 val client = runCatching { serverSocket.accept() }.getOrNull() ?: break
-                launch(Dispatchers.IO) { client.use { handleClient(it) } }
+                launch(Dispatchers.IO) {
+                    runCatching { client.use { handleClient(it) } }
+                }
             }
         }
     }
