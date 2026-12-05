@@ -105,6 +105,7 @@ internal fun writeHttpHeaders(output: OutputStream, code: Int, reason: String, h
         append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n")
         append("Access-Control-Allow-Headers: Range, Content-Type\r\n")
         append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\n")
+        append("Cache-Control: no-store\r\n")
         for (h in headers) append(h).append("\r\n")
         append("Connection: close\r\n\r\n")
     }

@@ -138,6 +138,7 @@ class CastMediaProxyTest {
 
                 client.newCall(Request.Builder().url(proxy.coverProxyUrl()!!).build()).execute().use { res ->
                     assertThat(res.code).isEqualTo(200)
+                    assertThat(res.header("Cache-Control")).isEqualTo("no-store")
                     assertThat(res.body.string()).isEqualTo("jpeg-bytes")
                 }
                 val coverReq = upstream.takeRequest()
@@ -145,6 +146,31 @@ class CastMediaProxyTest {
             }
         } finally {
             upstream.close()
+        }
+    }
+
+    @Test
+    fun setCatalogBumpsUrlVersionForCacheBusting() {
+        val proxy = CastMediaProxy(
+            bindAddress = InetAddress.getLoopbackAddress(),
+            audioClient = client,
+            coverClient = client,
+            downloaded = DownloadedFiles.None,
+            scope = scope,
+        )
+        proxy.use {
+            proxy.setCatalog(
+                assets = listOf(ProxyAsset("https://example.test/1.mp3", "audio/mpeg")),
+                coverUrl = "https://example.test/cover1.jpg",
+            )
+            val firstAssetUrl = proxy.assetUrl(0)
+            val firstCoverUrl = proxy.coverProxyUrl()
+            proxy.setCatalog(
+                assets = listOf(ProxyAsset("https://example.test/2.mp3", "audio/mpeg")),
+                coverUrl = "https://example.test/cover2.jpg",
+            )
+            assertThat(proxy.assetUrl(0)).isNotEqualTo(firstAssetUrl)
+            assertThat(proxy.coverProxyUrl()).isNotEqualTo(firstCoverUrl)
         }
     }
 }

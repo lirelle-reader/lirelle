@@ -18,6 +18,7 @@ import java.net.Socket
 import java.net.URI
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val TokenBytes = 16
 private const val HttpNoContent = 204
@@ -52,6 +53,7 @@ class CastMediaProxy(
     @Volatile private var assets: List<ProxyAsset> = emptyList()
     @Volatile private var coverUrl: String? = null
     @Volatile private var closed: Boolean = false
+    private val catalogVersion = AtomicInteger(0)
 
     val port: Int get() = serverSocket.localPort
     val baseUrl: String get() = "http://${bindAddress.hostAddress}:$port/cast/$token"
@@ -72,11 +74,12 @@ class CastMediaProxy(
     fun setCatalog(assets: List<ProxyAsset>, coverUrl: String?) {
         this.assets = assets
         this.coverUrl = coverUrl
+        catalogVersion.incrementAndGet()
     }
 
-    fun assetUrl(index: Int): String = "$baseUrl/asset/$index"
+    fun assetUrl(index: Int): String = "$baseUrl/asset/$index?v=${catalogVersion.get()}"
 
-    fun coverProxyUrl(): String? = coverUrl?.let { "$baseUrl/cover" }
+    fun coverProxyUrl(): String? = coverUrl?.let { "$baseUrl/cover?v=${catalogVersion.get()}" }
 
     override fun close() {
         if (closed) return
