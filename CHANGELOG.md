@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/lirelle-reader/lirelle/compare/v1.1.0...v1.2.0) (2026-12-05)
+
+
+### Features
+
+* cast audiobooks over Chromecast (CastV2) ([#117](https://github.com/lirelle-reader/lirelle/issues/117)) ([cb231c3](https://github.com/lirelle-reader/lirelle/commit/cb231c3913cfdc8538252af29e87013259da1295))
+
+
+### Fixes
+
+* keep end-of-chapter sleep timer from continuing into next chapter ([#115](https://github.com/lirelle-reader/lirelle/issues/115)) ([9aa6fa9](https://github.com/lirelle-reader/lirelle/commit/9aa6fa975a6e4b744052605ad41f1c122f9b0ea9))
+
 ## [1.1.0](https://github.com/lirelle-reader/lirelle/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
