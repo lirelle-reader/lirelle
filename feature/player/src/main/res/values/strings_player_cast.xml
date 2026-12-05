@@ -7,6 +7,8 @@
     <string name="player_cast_searching">Searching…</string>
     <string name="player_cast_empty">No Chromecast devices found on this Wi-Fi network.</string>
     <string name="player_cast_wifi_hint">Devices must be on the same Wi-Fi network as this device.</string>
+    <string name="player_cast_permission_needed">Allow local network access to find Chromecast devices on your Wi-Fi network.</string>
+    <string name="player_cast_permission_grant">Allow local network</string>
     <string name="player_cast_volume">Device volume</string>
     <string name="player_cast_volume_percent">%1$d%%</string>
     <string name="player_cast_mute">Mute device</string>

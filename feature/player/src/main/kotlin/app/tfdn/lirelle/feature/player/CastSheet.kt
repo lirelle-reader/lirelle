@@ -1,5 +1,9 @@
 package app.tfdn.lirelle.feature.player
 
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.SpeakerGroup
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,14 +42,17 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,6 +60,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import app.tfdn.lirelle.feature.player.service.CastDeviceSummary
@@ -63,6 +72,8 @@ internal const val CastStopButtonTag = "player-cast-stop"
 internal const val CastSwitchButtonTag = "player-cast-switch"
 internal const val CastVolumeSliderTag = "player-cast-volume"
 
+private const val ApiLocalNetwork = 37
+private const val PermissionLocalNetwork = "android.permission.ACCESS_LOCAL_NETWORK"
 private val DeviceListMaxHeight = 360.dp
 private val DeviceIconContainerSize = 40.dp
 private val DeviceRowCorner = 12.dp
@@ -70,7 +81,7 @@ private const val PercentScale = 100
 
 /**
  * Sheet for picking a Chromecast receiver or controlling the active Cast session (volume, mute, switch device,
- * stop casting). Discovery runs only while this sheet is open.
+ * stop casting). Discovery runs only while this sheet is open and local network access is granted.
  */
 @Composable
 internal fun CastSheet(
@@ -78,9 +89,27 @@ internal fun CastSheet(
     actions: CastActions,
     onDismiss: () -> Unit,
 ) {
-    DisposableEffect(Unit) {
-        actions.startCastDiscovery()
-        onDispose { actions.stopCastDiscovery() }
+    val context = LocalContext.current
+    val requiresPermission = Build.VERSION.SDK_INT >= ApiLocalNetwork
+    var hasLocalNetwork by remember {
+        mutableStateOf(
+            !requiresPermission ||
+                ContextCompat.checkSelfPermission(context, PermissionLocalNetwork) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasLocalNetwork = granted
+    }
+    LaunchedEffect(requiresPermission, hasLocalNetwork) {
+        if (requiresPermission && !hasLocalNetwork) {
+            permissionLauncher.launch(PermissionLocalNetwork)
+        }
+    }
+    DisposableEffect(hasLocalNetwork) {
+        if (hasLocalNetwork) actions.startCastDiscovery()
+        onDispose { if (hasLocalNetwork) actions.stopCastDiscovery() }
     }
     var switching by rememberSaveable { mutableStateOf(false) }
     val cast = state.cast
@@ -93,8 +122,11 @@ internal fun CastSheet(
                 .testTag(CastSheetTag),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (cast.isConnected && !switching) {
-                ConnectedCastContent(
+            when {
+                !hasLocalNetwork -> CastPermissionContent {
+                    permissionLauncher.launch(PermissionLocalNetwork)
+                }
+                cast.isConnected && !switching -> ConnectedCastContent(
                     state = state,
                     cast = cast,
                     actions = actions,
@@ -104,8 +136,7 @@ internal fun CastSheet(
                         onDismiss()
                     },
                 )
-            } else {
-                CastPickerContent(
+                else -> CastPickerContent(
                     cast = cast,
                     canGoBack = cast.isConnected && switching,
                     onBack = { switching = false },
@@ -116,6 +147,23 @@ internal fun CastSheet(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CastPermissionContent(onGrant: () -> Unit) {
+    Text(
+        text = stringResource(R.string.player_cast_sheet_title),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
+    )
+    Text(
+        text = stringResource(R.string.player_cast_permission_needed),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Button(onClick = onGrant, modifier = Modifier.fillMaxWidth()) {
+        SingleLineLabel(stringResource(R.string.player_cast_permission_grant))
     }
 }
 
