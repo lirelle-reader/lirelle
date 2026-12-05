@@ -1,0 +1,4 @@
+Features
+• Cast audiobooks over Chromecast (CastV2)
+Fixes
+• Keep end-of-chapter sleep timer from continuing into next chapter
