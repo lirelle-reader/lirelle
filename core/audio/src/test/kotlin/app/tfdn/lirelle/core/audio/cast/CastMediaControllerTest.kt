@@ -137,4 +137,29 @@ class CastMediaControllerTest {
         assertThat(disconnected).isTrue()
         assertThat(controller.state.value.connected).isFalse()
     }
+
+    @Test
+    fun bufferingZeroTimeDoesNotOverwriteLoadedPosition() = runTest {
+        val channel = FakeCastChannel()
+        val bgScope = TestScope(StandardTestDispatcher(testScheduler))
+        val controller = CastMediaController(channel, bgScope, monotonicMs = { 1_000L })
+
+        controller.connect()
+        val track = CastTrack("http://192.168.1.10:9000/cast/tok/asset/0", "audio/mp4", "Dune")
+        controller.load(CastLoadSpec(listOf(track), 0, 421_000L, 1f, autoplay = true))
+
+        channel.incoming.trySend(
+            CastMessage(
+                sourceId = "web-42",
+                destinationId = "*",
+                namespace = NamespaceMedia,
+                payloadUtf8 = """{"type":"MEDIA_STATUS","status":[""" +
+                    """{"mediaSessionId":1,"playerState":"BUFFERING","currentTime":0.0}]}""",
+            ),
+        )
+        bgScope.runCurrent()
+
+        assertThat(controller.state.value.positionMs).isEqualTo(421_000L)
+        controller.close()
+    }
 }

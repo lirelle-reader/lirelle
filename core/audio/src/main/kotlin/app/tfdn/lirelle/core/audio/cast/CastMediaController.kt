@@ -251,12 +251,14 @@ private fun applyCastMediaStatus(
     val itemIndex = status.currentItemId?.let { (it - 1).coerceIn(0, maxIdx) } ?: state.value.currentItemIndex
     val finished = status.playerState == CastMediaState.Idle && status.idleReason == CastIdleReason.Finished
     if (!usingQueueLoad && finished && state.value.currentItemIndex + 1 < trackCount) return true
+    val trustZeroTime = status.playerState == CastMediaState.Playing || status.playerState == CastMediaState.Paused
     state.update { cur ->
+        val nextPosition = if (status.currentTimeMs > 0L || trustZeroTime) status.currentTimeMs else cur.positionMs
         cur.copy(
             mediaState = status.playerState,
             idleReason = status.idleReason,
             currentItemIndex = itemIndex,
-            positionMs = status.currentTimeMs,
+            positionMs = nextPosition,
             positionUpdatedAtMs = nowMs,
             playbackRate = status.playbackRate,
         )

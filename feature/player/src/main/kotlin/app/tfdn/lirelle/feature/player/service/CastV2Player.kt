@@ -240,7 +240,7 @@ private fun mapCastPlaybackState(cast: CastSessionState, itemCount: Int): Int = 
     cast.mediaState == CastMediaState.Buffering -> Player.STATE_BUFFERING
     cast.mediaState == CastMediaState.Playing || cast.mediaState == CastMediaState.Paused -> Player.STATE_READY
     cast.idleReason == CastIdleReason.Finished && cast.currentItemIndex >= itemCount - 1 -> Player.STATE_ENDED
-    else -> Player.STATE_READY
+    else -> Player.STATE_IDLE
 }
 
 /**
