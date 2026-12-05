@@ -1,0 +1,87 @@
+package app.tfdn.lirelle.core.audio.cast
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.Closeable
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetSocketAddress
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509TrustManager
+
+private const val DefaultConnectTimeoutMs = 8_000
+
+/** Bidirectional CastV2 message transport. */
+interface CastChannel : Closeable {
+    suspend fun connect()
+
+    suspend fun send(message: CastMessage)
+
+    /** Reads the next message, or returns `null` when the peer closed the connection. */
+    suspend fun receive(): CastMessage?
+}
+
+/**
+ * Direct TLS CastV2 transport to a local Chromecast receiver.
+ *
+ * Chromecast devices present self-signed device certificates on the LAN; the permissive [X509TrustManager]
+ * is strictly scoped to this single [SSLSocket] and never alters global TLS configuration.
+ */
+class TlsCastChannel(
+    private val host: String,
+    private val port: Int,
+    private val connectTimeoutMs: Int = DefaultConnectTimeoutMs,
+) : CastChannel {
+    private val writeMutex = Mutex()
+    private var socket: SSLSocket? = null
+    private var input: InputStream? = null
+    private var output: OutputStream? = null
+
+    override suspend fun connect() = withContext(Dispatchers.IO) {
+        val sslContext = SSLContext.getInstance("TLS").apply {
+            init(null, arrayOf(CastSelfSignedTrustManager), SecureRandom())
+        }
+        val tlsSocket = (sslContext.socketFactory.createSocket() as SSLSocket).apply {
+            connect(InetSocketAddress(host, port), connectTimeoutMs)
+            startHandshake()
+        }
+        socket = tlsSocket
+        input = tlsSocket.inputStream
+        output = tlsSocket.outputStream
+    }
+
+    override suspend fun send(message: CastMessage) {
+        writeMutex.withLock {
+            withContext(Dispatchers.IO) {
+                val out = output ?: throw IOException("CastChannel is not connected")
+                CastMessageCodec.writeFrame(out, message)
+            }
+        }
+    }
+
+    override suspend fun receive(): CastMessage? = withContext(Dispatchers.IO) {
+        val stream = input ?: return@withContext null
+        CastMessageCodec.readFrame(stream)
+    }
+
+    override fun close() {
+        runCatching { socket?.close() }
+        socket = null
+        input = null
+        output = null
+    }
+}
+
+private object CastSelfSignedTrustManager : X509TrustManager {
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+}

@@ -1,0 +1,277 @@
+package app.tfdn.lirelle.core.audio.cast
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeout
+import java.io.Closeable
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
+
+private const val DefaultSenderId = "sender-lirelle"
+private const val HeartbeatIntervalMs = 5_000L
+private const val HeartbeatTimeoutMs = 15_000L
+private const val StatusPollIntervalMs = 5_000L
+private const val LaunchTimeoutMs = 10_000L
+
+/** Timing parameters for [CastMediaController] background loops. */
+data class CastTimings(
+    val heartbeatIntervalMs: Long = HeartbeatIntervalMs,
+    val heartbeatTimeoutMs: Long = HeartbeatTimeoutMs,
+    val statusPollIntervalMs: Long = StatusPollIntervalMs,
+)
+
+/**
+ * High-level CastV2 media session controller over a [CastChannel].
+ *
+ * Connects to `receiver-0`, launches the Default Media Receiver (`CC1AD845`), keeps the channel alive with
+ * heartbeats, and maps receiver/media status updates into [state].
+ */
+class CastMediaController(
+    private val channel: CastChannel,
+    private val scope: CoroutineScope,
+    private val monotonicMs: () -> Long,
+    private val onDisconnected: () -> Unit = {},
+    private val timings: CastTimings = CastTimings(),
+) : Closeable {
+    private val _state = MutableStateFlow(CastSessionState())
+    val state: StateFlow<CastSessionState> = _state.asStateFlow()
+
+    private val requestIds = AtomicInteger(1)
+    private var runner: CastControllerLoops? = null
+
+    @Volatile private var transportId: String? = null
+    @Volatile private var mediaSessionId: Long? = null
+    @Volatile private var lastPongAtMs: Long = 0L
+    @Volatile private var closed: Boolean = false
+    @Volatile private var launchReady: CompletableDeferred<String>? = null
+
+    private var loadedTracks: List<CastTrack> = emptyList()
+    private var usingQueueLoad: Boolean = false
+    private var desiredSpeed: Float = 1f
+
+    /** Connects to the CastV2 receiver and launches the Default Media Receiver (`CC1AD845`). */
+    suspend fun connect() {
+        channel.connect()
+        lastPongAtMs = monotonicMs()
+        val deferred = CompletableDeferred<String>()
+        launchReady = deferred
+        val notifyDisconnect = {
+            val wasClosed = closed
+            close()
+            if (!wasClosed) onDisconnected()
+        }
+        val handlers = InboundHandlers(
+            onPong = { lastPongAtMs = monotonicMs() },
+            onReceiver = { status ->
+                status.appTransportId?.let { launchReady?.complete(it) }
+                _state.update { cur ->
+                    cur.copy(volume = status.volumeLevel ?: cur.volume, muted = status.volumeMuted ?: cur.muted)
+                }
+            },
+            onMedia = { status ->
+                mediaSessionId = status.mediaSessionId
+                val shouldAdvance = applyCastMediaStatus(
+                    status, loadedTracks.size, usingQueueLoad, monotonicMs(), _state,
+                )
+                if (shouldAdvance) jumpToItem(_state.value.currentItemIndex + 1, 0L, autoplay = true)
+            },
+            onClose = notifyDisconnect,
+        )
+        val callbacks = CastLoopCallbacks(
+            isClosed = { closed },
+            lastPongAtMs = { lastPongAtMs },
+            isPlaying = { _state.value.mediaState == CastMediaState.Playing },
+            transportId = { transportId },
+            onIncoming = { msg -> dispatchCastInbound(msg, channel, handlers) },
+            onSendHeartbeat = { sendCastString(channel, ReceiverDestinationId, NamespaceHeartbeat, PingPayload) },
+            onPollStatus = { dest ->
+                val payload = CastProtocol.getStatusPayload(requestIds.getAndIncrement())
+                sendCastString(channel, dest, NamespaceMedia, payload)
+            },
+            onConnectionLost = notifyDisconnect,
+        )
+        runner = CastControllerLoops(channel, scope, monotonicMs, timings, callbacks).also { it.start() }
+
+        val appTransportId = launchDefaultReceiver(channel, requestIds, deferred, onFailure = ::close)
+        transportId = appTransportId
+        sendCastString(channel, appTransportId, NamespaceConnection, ConnectPayload)
+        _state.update { it.copy(connected = true) }
+    }
+
+    /** Loads one or more tracks starting at [spec.startIndex] and [spec.startPositionMs]. */
+    suspend fun load(spec: CastLoadSpec) {
+        if (spec.tracks.isEmpty()) return
+        val dest = transportId ?: throw IOException("Cast receiver not launched")
+        loadedTracks = spec.tracks
+        desiredSpeed = spec.playbackRate
+        val safeIndex = spec.startIndex.coerceIn(0, spec.tracks.lastIndex)
+        usingQueueLoad = CastProtocol.shouldUseQueueLoad(spec.tracks)
+        val payload = if (usingQueueLoad) {
+            CastProtocol.queueLoadPayload(requestIds.getAndIncrement(), spec)
+        } else {
+            CastProtocol.loadSinglePayload(requestIds.getAndIncrement(), spec.tracks[safeIndex], spec)
+        }
+        _state.update {
+            it.copy(
+                mediaState = CastMediaState.Buffering,
+                idleReason = CastIdleReason.None,
+                currentItemIndex = safeIndex,
+                positionMs = spec.startPositionMs.coerceAtLeast(0L),
+                positionUpdatedAtMs = monotonicMs(),
+                playbackRate = spec.playbackRate,
+            )
+        }
+        sendCastString(channel, dest, NamespaceMedia, payload)
+    }
+
+    suspend fun play() = sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "PLAY")
+
+    suspend fun pause() = sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "PAUSE")
+
+    suspend fun stopMedia() {
+        runCatching { sendMediaCommand(channel, transportId, mediaSessionId, requestIds, "STOP") }
+    }
+
+    suspend fun seek(positionMs: Long) {
+        val dest = transportId ?: return
+        val sessionId = mediaSessionId ?: return
+        val clamped = positionMs.coerceAtLeast(0L)
+        _state.update { it.copy(positionMs = clamped, positionUpdatedAtMs = monotonicMs()) }
+        val payload = CastProtocol.seekPayload(requestIds.getAndIncrement(), sessionId, clamped)
+        sendCastString(channel, dest, NamespaceMedia, payload)
+    }
+
+    suspend fun jumpToItem(index: Int, positionMs: Long, autoplay: Boolean) {
+        val track = loadedTracks.getOrNull(index) ?: return
+        val dest = transportId ?: return
+        val sessionId = mediaSessionId
+        if (usingQueueLoad && sessionId != null) {
+            val payload = CastProtocol.queueJumpPayload(requestIds.getAndIncrement(), sessionId, index + 1)
+            sendCastString(channel, dest, NamespaceMedia, payload)
+            if (positionMs > 0L) seek(positionMs)
+        } else {
+            val spec = CastLoadSpec(loadedTracks, index, positionMs, desiredSpeed, autoplay)
+            val payload = CastProtocol.loadSinglePayload(requestIds.getAndIncrement(), track, spec)
+            _state.update {
+                it.copy(
+                    mediaState = CastMediaState.Buffering,
+                    currentItemIndex = index,
+                    positionMs = positionMs.coerceAtLeast(0L),
+                    positionUpdatedAtMs = monotonicMs(),
+                )
+            }
+            sendCastString(channel, dest, NamespaceMedia, payload)
+        }
+    }
+
+    suspend fun setPlaybackRate(rate: Float) {
+        desiredSpeed = rate
+        val dest = transportId ?: return
+        val sessionId = mediaSessionId ?: return
+        val payload = CastProtocol.setPlaybackRatePayload(requestIds.getAndIncrement(), sessionId, rate)
+        sendCastString(channel, dest, NamespaceMedia, payload)
+    }
+
+    suspend fun setVolume(level: Float? = null, muted: Boolean? = null) {
+        val clamped = level?.coerceIn(0f, 1f)
+        _state.update { cur -> cur.copy(volume = clamped ?: cur.volume, muted = muted ?: cur.muted) }
+        val payload = CastProtocol.setVolumePayload(requestIds.getAndIncrement(), clamped, muted)
+        sendCastString(channel, ReceiverDestinationId, NamespaceReceiver, payload)
+    }
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        runner?.cancelAll()
+        runner = null
+        launchReady?.cancel()
+        runCatching { channel.close() }
+        _state.update { it.copy(connected = false) }
+    }
+}
+
+private suspend fun launchDefaultReceiver(
+    channel: CastChannel,
+    requestIds: AtomicInteger,
+    deferred: CompletableDeferred<String>,
+    onFailure: () -> Unit,
+): String {
+    sendCastString(channel, ReceiverDestinationId, NamespaceConnection, ConnectPayload)
+    val payload = CastProtocol.launchPayload(requestIds.getAndIncrement())
+    sendCastString(channel, ReceiverDestinationId, NamespaceReceiver, payload)
+    return try {
+        withTimeout(LaunchTimeoutMs) { deferred.await() }
+    } catch (e: TimeoutCancellationException) {
+        onFailure()
+        throw IOException("Timed out launching Default Media Receiver", e)
+    } catch (e: IOException) {
+        onFailure()
+        throw e
+    }
+}
+
+private class InboundHandlers(
+    val onPong: () -> Unit,
+    val onReceiver: (ReceiverStatus) -> Unit,
+    val onMedia: suspend (MediaStatus) -> Unit,
+    val onClose: () -> Unit,
+)
+
+private suspend fun dispatchCastInbound(msg: CastMessage, channel: CastChannel, handlers: InboundHandlers) {
+    val payload = msg.payloadUtf8 ?: return
+    when (msg.namespace) {
+        NamespaceHeartbeat -> when (parseCastMessageType(payload)) {
+            "PING" -> runCatching { sendCastString(channel, ReceiverDestinationId, NamespaceHeartbeat, PongPayload) }
+            "PONG" -> handlers.onPong()
+        }
+        NamespaceReceiver -> parseReceiverStatus(payload)?.let(handlers.onReceiver)
+        NamespaceMedia -> parseMediaStatus(payload)?.let { handlers.onMedia(it) }
+        NamespaceConnection -> if (parseCastMessageType(payload) == "CLOSE") handlers.onClose()
+    }
+}
+
+private fun applyCastMediaStatus(
+    status: MediaStatus,
+    trackCount: Int,
+    usingQueueLoad: Boolean,
+    nowMs: Long,
+    state: MutableStateFlow<CastSessionState>,
+): Boolean {
+    val maxIdx = (trackCount - 1).coerceAtLeast(0)
+    val itemIndex = status.currentItemId?.let { (it - 1).coerceIn(0, maxIdx) } ?: state.value.currentItemIndex
+    val finished = status.playerState == CastMediaState.Idle && status.idleReason == CastIdleReason.Finished
+    if (!usingQueueLoad && finished && state.value.currentItemIndex + 1 < trackCount) return true
+    state.update { cur ->
+        cur.copy(
+            mediaState = status.playerState,
+            idleReason = status.idleReason,
+            currentItemIndex = itemIndex,
+            positionMs = status.currentTimeMs,
+            positionUpdatedAtMs = nowMs,
+            playbackRate = status.playbackRate,
+        )
+    }
+    return false
+}
+
+private suspend fun sendMediaCommand(
+    channel: CastChannel,
+    transportId: String?,
+    mediaSessionId: Long?,
+    requestIds: AtomicInteger,
+    type: String,
+) {
+    val dest = transportId ?: return
+    val sessionId = mediaSessionId ?: return
+    val payload = CastProtocol.mediaActionPayload(requestIds.getAndIncrement(), sessionId, type)
+    sendCastString(channel, dest, NamespaceMedia, payload)
+}
+
+private suspend fun sendCastString(channel: CastChannel, destinationId: String, namespace: String, payload: String) {
+    channel.send(CastMessage(DefaultSenderId, destinationId, namespace, payloadUtf8 = payload))
+}

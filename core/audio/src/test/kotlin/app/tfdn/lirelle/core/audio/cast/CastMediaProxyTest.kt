@@ -1,0 +1,150 @@
+package app.tfdn.lirelle.core.audio.cast
+
+import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.library.offline.DownloadedFiles
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.net.InetAddress
+
+class CastMediaProxyTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val client = OkHttpClient()
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+    }
+
+    @Test
+    fun servesLocalOfflineFileWithRangeSupportAndRejectsWrongToken() {
+        val offlineFile = tempFolder.newFile("book.m4b").apply {
+            writeBytes("0123456789abcdefghij".encodeToByteArray())
+        }
+        val downloaded = object : DownloadedFiles {
+            override suspend fun text(bookId: BookId, fileId: FileId): File? = null
+            override fun audio(url: String): File? = if (url == "https://example.test/audio/1") offlineFile else null
+        }
+
+        val proxy = CastMediaProxy(
+            bindAddress = InetAddress.getLoopbackAddress(),
+            audioClient = client,
+            coverClient = client,
+            downloaded = downloaded,
+            scope = scope,
+        )
+        proxy.setCatalog(listOf(ProxyAsset("https://example.test/audio/1", "audio/mp4")), coverUrl = null)
+        proxy.start()
+
+        proxy.use {
+            // Full GET -> 200 OK
+            client.newCall(Request.Builder().url(proxy.assetUrl(0)).build()).execute().use { res ->
+                assertThat(res.code).isEqualTo(200)
+                assertThat(res.header("Content-Type")).isEqualTo("audio/mp4")
+                assertThat(res.header("Accept-Ranges")).isEqualTo("bytes")
+                assertThat(res.body.string()).isEqualTo("0123456789abcdefghij")
+            }
+
+            // Range GET -> 206 Partial Content
+            client.newCall(
+                Request.Builder().url(proxy.assetUrl(0)).header("Range", "bytes=10-14").build(),
+            ).execute().use { res ->
+                assertThat(res.code).isEqualTo(206)
+                assertThat(res.header("Content-Range")).isEqualTo("bytes 10-14/20")
+                assertThat(res.body.string()).isEqualTo("abcde")
+            }
+
+            // HEAD -> 200 OK with Content-Length and empty body
+            client.newCall(Request.Builder().url(proxy.assetUrl(0)).head().build()).execute().use { res ->
+                assertThat(res.code).isEqualTo(200)
+                assertThat(res.header("Content-Length")).isEqualTo("20")
+                assertThat(res.body.string()).isEmpty()
+            }
+
+            // Wrong token -> 403 Forbidden
+            val badUrl = "http://127.0.0.1:${proxy.port}/cast/wrong-token/asset/0"
+            client.newCall(Request.Builder().url(badUrl).build()).execute().use { res ->
+                assertThat(res.code).isEqualTo(403)
+            }
+        }
+    }
+
+    @Test
+    fun relaysAuthenticatedRemoteStreamAndCover() {
+        val upstream = MockWebServer()
+        upstream.start()
+        try {
+            upstream.enqueue(
+                MockResponse.Builder()
+                    .code(206)
+                    .addHeader("Content-Type", "audio/mpeg")
+                    .addHeader("Content-Range", "bytes 0-4/10")
+                    .addHeader("Content-Length", "5")
+                    .body("hello")
+                    .build(),
+            )
+            upstream.enqueue(
+                MockResponse.Builder()
+                    .code(200)
+                    .addHeader("Content-Type", "image/jpeg")
+                    .body("jpeg-bytes")
+                    .build(),
+            )
+
+            val authedClient = client.newBuilder()
+                .addInterceptor { chain ->
+                    chain.proceed(chain.request().newBuilder().header("X-Test-Session", "demo").build())
+                }
+                .build()
+
+            val proxy = CastMediaProxy(
+                bindAddress = InetAddress.getLoopbackAddress(),
+                audioClient = authedClient,
+                coverClient = authedClient,
+                downloaded = DownloadedFiles.None,
+                scope = scope,
+            )
+            proxy.setCatalog(
+                assets = listOf(ProxyAsset(upstream.url("/stream.mp3").toString(), "audio/mpeg")),
+                coverUrl = upstream.url("/cover.jpg").toString(),
+            )
+            proxy.start()
+
+            proxy.use {
+                client.newCall(
+                    Request.Builder().url(proxy.assetUrl(0)).header("Range", "bytes=0-4").build(),
+                ).execute().use { res ->
+                    assertThat(res.code).isEqualTo(206)
+                    assertThat(res.body.string()).isEqualTo("hello")
+                }
+                val audioReq = upstream.takeRequest()
+                assertThat(audioReq.headers["X-Test-Session"]).isEqualTo("demo")
+                assertThat(audioReq.headers["Range"]).isEqualTo("bytes=0-4")
+
+                client.newCall(Request.Builder().url(proxy.coverProxyUrl()!!).build()).execute().use { res ->
+                    assertThat(res.code).isEqualTo(200)
+                    assertThat(res.body.string()).isEqualTo("jpeg-bytes")
+                }
+                val coverReq = upstream.takeRequest()
+                assertThat(coverReq.headers["X-Test-Session"]).isEqualTo("demo")
+            }
+        } finally {
+            upstream.close()
+        }
+    }
+}
