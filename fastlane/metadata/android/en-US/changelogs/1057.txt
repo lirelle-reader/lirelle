@@ -1,0 +1,6 @@
+Features
+• Allow removing deleted books from BookOrbit reading history
+• BookOrbit half-star ratings and personal rating from book page
+• BookOrbit page notes in the comic reader
+• BookOrbit series volumes, chapters, issues and comic runs
+• Switch profiles from Android Auto
