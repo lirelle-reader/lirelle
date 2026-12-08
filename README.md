@@ -6,6 +6,7 @@
   <a href="https://github.com/lirelle-reader/lirelle/actions/workflows/release.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/lirelle-reader/lirelle/release.yml?branch=main&amp;label=main" alt="State of the checks on main"></a>
   <a href="https://github.com/lirelle-reader/lirelle/releases/latest"><img src="https://img.shields.io/github/v/release/lirelle-reader/lirelle" alt="Latest release"></a>
   <a href="https://play.google.com/store/apps/details?id=app.tfdn.lirelle"><img src="https://img.shields.io/badge/Google_Play-Lirelle-34A853?logo=googleplay&amp;logoColor=white" alt="Get it on Google Play"></a>
+  <a href="#requirements-and-install"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/lirelle-reader/lirelle/badges/downloads.json" alt="Downloads"></a>
 </p>
 
 Books, comics and audiobooks from your own [BookOrbit](https://github.com/bookorbit/bookorbit),

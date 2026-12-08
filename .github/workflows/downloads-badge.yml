@@ -1,0 +1,75 @@
+# Updates the cumulative downloads badge JSON on the orphan `badges` branch.
+# Combines GitHub Releases (stable + dev-* pre-releases), Google Play Console
+# bulk install reports (dedicated read-only service account), and optionally F-Droid.
+name: Update downloads badge
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: downloads-badge
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_PLAY_STATS: ${{ secrets.PLAY_STATS_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run badge script tests
+        run: python3 -m unittest ci/test_update_downloads_badge.py
+
+      - name: Install Google Cloud Storage client
+        if: ${{ env.HAS_PLAY_STATS == 'true' }}
+        run: pip install --no-cache-dir google-cloud-storage
+
+      - name: Prepare badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BADGES_DIR="$RUNNER_TEMP/badges"
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$REMOTE" badges > /dev/null 2>&1; then
+            git clone --depth=1 --branch badges "$REMOTE" "$BADGES_DIR"
+          else
+            mkdir -p "$BADGES_DIR"
+            git -C "$BADGES_DIR" init
+            git -C "$BADGES_DIR" checkout --orphan badges
+            git -C "$BADGES_DIR" remote add origin "$REMOTE"
+          fi
+
+      - name: Compute downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAY_STATS_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_STATS_SERVICE_ACCOUNT_JSON }}
+          PLAY_STATS_BUCKET: ${{ secrets.PLAY_STATS_BUCKET || vars.PLAY_STATS_BUCKET }}
+          FDROID_STATS_URL: ${{ vars.FDROID_STATS_URL }}
+        run: |
+          python3 ci/update-downloads-badge.py \
+            --badge-out "$RUNNER_TEMP/badges/downloads.json" \
+            --state-file "$RUNNER_TEMP/badges/state.json"
+
+      - name: Push badges branch
+        run: |
+          BADGES_DIR="$RUNNER_TEMP/badges"
+          git -C "$BADGES_DIR" config user.name "github-actions[bot]"
+          git -C "$BADGES_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$BADGES_DIR" add downloads.json state.json
+          if git -C "$BADGES_DIR" diff --cached --quiet; then
+            echo "No download count change."
+          else
+            git -C "$BADGES_DIR" commit -m "chore(badges): update downloads count"
+            git -C "$BADGES_DIR" push origin badges
+          fi
