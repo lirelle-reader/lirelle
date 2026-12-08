@@ -14,8 +14,13 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * @property online the device has a network that reaches the internet.
  * @property unmetered that network is not a metered one.
+ * @property localNetwork the active network is Wi-Fi or Ethernet (where LAN devices like Chromecast can live).
  */
-data class NetworkState(val online: Boolean, val unmetered: Boolean)
+data class NetworkState(
+    val online: Boolean,
+    val unmetered: Boolean,
+    val localNetwork: Boolean = false,
+)
 
 /**
  * The app's one network observer: whether the device has a network, and an unmetered one, from the system's
@@ -56,6 +61,10 @@ class DeviceNetwork @Inject constructor(@ApplicationContext context: Context) {
         fun stateOf(capabilities: NetworkCapabilities?) = NetworkState(
             online = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
             unmetered = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true,
+            localNetwork = capabilities != null && (
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                ),
         )
     }
 }

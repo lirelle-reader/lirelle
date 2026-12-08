@@ -80,6 +80,7 @@ data class PlayerUiState(
     val inParts: Boolean = false,
     val capabilities: SourceCapabilities = SourceCapabilities.Everything,
     val cast: CastSessionExtras = CastSessionExtras.Empty,
+    val castAvailable: Boolean = true,
 ) {
     /**
      * A narration is loaded, not an audiobook: the player screen is not for it (the reader is, through

@@ -13,6 +13,7 @@ import app.tfdn.lirelle.feature.player.service.CastConnectionStatus
 import app.tfdn.lirelle.feature.player.service.CastDeviceSummary
 import app.tfdn.lirelle.feature.player.service.CastSessionExtras
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.runtime.mutableStateOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -123,5 +124,41 @@ class CastSheetTest {
             }
         }
         rule.onNodeWithText("Salon TV · Chapter 7").assertIsDisplayed()
+    }
+
+    @Test
+    fun castButtonHiddenOffLocalNetworkUnlessActive() {
+        val uiState = mutableStateOf(
+            PlayerUiState(
+                bookId = BookId("1"),
+                title = "Project Hail Mary",
+                castAvailable = false,
+            ),
+        )
+        rule.setContent {
+            LirelleTheme {
+                PlayerContent(
+                    state = uiState.value,
+                    actions = RecordingActions(),
+                    onMinimise = {},
+                    onOpenBook = {},
+                    onOpenSettings = {},
+                )
+            }
+        }
+        rule.onNodeWithTag(PlayerCastButtonTag).assertDoesNotExist()
+
+        uiState.value = uiState.value.copy(castAvailable = true)
+        rule.onNodeWithTag(PlayerCastButtonTag).assertIsDisplayed()
+
+        uiState.value = uiState.value.copy(
+            castAvailable = false,
+            cast = CastSessionExtras(
+                status = CastConnectionStatus.Connected,
+                deviceId = "tv-1",
+                deviceName = "Salon TV",
+            ),
+        )
+        rule.onNodeWithTag(PlayerCastButtonTag).assertIsDisplayed()
     }
 }
