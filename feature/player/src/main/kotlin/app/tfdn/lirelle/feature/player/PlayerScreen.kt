@@ -146,7 +146,8 @@ internal fun PlayerContent(
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 PlayerTopBar(
                     bookId = state.bookId,
-                    showCast = state.bookId != null && !state.narrating,
+                    showCast = state.bookId != null && !state.narrating &&
+                        (state.castAvailable || state.cast.isConnected || state.cast.isConnecting),
                     cast = state.cast,
                     onCast = { sheet = PlayerSheet.Cast },
                     onMinimise = onMinimise,

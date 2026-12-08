@@ -6,6 +6,8 @@ import app.tfdn.lirelle.core.audio.bookmarks.AudioBookmarks
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
+import app.tfdn.lirelle.core.library.net.DeviceNetwork
+import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarkActions
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarksPart
 import app.tfdn.lirelle.feature.player.controller.PlayerController
@@ -18,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -48,6 +51,7 @@ class PlayerViewModel private constructor(
     private val listening: ListeningTime,
     private val marks: BookmarksPart,
     private val capabilities: SourceCapabilities,
+    private val network: StateFlow<NetworkState>,
 ) : ViewModel(),
     PlayerActions,
     PlaybackControls by controller,
@@ -68,6 +72,27 @@ class PlayerViewModel private constructor(
         bookmarks: AudioBookmarks,
         @PlayerControllerScope scope: CoroutineScope,
         capabilities: SourceCapabilities,
+        deviceNetwork: DeviceNetwork,
+    ) : this(
+        controller,
+        library,
+        changes,
+        bookmarks,
+        scope,
+        capabilities,
+        deviceNetwork.state,
+    )
+
+    internal constructor(
+        controller: PlayerController,
+        library: LibraryRepository,
+        changes: ReadingChanges,
+        bookmarks: AudioBookmarks,
+        scope: CoroutineScope,
+        capabilities: SourceCapabilities,
+        network: StateFlow<NetworkState> = MutableStateFlow(
+            NetworkState(online = true, unmetered = true, localNetwork = true),
+        ),
     ) : this(
         controller,
         JumpsPart(controller),
@@ -75,6 +100,7 @@ class PlayerViewModel private constructor(
         bookmarks,
         scope,
         capabilities,
+        network,
     )
 
     /** A bookmark is gone to as a chapter is: [jumps] offers "Go back". */
@@ -85,7 +111,15 @@ class PlayerViewModel private constructor(
         bookmarks: AudioBookmarks,
         scope: CoroutineScope,
         capabilities: SourceCapabilities,
-    ) : this(controller, jumps, listening, BookmarksPart(bookmarks, scope, jumps::jumpTo), capabilities)
+        network: StateFlow<NetworkState>,
+    ) : this(
+        controller,
+        jumps,
+        listening,
+        BookmarksPart(bookmarks, scope, jumps::jumpTo),
+        capabilities,
+        network,
+    )
 
     /** False when the source has no audiobooks: the player, reached by an old link, goes back (spec 2c). */
     val offered: Boolean = capabilities.audiobooks
@@ -113,11 +147,15 @@ class PlayerViewModel private constructor(
         .combine(jumps.shown) { state, goBackShown -> state.copy(goBackShown = goBackShown) }
         .combine(marks.shown) { state, bookmarks -> state.copy(bookmarks = bookmarks) }
         .combine(listening.listened, listening::applyTo)
+        .combine(network) { state, net -> state.copy(castAvailable = net.localNetwork) }
         .map { it.copy(capabilities = capabilities) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(StopWatchingAfter.inWholeMilliseconds),
-            PlayerUiState(capabilities = capabilities),
+            PlayerUiState(
+                capabilities = capabilities,
+                castAvailable = network.value.localNetwork,
+            ),
         )
 
     /** The screen came to the front. */
