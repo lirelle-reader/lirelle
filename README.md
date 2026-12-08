@@ -5,6 +5,7 @@
 <p>
   <a href="https://github.com/lirelle-reader/lirelle/actions/workflows/release.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/lirelle-reader/lirelle/release.yml?branch=main&amp;label=main" alt="State of the checks on main"></a>
   <a href="https://github.com/lirelle-reader/lirelle/releases/latest"><img src="https://img.shields.io/github/v/release/lirelle-reader/lirelle" alt="Latest release"></a>
+  <a href="https://play.google.com/store/apps/details?id=app.tfdn.lirelle"><img src="https://img.shields.io/badge/Google_Play-Lirelle-34A853?logo=googleplay&amp;logoColor=white" alt="Get it on Google Play"></a>
 </p>
 
 Books, comics and audiobooks from your own [BookOrbit](https://github.com/bookorbit/bookorbit),
@@ -90,10 +91,11 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 - On Komga and Kavita, sign in with your password, through the server's identity provider, or with a key pasted from
   the server's settings; a passkey cannot be used through the provider inside the app: paste a key instead.
 
-Each release carries its signed APK on GitHub: download it from the
-[latest release](https://github.com/lirelle-reader/lirelle/releases/latest). To get the new releases as they come, add
-the repository to [Obtainium](https://github.com/ImranR98/Obtainium). Google Play is coming, with the same signing key
-as the APKs here.
+Install Lirelle from [Google Play](https://play.google.com/store/apps/details?id=app.tfdn.lirelle), or download the
+signed APK from the [latest release](https://github.com/lirelle-reader/lirelle/releases/latest) on GitHub. To get the
+new releases as they come outside Google Play, add the repository to
+[Obtainium](https://github.com/ImranR98/Obtainium). Google Play and the GitHub APKs use the same signing key, so you
+can switch between them without reinstalling.
 
 Every change to `main` is also built as a development pre-release on the
 [releases page](https://github.com/lirelle-reader/lirelle/releases): signed with the same key, but not a stable
