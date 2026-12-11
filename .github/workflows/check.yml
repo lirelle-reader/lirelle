@@ -86,7 +86,7 @@ jobs:
   reader-page:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
     defaults:
       run:
         working-directory: reader-tests
