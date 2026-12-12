@@ -65,11 +65,15 @@ class CarProfileBrowserTest {
         }
     }
 
+    private val signedOutError = context.carSignedOutError(openApp = null)
+
     private val router = CarProfileBrowser(
-        items = CarItems(context.resources, "app.tfdn.lirelle.covers", "ann"),
+        items = CarItems(context.resources, "app.tfdn.lirelle.covers", ""),
         profiles = switcher,
         active = { activeId?.let(browsers::get) },
         scope = scope,
+        notices = NoticeAsLine(texts),
+        signedOutError = { signedOutError },
     )
 
     private fun <T> ListenableFuture<LibraryResult<T>>.now(): LibraryResult<T> {
@@ -130,5 +134,50 @@ class CarProfileBrowserTest {
         val result = router.children(link, "profile/bob", 0, 100).now()
 
         assertThat(result.resultCode).isEqualTo(SessionError.ERROR_BAD_VALUE)
+    }
+
+    @Test
+    fun `when signed out, root exposes Home with the signed-out notice line and sends authentication error`() {
+        activeId = null
+        listedProfiles = emptyList()
+
+        val root = router.root().now()
+        val tabs = router.children(link, "root", 0, 100).now()
+        val home = router.children(link, "tab/home", 0, 100).now()
+
+        assertThat(root.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(root.value?.mediaId).isEqualTo("root")
+        assertThat(tabs.ids()).containsExactly("tab/home")
+        assertThat(home.ids()).containsExactly("notice/SignedOut")
+        assertThat(checkNotNull(home.value).single().mediaMetadata.title.toString())
+            .isEqualTo("Open Lirelle on your phone to sign in.")
+        assertThat(link.said).containsExactly(signedOutError, signedOutError)
+    }
+
+    @Test
+    fun `when signed out, search and searchResult return the signed-out notice line cleanly`() {
+        activeId = null
+        listedProfiles = emptyList()
+
+        val search = router.search(link, "alice", null).now()
+        val results = router.searchResult(link, "alice", 0, 100).now()
+
+        assertThat(search.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(link.found).containsExactly("alice" to 1)
+        assertThat(results.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(results.ids()).containsExactly("notice/SignedOut")
+        assertThat(link.said).containsExactly(signedOutError, signedOutError)
+    }
+
+    @Test
+    fun `during a transient profile switch, no authentication error is sent`() {
+        activeId = null
+
+        val root = router.root().now()
+        val children = router.children(link, "root", 0, 100).now()
+
+        assertThat(root.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(children.resultCode).isEqualTo(SessionError.ERROR_INVALID_STATE)
+        assertThat(link.said).isEmpty()
     }
 }

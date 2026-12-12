@@ -31,10 +31,12 @@ class CarProfileBrowser(
     private val active: () -> CarBrowser?,
     private val scope: CoroutineScope,
     private val closed: () -> Boolean = { false },
+    private val notices: CarNotices? = null,
+    private val signedOutError: () -> SessionError? = { null },
 ) : CarBrowseHandler {
 
     override fun root(): ListenableFuture<LibraryResult<MediaItem>> =
-        if (closed() || active() == null) {
+        if (closed()) {
             invalidState()
         } else {
             Futures.immediateFuture(LibraryResult.ofItem(items.root(), items.rootParams))
@@ -48,11 +50,11 @@ class CarProfileBrowser(
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
         if (closed()) return invalidState()
         return when (val place = CarIds.placeOf(parentId)) {
-            CarPlace.Root -> rootChildren(page, pageSize)
-            CarPlace.Tab.Profiles -> profilesChildren(page, pageSize)
+            CarPlace.Root -> rootChildren(car, page, pageSize)
+            CarPlace.Tab.Profiles -> profilesChildren(car, page, pageSize)
             is CarPlace.OneProfile -> openProfile(car, place.id, page, pageSize)
             null -> Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
-            else -> active()?.children(car, parentId, page, pageSize) ?: invalidState()
+            else -> active()?.children(car, parentId, page, pageSize) ?: signedOutNotice(car, page)
         }
     }
 
@@ -73,7 +75,15 @@ class CarProfileBrowser(
     }
 
     override fun search(car: CarLink, query: String, params: LibraryParams?): ListenableFuture<LibraryResult<Void>> =
-        if (closed()) invalidState() else active()?.search(car, query, params) ?: invalidState()
+        when {
+            closed() -> invalidState()
+            isSignedOut -> {
+                signedOutError()?.let(car::say)
+                if (query.isNotEmpty()) car.searchChanged(query, 1, params)
+                Futures.immediateFuture(LibraryResult.ofVoid())
+            }
+            else -> active()?.search(car, query, params) ?: invalidState()
+        }
 
     override fun searchResult(
         car: CarLink,
@@ -81,13 +91,28 @@ class CarProfileBrowser(
         page: Int,
         pageSize: Int,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
-        if (closed()) invalidState() else active()?.searchResult(car, query, page, pageSize) ?: invalidState()
+        when {
+            closed() -> invalidState()
+            isSignedOut -> signedOutNotice(car, page)
+            else -> active()?.searchResult(car, query, page, pageSize) ?: invalidState()
+        }
 
     override fun forget(controller: Any) {
         active()?.forget(controller)
     }
 
-    private fun rootChildren(page: Int, pageSize: Int): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+    private val isSignedOut: Boolean get() = active() == null && profiles.profiles().isEmpty()
+
+    private fun rootChildren(
+        car: CarLink,
+        page: Int,
+        pageSize: Int,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        if (isSignedOut) {
+            signedOutError()?.let(car::say)
+            val tab = listOf(CarPlace.Tab.Home).pageOf(page, pageSize).map { items.of(CarNode.Tab(it)) }
+            return Futures.immediateFuture(LibraryResult.ofItemList(tab, null))
+        }
         if (active() == null) return invalidState()
         val tabs = if (profiles.profiles().size >= 2) {
             CarPlace.Tab.main + CarPlace.Tab.Profiles
@@ -98,9 +123,25 @@ class CarProfileBrowser(
         return Futures.immediateFuture(LibraryResult.ofItemList(pageItems, null))
     }
 
-    private fun profilesChildren(page: Int, pageSize: Int): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+    private fun profilesChildren(
+        car: CarLink,
+        page: Int,
+        pageSize: Int,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        if (isSignedOut) return signedOutNotice(car, page)
         val pageItems = profiles.profiles().pageOf(page, pageSize).map(items::of)
         return Futures.immediateFuture(LibraryResult.ofItemList(pageItems, null))
+    }
+
+    private fun signedOutNotice(car: CarLink, page: Int): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        if (!isSignedOut) return invalidState()
+        signedOutError()?.let(car::say)
+        val result = if (page > 0 || notices == null) {
+            LibraryResult.ofItemList(emptyList(), null)
+        } else {
+            notices.answer(CarNotice.SignedOut, car)
+        }
+        return Futures.immediateFuture(result)
     }
 
     /**
@@ -134,7 +175,7 @@ class CarProfileBrowser(
         }.invokeOnCompletion { gone() }
         return future
     }
-
-    private fun <T : Any> invalidState(): ListenableFuture<LibraryResult<T>> =
-        Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_INVALID_STATE))
 }
+
+private fun <T : Any> invalidState(): ListenableFuture<LibraryResult<T>> =
+    Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_INVALID_STATE))

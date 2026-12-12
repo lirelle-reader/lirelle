@@ -244,4 +244,39 @@ class PlaybackServiceProfileCarTest {
             assertThat(served(coverUri(bob.id, BobBook)).exceptionOrNull())
                 .isInstanceOf(FileNotFoundException::class.java)
         }
+
+    @Test
+    fun `signed out on launch, the car connects cleanly, then sees the library once signed in and clears on sign-out`():
+        Unit = runBlocking {
+            val service = Robolectric.buildService(PlaybackService::class.java).also { made += it }.create().get()
+            val car = CarAtTheService(service)
+
+            // Signed out: root exposes Home with the signed-out notice, no covers served, running stays false.
+            assertThat(PlaybackServiceRunning.running.value).isFalse()
+            assertThat(car.root().value?.mediaId).isEqualTo(Tabs)
+            assertThat(car.children(Tabs).ids()).containsExactly("tab/home")
+            assertThat(car.children("tab/home").ids()).containsExactly("notice/SignedOut")
+            assertThat(car.search("road").ids()).containsExactly("notice/SignedOut")
+            assertThat(served(coverUri("any", AnnBook)).exceptionOrNull())
+                .isInstanceOf(FileNotFoundException::class.java)
+
+            // Signing in on the phone activates the profile for the already-connected car.
+            val ann = device.signsInOn(anns, Ann)
+            until("the connected car sees Ann's library") {
+                PlaybackServiceRunning.running.value &&
+                    car.children(Audiobooks).ids() == listOf("book/${ann.id}/$AnnBook")
+            }
+            car.assertShows(ann.id, AnnBook, severalProfiles = false)
+            assertThat(served(coverUri(ann.id, AnnBook)).isSuccess).isTrue()
+
+            // Signing out of the last profile clears Ann's data and returns the car to the signed-out notice.
+            device.data.sessions().clearCurrent(SignOutReason.UserRequest)
+            until("the service returns to signed-out state") {
+                !PlaybackServiceRunning.running.value && car.children("tab/home").ids() == listOf("notice/SignedOut")
+            }
+            assertThat(car.root().value?.mediaId).isEqualTo(Tabs)
+            assertThat(car.children(Tabs).ids()).containsExactly("tab/home")
+            assertThat(served(coverUri(ann.id, AnnBook)).exceptionOrNull())
+                .isInstanceOf(FileNotFoundException::class.java)
+        }
 }

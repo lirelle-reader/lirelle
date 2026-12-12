@@ -91,13 +91,13 @@ class PlaybackServiceProfileTest {
     }
 
     @Test
-    fun `with nobody signed in, the service is made of nothing and is not stopped as it is created`() {
+    fun `with nobody signed in, the service exposes its idle session and is not stopped at creation`() {
         val service = create()
 
         // A start that owes the foreground may be on its way: stopping here would end the app.
         assertThat(service.stopped()).isFalse()
         assertThat(PlaybackServiceRunning.running.value).isFalse()
-        assertWithMessage("session").that(service.session()).isNull()
+        assertWithMessage("session").that(service.session()).isNotNull()
     }
 
     @Test
@@ -163,7 +163,10 @@ class PlaybackServiceProfileTest {
         until("the service stops itself") { service.stopped() }
 
         assertThat(service.stopped()).isTrue()
-        assertWithMessage("session for the next account").that(service.session()).isNull()
+        assertThat(PlaybackServiceRunning.running.value).isFalse()
+        // Destroying the stopped service releases the session.
+        made.removeAt(0).destroy()
+        assertWithMessage("session once destroyed").that(service.session()).isNull()
     }
 
     /** The closing gives a service a few seconds and goes on: one it did not reach must not stay. */
@@ -179,7 +182,7 @@ class PlaybackServiceProfileTest {
         until("the service stops itself") { service.stopped() }
 
         assertThat(service.stopped()).isTrue()
-        assertWithMessage("session for the next account").that(service.session()).isNull()
+        assertThat(PlaybackServiceRunning.running.value).isFalse()
     }
 
     @Test
@@ -188,7 +191,7 @@ class PlaybackServiceProfileTest {
         val service = create()
 
         signOut()
-        until("the service gives no session any more") { service.session() == null }
+        until("the service leaves the running state") { !PlaybackServiceRunning.running.value }
         // Only bound so far: stopping before the start is delivered would leave the foreground unpaid.
         assertThat(service.stopped()).isFalse()
         service.onStartCommand(playButton, 0, 1)

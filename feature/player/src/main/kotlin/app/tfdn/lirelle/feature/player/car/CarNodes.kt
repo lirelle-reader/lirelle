@@ -98,6 +98,9 @@ enum class CarNotice {
     /** The profile waits for a sign-in on the phone: only what the device keeps can be listed. */
     SignInNeeded,
 
+    /** No profile is signed in on the phone yet (fresh install or after final sign-out). */
+    SignedOut,
+
     /** The server did not answer, or answered a failure: the car has one way to say it. */
     Unreachable,
 }

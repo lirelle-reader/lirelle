@@ -51,6 +51,7 @@ class PlayerCommands(
     browser: CarBrowseHandler? = null,
     private val asks: () -> CarAsks? = { null },
     private val resume: () -> ListenableFuture<MediaSession.MediaItemsWithStartPosition> = ::nothingToResume,
+    private val signedOutError: () -> SessionError? = { null },
 ) : CarLibraryCallback(browser) {
 
     constructor(
@@ -92,10 +93,14 @@ class PlayerCommands(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
-    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
-        asks()?.takeIf { kindOf(mediaSession, controller) == ControllerKind.Car }
-            ?.items(linkOf(mediaSession, controller), emptyList())?.let(::fromItsStart)
-            ?: resume()
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        if (kindOf(mediaSession, controller) == ControllerKind.Car) {
+            val current = asks()
+            if (current != null) return fromItsStart(current.items(linkOf(mediaSession, controller), emptyList()))
+            signedOutError()?.let { mediaSession.sendError(controller, it) }
+        }
+        return resume()
+    }
 
     /**
      * No controller sets the books, a book is loaded with [PlayerCommand.LoadBook]; but a car, which starts
@@ -123,10 +128,14 @@ class PlayerCommands(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
         mediaItems: List<MediaItem>,
-    ): ListenableFuture<List<MediaItem>> =
-        asks()?.takeIf { kindOf(mediaSession, controller) == ControllerKind.Car }
-            ?.items(linkOf(mediaSession, controller), mediaItems)
-            ?: Futures.immediateFailedFuture(UnsupportedOperationException("Books are loaded with LOAD_BOOK"))
+    ): ListenableFuture<List<MediaItem>> {
+        if (kindOf(mediaSession, controller) == ControllerKind.Car) {
+            val current = asks()
+            if (current != null) return current.items(linkOf(mediaSession, controller), mediaItems)
+            signedOutError()?.let { mediaSession.sendError(controller, it) }
+        }
+        return Futures.immediateFailedFuture(UnsupportedOperationException("Books are loaded with LOAD_BOOK"))
+    }
 
     /** Who [controller] is: the app's own before a car, a car before any other app. */
     override fun kindOf(session: MediaSession, controller: MediaSession.ControllerInfo): ControllerKind = when {
