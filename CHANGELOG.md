@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/lirelle-reader/lirelle/compare/v1.2.0...v1.2.1) (2026-12-12)
+
+
+### Fixes
+
+* **car:** handle launching Android Auto when signed out ([#133](https://github.com/lirelle-reader/lirelle/issues/133)) ([9d0668b](https://github.com/lirelle-reader/lirelle/commit/9d0668b9c5bf09873bdeca8fa20ca4c0eceb598a))
+* **player:** hide Chromecast button when not on Wi-Fi or Ethernet ([#120](https://github.com/lirelle-reader/lirelle/issues/120)) ([3f39eb9](https://github.com/lirelle-reader/lirelle/commit/3f39eb954c9f228445c1327d2d0fd9716f623c65))
+
 ## [1.2.0](https://github.com/lirelle-reader/lirelle/compare/v1.1.0...v1.2.0) (2026-12-05)
 
 
