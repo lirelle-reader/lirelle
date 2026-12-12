@@ -1,0 +1,3 @@
+Fixes
+• Handle launching Android Auto when signed out
+• Hide Chromecast button when not on Wi-Fi or Ethernet
