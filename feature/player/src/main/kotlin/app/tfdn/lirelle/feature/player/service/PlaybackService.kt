@@ -50,6 +50,8 @@ import app.tfdn.lirelle.feature.player.car.CarPlace
 import app.tfdn.lirelle.feature.player.car.CarProfileBrowser
 import app.tfdn.lirelle.feature.player.car.CarProfileSwitcher
 import app.tfdn.lirelle.feature.player.car.CarStart
+import app.tfdn.lirelle.feature.player.car.CarTexts
+import app.tfdn.lirelle.feature.player.car.NoticeAsLine
 import app.tfdn.lirelle.feature.player.car.carProfilesOf
 import app.tfdn.lirelle.feature.player.car.carSignedOutError
 import app.tfdn.lirelle.feature.player.car.isAudioCapable
@@ -229,6 +231,7 @@ class PlaybackService : MediaLibraryService() {
                 active = { active?.browser },
                 scope = serviceScope,
                 closed = { ended },
+                notices = NoticeAsLine(CarTexts(resources)),
                 signedOutError = { carSignedOutError(sessionActivity(null)) },
             ),
             asks = { active?.asks },

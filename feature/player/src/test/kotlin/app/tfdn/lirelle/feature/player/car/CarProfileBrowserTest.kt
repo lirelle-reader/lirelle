@@ -72,6 +72,7 @@ class CarProfileBrowserTest {
         profiles = switcher,
         active = { activeId?.let(browsers::get) },
         scope = scope,
+        notices = NoticeAsLine(texts),
         signedOutError = { signedOutError },
     )
 
@@ -136,22 +137,25 @@ class CarProfileBrowserTest {
     }
 
     @Test
-    fun `when signed out, root succeeds and root children send authentication error`() {
+    fun `when signed out, root exposes Home with the signed-out notice line and sends authentication error`() {
         activeId = null
         listedProfiles = emptyList()
 
         val root = router.root().now()
-        val children = router.children(link, "root", 0, 100).now()
+        val tabs = router.children(link, "root", 0, 100).now()
+        val home = router.children(link, "tab/home", 0, 100).now()
 
         assertThat(root.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
         assertThat(root.value?.mediaId).isEqualTo("root")
-        assertThat(children.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
-        assertThat(children.ids()).isEmpty()
-        assertThat(link.said).containsExactly(signedOutError)
+        assertThat(tabs.ids()).containsExactly("tab/home")
+        assertThat(home.ids()).containsExactly("notice/SignedOut")
+        assertThat(checkNotNull(home.value).single().mediaMetadata.title.toString())
+            .isEqualTo("Open Lirelle on your phone to sign in.")
+        assertThat(link.said).containsExactly(signedOutError, signedOutError)
     }
 
     @Test
-    fun `when signed out, search and searchResult send authentication error cleanly`() {
+    fun `when signed out, search and searchResult return the signed-out notice line cleanly`() {
         activeId = null
         listedProfiles = emptyList()
 
@@ -159,8 +163,9 @@ class CarProfileBrowserTest {
         val results = router.searchResult(link, "alice", 0, 100).now()
 
         assertThat(search.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(link.found).containsExactly("alice" to 1)
         assertThat(results.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
-        assertThat(results.ids()).isEmpty()
+        assertThat(results.ids()).containsExactly("notice/SignedOut")
         assertThat(link.said).containsExactly(signedOutError, signedOutError)
     }
 

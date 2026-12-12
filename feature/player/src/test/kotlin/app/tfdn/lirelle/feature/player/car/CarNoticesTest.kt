@@ -23,6 +23,7 @@ class CarNoticesTest {
         assertThat(CarNotice.entries.map(texts::notice)).containsExactly(
             "This profile has nothing to listen to.",
             "Open Lirelle on the phone to sign in again.",
+            "Open Lirelle on your phone to sign in.",
             "The server cannot be reached.",
         ).inOrder()
     }
@@ -33,6 +34,7 @@ class CarNoticesTest {
         assertThat(CarNotice.entries.map(texts::notice)).containsExactly(
             "Ce profil n’a rien à écouter.",
             "Ouvrez Lirelle sur le téléphone pour vous reconnecter.",
+            "Ouvrez Lirelle sur votre téléphone pour vous connecter.",
             "Le serveur est injoignable.",
         ).inOrder()
     }

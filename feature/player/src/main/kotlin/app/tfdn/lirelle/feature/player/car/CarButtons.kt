@@ -81,6 +81,7 @@ class CarTexts(private val resources: Resources) {
         when (notice) {
             CarNotice.NothingToListen -> R.string.car_notice_nothing
             CarNotice.SignInNeeded -> R.string.car_notice_sign_in
+            CarNotice.SignedOut -> R.string.car_notice_signed_out
             CarNotice.Unreachable -> R.string.car_notice_unreachable
         },
     )

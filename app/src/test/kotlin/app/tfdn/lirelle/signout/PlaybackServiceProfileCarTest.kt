@@ -251,11 +251,12 @@ class PlaybackServiceProfileCarTest {
             val service = Robolectric.buildService(PlaybackService::class.java).also { made += it }.create().get()
             val car = CarAtTheService(service)
 
-            // Signed out: root succeeds with empty children, no covers served, PlaybackServiceRunning stays false.
+            // Signed out: root exposes Home with the signed-out notice, no covers served, running stays false.
             assertThat(PlaybackServiceRunning.running.value).isFalse()
             assertThat(car.root().value?.mediaId).isEqualTo(Tabs)
-            assertThat(car.children(Tabs).ids()).isEmpty()
-            assertThat(car.search("road").ids()).isEmpty()
+            assertThat(car.children(Tabs).ids()).containsExactly("tab/home")
+            assertThat(car.children("tab/home").ids()).containsExactly("notice/SignedOut")
+            assertThat(car.search("road").ids()).containsExactly("notice/SignedOut")
             assertThat(served(coverUri("any", AnnBook)).exceptionOrNull())
                 .isInstanceOf(FileNotFoundException::class.java)
 
@@ -268,12 +269,13 @@ class PlaybackServiceProfileCarTest {
             car.assertShows(ann.id, AnnBook, severalProfiles = false)
             assertThat(served(coverUri(ann.id, AnnBook)).isSuccess).isTrue()
 
-            // Signing out of the last profile clears Ann's data and returns the car to the signed-out state.
+            // Signing out of the last profile clears Ann's data and returns the car to the signed-out notice.
             device.data.sessions().clearCurrent(SignOutReason.UserRequest)
             until("the service returns to signed-out state") {
-                !PlaybackServiceRunning.running.value && car.children(Tabs).ids()?.isEmpty() == true
+                !PlaybackServiceRunning.running.value && car.children("tab/home").ids() == listOf("notice/SignedOut")
             }
             assertThat(car.root().value?.mediaId).isEqualTo(Tabs)
+            assertThat(car.children(Tabs).ids()).containsExactly("tab/home")
             assertThat(served(coverUri(ann.id, AnnBook)).exceptionOrNull())
                 .isInstanceOf(FileNotFoundException::class.java)
         }
