@@ -24,6 +24,8 @@
     <!-- Why a tab lists nothing -->
     <string name="car_notice_nothing">Ce profil n’a rien à écouter.</string>
     <string name="car_notice_sign_in">Ouvrez Lirelle sur le téléphone pour vous reconnecter.</string>
+    <string name="car_notice_signed_out">Ouvrez Lirelle sur votre téléphone pour vous connecter.</string>
+    <string name="car_action_open_lirelle">Ouvrir Lirelle</string>
     <string name="car_notice_unreachable">Le serveur est injoignable.</string>
 
     <!-- Said by the car when a voice request finds no book to listen to; %1$s is what was asked. -->

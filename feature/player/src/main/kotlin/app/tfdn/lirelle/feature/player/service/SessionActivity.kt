@@ -34,7 +34,7 @@ val PlayerSessionExtras.readerBookId: BookId? get() = book?.id?.takeIf { narrati
  * @param profileId the profile the service plays for: a notification tapped once another account signed in
  *   must not open, in that account, the book that has the same id.
  */
-fun Context.sessionActivity(readerBookId: BookId?, profileId: String): PendingIntent? {
+fun Context.sessionActivity(readerBookId: BookId? = null, profileId: String = ""): PendingIntent? {
     val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return null
     val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     return if (readerBookId == null) {

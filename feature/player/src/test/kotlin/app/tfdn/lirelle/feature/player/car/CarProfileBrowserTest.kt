@@ -65,11 +65,14 @@ class CarProfileBrowserTest {
         }
     }
 
+    private val signedOutError = context.carSignedOutError(openApp = null)
+
     private val router = CarProfileBrowser(
-        items = CarItems(context.resources, "app.tfdn.lirelle.covers", "ann"),
+        items = CarItems(context.resources, "app.tfdn.lirelle.covers", ""),
         profiles = switcher,
         active = { activeId?.let(browsers::get) },
         scope = scope,
+        signedOutError = { signedOutError },
     )
 
     private fun <T> ListenableFuture<LibraryResult<T>>.now(): LibraryResult<T> {
@@ -130,5 +133,46 @@ class CarProfileBrowserTest {
         val result = router.children(link, "profile/bob", 0, 100).now()
 
         assertThat(result.resultCode).isEqualTo(SessionError.ERROR_BAD_VALUE)
+    }
+
+    @Test
+    fun `when signed out, root succeeds and root children send authentication error`() {
+        activeId = null
+        listedProfiles = emptyList()
+
+        val root = router.root().now()
+        val children = router.children(link, "root", 0, 100).now()
+
+        assertThat(root.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(root.value?.mediaId).isEqualTo("root")
+        assertThat(children.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(children.ids()).isEmpty()
+        assertThat(link.said).containsExactly(signedOutError)
+    }
+
+    @Test
+    fun `when signed out, search and searchResult send authentication error cleanly`() {
+        activeId = null
+        listedProfiles = emptyList()
+
+        val search = router.search(link, "alice", null).now()
+        val results = router.searchResult(link, "alice", 0, 100).now()
+
+        assertThat(search.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(results.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(results.ids()).isEmpty()
+        assertThat(link.said).containsExactly(signedOutError, signedOutError)
+    }
+
+    @Test
+    fun `during a transient profile switch, no authentication error is sent`() {
+        activeId = null
+
+        val root = router.root().now()
+        val children = router.children(link, "root", 0, 100).now()
+
+        assertThat(root.resultCode).isEqualTo(LibraryResult.RESULT_SUCCESS)
+        assertThat(children.resultCode).isEqualTo(SessionError.ERROR_INVALID_STATE)
+        assertThat(link.said).isEmpty()
     }
 }

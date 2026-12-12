@@ -2,10 +2,15 @@
 
 package app.tfdn.lirelle.feature.player.car
 
+import android.app.PendingIntent
+import android.content.Context
 import android.content.res.Resources
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
+import androidx.media3.session.MediaConstants
+import androidx.media3.session.SessionError
 import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
@@ -114,6 +119,25 @@ internal fun speedButton(texts: CarTexts, speed: Float): CommandButton =
         .setDisplayName(texts.speed(speed))
         .setSlots(CommandButton.SLOT_OVERFLOW)
         .build()
+
+/**
+ * Authentication-required error for Android Auto when no profile is signed in on the phone, paired with an
+ * action to open Lirelle.
+ */
+internal fun Context.carSignedOutError(openApp: PendingIntent?): SessionError {
+    val extras = Bundle().apply {
+        putString(
+            MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_LABEL_COMPAT,
+            getString(R.string.car_action_open_lirelle),
+        )
+        openApp?.let { putParcelable(MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_INTENT_COMPAT, it) }
+    }
+    return SessionError(
+        SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED,
+        getString(R.string.car_notice_signed_out),
+        extras,
+    )
+}
 
 /** The icon of the nearest speed Media3 draws; the plain speed icon when none is near. */
 private fun speedIcon(speed: Float): Int =
