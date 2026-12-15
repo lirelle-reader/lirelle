@@ -54,12 +54,12 @@ class DownloadsSettingsViewModel internal constructor(
         files: DownloadFiles,
     ) : this(downloads, removals, settings, files::freeBytes, Dispatchers.IO)
 
-    val state: StateFlow<DownloadsSettingsState> =
+    val state: StateFlow<DownloadsSettingsState?> =
         combine(settings.settings, downloads.books) { settings, books ->
             DownloadsSettingsState(settings.allowMetered, books.size, books.sumOf { it.bytesOnDevice }, freeBytes())
         }
             .flowOn(io)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(StopAfterMillis), DownloadsSettingsState())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(StopAfterMillis), null)
 
     fun onAllowMetered(allowed: Boolean) {
         viewModelScope.launch { settings.update { it.copy(allowMetered = allowed) } }

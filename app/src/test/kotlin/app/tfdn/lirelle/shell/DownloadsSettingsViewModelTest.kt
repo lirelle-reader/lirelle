@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.downloads.store.DownloadSettings
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +25,7 @@ class DownloadsSettingsViewModelTest {
 
     @Test
     fun `nothing downloaded, mobile network off`() = runTest {
-        viewModel().state.test {
+        viewModel().state.filterNotNull().test {
             assertThat(awaitItem())
                 .isEqualTo(DownloadsSettingsState(allowMetered = false, books = 0, usedBytes = 0, freeBytes = 41_200))
         }
@@ -37,7 +38,7 @@ class DownloadsSettingsViewModelTest {
             downloaded(BookId("2"), FormatState.Downloading(400, 1_000)),
         )
 
-        viewModel().state.test {
+        viewModel().state.filterNotNull().test {
             assertThat(awaitItem()).isEqualTo(DownloadsSettingsState(false, books = 2, usedBytes = 3_400, 41_200))
         }
     }
@@ -45,7 +46,7 @@ class DownloadsSettingsViewModelTest {
     @Test
     fun `the switch writes the setting, and shows it`() = runTest {
         val viewModel = viewModel()
-        viewModel.state.test {
+        viewModel.state.filterNotNull().test {
             assertThat(awaitItem().allowMetered).isFalse()
 
             viewModel.onAllowMetered(true)
@@ -70,7 +71,7 @@ class DownloadsSettingsViewModelTest {
     fun `deleting everything goes through the removals, and the space is counted again`() = runTest {
         downloads.books.value = listOf(downloaded(BookId("1"), FormatState.Complete(3_000)))
         val viewModel = viewModel()
-        viewModel.state.test {
+        viewModel.state.filterNotNull().test {
             assertThat(awaitItem().books).isEqualTo(1)
             free = 44_200
 

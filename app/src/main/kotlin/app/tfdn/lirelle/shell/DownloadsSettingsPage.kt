@@ -44,18 +44,20 @@ fun DownloadsSettingsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier)
  * The Downloads page of the settings: which networks downloads may use, the room they take, and deleting them
  * all, which asks first.
  *
+ * @param state what is stored; null until it is read, nothing showing under the title before, so that no default
+ *   is shown for a moment.
  * @param onBack null inside a pane: the page then shows its title and no arrow.
  */
 @Composable
 fun DownloadsSettingsPage(
-    state: DownloadsSettingsState,
+    state: DownloadsSettingsState?,
     onAllowMetered: (Boolean) -> Unit,
     onDeleteAll: () -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     SettingsPageFrame(title = stringResource(R.string.more_downloads), onBack = onBack, modifier = modifier) {
-        DownloadsSettingsRows(state, onAllowMetered, onDeleteAll)
+        if (state != null) DownloadsSettingsRows(state, onAllowMetered, onDeleteAll)
     }
 }
 
