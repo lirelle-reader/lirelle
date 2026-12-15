@@ -106,6 +106,99 @@ class ServerFeaturesTest {
         signedIn = false
 
         assertThat(features.has(ServerFeatures.BookEditions)).isFalse()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
         assertThat(server.requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `attested routes are supported when the neutral probe returns 200 and cached for the session`() = runBlocking {
+        server.enqueueJson("""{"settings":{}}""")
+
+        assertThat(features.supportsAttestedRoutes()).isTrue()
+        assertThat(features.supportsAttestedRoutes()).isTrue()
+        assertThat(server.requestCount).isEqualTo(1)
+        assertThat(server.takeRequest().pathText()).isEqualTo("/api/v1/user-preferences/annotation-colors")
+    }
+
+    @Test
+    fun `two concurrent attested route probes ask the server once`() = runBlocking {
+        val slow = MockResponse.Builder()
+            .addHeader("Content-Type", "application/json")
+            .body("""{"settings":{}}""")
+            .headersDelay(300, TimeUnit.MILLISECONDS)
+            .build()
+        server.enqueue(slow)
+        server.enqueue(slow)
+
+        val answers = List(2) { async(Dispatchers.IO) { features.supportsAttestedRoutes() } }.awaitAll()
+
+        assertThat(answers).containsExactly(true, true)
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `attested routes are refused and cached on 403 APP_ATTEST_REQUIRED`() = runBlocking {
+        server.enqueueJson(
+            """{"statusCode":403,"message":"App attestation required","errorCode":"APP_ATTEST_REQUIRED"}""",
+            code = 403,
+        )
+
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `attested routes are refused and cached on 403 API_KEY_ROUTE_FORBIDDEN`() = runBlocking {
+        server.enqueueJson(
+            """{"statusCode":403,"message":"API keys cannot use this route","errorCode":"API_KEY_ROUTE_FORBIDDEN"}""",
+            code = 403,
+        )
+
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `attested routes are unsupported and cached on 404`() = runBlocking {
+        server.enqueueJson("""{"statusCode":404,"message":"Not found"}""", code = 404)
+
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `transient probe failures are not cached and retry on the next check`() = runBlocking {
+        server.enqueueJson("""{"statusCode":500,"message":"Internal server error"}""", code = 500)
+        server.enqueueJson("""{"statusCode":401,"message":"Unauthorized"}""", code = 401)
+        server.enqueueJson("""{"statusCode":403,"message":"Forbidden resource"}""", code = 403)
+        server.enqueueJson("""{"settings":{}}""")
+
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(features.supportsAttestedRoutes()).isTrue()
+        assertThat(server.requestCount).isEqualTo(4)
+    }
+
+    @Test
+    fun `markAttestedRoutesLocked flips a cached unlocked state without another request`() = runBlocking {
+        server.enqueueJson("""{"settings":{}}""")
+
+        assertThat(features.supportsAttestedRoutes()).isTrue()
+        features.markAttestedRoutesLocked()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `app-info and attested route probes are independent`() = runBlocking {
+        server.enqueueJson(appInfo("book-editions"))
+
+        assertThat(features.has(ServerFeatures.BookEditions)).isTrue()
+        assertThat(server.requestCount).isEqualTo(1)
+        assertThat(server.takeRequest().pathText()).isEqualTo("/api/v1/app-info")
     }
 }

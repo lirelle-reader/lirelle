@@ -10,6 +10,7 @@ import app.tfdn.lirelle.source.bookorbit.network.dto.OidcStateDto
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshDto
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshRequest
 import app.tfdn.lirelle.source.bookorbit.network.dto.ServerIdentityDto
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -48,4 +49,12 @@ internal interface AccountApi {
 
     @GET("app-info")
     suspend fun appInfo(): AppInfoDto
+
+    /**
+     * Lightweight read-only route guarded by `@RequireAppAttest()` on upstream BookOrbit, used by
+     * [ServerFeatures.supportsAttestedRoutes] to detect neutrally whether the connected server accepts
+     * unattested JWT calls.
+     */
+    @GET("user-preferences/annotation-colors")
+    suspend fun probeAttestedRoutes(): Response<ResponseBody>
 }

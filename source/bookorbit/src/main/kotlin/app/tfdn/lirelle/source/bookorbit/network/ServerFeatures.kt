@@ -2,6 +2,8 @@ package app.tfdn.lirelle.source.bookorbit.network
 
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.network.dto.AppInfoDto
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -21,9 +23,13 @@ internal class ServerFeatures(
     private val serverUrl: () -> String?,
 ) {
     private val reading = Mutex()
+    private val attestedLock = Mutex()
 
     @Volatile
     private var appInfo: AppInfoDto? = null
+
+    @Volatile
+    private var attestedRoutes: Boolean? = null
 
     suspend fun has(feature: String): Boolean = feature in all()
 
@@ -35,6 +41,23 @@ internal class ServerFeatures(
 
     /** Since 3.11.0: deleted books can be removed from reading history via `DELETE reading-history/:attemptId`. */
     suspend fun supportsHistoryRemoval(): Boolean = isAtLeast(Version311Major, Version311Minor)
+
+    /**
+     * Whether the connected BookOrbit server accepts unattested JWT requests on routes guarded by
+     * `@RequireAppAttest()` upstream. Probed lazily once per profile session; transient/network failures
+     * are not cached and retry on the next call.
+     */
+    suspend fun supportsAttestedRoutes(): Boolean = attestedRoutes ?: attestedLock.withLock {
+        attestedRoutes ?: probeAttested()?.also { attestedRoutes = it } ?: false
+    }
+
+    /**
+     * Records that attestation-gated routes are currently refused (e.g. if a server re-enables attestation
+     * mid-session), preventing further calls for this profile session.
+     */
+    fun markAttestedRoutesLocked() {
+        attestedRoutes = false
+    }
 
     private suspend fun isAtLeast(major: Int, minor: Int): Boolean =
         info()?.version?.let { versionAtLeast(it, major, minor) } == true
@@ -49,9 +72,39 @@ internal class ServerFeatures(
         return (answer as? ApiResult.Success)?.value
     }
 
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun probeAttested(): Boolean? {
+        val url = serverUrl() ?: return null
+        val response = try {
+            api.forServer(url).probeAttestedRoutes()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: IOException) {
+            return null
+        } catch (_: Exception) {
+            return null
+        }
+        return try {
+            when {
+                response.isSuccessful -> true
+                response.code() == HttpNotFound -> false
+                response.code() == HttpForbidden &&
+                    errors.isAttestationErrorBody(response.errorBody()?.string()) -> false
+                else -> null
+            }
+        } catch (_: IOException) {
+            null
+        } finally {
+            response.body()?.close()
+            response.errorBody()?.close()
+        }
+    }
+
     companion object {
         private const val Version311Major = 3
         private const val Version311Minor = 11
+        private const val HttpForbidden = 403
+        private const val HttpNotFound = 404
 
         /** Since 3.10.0: linked books are editions of one work, and the books of an author can be folded. */
         const val BookEditions = "book-editions"

@@ -66,6 +66,25 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
     }
 
     /**
+     * Whether [throwable] is a `403` refusal from BookOrbit's `AppAttestGuard` (missing/invalid app
+     * attestation or API key denied on an attested route).
+     */
+    fun isAttestationRefused(throwable: Throwable): Boolean =
+        throwable is HttpException && throwable.code() == Forbidden &&
+            isAttestationErrorBody(rawErrorBody(throwable))
+
+    /** Whether a raw HTTP `403` JSON body carries a BookOrbit `AppAttestGuard` error code. */
+    fun isAttestationErrorBody(rawBody: String?): Boolean {
+        if (rawBody.isNullOrBlank()) return false
+        val parsed = try {
+            json.decodeFromString<ApiErrorBody>(rawBody)
+        } catch (_: SerializationException) {
+            return false
+        }
+        return parsed.errorCode in AttestationErrorCodes
+    }
+
+    /**
      * Whether [throwable] says the request never left: the connection itself could not be made. A timeout
      * or a reset once connected, or a failure while reading the answer, may come after the server acted.
      */
@@ -106,15 +125,10 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
             ?.let(::bookIdOf)
 
     private fun errorBody(exception: HttpException): ApiErrorBody? = try {
-        exception.response()?.errorBody()?.string()?.let { json.decodeFromString<ApiErrorBody>(it) }
+        rawErrorBody(exception)?.let { json.decodeFromString<ApiErrorBody>(it) }
     } catch (_: SerializationException) {
         null
-    } catch (_: IOException) {
-        null
     }
-
-    private fun ApiErrorBody?.hasMessage(text: String): Boolean =
-        (this?.message as? JsonPrimitive)?.takeIf { it.isString }?.content == text
 
     private companion object {
         const val Unauthorized = 401
@@ -126,8 +140,23 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
         val ServerErrors = 500..599
         const val AccountLockedCode = "account_locked"
         const val BookMergedCode = "BOOK_MERGED"
+        val AttestationErrorCodes = setOf(
+            "APP_ATTEST_REQUIRED",
+            "APP_ATTEST_INVALID",
+            "APP_ATTEST_KEY_UNKNOWN",
+            "API_KEY_ROUTE_FORBIDDEN",
+        )
 
         /** Sent by the server's guard while a password account still has its default password. */
         const val PasswordChangeRequired = "Password change required"
     }
 }
+
+private fun rawErrorBody(exception: HttpException): String? = try {
+    exception.response()?.errorBody()?.string()
+} catch (_: IOException) {
+    null
+}
+
+private fun ApiErrorBody?.hasMessage(text: String): Boolean =
+    (this?.message as? JsonPrimitive)?.takeIf { it.isString }?.content == text

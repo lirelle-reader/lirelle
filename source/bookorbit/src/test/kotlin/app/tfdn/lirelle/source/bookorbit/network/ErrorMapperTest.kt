@@ -211,4 +211,27 @@ class ErrorMapperTest {
                 "Unreachable (Authenticated): IOException: timeout, causes [ConnectException], never sent: true",
             )
         }
+
+    @Test
+    fun `isAttestationRefused recognises 403 responses from BookOrbit AppAttestGuard`() {
+        for (code in listOf(
+            "APP_ATTEST_REQUIRED",
+            "APP_ATTEST_INVALID",
+            "APP_ATTEST_KEY_UNKNOWN",
+            "API_KEY_ROUTE_FORBIDDEN",
+        )) {
+            val body = """{"statusCode":403,"message":"Refused","errorCode":"$code"}"""
+            assertThat(mapper.isAttestationRefused(http(403, body))).isTrue()
+        }
+    }
+
+    @Test
+    fun `isAttestationRefused ignores unrelated 403s, non-403 statuses, and non-HTTP errors`() {
+        assertThat(mapper.isAttestationRefused(http(403, """{"statusCode":403,"message":"Forbidden"}"""))).isFalse()
+        assertThat(
+            mapper.isAttestationRefused(http(401, """{"statusCode":401,"errorCode":"APP_ATTEST_REQUIRED"}""")),
+        ).isFalse()
+        assertThat(mapper.isAttestationRefused(http(403, "not json"))).isFalse()
+        assertThat(mapper.isAttestationRefused(IOException("offline"))).isFalse()
+    }
 }
