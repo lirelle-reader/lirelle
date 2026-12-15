@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.history.model.ActivityCalendar
 import app.tfdn.lirelle.core.history.model.ActivityDayDetail
 import app.tfdn.lirelle.core.history.model.ActivityOverview
 import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
+import app.tfdn.lirelle.core.history.model.YearReview
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import java.time.LocalDate
@@ -16,12 +17,14 @@ internal class FakeReadingStatsRepository(
     var calendars: MutableMap<Int, ActivityCalendar> = mutableMapOf(),
     var days: MutableMap<LocalDate, ActivityDayDetail> = mutableMapOf(),
     var genres: GenreTimeBreakdown = GenreTimeBreakdown(totalSeconds = 0, genres = emptyList()),
+    var yearReviews: MutableMap<Int, YearReview> = mutableMapOf(),
 ) : ReadingStatsRepository {
 
     var overviewError: ApiError? = null
     var calendarError: ApiError? = null
     var dayError: ApiError? = null
     var genreError: ApiError? = null
+    var yearReviewError: ApiError? = null
 
     override suspend fun supportsStats(): Boolean = supported
 
@@ -44,5 +47,10 @@ internal class FakeReadingStatsRepository(
     override suspend fun genreTime(): ApiResult<GenreTimeBreakdown> {
         genreError?.let { return ApiResult.Failure(it) }
         return ApiResult.Success(genres)
+    }
+
+    override suspend fun yearReview(year: Int): ApiResult<YearReview> {
+        yearReviewError?.let { return ApiResult.Failure(it) }
+        return yearReviews[year]?.let { ApiResult.Success(it) } ?: ApiResult.Failure(ApiError.NotFound)
     }
 }

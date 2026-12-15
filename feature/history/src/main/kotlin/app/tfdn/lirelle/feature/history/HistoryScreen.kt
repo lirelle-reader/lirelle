@@ -43,6 +43,7 @@ import app.tfdn.lirelle.feature.history.stats.HistoryTabStrip
 import app.tfdn.lirelle.feature.history.stats.ReadingStatsPart
 import app.tfdn.lirelle.feature.history.stats.ReadingStatsTab
 import app.tfdn.lirelle.feature.history.stats.ReadingStatsViewModel
+import app.tfdn.lirelle.feature.history.stats.YearReviewTab
 
 private val ContentMaxWidth = 600.dp
 
@@ -78,6 +79,8 @@ fun HistoryRoute(
             onSelectYear = statsViewModel::selectCalendarYear,
             onOpenDay = statsViewModel::openDay,
             onCloseDay = statsViewModel::closeDay,
+            onSelectReviewYear = statsViewModel::selectReviewYear,
+            onRetryYearReview = statsViewModel::retryYearReview,
         ),
     )
 }
@@ -123,12 +126,24 @@ fun HistoryScreen(
                 .padding(padding),
         ) {
             if (stats.state.supported) {
-                HistoryTabStrip(activeTab = stats.state.activeTab, onSelect = stats.onSelectTab)
+                HistoryTabStrip(
+                    activeTab = stats.state.activeTab,
+                    reviewYear = stats.state.reviewYear,
+                    onSelect = stats.onSelectTab,
+                )
             }
-            if (stats.state.supported && stats.state.activeTab == HistoryTab.Stats) {
-                ReadingStatsTab(part = stats, modifier = Modifier.weight(1f))
-            } else {
-                Box(
+            when {
+                stats.state.supported && stats.state.activeTab == HistoryTab.Stats -> ReadingStatsTab(
+                    part = stats,
+                    modifier = Modifier.weight(1f),
+                )
+
+                stats.state.supported && stats.state.activeTab == HistoryTab.YearReview -> YearReviewTab(
+                    part = stats,
+                    modifier = Modifier.weight(1f),
+                )
+
+                else -> Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),

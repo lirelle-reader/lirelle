@@ -13,6 +13,15 @@ import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.GenreTimeItem
 import app.tfdn.lirelle.core.history.model.GoalPaceStatus
 import app.tfdn.lirelle.core.history.model.WeekdayRhythm
+import app.tfdn.lirelle.core.history.model.YearReview
+import app.tfdn.lirelle.core.history.model.YearReviewAuthorEntry
+import app.tfdn.lirelle.core.history.model.YearReviewBookEntry
+import app.tfdn.lirelle.core.history.model.YearReviewGenreEntry
+import app.tfdn.lirelle.core.history.model.YearReviewHighlight
+import app.tfdn.lirelle.core.history.model.YearReviewMonth
+import app.tfdn.lirelle.core.history.model.YearReviewPrevious
+import app.tfdn.lirelle.core.history.model.YearReviewStreak
+import app.tfdn.lirelle.core.history.model.YearReviewTotals
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityCalendarDto
@@ -21,6 +30,7 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityDayPointDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityGenreTimeDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityOverviewDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.DurationBreakdownDto
+import app.tfdn.lirelle.source.bookorbit.history.dto.YearReviewResponseDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
@@ -56,6 +66,10 @@ internal class DefaultReadingStatsRepository(
 
     override suspend fun genreTime(): ApiResult<GenreTimeBreakdown> = call { remote ->
         toGenreTime(remote.genreTime())
+    }
+
+    override suspend fun yearReview(year: Int): ApiResult<YearReview> = call { remote ->
+        toYearReview(remote.yearReview(year))
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -138,6 +152,65 @@ internal class DefaultReadingStatsRepository(
             .map { GenreTimeItem(genre = it.genre, totalSeconds = it.totalSeconds.roundToLong().coerceAtLeast(0L)) }
             .filter { it.totalSeconds > 0L },
     )
+
+    private fun toYearReview(dto: YearReviewResponseDto): YearReview = YearReview(
+        year = dto.year,
+        partial = dto.partial,
+        throughDay = dto.throughDay?.let(::parseDate),
+        totals = dto.totals.toModel(),
+        previousYear = dto.previousYear?.let { prev ->
+            YearReviewPrevious(prev.year, prev.booksFinished, prev.totalSeconds.roundToLong().coerceAtLeast(0L))
+        },
+        months = dto.months.map { m ->
+            YearReviewMonth(
+                month = m.month,
+                totalSeconds = m.seconds.roundToLong().coerceAtLeast(0L),
+                readingSeconds = m.readingSeconds.roundToLong().coerceAtLeast(0L),
+                listeningSeconds = m.listeningSeconds.roundToLong().coerceAtLeast(0L),
+                booksFinished = m.booksFinished,
+            )
+        },
+        busiestMonth = dto.busiestMonth,
+        busiestWeekday = dto.busiestWeekday,
+        busiestHour = dto.busiestHour,
+        longestStreak = dto.longestStreak?.takeIf { it.days > 0 }?.let { streak ->
+            YearReviewStreak(streak.days, streak.startDay?.let(::parseDate), streak.endDay?.let(::parseDate))
+        },
+        topBooks = dto.topBooks.map { b ->
+            YearReviewBookEntry(
+                bookId = b.bookId?.let(::bookIdOf),
+                title = b.title,
+                authors = b.authors,
+                totalSeconds = b.seconds.roundToLong().coerceAtLeast(0L),
+            )
+        },
+        topGenres = dto.topGenres
+            .map { g -> YearReviewGenreEntry(g.name, g.seconds.roundToLong().coerceAtLeast(0L), g.books) }
+            .filter { it.totalSeconds > 0L },
+        topAuthors = dto.topAuthors
+            .map { a -> YearReviewAuthorEntry(a.name, a.seconds.roundToLong().coerceAtLeast(0L), a.books) }
+            .filter { it.name.isNotBlank() && it.totalSeconds > 0L },
+        highlight = dto.highlight?.let { h ->
+            YearReviewHighlight(h.text, h.note, h.chapterTitle, h.book?.title, h.book?.authors.orEmpty())
+        },
+        personalityCode = dto.personality?.code,
+    )
+
+    private fun app.tfdn.lirelle.source.bookorbit.history.dto.YearReviewTotalsDto.toModel(): YearReviewTotals =
+        YearReviewTotals(
+            booksFinished = booksFinished,
+            reads = reads,
+            rereads = rereads,
+            pages = pages,
+            totalSeconds = totalSeconds.roundToLong().coerceAtLeast(0L),
+            readingSeconds = readingSeconds.roundToLong().coerceAtLeast(0L),
+            listeningSeconds = listeningSeconds.roundToLong().coerceAtLeast(0L),
+            activeDays = activeDays,
+            sessions = sessions,
+            booksOpened = booksOpened,
+            highlights = highlights,
+            notes = notes,
+        )
 
     private fun toDayPoint(dto: ActivityDayPointDto): ActivityDayPoint? {
         val date = parseDate(dto.day) ?: return null

@@ -12,6 +12,9 @@ import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.GenreTimeItem
 import app.tfdn.lirelle.core.history.model.GoalPaceStatus
 import app.tfdn.lirelle.core.history.model.WeekdayRhythm
+import app.tfdn.lirelle.core.history.model.YearReview
+import app.tfdn.lirelle.core.history.model.YearReviewPrevious
+import app.tfdn.lirelle.core.history.model.YearReviewTotals
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.ApiError
 import com.google.common.truth.Truth.assertThat
@@ -167,5 +170,52 @@ class ReadingStatsViewModelTest {
         vm.reprobeSupport()
         advanceUntilIdle()
         assertThat(vm.state.value.supported).isTrue()
+    }
+
+    @Test
+    fun `selecting year review tab loads review, switches year, and retries on failure`() = runTest(dispatcher) {
+        val currentYear = LocalDate.now().year
+        val prevYear = currentYear - 1
+        val emptyTotals = YearReviewTotals(19, 20, 1, 5200, 36000, 30000, 6000, 114, 700, 25, 10, 4)
+        val reviewCurrent = YearReview(
+            year = currentYear,
+            partial = true,
+            throughDay = LocalDate.now(),
+            totals = emptyTotals,
+            previousYear = YearReviewPrevious(prevYear, 12, 24000),
+            months = emptyList(),
+            busiestMonth = 11,
+            busiestWeekday = 0,
+            busiestHour = 22,
+            longestStreak = null,
+            topBooks = emptyList(),
+            topGenres = emptyList(),
+            topAuthors = emptyList(),
+            highlight = null,
+            personalityCode = "night-owl",
+        )
+        val reviewPrev = reviewCurrent.copy(year = prevYear, partial = false, previousYear = null)
+        val repo = FakeReadingStatsRepository(
+            supported = true,
+            yearReviews = mutableMapOf(currentYear to reviewCurrent, prevYear to reviewPrev),
+        )
+        repo.yearReviewError = ApiError.Unexpected
+        val vm = ReadingStatsViewModel(repo)
+        advanceUntilIdle()
+
+        vm.selectTab(HistoryTab.YearReview)
+        advanceUntilIdle()
+        assertThat(vm.state.value.reviewError).isTrue()
+
+        repo.yearReviewError = null
+        vm.retryYearReview()
+        advanceUntilIdle()
+        assertThat(vm.state.value.reviewError).isFalse()
+        assertThat(vm.state.value.yearReview?.year).isEqualTo(currentYear)
+        assertThat(vm.state.value.reviewAvailableYears).containsAtLeast(currentYear, prevYear)
+
+        vm.selectReviewYear(prevYear)
+        advanceUntilIdle()
+        assertThat(vm.state.value.yearReview?.year).isEqualTo(prevYear)
     }
 }

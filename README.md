@@ -55,6 +55,9 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   printing), with their names and your progress in each from BookOrbit 3.10.0.
 - **Reading journal**: dated reflections and optional quotes per book from the book page (create, edit, trash, restore,
   and permanently delete) when connected to a BookOrbit server with open journal routes.
+- **Reading statistics and Year in Review**: activity snapshot, annual heatmap calendar with daily sessions, weekly
+  rhythm, time by genre, and an annual retrospective (reader profile, monthly activity, highlight of the year, and top
+  books, authors, and genres) from the History screen when connected to a BookOrbit server with open statistics routes.
 - **English and French**, and layouts made for tablets as well as phones.
 
 ## What it does not do

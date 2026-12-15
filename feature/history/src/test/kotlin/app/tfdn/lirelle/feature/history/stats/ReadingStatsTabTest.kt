@@ -22,6 +22,15 @@ import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.GenreTimeItem
 import app.tfdn.lirelle.core.history.model.GoalPaceStatus
 import app.tfdn.lirelle.core.history.model.WeekdayRhythm
+import app.tfdn.lirelle.core.history.model.YearReview
+import app.tfdn.lirelle.core.history.model.YearReviewAuthorEntry
+import app.tfdn.lirelle.core.history.model.YearReviewBookEntry
+import app.tfdn.lirelle.core.history.model.YearReviewGenreEntry
+import app.tfdn.lirelle.core.history.model.YearReviewHighlight
+import app.tfdn.lirelle.core.history.model.YearReviewMonth
+import app.tfdn.lirelle.core.history.model.YearReviewPrevious
+import app.tfdn.lirelle.core.history.model.YearReviewStreak
+import app.tfdn.lirelle.core.history.model.YearReviewTotals
 import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
@@ -94,5 +103,51 @@ class ReadingStatsTabTest {
         }
         compose.onNodeWithTag(StatsTabContentTag).assertIsDisplayed()
         compose.onNodeWithText("19 / 24").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rFR-w360dp-h640dp")
+    fun `french year review tab renders cleanly at 2x font scale on narrow phone`() {
+        val reviewState = ReadingStatsUiState(
+            supported = true,
+            activeTab = HistoryTab.YearReview,
+            reviewYear = 2026,
+            reviewAvailableYears = listOf(2026, 2025),
+            yearReview = YearReview(
+                year = 2026,
+                partial = true,
+                throughDay = LocalDate.of(2026, 12, 15),
+                totals = YearReviewTotals(19, 20, 1, 6420, 500000, 400000, 100000, 114, 773, 28, 12, 4),
+                previousYear = YearReviewPrevious(2025, 12, 300000),
+                months = listOf(YearReviewMonth(11, 72000, 60000, 12000, 4)),
+                busiestMonth = 11,
+                busiestWeekday = 0,
+                busiestHour = 22,
+                longestStreak = YearReviewStreak(114, LocalDate.of(2026, 8, 24), LocalDate.of(2026, 12, 15)),
+                topBooks = listOf(YearReviewBookEntry(null, "Dune", listOf("Frank Herbert"), 36000)),
+                topGenres = listOf(YearReviewGenreEntry("Science-fiction", 180000, 9)),
+                topAuthors = listOf(YearReviewAuthorEntry("Frank Herbert", 72000, 2)),
+                highlight = YearReviewHighlight(
+                    text = "Fear is the mind-killer.",
+                    note = null,
+                    chapterTitle = null,
+                    bookTitle = "Dune",
+                    bookAuthors = listOf("Frank Herbert"),
+                ),
+                personalityCode = "night-owl",
+            ),
+        )
+        compose.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = 2.0f)) {
+                LirelleTheme {
+                    Box(Modifier.width(360.dp)) {
+                        YearReviewTab(part = ReadingStatsPart(state = reviewState))
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag(YearReviewTabContentTag).assertIsDisplayed()
+        compose.onNodeWithText("Oiseau de nuit").assertIsDisplayed()
     }
 }

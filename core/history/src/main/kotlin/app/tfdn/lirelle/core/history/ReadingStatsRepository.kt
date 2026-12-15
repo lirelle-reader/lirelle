@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.history.model.ActivityCalendar
 import app.tfdn.lirelle.core.history.model.ActivityDayDetail
 import app.tfdn.lirelle.core.history.model.ActivityOverview
 import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
+import app.tfdn.lirelle.core.history.model.YearReview
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import java.time.LocalDate
@@ -20,6 +21,8 @@ interface ReadingStatsRepository {
     suspend fun activityDay(day: LocalDate): ApiResult<ActivityDayDetail>
 
     suspend fun genreTime(): ApiResult<GenreTimeBreakdown>
+
+    suspend fun yearReview(year: Int): ApiResult<YearReview>
 }
 
 /** Default repository for sources without detailed reading statistics routes. */
@@ -35,4 +38,6 @@ object NoOpReadingStatsRepository : ReadingStatsRepository {
         ApiResult.Failure(ApiError.NotFound)
 
     override suspend fun genreTime(): ApiResult<GenreTimeBreakdown> = ApiResult.Failure(ApiError.NotFound)
+
+    override suspend fun yearReview(year: Int): ApiResult<YearReview> = ApiResult.Failure(ApiError.NotFound)
 }

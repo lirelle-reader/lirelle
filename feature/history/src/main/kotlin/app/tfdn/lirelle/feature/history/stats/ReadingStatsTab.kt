@@ -51,7 +51,9 @@ import kotlin.math.roundToInt
 internal const val HistoryTabBarTag = "history-tab-bar"
 internal const val HistoryTabLogTag = "history-tab-log"
 internal const val HistoryTabStatsTag = "history-tab-stats"
+internal const val HistoryTabYearReviewTag = "history-tab-year-review"
 internal const val StatsTabContentTag = "history-stats-content"
+internal const val YearReviewTabContentTag = "history-year-review-content"
 internal const val StatsHeatmapTag = "stats-heatmap"
 
 private val StatsMaxWidth = 960.dp
@@ -83,13 +85,16 @@ class ReadingStatsPart(
     val onSelectYear: (Int) -> Unit = {},
     val onOpenDay: (LocalDate) -> Unit = {},
     val onCloseDay: () -> Unit = {},
+    val onSelectReviewYear: (Int) -> Unit = {},
+    val onRetryYearReview: () -> Unit = {},
 )
 
-/** Top-level tab strip (`History` | `Statistics`) shown only when the server supports detailed statistics. */
+/** Top-level tab strip (`History` | `Statistics` | `Review YYYY`) shown when statistics are supported. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HistoryTabStrip(
     activeTab: HistoryTab,
+    reviewYear: Int,
     onSelect: (HistoryTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -120,6 +125,16 @@ internal fun HistoryTabStrip(
                 selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ),
             modifier = Modifier.testTag(HistoryTabStatsTag),
+        )
+        FilterChip(
+            selected = activeTab == HistoryTab.YearReview,
+            onClick = { onSelect(HistoryTab.YearReview) },
+            label = { WrappingLabel(stringResource(R.string.history_tab_year_review, reviewYear)) },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+            modifier = Modifier.testTag(HistoryTabYearReviewTag),
         )
     }
 }

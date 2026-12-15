@@ -4,6 +4,7 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityCalendarDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityDayDetailDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityGenreTimeDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityOverviewDto
+import app.tfdn.lirelle.source.bookorbit.history.dto.YearReviewResponseDto
 import retrofit2.http.GET
 import retrofit2.http.Path
 
@@ -20,4 +21,7 @@ internal interface ReadingStatsApi {
 
     @GET("user-statistics/activity-details/genre-time")
     suspend fun genreTime(): ActivityGenreTimeDto
+
+    @GET("mobile/year-review/{year}")
+    suspend fun yearReview(@Path("year") year: Int): YearReviewResponseDto
 }

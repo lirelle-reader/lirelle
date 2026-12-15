@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.history.model.ActivityCalendar
 import app.tfdn.lirelle.core.history.model.ActivityDayDetail
 import app.tfdn.lirelle.core.history.model.ActivityOverview
 import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
+import app.tfdn.lirelle.core.history.model.YearReview
 import app.tfdn.lirelle.core.network.ApiResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -18,8 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val MinReviewYear = 2000
+
 /** Top-level tab of the History screen when detailed statistics are supported. */
-enum class HistoryTab { Log, Stats }
+enum class HistoryTab { Log, Stats, YearReview }
 
 /** Modal state when a user taps a calendar day to inspect its sessions. */
 data class DayDetailModalState(
@@ -41,6 +44,11 @@ data class ReadingStatsUiState(
     val genres: GenreTimeBreakdown? = null,
     val genresError: Boolean = false,
     val dayModal: DayDetailModalState? = null,
+    val reviewYear: Int = LocalDate.now().year,
+    val reviewAvailableYears: List<Int> = listOf(LocalDate.now().year),
+    val reviewLoading: Boolean = false,
+    val reviewError: Boolean = false,
+    val yearReview: YearReview? = null,
 )
 
 @HiltViewModel
@@ -52,9 +60,11 @@ class ReadingStatsViewModel @Inject constructor(
     val state: StateFlow<ReadingStatsUiState> = _state.asStateFlow()
 
     private var statsLoaded = false
+    private var reviewLoaded = false
     private var loadGeneration = 0L
     private var calendarGeneration = 0L
     private var dayGeneration = 0L
+    private var reviewGeneration = 0L
 
     init {
         reprobeSupport()
@@ -74,6 +84,60 @@ class ReadingStatsViewModel @Inject constructor(
         if (tab == HistoryTab.Stats && !statsLoaded) {
             statsLoaded = true
             refresh()
+        } else if (tab == HistoryTab.YearReview && !reviewLoaded) {
+            reviewLoaded = true
+            loadYearReview(_state.value.reviewYear)
+        }
+    }
+
+    fun selectReviewYear(year: Int) {
+        val currentYear = LocalDate.now().year
+        if (year !in MinReviewYear..currentYear) return
+        if (_state.value.reviewYear == year && _state.value.yearReview?.year == year) return
+        _state.update { it.copy(reviewYear = year) }
+        loadYearReview(year)
+    }
+
+    fun retryYearReview() {
+        loadYearReview(_state.value.reviewYear)
+    }
+
+    private fun loadYearReview(year: Int) {
+        val myGen = ++reviewGeneration
+        viewModelScope.launch {
+            if (!repository.supportsStats()) {
+                _state.update { ReadingStatsUiState(supported = false) }
+                return@launch
+            }
+            _state.update { it.copy(reviewLoading = true, reviewError = false) }
+            when (val result = repository.yearReview(year)) {
+                is ApiResult.Success -> if (myGen == reviewGeneration) {
+                    val review = result.value
+                    _state.update { current ->
+                        val years = buildSet {
+                            addAll(current.reviewAvailableYears)
+                            add(review.year)
+                            review.previousYear?.year?.let(::add)
+                        }.sortedDescending()
+                        current.copy(
+                            supported = true,
+                            reviewYear = review.year,
+                            reviewAvailableYears = years,
+                            reviewLoading = false,
+                            reviewError = false,
+                            yearReview = review,
+                        )
+                    }
+                }
+
+                is ApiResult.Failure -> if (myGen == reviewGeneration) {
+                    if (!repository.supportsStats()) {
+                        _state.update { ReadingStatsUiState(supported = false) }
+                    } else {
+                        _state.update { it.copy(reviewLoading = false, reviewError = true) }
+                    }
+                }
+            }
         }
     }
 
@@ -98,6 +162,10 @@ class ReadingStatsViewModel @Inject constructor(
                 val genres = (genresResult as? ApiResult.Success)?.value ?: _state.value.genres
                 val genresFailed = genresResult is ApiResult.Failure && genres == null
                 _state.update {
+                    val years = buildSet {
+                        addAll(it.reviewAvailableYears)
+                        addAll(overviewResult.value.calendar.availableYears)
+                    }.sortedDescending()
                     it.copy(
                         supported = true,
                         loading = false,
@@ -106,6 +174,7 @@ class ReadingStatsViewModel @Inject constructor(
                         calendar = overviewResult.value.calendar,
                         genres = genres,
                         genresError = genresFailed,
+                        reviewAvailableYears = years,
                     )
                 }
             } else {

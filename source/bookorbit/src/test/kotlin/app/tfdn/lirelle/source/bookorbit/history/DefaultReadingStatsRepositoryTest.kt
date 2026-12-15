@@ -147,4 +147,50 @@ class DefaultReadingStatsRepositoryTest {
         assertThat(repository.supportsStats()).isFalse()
         assertThat(server.requestCount).isEqualTo(count)
     }
+
+    @Test
+    fun `yearReview parses full payload and hits mobile year-review route`() = runBlocking {
+        unlockServer()
+        server.enqueueJson(SAMPLE_YEAR_REVIEW_JSON)
+
+        val review = (repository.yearReview(2026) as ApiResult.Success).value
+
+        assertThat(review.year).isEqualTo(2026)
+        assertThat(review.partial).isTrue()
+        assertThat(review.totals.booksFinished).isEqualTo(19)
+        assertThat(review.totals.totalSeconds).isEqualTo(512346L)
+        assertThat(review.previousYear?.booksFinished).isEqualTo(12)
+        assertThat(review.longestStreak?.days).isEqualTo(114)
+        assertThat(review.topBooks.single().bookId).isEqualTo(bookIdOf(42))
+        assertThat(review.topGenres.single().name).isEqualTo("Science-fiction")
+        assertThat(review.topAuthors.single().name).isEqualTo("Frank Herbert")
+        assertThat(review.highlight?.text).isEqualTo("Fear is the mind-killer.")
+        assertThat(review.personalityCode).isEqualTo("night-owl")
+        assertThat(server.takeRequest().pathText()).isEqualTo("/api/v1/mobile/year-review/2026")
+    }
 }
+
+private val SAMPLE_YEAR_REVIEW_JSON = """
+    {
+      "year": 2026,
+      "partial": true,
+      "throughDay": "2026-12-15",
+      "totals": {
+        "booksFinished": 19, "reads": 20, "rereads": 1, "pages": 6420,
+        "totalSeconds": 512345.6, "readingSeconds": 400000.2, "listeningSeconds": 112345.4,
+        "activeDays": 114, "sessions": 773, "booksOpened": 28, "highlights": 14, "notes": 5
+      },
+      "previousYear": {"year": 2025, "booksFinished": 12, "totalSeconds": 300000.0},
+      "months": [{"month": 11, "seconds": 72000.5, "readingSeconds": 60000.0, "listeningSeconds": 12000.5, "booksFinished": 4}],
+      "busiestMonth": 11, "busiestWeekday": 0, "busiestHour": 22,
+      "longestStreak": {"days": 114, "startDay": "2026-08-24", "endDay": "2026-12-15"},
+      "topBooks": [{"bookId": 42, "title": "Dune", "authors": ["Frank Herbert"], "seconds": 36000.4}],
+      "topGenres": [{"name": "Science-fiction", "seconds": 180000.0, "books": 9}],
+      "topAuthors": [{"authorId": 7, "name": "Frank Herbert", "seconds": 72000.0, "books": 2}],
+      "highlight": {
+        "annotationId": 11, "text": "Fear is the mind-killer.", "note": "Classic quote",
+        "chapterTitle": "Chapter 1", "book": {"bookId": 42, "title": "Dune", "authors": ["Frank Herbert"]}
+      },
+      "personality": {"code": "night-owl", "traits": {"nightShare": 0.42}}
+    }
+""".trimIndent()

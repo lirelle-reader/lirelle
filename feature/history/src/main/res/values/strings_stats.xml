@@ -2,6 +2,7 @@
 <resources>
     <string name="history_tab_log">History</string>
     <string name="history_tab_stats">Statistics</string>
+    <string name="history_tab_year_review">%1$d Review</string>
     <string name="stats_today">Today</string>
     <string name="stats_last_7_days">Last 7 days</string>
     <string name="stats_streak">Current streak</string>
@@ -54,4 +55,46 @@
     <string name="stats_weekday_fri">Fri</string>
     <string name="stats_weekday_sat">Sat</string>
     <string name="stats_weekday_sun">Sun</string>
+    <string name="year_review_in_progress">In progress</string>
+    <string name="year_review_empty">No reading activity recorded for %1$d.</string>
+    <string name="year_review_error">Could not load the %1$d Year in Review.</string>
+    <string name="year_review_books_finished">Books finished</string>
+    <string name="year_review_pages">Pages read</string>
+    <string name="year_review_total_time">Total time</string>
+    <string name="year_review_active_days">Active days</string>
+    <string name="year_review_vs_previous">vs %1$d in %2$d</string>
+    <string name="year_review_longest_streak">Best streak: %1$d d</string>
+    <string name="year_review_months_title">Activity by month</string>
+    <string name="year_review_busiest_month">Busiest month: %1$s</string>
+    <string name="year_review_highlight_title">Highlight of the year</string>
+    <string name="year_review_top_books_title">Most read books</string>
+    <string name="year_review_top_authors_title">Top authors</string>
+    <string name="year_review_top_genres_title">Top genres</string>
+    <plurals name="year_review_books_count">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <string name="year_review_personality_badge">Reader profile %1$d</string>
+    <string name="year_review_personality_night_owl_title">Night Owl</string>
+    <string name="year_review_personality_night_owl_desc">Your best chapters unfold after dark.</string>
+    <string name="year_review_personality_early_bird_title">Early Bird</string>
+    <string name="year_review_personality_early_bird_desc">You start your days with a book in hand.</string>
+    <string name="year_review_personality_marathoner_title">Marathoner</string>
+    <string name="year_review_personality_marathoner_desc">Long, immersive sessions are your signature.</string>
+    <string name="year_review_personality_listener_title">Avid Listener</string>
+    <string name="year_review_personality_listener_desc">Audiobooks carried you through the year.</string>
+    <string name="year_review_personality_explorer_title">Genre Explorer</string>
+    <string name="year_review_personality_explorer_desc">You roamed freely across many genres.</string>
+    <string name="year_review_personality_devotee_title">Devoted Reader</string>
+    <string name="year_review_personality_devotee_desc">When you love an author or genre, you dive deep.</string>
+    <string name="year_review_personality_daily_ritual_title">Daily Ritual</string>
+    <string name="year_review_personality_daily_ritual_desc">Reading is a steady part of almost every day.</string>
+    <string name="year_review_personality_page_turner_title">Page-Turner</string>
+    <string name="year_review_personality_page_turner_desc">You moved briskly from one finished book to the next.</string>
+    <string name="year_review_personality_weekender_title">Weekend Reader</string>
+    <string name="year_review_personality_weekender_desc">Weekends are your favorite time to get lost in a story.</string>
+    <string name="year_review_personality_free_spirit_title">Free Spirit</string>
+    <string name="year_review_personality_free_spirit_desc">You read at your own rhythm, following curiosity.</string>
+    <string name="year_review_personality_default_title">Year in Reading</string>
+    <string name="year_review_personality_default_desc">A look back at your reading moments in %1$d.</string>
 </resources>
