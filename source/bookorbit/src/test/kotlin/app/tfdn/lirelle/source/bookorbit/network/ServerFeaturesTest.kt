@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -189,6 +190,24 @@ class ServerFeaturesTest {
 
         assertThat(features.supportsAttestedRoutes()).isTrue()
         features.markAttestedRoutesLocked()
+        assertThat(features.supportsAttestedRoutes()).isFalse()
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `markAttestedRoutesLocked during an in-flight probe is not overwritten by a 200 response`() = runBlocking {
+        val slow = MockResponse.Builder()
+            .addHeader("Content-Type", "application/json")
+            .body("""{"settings":{}}""")
+            .headersDelay(300, TimeUnit.MILLISECONDS)
+            .build()
+        server.enqueue(slow)
+
+        val probe = async(Dispatchers.IO) { features.supportsAttestedRoutes() }
+        delay(50)
+        features.markAttestedRoutesLocked()
+
+        assertThat(probe.await()).isFalse()
         assertThat(features.supportsAttestedRoutes()).isFalse()
         assertThat(server.requestCount).isEqualTo(1)
     }

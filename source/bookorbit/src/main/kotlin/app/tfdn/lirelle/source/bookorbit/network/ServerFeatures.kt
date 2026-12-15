@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.bookorbit.network
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.network.dto.AppInfoDto
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,8 +29,7 @@ internal class ServerFeatures(
     @Volatile
     private var appInfo: AppInfoDto? = null
 
-    @Volatile
-    private var attestedRoutes: Boolean? = null
+    private val attestedRoutes = AtomicReference(AttestedState.Unknown)
 
     suspend fun has(feature: String): Boolean = feature in all()
 
@@ -47,8 +47,19 @@ internal class ServerFeatures(
      * `@RequireAppAttest()` upstream. Probed lazily once per profile session; transient/network failures
      * are not cached and retry on the next call.
      */
-    suspend fun supportsAttestedRoutes(): Boolean = attestedRoutes ?: attestedLock.withLock {
-        attestedRoutes ?: probeAttested()?.also { attestedRoutes = it } ?: false
+    suspend fun supportsAttestedRoutes(): Boolean {
+        val cached = attestedRoutes.get()
+        if (cached != AttestedState.Unknown) return cached == AttestedState.Unlocked
+        return attestedLock.withLock {
+            val current = attestedRoutes.get()
+            if (current != AttestedState.Unknown) return@withLock current == AttestedState.Unlocked
+            val probed = probeAttested()
+            if (probed != null) {
+                val next = if (probed) AttestedState.Unlocked else AttestedState.Locked
+                attestedRoutes.compareAndSet(AttestedState.Unknown, next)
+            }
+            attestedRoutes.get() == AttestedState.Unlocked
+        }
     }
 
     /**
@@ -56,8 +67,10 @@ internal class ServerFeatures(
      * mid-session), preventing further calls for this profile session.
      */
     fun markAttestedRoutesLocked() {
-        attestedRoutes = false
+        attestedRoutes.set(AttestedState.Locked)
     }
+
+    private enum class AttestedState { Unknown, Unlocked, Locked }
 
     private suspend fun isAtLeast(major: Int, minor: Int): Boolean =
         info()?.version?.let { versionAtLeast(it, major, minor) } == true
