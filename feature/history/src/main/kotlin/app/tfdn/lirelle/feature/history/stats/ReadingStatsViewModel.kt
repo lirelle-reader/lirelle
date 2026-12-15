@@ -39,6 +39,7 @@ data class ReadingStatsUiState(
     val calendar: ActivityCalendar? = null,
     val calendarLoading: Boolean = false,
     val genres: GenreTimeBreakdown? = null,
+    val genresError: Boolean = false,
     val dayModal: DayDetailModalState? = null,
 )
 
@@ -56,9 +57,15 @@ class ReadingStatsViewModel @Inject constructor(
     private var dayGeneration = 0L
 
     init {
+        reprobeSupport()
+    }
+
+    /** Re-checks capability support when not yet confirmed (no-op once cached as locked or unlocked). */
+    fun reprobeSupport() {
+        if (_state.value.supported) return
         viewModelScope.launch {
             val supported = repository.supportsStats()
-            _state.update { it.copy(supported = supported) }
+            if (supported) _state.update { it.copy(supported = true) }
         }
     }
 
@@ -89,6 +96,7 @@ class ReadingStatsViewModel @Inject constructor(
             }
             if (overviewResult is ApiResult.Success) {
                 val genres = (genresResult as? ApiResult.Success)?.value ?: _state.value.genres
+                val genresFailed = genresResult is ApiResult.Failure && genres == null
                 _state.update {
                     it.copy(
                         supported = true,
@@ -97,10 +105,26 @@ class ReadingStatsViewModel @Inject constructor(
                         overview = overviewResult.value,
                         calendar = overviewResult.value.calendar,
                         genres = genres,
+                        genresError = genresFailed,
                     )
                 }
             } else {
                 _state.update { it.copy(loading = false, loadError = true) }
+            }
+        }
+    }
+
+    fun retryGenres() {
+        viewModelScope.launch {
+            when (val result = repository.genreTime()) {
+                is ApiResult.Success -> _state.update { it.copy(genres = result.value, genresError = false) }
+                is ApiResult.Failure -> {
+                    if (!repository.supportsStats()) {
+                        _state.update { ReadingStatsUiState(supported = false) }
+                    } else {
+                        _state.update { it.copy(genresError = it.genres == null) }
+                    }
+                }
             }
         }
     }

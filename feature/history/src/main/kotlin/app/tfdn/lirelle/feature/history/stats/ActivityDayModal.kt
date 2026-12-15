@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -126,8 +127,9 @@ private fun ActivityDayContent(
             else -> {
                 val detail = state.detail
                 Text(
-                    text = stringResource(
-                        R.string.stats_day_summary,
+                    text = pluralStringResource(
+                        R.plurals.stats_day_summary,
+                        detail.sessionsCount,
                         formatStatsDuration(detail.totalSeconds),
                         detail.sessionsCount,
                     ),

@@ -62,12 +62,19 @@ fun HistoryRoute(
         onLoadMore = viewModel::loadMore,
         onOpenRead = onOpenRead,
         onBack = onBack,
-        onRetrySummary = viewModel::retrySummary,
-        onRetryLog = viewModel::retryLog,
+        onRetrySummary = {
+            viewModel.retrySummary()
+            statsViewModel.reprobeSupport()
+        },
+        onRetryLog = {
+            viewModel.retryLog()
+            statsViewModel.reprobeSupport()
+        },
         stats = ReadingStatsPart(
             state = statsState,
             onSelectTab = statsViewModel::selectTab,
             onRefresh = statsViewModel::refresh,
+            onRetryGenres = statsViewModel::retryGenres,
             onSelectYear = statsViewModel::selectCalendarYear,
             onOpenDay = statsViewModel::openDay,
             onCloseDay = statsViewModel::closeDay,

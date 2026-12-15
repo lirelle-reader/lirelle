@@ -29,8 +29,14 @@
     <string name="stats_rhythm_empty">Not enough sessions yet to compute your rhythm.</string>
     <string name="stats_genres_title">Time by genre</string>
     <string name="stats_genres_empty">No genre reading time recorded yet.</string>
+    <string name="stats_genres_error">Could not load genre reading time.</string>
     <string name="stats_day_empty">No sessions recorded on this day.</string>
-    <string name="stats_day_summary">%1$s · %2$d sessions</string>
+    <plurals name="stats_day_summary">
+        <item quantity="one">%1$s · %2$d session</item>
+        <item quantity="other">%1$s · %2$d sessions</item>
+    </plurals>
+    <string name="stats_day_a11y">%1$s, %2$s</string>
+    <string name="stats_rhythm_bar_a11y">%1$s: %2$s</string>
     <string name="stats_day_type_read">Reading</string>
     <string name="stats_day_type_listen">Listening</string>
     <string name="stats_day_untitled">Untitled book</string>

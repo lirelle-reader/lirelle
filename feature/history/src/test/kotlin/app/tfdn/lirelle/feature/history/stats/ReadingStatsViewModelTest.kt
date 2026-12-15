@@ -132,4 +132,40 @@ class ReadingStatsViewModelTest {
 
         assertThat(vm.state.value.supported).isFalse()
     }
+
+    @Test
+    fun `genre failure sets genresError and retryGenres recovers`() = runTest(dispatcher) {
+        val repo = FakeReadingStatsRepository(
+            supported = true,
+            overview = sampleOverview,
+            genres = GenreTimeBreakdown(3600, listOf(GenreTimeItem("Science-fiction", 3600))),
+        )
+        repo.genreError = ApiError.Unexpected
+        val vm = ReadingStatsViewModel(repo)
+        advanceUntilIdle()
+
+        vm.selectTab(HistoryTab.Stats)
+        advanceUntilIdle()
+        assertThat(vm.state.value.overview).isEqualTo(sampleOverview)
+        assertThat(vm.state.value.genresError).isTrue()
+
+        repo.genreError = null
+        vm.retryGenres()
+        advanceUntilIdle()
+        assertThat(vm.state.value.genresError).isFalse()
+        assertThat(vm.state.value.genres?.genres?.single()?.genre).isEqualTo("Science-fiction")
+    }
+
+    @Test
+    fun `reprobeSupport recovers after transient initial false probe`() = runTest(dispatcher) {
+        val repo = FakeReadingStatsRepository(supported = false, overview = sampleOverview)
+        val vm = ReadingStatsViewModel(repo)
+        advanceUntilIdle()
+        assertThat(vm.state.value.supported).isFalse()
+
+        repo.supported = true
+        vm.reprobeSupport()
+        advanceUntilIdle()
+        assertThat(vm.state.value.supported).isTrue()
+    }
 }

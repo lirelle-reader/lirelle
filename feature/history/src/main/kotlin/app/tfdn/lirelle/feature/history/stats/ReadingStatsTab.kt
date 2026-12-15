@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -78,6 +79,7 @@ class ReadingStatsPart(
     val state: ReadingStatsUiState = ReadingStatsUiState(),
     val onSelectTab: (HistoryTab) -> Unit = {},
     val onRefresh: () -> Unit = {},
+    val onRetryGenres: () -> Unit = {},
     val onSelectYear: (Int) -> Unit = {},
     val onOpenDay: (LocalDate) -> Unit = {},
     val onCloseDay: () -> Unit = {},
@@ -185,11 +187,20 @@ internal fun ReadingStatsTab(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         RhythmCard(rhythm = state.overview.rhythm, modifier = Modifier.weight(1f))
-                        GenreTimeCard(genres = state.genres, modifier = Modifier.weight(1f))
+                        GenreTimeCard(
+                            genres = state.genres,
+                            genresError = state.genresError,
+                            onRetryGenres = part.onRetryGenres,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 } else {
                     RhythmCard(rhythm = state.overview.rhythm)
-                    GenreTimeCard(genres = state.genres)
+                    GenreTimeCard(
+                        genres = state.genres,
+                        genresError = state.genresError,
+                        onRetryGenres = part.onRetryGenres,
+                    )
                 }
             }
         }
@@ -404,8 +415,12 @@ private fun RhythmBars(
             val seconds = byDay[dayNum]?.averageSeconds ?: 0L
             val fraction = (seconds.toFloat() / maxSeconds.toFloat()).coerceIn(0.06f, 1f)
             val barColor = if (dayNum == favoriteDayOfWeek) AccentGold else defaultBarColor
+            val dayLabel = stringResource(WeekdayLabelRes[dayNum])
+            val barDescription = stringResource(R.string.stats_rhythm_bar_a11y, dayLabel, formatStatsDuration(seconds))
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics(mergeDescendants = true) { contentDescription = barDescription },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -424,7 +439,7 @@ private fun RhythmBars(
                     )
                 }
                 Text(
-                    text = stringResource(WeekdayLabelRes[dayNum]),
+                    text = dayLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -434,7 +449,12 @@ private fun RhythmBars(
 }
 
 @Composable
-private fun GenreTimeCard(genres: GenreTimeBreakdown?, modifier: Modifier = Modifier) {
+private fun GenreTimeCard(
+    genres: GenreTimeBreakdown?,
+    genresError: Boolean,
+    onRetryGenres: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val top = genres?.genres?.sortedByDescending { it.totalSeconds }?.take(MaxGenresShown).orEmpty()
     val maxSeconds = top.firstOrNull()?.totalSeconds ?: 0L
 
@@ -453,13 +473,25 @@ private fun GenreTimeCard(genres: GenreTimeBreakdown?, modifier: Modifier = Modi
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            if (top.isEmpty() || maxSeconds <= 0L) {
-                Text(
+            when {
+                genresError && top.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.stats_genres_error),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    OutlinedButton(onClick = onRetryGenres) {
+                        WrappingLabel(stringResource(R.string.stats_retry))
+                    }
+                }
+
+                top.isEmpty() || maxSeconds <= 0L -> Text(
                     text = stringResource(R.string.stats_genres_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
+
+                else -> {
                 val isDark = MaterialTheme.colorScheme.surface.luminance() < DarkSurfaceLuminanceThreshold
                 top.forEachIndexed { idx, item ->
                     val barColor = when {
@@ -495,6 +527,7 @@ private fun GenreTimeCard(genres: GenreTimeBreakdown?, modifier: Modifier = Modi
                         )
                     }
                 }
+            }
             }
         }
     }

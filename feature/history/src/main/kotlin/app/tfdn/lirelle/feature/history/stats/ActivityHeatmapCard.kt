@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
 import java.time.Year
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -169,6 +172,7 @@ private fun HeatmapGrid(
     }
 
     val monthStarts = remember(weeks, locale) { buildMonthStarts(weeks, locale) }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     val totalGridWidth = HeatmapWeekStride * weeks.size
 
     Column(
@@ -202,6 +206,7 @@ private fun HeatmapGrid(
                             point = date?.let(byDate::get),
                             isToday = date == today,
                             isDark = isDark,
+                            dateFormatter = dateFormatter,
                             onOpenDay = onOpenDay,
                         )
                     }
@@ -217,6 +222,7 @@ private fun HeatmapDayCell(
     point: ActivityDayPoint?,
     isToday: Boolean,
     isDark: Boolean,
+    dateFormatter: DateTimeFormatter,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     if (date == null) {
@@ -229,12 +235,18 @@ private fun HeatmapDayCell(
     } else {
         Modifier
     }
+    val cellDescription = stringResource(
+        R.string.stats_day_a11y,
+        date.format(dateFormatter),
+        formatStatsDuration(point?.totalSeconds ?: 0L),
+    )
     Box(
         modifier = Modifier
             .size(HeatmapCellSize)
             .clip(cellShape)
             .background(heatmapColor(point, isDark))
             .then(borderMod)
+            .semantics { contentDescription = cellDescription }
             .clickable { onOpenDay(date) },
     )
 }
