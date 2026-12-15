@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,10 +29,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.ui.CollapsibleText
+import app.tfdn.lirelle.feature.book.sessions.ReadingViewSessionsTag
 
 // ---------- 3. Facts ----------
 
@@ -136,36 +139,14 @@ internal fun ReadingBlock(
     reading: BookReading?,
     @StringRes positionNote: Int? = null,
     sessions: Boolean = true,
+    onOpenSessions: (() -> Unit)? = null,
 ) {
     val status = book.readState?.takeIf { it != ReadState.Unread }
     val hasReading = if (sessions) reading?.hasAny == true else reading?.progressPercent != null
     if (!hasReading && status == null && book.startedAt == null) return
     val locale = currentLocale()
     Section(R.string.section_reading, tag = "book-reading") {
-        reading?.progressPercent?.let { percent ->
-            Fact(R.string.reading_progress, stringResource(R.string.reading_progress_value, percent))
-            LinearProgressIndicator(
-                progress = { percent / PercentMax },
-                modifier = Modifier.fillMaxWidth(),
-                // No dot at the end of the track: it reads as progress.
-                drawStopIndicator = {},
-            )
-            reading.page?.let { page ->
-                Text(
-                    text = stringResource(R.string.reading_page, page),
-                    modifier = Modifier.testTag(ReadingPageTag),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (positionNote != null) {
-                Text(
-                    text = stringResource(positionNote),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
+        ReadingProgressDetails(reading = reading, positionNote = positionNote)
         status?.let { Fact(R.string.reading_status, stringResource(it.labelRes())) }
         reading?.lastReadAt?.let { Fact(R.string.reading_last_read, dateText(it, locale)) }
         if (sessions) {
@@ -173,6 +154,49 @@ internal fun ReadingBlock(
             reading?.sessionCount?.takeIf { it > 0 }?.let { Fact(R.string.reading_sessions, it.toString()) }
         }
         book.startedAt?.let { Fact(R.string.reading_started, dateText(it, locale)) }
+        ReadingSessionsAction(sessions = sessions, reading = reading, onOpenSessions = onOpenSessions)
+    }
+}
+
+@Composable
+private fun ReadingSessionsAction(
+    sessions: Boolean,
+    reading: BookReading?,
+    onOpenSessions: (() -> Unit)?,
+) {
+    if (!sessions || onOpenSessions == null || (reading?.sessionCount ?: 0) <= 0) return
+    OutlinedButton(
+        onClick = onOpenSessions,
+        modifier = Modifier.testTag(ReadingViewSessionsTag),
+    ) {
+        WrappingLabel(stringResource(R.string.reading_view_sessions))
+    }
+}
+
+@Composable
+private fun ReadingProgressDetails(reading: BookReading?, @StringRes positionNote: Int?) {
+    val percent = reading?.progressPercent ?: return
+    Fact(R.string.reading_progress, stringResource(R.string.reading_progress_value, percent))
+    LinearProgressIndicator(
+        progress = { percent / PercentMax },
+        modifier = Modifier.fillMaxWidth(),
+        // No dot at the end of the track: it reads as progress.
+        drawStopIndicator = {},
+    )
+    reading.page?.let { page ->
+        Text(
+            text = stringResource(R.string.reading_page, page),
+            modifier = Modifier.testTag(ReadingPageTag),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    if (positionNote != null) {
+        Text(
+            text = stringResource(positionNote),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

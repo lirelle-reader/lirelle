@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookListSource
 import app.tfdn.lirelle.core.library.model.BookReading
+import app.tfdn.lirelle.core.library.model.BookSessionsPage
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.Genre
 import app.tfdn.lirelle.core.library.model.HomeRow
@@ -77,6 +78,10 @@ interface LibraryRepository {
     suspend fun book(bookId: BookId): ApiResult<BookDetail>
 
     suspend fun bookReading(bookId: BookId): ApiResult<BookReading>
+
+    /** One page of per-book reading sessions and progress history, when supported by the source. */
+    suspend fun bookSessions(bookId: BookId, page: Int = 1, pageSize: Int = 25): ApiResult<BookSessionsPage> =
+        ApiResult.Failure(ApiError.NotFound)
 
     /** Never fails: a list whose call failed is empty. */
     suspend fun relatedBooks(bookId: BookId): RelatedBooks

@@ -56,6 +56,9 @@ import app.tfdn.lirelle.feature.book.journal.JournalBlock
 import app.tfdn.lirelle.feature.book.journal.JournalEditorActions
 import app.tfdn.lirelle.feature.book.journal.JournalEditorModal
 import app.tfdn.lirelle.feature.book.journal.JournalTrashActions
+import app.tfdn.lirelle.feature.book.sessions.BookSessionsModal
+import app.tfdn.lirelle.feature.book.sessions.BookSessionsPart
+import app.tfdn.lirelle.feature.book.sessions.BookSessionsViewModel
 
 const val RefreshIndicatorTag = "book-refresh-indicator"
 
@@ -81,6 +84,11 @@ class BookRatingActions(
  * @property onOpenAuthor null when the source has no author pages: the names open nothing.
  * @property offers what the source can do: a block or a fact it cannot give is left out (spec 2c).
  */
+internal class BookReadingLinks(
+    val onOpenRating: () -> Unit = {},
+    val onOpenSessions: () -> Unit = {},
+)
+
 internal class BookLinks(
     val onOpenBook: (BookId) -> Unit,
     val onOpenAuthor: ((AuthorId) -> Unit)?,
@@ -88,7 +96,7 @@ internal class BookLinks(
     val starts: BookStarts,
     val download: DownloadPart = DownloadPart(),
     val onOpenSeries: (SeriesId) -> Unit = {},
-    val onOpenRating: () -> Unit = {},
+    val reading: BookReadingLinks = BookReadingLinks(),
     val journal: BookJournalPart = BookJournalPart(),
     val offers: SourceCapabilities = SourceCapabilities.Everything,
 )
@@ -136,10 +144,15 @@ fun BookScreen(
         key = "book-journal-$bookId",
         creationCallback = { it.create(bookId.value) },
     ),
+    sessions: BookSessionsViewModel = hiltViewModel<BookSessionsViewModel, BookSessionsViewModel.Factory>(
+        key = "book-sessions-$bookId",
+        creationCallback = { it.create(bookId.value) },
+    ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val download by downloads.state.collectAsStateWithLifecycle()
     val journalState by journal.state.collectAsStateWithLifecycle()
+    val sessionsState by sessions.state.collectAsStateWithLifecycle()
     OnShown(viewModel::onShown, viewModel::onHidden)
     // The formats of the book shown are what can be asked; a download asked keeps the page with the server's reading.
     val book = (state.book as? Loadable.Ready)?.value
@@ -155,6 +168,7 @@ fun BookScreen(
         onRefresh = {
             viewModel.refresh()
             journal.refresh()
+            sessions.refresh()
         },
         onOpenBook = onOpenBook,
         onOpenAuthor = onOpenAuthor,
@@ -209,6 +223,15 @@ fun BookScreen(
                 onDismiss = journal::closeEditor,
             ),
         ),
+        sessions = BookSessionsPart(
+            state = sessionsState,
+            onOpen = sessions::open,
+            onClose = sessions::close,
+            onRetry = sessions::retry,
+            onLoadMore = sessions::loadMore,
+            onSelectMedia = sessions::selectMediaFilter,
+            onSelectScope = sessions::selectReadScope,
+        ),
         capabilities = viewModel.capabilities,
     )
 }
@@ -246,6 +269,7 @@ fun BookContent(
     onReadComic: (bookId: BookId, fromStart: Boolean) -> Unit = { _, _ -> },
     ratingActions: BookRatingActions = BookRatingActions(),
     journal: BookJournalPart = BookJournalPart(),
+    sessions: BookSessionsPart = BookSessionsPart(),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
     val gone = state.offline && !state.noNetwork
@@ -258,7 +282,7 @@ fun BookContent(
         starts = starts,
         download = part,
         onOpenSeries = onOpenSeries,
-        onOpenRating = ratingActions.onOpen,
+        reading = BookReadingLinks(onOpenRating = ratingActions.onOpen, onOpenSessions = sessions.onOpen),
         journal = journal,
         offers = capabilities,
     )
@@ -283,12 +307,32 @@ fun BookContent(
             }
         }
     }
+    BookModals(
+        state = state,
+        download = download,
+        downloadActions = downloadActions,
+        ratingActions = ratingActions,
+        journal = journal,
+        sessions = sessions,
+    )
+}
+
+@Composable
+private fun BookModals(
+    state: BookUiState,
+    download: BookDownloadUiState,
+    downloadActions: DownloadActions,
+    ratingActions: BookRatingActions,
+    journal: BookJournalPart,
+    sessions: BookSessionsPart,
+) {
     val sheet = download.sheet
     val book = (state.book as? Loadable.Ready)?.value
     if (sheet != null && book != null) {
         FormatsSheet(book.title, sheet, onDismiss = downloadActions.onCloseSheet, onApply = downloadActions.onApply)
     }
-    if (state.ratingSheetOpen && book != null && !state.offline) {
+    if (book == null || state.offline) return
+    if (state.ratingSheetOpen) {
         BookRatingModal(
             title = book.title,
             rating = book.rating,
@@ -299,15 +343,13 @@ fun BookContent(
             onDismiss = ratingActions.onClose,
         )
     }
-    if (journal.state.sheetOpen && book != null && !state.offline) {
-        BookJournalModal(
-            bookTitle = book.title,
-            state = journal.state,
-            actions = journal.modal,
-        )
+    if (journal.state.sheetOpen) {
+        BookJournalModal(bookTitle = book.title, state = journal.state, actions = journal.modal)
     }
-    val editor = journal.state.editor
-    if (editor != null && !state.offline) {
+    if (sessions.state.sheetOpen) {
+        BookSessionsModal(bookTitle = book.title, part = sessions)
+    }
+    journal.state.editor?.let { editor ->
         JournalEditorModal(
             state = editor,
             onBodyChange = journal.editor.onBodyChange,
@@ -389,7 +431,8 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
         FactsBlock(
             book = book,
             ratings = links.offers.ratings,
-            onEditRating = links.onOpenRating.takeIf { !state.offline && book.canRate && links.offers.ratings },
+            onEditRating = links.reading.onOpenRating
+                .takeIf { !state.offline && book.canRate && links.offers.ratings },
         )
         // What only the server knows is not on a page built without it.
         if (!state.offline) EditionsBlock(book, links.onOpenBook)
@@ -419,7 +462,8 @@ private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
             FactsBlock(
                 book = book,
                 ratings = links.offers.ratings,
-                onEditRating = links.onOpenRating.takeIf { !state.offline && book.canRate && links.offers.ratings },
+                onEditRating = links.reading.onOpenRating
+                    .takeIf { !state.offline && book.canRate && links.offers.ratings },
             )
         }
         Column(
@@ -444,7 +488,13 @@ private fun LowerBlocks(book: BookDetail, state: BookUiState, links: BookLinks) 
         state.noNetwork -> R.string.reading_offline_note
         else -> R.string.reading_device_note
     }
-    ReadingBlock(book, state.reading, positionNote, sessions = links.offers.readingSessions)
+    ReadingBlock(
+        book = book,
+        reading = state.reading,
+        positionNote = positionNote,
+        sessions = links.offers.readingSessions,
+        onOpenSessions = links.reading.onOpenSessions.takeIf { !state.offline && links.offers.bookSessionHistory },
+    )
     if (!state.offline) {
         JournalBlock(
             state = links.journal.state,

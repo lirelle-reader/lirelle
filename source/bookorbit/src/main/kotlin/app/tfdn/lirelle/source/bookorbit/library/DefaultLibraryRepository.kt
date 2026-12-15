@@ -17,6 +17,7 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookListSource
 import app.tfdn.lirelle.core.library.model.BookReading
+import app.tfdn.lirelle.core.library.model.BookSessionsPage
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.Genre
 import app.tfdn.lirelle.core.library.model.HomeRow
@@ -234,6 +235,11 @@ internal class DefaultLibraryRepository(
             remote.mapper.reading(progress.await(), sessions.await().stats)
         }
     }
+
+    override suspend fun bookSessions(bookId: BookId, page: Int, pageSize: Int): ApiResult<BookSessionsPage> =
+        call { remote ->
+            remote.api.sessionsPage(bookId.bookOrbit(), page, pageSize).toModel()
+        }
 
     override suspend fun relatedBooks(bookId: BookId): RelatedBooks {
         val remote = remote() ?: return RelatedBooks()

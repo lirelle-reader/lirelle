@@ -30,6 +30,7 @@ enum class LibraryStart { Books, Series }
  *   destination always shows one of them, and its selector offers no "All".
  * @property audioBookmarkNotes an audiobook's bookmark has a note the user can write, as well as its title. Without
  *   it the bookmark dialog has no note field: the server keeps a title and a time only (Audiobookshelf).
+ * @property bookSessionHistory per-book chronological reading sessions and progress timeline from the book page.
  */
 data class SourceCapabilities(
     val audiobooks: Boolean,
@@ -53,6 +54,7 @@ data class SourceCapabilities(
     val downloadToRead: Boolean = false,
     val libraryAlwaysChosen: Boolean = false,
     val audioBookmarkNotes: Boolean = true,
+    val bookSessionHistory: Boolean = false,
 ) {
     companion object {
         /**
@@ -66,6 +68,7 @@ data class SourceCapabilities(
             searchKinds = SearchKind.entries.toSet(), bookSorts = BookSort.entries.toSet(),
             statusFilters = StatusFilter.entries.toSet(), formatFilters = FormatFilter.entries.toSet(),
             libraryStart = LibraryStart.Books,
+            bookSessionHistory = true,
         )
     }
 }

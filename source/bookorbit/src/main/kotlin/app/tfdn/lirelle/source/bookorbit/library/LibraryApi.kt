@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.bookorbit.library
 import app.tfdn.lirelle.source.bookorbit.library.dto.AuthorSummaryDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.AuthorsPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookDetailDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.BookSessionsPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BooksPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.CollectionDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.GenreDistributionDto
@@ -99,6 +100,13 @@ internal interface LibraryApi {
 
     @GET("books/{id}/sessions?page=1&pageSize=1")
     suspend fun sessions(@Path("id") id: Long): SessionsDto
+
+    @GET("books/{id}/sessions")
+    suspend fun sessionsPage(
+        @Path("id") id: Long,
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int,
+    ): BookSessionsPageDto
 
     @GET("books/{id}/series-books")
     suspend fun seriesBooksOf(@Path("id") id: Long): List<RelatedBookDto>
