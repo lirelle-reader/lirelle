@@ -4,7 +4,6 @@
     <string name="sessions_modal_title">Reading history</string>
     <string name="sessions_modal_close">Close</string>
     <string name="sessions_summary_since">Since %1$s</string>
-    <string name="sessions_summary_read_since">This read · since %1$s</string>
     <plurals name="sessions_count_label">
         <item quantity="one">%d session</item>
         <item quantity="other">%d sessions</item>

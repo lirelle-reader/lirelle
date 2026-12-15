@@ -146,7 +146,7 @@ class BookSessionsViewModel @AssistedInject constructor(
 
     private fun loadFirstPage() {
         val myGen = ++generation
-        _state.update { it.copy(loading = true, error = false) }
+        _state.update { it.copy(loading = true, loadingMore = false, error = false) }
         viewModelScope.launch {
             when (val result = repository.bookSessions(bookId, page = 1, pageSize = SessionsPageSize)) {
                 is ApiResult.Success -> if (myGen == generation) {
@@ -154,6 +154,7 @@ class BookSessionsViewModel @AssistedInject constructor(
                     _state.update { cur ->
                         cur.copy(
                             loading = false,
+                            loadingMore = false,
                             error = false,
                             stats = page.stats,
                             items = page.items,
@@ -164,7 +165,7 @@ class BookSessionsViewModel @AssistedInject constructor(
                 }
 
                 is ApiResult.Failure -> if (myGen == generation) {
-                    _state.update { it.copy(loading = false, error = true) }
+                    _state.update { it.copy(loading = false, loadingMore = false, error = true) }
                 }
             }
         }

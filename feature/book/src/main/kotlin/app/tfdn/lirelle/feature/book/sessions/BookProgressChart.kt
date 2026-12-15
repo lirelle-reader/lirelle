@@ -59,7 +59,6 @@ private const val MinProjectionWidthFraction = 0.16f
 private const val MidGridFraction = 0.5f
 private const val BarSlotFillRatio = 0.65f
 private const val BarMaxHeightFraction = 0.82f
-private const val LineEdgePadRatio = 0.15f
 private const val PercentScale = 100f
 
 private data class ChartSeries(
@@ -202,6 +201,15 @@ private fun DrawScope.drawCombinedChart(series: ChartSeries, palette: ChartPalet
     drawProgressAndProjection(layout, series.progress, series.projectionDate != null, palette)
 }
 
+private fun dayToX(day: LocalDate, layout: ChartLayout): Float {
+    val dayIdx = ChronoUnit.DAYS.between(layout.firstDay, day).coerceIn(0L, layout.realDays - 1L)
+    return if (layout.realDays == 1L) {
+        layout.realWidth * MidGridFraction
+    } else {
+        (dayIdx + MidGridFraction) * (layout.realWidth / layout.realDays.toFloat())
+    }
+}
+
 private fun DrawScope.drawHistogramBars(
     layout: ChartLayout,
     daily: List<BookDailyMinutes>,
@@ -214,12 +222,7 @@ private fun DrawScope.drawHistogramBars(
 
     daily.forEach { entry ->
         if (entry.totalMinutes <= 0) return@forEach
-        val dayIdx = ChronoUnit.DAYS.between(layout.firstDay, entry.day).coerceIn(0L, layout.realDays - 1L)
-        val centerX = if (layout.realDays == 1L) {
-            layout.realWidth * MidGridFraction
-        } else {
-            (dayIdx + MidGridFraction) * (layout.realWidth / layout.realDays.toFloat())
-        }
+        val centerX = dayToX(entry.day, layout)
         val h = (entry.totalMinutes.toFloat() / maxMinutes.toFloat()) * (layout.chartHeight * BarMaxHeightFraction)
         val left = (centerX - barWidth / 2f).coerceIn(0f, layout.realWidth - barWidth)
         drawRoundRect(
@@ -239,14 +242,7 @@ private fun DrawScope.drawProgressAndProjection(
 ) {
     if (progress.isEmpty()) return
     val offsets = progress.map { pt ->
-        val dayIdx = ChronoUnit.DAYS.between(layout.firstDay, pt.day).coerceIn(0L, layout.realDays - 1L)
-        val x = if (layout.realDays == 1L) {
-            layout.realWidth * MidGridFraction
-        } else {
-            val frac = dayIdx.toFloat() / (layout.realDays - 1L).toFloat()
-            val pad = 8.dp.toPx().coerceAtMost(layout.realWidth * LineEdgePadRatio)
-            pad + frac * (layout.realWidth - pad * 2f)
-        }
+        val x = dayToX(pt.day, layout)
         val y = layout.chartBottom - (pt.endProgress.toFloat() / PercentScale).coerceIn(0f, 1f) * layout.chartHeight
         Offset(x, y)
     }

@@ -180,11 +180,8 @@ private fun BookSessionsScrollContent(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SessionsSummaryCard(
-            stats = stats,
-            isCurrentReadScoped = state.hasMultipleReads && state.readScope == SessionReadScope.Current,
-        )
-        if (state.hasMultipleMediaTypes || state.hasMultipleReads) {
+        SessionsSummaryCard(stats = stats)
+        if (state.hasMultipleMediaTypes || state.mediaFilter != SessionMediaFilter.All || state.hasMultipleReads) {
             SessionsFilterBar(state = state, part = part)
         }
         if (filtered.isEmpty()) {
@@ -218,20 +215,12 @@ private fun BookSessionsScrollContent(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SessionsSummaryCard(
-    stats: BookSessionsStats,
-    isCurrentReadScoped: Boolean,
-) {
+private fun SessionsSummaryCard(stats: BookSessionsStats) {
     val locale = LocalLocale.current.platformLocale
     val zone = remember { ZoneId.systemDefault() }
     val estimate = remember(stats) { estimateBookPace(stats) }
     val sinceText = stats.firstSessionAt?.atZone(zone)?.toLocalDate()?.let { date ->
-        val formatted = formatShortDate(date, locale)
-        if (isCurrentReadScoped) {
-            stringResource(R.string.sessions_summary_read_since, formatted)
-        } else {
-            stringResource(R.string.sessions_summary_since, formatted)
-        }
+        stringResource(R.string.sessions_summary_since, formatShortDate(date, locale))
     }
 
     Surface(
@@ -384,7 +373,7 @@ private fun SessionsFilterBar(
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
         )
-        if (state.hasMultipleMediaTypes) {
+        if (state.hasMultipleMediaTypes || state.mediaFilter != SessionMediaFilter.All) {
             FilterChip(
                 selected = state.mediaFilter == SessionMediaFilter.All,
                 onClick = { part.onSelectMedia(SessionMediaFilter.All) },

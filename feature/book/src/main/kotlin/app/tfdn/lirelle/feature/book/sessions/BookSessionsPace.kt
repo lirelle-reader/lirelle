@@ -48,7 +48,8 @@ internal fun estimateBookPace(
     if (activeEntries.isEmpty()) return BookPaceEstimate(remainingSeconds, estimatedFinishDate = null)
 
     val firstDay = activeEntries.minOf { it.day }
-    val spanDays = (ChronoUnit.DAYS.between(firstDay, today) + 1L).coerceIn(1L, PaceWindowDays)
+    val rawSpanDays = (ChronoUnit.DAYS.between(firstDay, today) + 1L).coerceAtLeast(1L)
+    val spanDays = if (recentEntries.isNotEmpty()) rawSpanDays.coerceAtMost(PaceWindowDays) else rawSpanDays
     val totalWindowSeconds = activeEntries.sumOf { it.totalMinutes }.toDouble() * SecondsPerMinute
     val avgDailySeconds = totalWindowSeconds / spanDays.toDouble()
     val finishDate = if (avgDailySeconds >= MinDailySecondsForEta) {
