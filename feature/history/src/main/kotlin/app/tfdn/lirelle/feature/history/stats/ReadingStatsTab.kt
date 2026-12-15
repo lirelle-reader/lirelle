@@ -490,6 +490,7 @@ private fun GenreTimeCard(genres: GenreTimeBreakdown?, modifier: Modifier = Modi
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
                             color = barColor,
+                            trackColor = MaterialTheme.colorScheme.outlineVariant,
                             drawStopIndicator = {},
                         )
                     }
