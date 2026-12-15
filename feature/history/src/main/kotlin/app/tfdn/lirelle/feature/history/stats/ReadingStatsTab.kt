@@ -2,8 +2,6 @@ package app.tfdn.lirelle.feature.history.stats
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -40,17 +38,13 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
-import app.tfdn.lirelle.core.history.model.ActivityCalendar
-import app.tfdn.lirelle.core.history.model.ActivityDayPoint
 import app.tfdn.lirelle.core.history.model.ActivityOverview
 import app.tfdn.lirelle.core.history.model.ActivityRhythm
 import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.GoalPaceStatus
+import app.tfdn.lirelle.core.history.model.WeekdayRhythm
 import app.tfdn.lirelle.feature.history.R
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.Month
-import java.time.Year
 import kotlin.math.roundToInt
 
 internal const val HistoryTabBarTag = "history-tab-bar"
@@ -62,19 +56,12 @@ internal const val StatsHeatmapTag = "stats-heatmap"
 private val StatsMaxWidth = 960.dp
 private val CardCorner = 14.dp
 private val AccentGold = Color(0xFFF2B544)
-private val HeatmapEmpty = Color(0xFFEFECE3)
-private val HeatmapLevel1 = Color(0xFFC9D4EE)
-private val HeatmapLevel2 = Color(0xFF8FA2D6)
-private val HeatmapLevel3 = Color(0xFF4D65A8)
-private val HeatmapLevel4 = Color(0xFF1F2A55)
+private val DarkBarMuted = Color(0xFF4F64A3)
+private const val DarkSurfaceLuminanceThreshold = 0.5f
 private val RhythmBarHeight = 76.dp
 private const val SecondsPerMinute = 60L
-private const val DaysInWeek = 7
 private const val MaxGenresShown = 8
 private const val PercentScale = 100.0
-private const val HeatmapLevel1Threshold = 900L
-private const val HeatmapLevel2Threshold = 2700L
-private const val HeatmapLevel3Threshold = 5400L
 private val WeekdayOrder = listOf(1, 2, 3, 4, 5, 6, 0)
 private val WeekdayLabelRes = listOf(
     R.string.stats_weekday_sun,
@@ -347,94 +334,6 @@ private fun KpiCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HeatmapCard(
-    calendar: ActivityCalendar,
-    loading: Boolean,
-    onSelectYear: (Int) -> Unit,
-    onOpenDay: (LocalDate) -> Unit,
-) {
-    val byDate = calendar.days.associateBy { it.day }
-    val weeks = buildCalendarWeeks(calendar.year)
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(StatsHeatmapTag),
-        shape = RoundedCornerShape(CardCorner),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.stats_calendar_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                if (calendar.availableYears.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        calendar.availableYears.forEach { year ->
-                            FilterChip(
-                                selected = year == calendar.year,
-                                onClick = { onSelectYear(year) },
-                                enabled = !loading,
-                                label = { WrappingLabel(year.toString()) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                weeks.forEach { week ->
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        week.forEach { date ->
-                            if (date == null) {
-                                Box(Modifier.size(12.dp))
-                            } else {
-                                val point = byDate[date]
-                                val cellColor = heatmapColor(point)
-                                Box(
-                                    modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(cellColor)
-                                        .clickable { onOpenDay(date) },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Text(
-                text = stringResource(R.string.stats_calendar_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
 @Composable
 private fun RhythmCard(rhythm: ActivityRhythm, modifier: Modifier = Modifier) {
     val byDay = rhythm.weekdays.associateBy { it.dayOfWeek }
@@ -478,42 +377,57 @@ private fun RhythmCard(rhythm: ActivityRhythm, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Bottom,
+                RhythmBars(
+                    byDay = byDay,
+                    maxSeconds = maxSeconds,
+                    favoriteDayOfWeek = rhythm.favoriteDayOfWeek,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RhythmBars(
+    byDay: Map<Int, WeekdayRhythm>,
+    maxSeconds: Long,
+    favoriteDayOfWeek: Int?,
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < DarkSurfaceLuminanceThreshold
+    val defaultBarColor = if (isDark) DarkBarMuted else MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        WeekdayOrder.forEach { dayNum ->
+            val seconds = byDay[dayNum]?.averageSeconds ?: 0L
+            val fraction = (seconds.toFloat() / maxSeconds.toFloat()).coerceIn(0.06f, 1f)
+            val barColor = if (dayNum == favoriteDayOfWeek) AccentGold else defaultBarColor
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(RhythmBarHeight),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
-                    WeekdayOrder.forEach { dayNum ->
-                        val seconds = byDay[dayNum]?.averageSeconds ?: 0L
-                        val fraction = (seconds.toFloat() / maxSeconds.toFloat()).coerceIn(0.06f, 1f)
-                        val isFav = dayNum == rhythm.favoriteDayOfWeek
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(RhythmBarHeight),
-                                contentAlignment = Alignment.BottomCenter,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(RhythmBarHeight * fraction)
-                                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                        .background(if (isFav) AccentGold else MaterialTheme.colorScheme.primary),
-                                )
-                            }
-                            Text(
-                                text = stringResource(WeekdayLabelRes[dayNum]),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(RhythmBarHeight * fraction)
+                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .background(barColor),
+                    )
                 }
+                Text(
+                    text = stringResource(WeekdayLabelRes[dayNum]),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -546,7 +460,13 @@ private fun GenreTimeCard(genres: GenreTimeBreakdown?, modifier: Modifier = Modi
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                val isDark = MaterialTheme.colorScheme.surface.luminance() < DarkSurfaceLuminanceThreshold
                 top.forEachIndexed { idx, item ->
+                    val barColor = when {
+                        idx == 0 -> AccentGold
+                        isDark -> DarkBarMuted
+                        else -> MaterialTheme.colorScheme.primary
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -569,7 +489,7 @@ private fun GenreTimeCard(genres: GenreTimeBreakdown?, modifier: Modifier = Modi
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = if (idx == 0) MaterialTheme.colorScheme.primary else AccentGold,
+                            color = barColor,
                             drawStopIndicator = {},
                         )
                     }
@@ -590,30 +510,4 @@ internal fun formatStatsDuration(seconds: Long): String {
     } else {
         stringResource(R.string.stats_duration_minutes, minutes)
     }
-}
-
-private fun heatmapColor(point: ActivityDayPoint?): Color {
-    val seconds = point?.totalSeconds ?: 0L
-    return when {
-        seconds <= 0L -> HeatmapEmpty
-        seconds < HeatmapLevel1Threshold -> HeatmapLevel1
-        seconds < HeatmapLevel2Threshold -> HeatmapLevel2
-        seconds < HeatmapLevel3Threshold -> HeatmapLevel3
-        else -> HeatmapLevel4
-    }
-}
-
-private fun buildCalendarWeeks(year: Int): List<List<LocalDate?>> {
-    val start = LocalDate.of(year, Month.JANUARY, 1)
-    val end = Year.of(year).atMonth(Month.DECEMBER).atEndOfMonth()
-    val leadingBlanks = (start.dayOfWeek.value - DayOfWeek.MONDAY.value + DaysInWeek) % DaysInWeek
-    val cells = mutableListOf<LocalDate?>()
-    repeat(leadingBlanks) { cells.add(null) }
-    var cursor = start
-    while (!cursor.isAfter(end)) {
-        cells.add(cursor)
-        cursor = cursor.plusDays(1)
-    }
-    while (cells.size % DaysInWeek != 0) cells.add(null)
-    return cells.chunked(DaysInWeek)
 }
