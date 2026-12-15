@@ -47,6 +47,15 @@ import app.tfdn.lirelle.feature.book.download.BookDownloadUiState
 import app.tfdn.lirelle.feature.book.download.BookDownloadViewModel
 import app.tfdn.lirelle.feature.book.download.DownloadActions
 import app.tfdn.lirelle.feature.book.download.FormatsSheet
+import app.tfdn.lirelle.feature.book.journal.BookJournalModal
+import app.tfdn.lirelle.feature.book.journal.BookJournalModalActions
+import app.tfdn.lirelle.feature.book.journal.BookJournalPart
+import app.tfdn.lirelle.feature.book.journal.BookJournalViewModel
+import app.tfdn.lirelle.feature.book.journal.JournalActions
+import app.tfdn.lirelle.feature.book.journal.JournalBlock
+import app.tfdn.lirelle.feature.book.journal.JournalEditorActions
+import app.tfdn.lirelle.feature.book.journal.JournalEditorModal
+import app.tfdn.lirelle.feature.book.journal.JournalTrashActions
 
 const val RefreshIndicatorTag = "book-refresh-indicator"
 
@@ -80,6 +89,7 @@ internal class BookLinks(
     val download: DownloadPart = DownloadPart(),
     val onOpenSeries: (SeriesId) -> Unit = {},
     val onOpenRating: () -> Unit = {},
+    val journal: BookJournalPart = BookJournalPart(),
     val offers: SourceCapabilities = SourceCapabilities.Everything,
 )
 
@@ -122,20 +132,30 @@ fun BookScreen(
         key = "book-download-$bookId",
         creationCallback = { it.create(bookId.value) },
     ),
+    journal: BookJournalViewModel = hiltViewModel<BookJournalViewModel, BookJournalViewModel.Factory>(
+        key = "book-journal-$bookId",
+        creationCallback = { it.create(bookId.value) },
+    ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val download by downloads.state.collectAsStateWithLifecycle()
+    val journalState by journal.state.collectAsStateWithLifecycle()
     OnShown(viewModel::onShown, viewModel::onHidden)
     // The formats of the book shown are what can be asked; a download asked keeps the page with the server's reading.
     val book = (state.book as? Loadable.Ready)?.value
     val reading = state.reading.takeUnless { state.offline }
+    val listening = (state.listening as? Loadable.Ready)?.value
     LaunchedEffect(book, reading) { book?.let { downloads.show(it, reading) } }
+    LaunchedEffect(book, state.offline) { if (book != null && !state.offline) journal.loadIfNeeded() }
     NotificationsQuestion(download.askNotifications, downloads::notificationsHandled)
     BookContent(
         state = state,
         onBack = onBack,
         onRetry = viewModel::load,
-        onRefresh = viewModel::refresh,
+        onRefresh = {
+            viewModel.refresh()
+            journal.refresh()
+        },
         onOpenBook = onOpenBook,
         onOpenAuthor = onOpenAuthor,
         onOpenGenre = onOpenGenre,
@@ -158,6 +178,35 @@ fun BookScreen(
             onOpen = viewModel::openRating,
             onClose = viewModel::closeRating,
             onRate = viewModel::setRating,
+        ),
+        journal = BookJournalPart(
+            state = journalState,
+            block = JournalActions(
+                onOpenAll = journal::openSheet,
+                onWrite = { journal.openCreateEditor(reading, listening) },
+                onRetry = journal::refresh,
+            ),
+            modal = BookJournalModalActions(
+                onClose = journal::closeSheet,
+                onSelectFilter = journal::selectFilter,
+                onWrite = { journal.openCreateEditor(reading, listening) },
+                onEdit = journal::openEditEditor,
+                trash = JournalTrashActions(
+                    onTrash = journal::trash,
+                    onRestore = journal::restore,
+                    onRequestPurge = journal::requestPurge,
+                    onDismissPurge = journal::dismissPurge,
+                    onConfirmPurge = journal::confirmPurge,
+                    onUndoShown = journal::undoShown,
+                ),
+            ),
+            editor = JournalEditorActions(
+                onBodyChange = journal::updateEditorBody,
+                onQuoteChange = journal::updateEditorQuote,
+                onToggleQuote = journal::toggleQuoteExpanded,
+                onSave = journal::saveEditor,
+                onDismiss = journal::closeEditor,
+            ),
         ),
         capabilities = viewModel.capabilities,
     )
@@ -195,6 +244,7 @@ fun BookContent(
     onOpenSeries: (SeriesId) -> Unit = {},
     onReadComic: (bookId: BookId, fromStart: Boolean) -> Unit = { _, _ -> },
     ratingActions: BookRatingActions = BookRatingActions(),
+    journal: BookJournalPart = BookJournalPart(),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
     val gone = state.offline && !state.noNetwork
@@ -208,6 +258,7 @@ fun BookContent(
         download = part,
         onOpenSeries = onOpenSeries,
         onOpenRating = ratingActions.onOpen,
+        journal = journal,
         offers = capabilities,
     )
     val snackbars = remember { SnackbarHostState() }
@@ -245,6 +296,24 @@ fun BookContent(
             error = state.ratingError,
             onRate = ratingActions.onRate,
             onDismiss = ratingActions.onClose,
+        )
+    }
+    if (journal.state.sheetOpen && book != null && !state.offline) {
+        BookJournalModal(
+            bookTitle = book.title,
+            state = journal.state,
+            actions = journal.modal,
+        )
+    }
+    val editor = journal.state.editor
+    if (editor != null && !state.offline) {
+        JournalEditorModal(
+            state = editor,
+            onBodyChange = journal.editor.onBodyChange,
+            onQuoteChange = journal.editor.onQuoteChange,
+            onToggleQuote = journal.editor.onToggleQuote,
+            onSave = journal.editor.onSave,
+            onDismiss = journal.editor.onDismiss,
         )
     }
 }
@@ -375,6 +444,12 @@ private fun LowerBlocks(book: BookDetail, state: BookUiState, links: BookLinks) 
         else -> R.string.reading_device_note
     }
     ReadingBlock(book, state.reading, positionNote, sessions = links.offers.readingSessions)
+    if (!state.offline) {
+        JournalBlock(
+            state = links.journal.state,
+            actions = links.journal.block,
+        )
+    }
     AboutBlock(book, links.onOpenGenre, genres = links.offers.genres)
     FilesBlock(book)
     DetailsBlock(book)

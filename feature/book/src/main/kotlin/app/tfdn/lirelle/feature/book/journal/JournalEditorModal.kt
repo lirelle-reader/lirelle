@@ -1,0 +1,208 @@
+package app.tfdn.lirelle.feature.book.journal
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
+import app.tfdn.lirelle.core.designsystem.WindowWidthClass
+import app.tfdn.lirelle.core.designsystem.WrappingLabel
+import app.tfdn.lirelle.core.ui.GripSheet
+import app.tfdn.lirelle.feature.book.R
+
+internal const val JournalEditorModalTag = "book-journal-editor"
+internal const val JournalBodyInputTag = "book-journal-body-input"
+internal const val JournalQuoteToggleTag = "book-journal-quote-toggle"
+internal const val JournalQuoteInputTag = "book-journal-quote-input"
+internal const val JournalSaveButtonTag = "book-journal-save"
+
+private val EditorDialogMaxWidth = 520.dp
+private val EditorCorner = 28.dp
+private const val BodyMinLines = 4
+private const val BodyMaxLines = 8
+private const val QuoteMinLines = 2
+private const val QuoteMaxLines = 5
+
+/** Create or edit modal for a single reading journal entry. */
+@Composable
+internal fun JournalEditorModal(
+    state: JournalEditorState,
+    onBodyChange: (String) -> Unit,
+    onQuoteChange: (String) -> Unit,
+    onToggleQuote: () -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .widthIn(max = EditorDialogMaxWidth)
+                    .fillMaxWidth()
+                    .testTag(JournalEditorModalTag),
+                shape = RoundedCornerShape(EditorCorner),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                JournalEditorContent(
+                    state = state,
+                    onBodyChange = onBodyChange,
+                    onQuoteChange = onQuoteChange,
+                    onToggleQuote = onToggleQuote,
+                    onSave = onSave,
+                    onDismiss = onDismiss,
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
+        }
+    } else {
+        GripSheet(
+            onDismissRequest = onDismiss,
+            modifier = Modifier.testTag(JournalEditorModalTag),
+        ) {
+            JournalEditorContent(
+                state = state,
+                onBodyChange = onBodyChange,
+                onQuoteChange = onQuoteChange,
+                onToggleQuote = onToggleQuote,
+                onSave = onSave,
+                onDismiss = onDismiss,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun JournalEditorContent(
+    state: JournalEditorState,
+    onBodyChange: (String) -> Unit,
+    onQuoteChange: (String) -> Unit,
+    onToggleQuote: () -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val positionText = formatJournalPosition(state.capturedPercent, state.capturedSeconds)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    if (state.isEditing) R.string.journal_editor_edit_title else R.string.journal_editor_new_title,
+                ),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (positionText != null) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    Text(
+                        text = stringResource(R.string.journal_captured_position, positionText),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = state.body,
+            onValueChange = onBodyChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(JournalBodyInputTag),
+            label = { Text(stringResource(R.string.journal_body_label)) },
+            placeholder = { Text(stringResource(R.string.journal_body_placeholder)) },
+            enabled = !state.saving,
+            minLines = BodyMinLines,
+            maxLines = BodyMaxLines,
+        )
+
+        TextButton(
+            onClick = onToggleQuote,
+            enabled = !state.saving,
+            modifier = Modifier.testTag(JournalQuoteToggleTag),
+        ) {
+            WrappingLabel(stringResource(R.string.journal_quote_toggle))
+        }
+
+        if (state.quoteExpanded) {
+            OutlinedTextField(
+                value = state.quote,
+                onValueChange = onQuoteChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(JournalQuoteInputTag),
+                label = { Text(stringResource(R.string.journal_quote_label)) },
+                placeholder = { Text(stringResource(R.string.journal_quote_placeholder)) },
+                enabled = !state.saving,
+                minLines = QuoteMinLines,
+                maxLines = QuoteMaxLines,
+            )
+        }
+
+        if (state.error) {
+            Text(
+                text = stringResource(R.string.journal_error_save),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            TextButton(onClick = onDismiss, enabled = !state.saving) {
+                WrappingLabel(stringResource(R.string.journal_cancel))
+            }
+            Button(
+                onClick = onSave,
+                enabled = state.canSave,
+                modifier = Modifier.testTag(JournalSaveButtonTag),
+            ) {
+                WrappingLabel(stringResource(R.string.journal_save))
+            }
+        }
+    }
+}

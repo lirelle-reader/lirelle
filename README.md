@@ -53,6 +53,8 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   to browse; each profile remembers its choice.
 - **Editions**: the page of a book lists the other editions of its work (another language, the audiobook, another
   printing), with their names and your progress in each from BookOrbit 3.10.0.
+- **Reading journal**: dated reflections and optional quotes per book from the book page (create, edit, trash, restore,
+  and permanently delete) when connected to a BookOrbit server with open journal routes.
 - **English and French**, and layouts made for tablets as well as phones.
 
 ## What it does not do

@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.source.bookorbit.di
 
 import app.tfdn.lirelle.core.library.AudioRepository
+import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
@@ -11,6 +12,8 @@ import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
+import app.tfdn.lirelle.source.bookorbit.library.BookJournalApi
+import app.tfdn.lirelle.source.bookorbit.library.DefaultBookJournalRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultLibraryRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultReaderRepository
 import app.tfdn.lirelle.source.bookorbit.library.LibraryApi
@@ -79,6 +82,28 @@ internal object BookOrbitLibraryModule {
         features: ServerFeatures,
         session: ProfileSession,
     ): ReaderRepository = DefaultReaderRepository(
+        api = api,
+        errors = ErrorMapper(json),
+        features = features,
+        serverUrl = { session.session.value.serverUrl },
+    )
+
+    @Provides
+    @ProfileScoped
+    fun bookJournalApi(
+        @AuthenticatedClient client: OkHttpClient,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+    ): ApiProvider<BookJournalApi> = ApiProvider(client, json, BookJournalApi::class.java)
+
+    @Provides
+    @ProfileScoped
+    @SourceOf(ServerKind.BookOrbit)
+    fun bookJournalRepository(
+        api: ApiProvider<BookJournalApi>,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+        features: ServerFeatures,
+        session: ProfileSession,
+    ): BookJournalRepository = DefaultBookJournalRepository(
         api = api,
         errors = ErrorMapper(json),
         features = features,

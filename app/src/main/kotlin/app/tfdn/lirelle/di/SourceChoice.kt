@@ -6,8 +6,10 @@ import app.tfdn.lirelle.core.downloads.DownloadRefusals
 import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.library.AudioBookmarkRepository
 import app.tfdn.lirelle.core.library.AudioRepository
+import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MarksRepository
+import app.tfdn.lirelle.core.library.NoOpBookJournalRepository
 import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
@@ -132,6 +134,15 @@ internal object ChosenLibraryModule {
         @SourceOf(ServerKind.Kavita) kavita: Provider<ReaderRepository>,
         @SourceOf(ServerKind.Audiobookshelf) audiobookshelf: Provider<ReaderRepository>,
     ): ReaderRepository = session.chosen(bookOrbit, komga, kavita, audiobookshelf)
+
+    @Provides
+    fun bookJournal(
+        session: ProfileSession,
+        @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<BookJournalRepository>,
+    ): BookJournalRepository = when (session.kind) {
+        ServerKind.BookOrbit -> bookOrbit.get()
+        else -> NoOpBookJournalRepository
+    }
 
     @Provides
     fun audio(

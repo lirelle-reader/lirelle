@@ -1,0 +1,303 @@
+package app.tfdn.lirelle.feature.book.journal
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.BookJournalRepository
+import app.tfdn.lirelle.core.library.model.BookJournalDraft
+import app.tfdn.lirelle.core.library.model.BookJournalEntry
+import app.tfdn.lirelle.core.library.model.BookJournalStatus
+import app.tfdn.lirelle.core.library.model.BookReading
+import app.tfdn.lirelle.core.library.model.PlaybackState
+import app.tfdn.lirelle.core.network.ApiResult
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** State for the create/edit journal entry modal. */
+data class JournalEditorState(
+    val clientId: String,
+    val isEditing: Boolean,
+    val body: String = "",
+    val quote: String = "",
+    val quoteExpanded: Boolean = false,
+    val capturedPercent: Double? = null,
+    val capturedSeconds: Double? = null,
+    val saving: Boolean = false,
+    val error: Boolean = false,
+) {
+    val canSave: Boolean get() = !saving && body.trim().isNotEmpty()
+}
+
+/** UI state for a book's reading journal on the book detail screen. */
+data class BookJournalUiState(
+    val supported: Boolean = false,
+    val loading: Boolean = false,
+    val loadError: Boolean = false,
+    val activeEntries: List<BookJournalEntry> = emptyList(),
+    val trashedEntries: List<BookJournalEntry> = emptyList(),
+    val sheetOpen: Boolean = false,
+    val filter: BookJournalStatus = BookJournalStatus.Active,
+    val editor: JournalEditorState? = null,
+    val pendingPurgeClientId: String? = null,
+    val busyClientId: String? = null,
+    val actionError: Boolean = false,
+    val undoTrashedClientId: String? = null,
+)
+
+@Suppress("TooManyFunctions")
+@HiltViewModel(assistedFactory = BookJournalViewModel.Factory::class)
+class BookJournalViewModel @AssistedInject constructor(
+    @Assisted bookIdText: String,
+    private val repository: BookJournalRepository,
+) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(bookIdText: String): BookJournalViewModel
+    }
+
+    private val bookId = BookId(bookIdText)
+    private var loadedOnce = false
+
+    private val _state = MutableStateFlow(BookJournalUiState())
+    val state: StateFlow<BookJournalUiState> = _state.asStateFlow()
+
+    /** Loads the journal once when the book page is online; no-op when already loaded. */
+    fun loadIfNeeded() {
+        if (loadedOnce) return
+        loadedOnce = true
+        refresh()
+    }
+
+    /** Reloads support status and active/trashed entries from the server. */
+    fun refresh() {
+        viewModelScope.launch {
+            val supported = repository.supportsJournal()
+            if (!supported) {
+                _state.update { it.copy(supported = false, loading = false, loadError = false) }
+                return@launch
+            }
+            _state.update { it.copy(supported = true, loading = true, loadError = false) }
+            val activeDeferred = async { repository.list(bookId, BookJournalStatus.Active) }
+            val trashedDeferred = async { repository.list(bookId, BookJournalStatus.Trashed) }
+            val activeResult = activeDeferred.await()
+            val trashedResult = trashedDeferred.await()
+            if (!repository.supportsJournal()) {
+                _state.update { BookJournalUiState(supported = false) }
+                return@launch
+            }
+            if (activeResult is ApiResult.Success) {
+                val trashed = (trashedResult as? ApiResult.Success)?.value ?: _state.value.trashedEntries
+                _state.update {
+                    it.copy(
+                        supported = true,
+                        loading = false,
+                        loadError = false,
+                        activeEntries = activeResult.value,
+                        trashedEntries = trashed,
+                    )
+                }
+            } else {
+                _state.update { it.copy(loading = false, loadError = true) }
+            }
+        }
+    }
+
+    fun openSheet(filter: BookJournalStatus = BookJournalStatus.Active) {
+        _state.update { it.copy(sheetOpen = true, filter = filter, actionError = false) }
+    }
+
+    fun closeSheet() {
+        _state.update { it.copy(sheetOpen = false, pendingPurgeClientId = null, actionError = false) }
+    }
+
+    fun selectFilter(filter: BookJournalStatus) {
+        _state.update { it.copy(filter = filter, actionError = false) }
+    }
+
+    fun openCreateEditor(reading: BookReading?, listening: PlaybackState?) {
+        val percent = reading?.progressPercent?.takeIf { it > 0 }?.toDouble()
+            ?: listening?.percentage?.takeIf { it > 0.0 }
+        val seconds = listening?.positionMs?.takeIf { it > 0L }?.let { it / MillisPerSecond }
+        _state.update {
+            it.copy(
+                editor = JournalEditorState(
+                    clientId = UUID.randomUUID().toString(),
+                    isEditing = false,
+                    capturedPercent = percent,
+                    capturedSeconds = seconds,
+                ),
+            )
+        }
+    }
+
+    fun openEditEditor(entry: BookJournalEntry) {
+        _state.update {
+            it.copy(
+                editor = JournalEditorState(
+                    clientId = entry.clientId,
+                    isEditing = true,
+                    body = entry.body,
+                    quote = entry.quote.orEmpty(),
+                    quoteExpanded = !entry.quote.isNullOrBlank(),
+                    capturedPercent = entry.positionPercent,
+                    capturedSeconds = entry.positionSeconds,
+                ),
+            )
+        }
+    }
+
+    fun closeEditor() {
+        _state.update { state ->
+            if (state.editor?.saving == true) state else state.copy(editor = null)
+        }
+    }
+
+    fun updateEditorBody(text: String) {
+        val clipped = text.take(BookJournalRepository.BodyMaxLength)
+        _state.update { it.copy(editor = it.editor?.copy(body = clipped, error = false)) }
+    }
+
+    fun updateEditorQuote(text: String) {
+        val clipped = text.take(BookJournalRepository.QuoteMaxLength)
+        _state.update { it.copy(editor = it.editor?.copy(quote = clipped, error = false)) }
+    }
+
+    fun toggleQuoteExpanded() {
+        _state.update { state ->
+            state.copy(editor = state.editor?.let { ed -> ed.copy(quoteExpanded = !ed.quoteExpanded) })
+        }
+    }
+
+    fun saveEditor() {
+        val editor = _state.value.editor ?: return
+        if (!editor.canSave) return
+        _state.update { it.copy(editor = editor.copy(saving = true, error = false)) }
+        viewModelScope.launch {
+            val result = if (editor.isEditing) {
+                repository.update(
+                    bookId = bookId,
+                    clientId = editor.clientId,
+                    body = editor.body,
+                    quote = editor.quote.takeIf { it.isNotBlank() },
+                )
+            } else {
+                repository.create(
+                    bookId = bookId,
+                    clientId = editor.clientId,
+                    draft = BookJournalDraft(
+                        body = editor.body,
+                        quote = editor.quote.takeIf { it.isNotBlank() },
+                        positionPercent = editor.capturedPercent,
+                        positionSeconds = editor.capturedSeconds,
+                    ),
+                    createdAt = Instant.now(),
+                )
+            }
+            when (result) {
+                is ApiResult.Success -> _state.update { state ->
+                    val updated = if (editor.isEditing) {
+                        state.activeEntries.map { if (it.clientId == result.value.clientId) result.value else it }
+                    } else {
+                        listOf(result.value) + state.activeEntries.filterNot { it.clientId == result.value.clientId }
+                    }
+                    state.copy(activeEntries = updated, editor = null, loadError = false)
+                }
+
+                is ApiResult.Failure -> {
+                    if (!repository.supportsJournal()) {
+                        _state.update { BookJournalUiState(supported = false) }
+                    } else {
+                        _state.update { it.copy(editor = it.editor?.copy(saving = false, error = true)) }
+                    }
+                }
+            }
+        }
+    }
+
+    fun trash(clientId: String) {
+        if (_state.value.busyClientId != null) return
+        _state.update { it.copy(busyClientId = clientId, actionError = false) }
+        viewModelScope.launch {
+            when (repository.trash(bookId, clientId)) {
+                is ApiResult.Success -> _state.update { state ->
+                    val moved = state.activeEntries.firstOrNull { it.clientId == clientId }
+                        ?.copy(deletedAt = Instant.now())
+                    state.copy(
+                        busyClientId = null,
+                        activeEntries = state.activeEntries.filterNot { it.clientId == clientId },
+                        trashedEntries = listOfNotNull(moved) +
+                            state.trashedEntries.filterNot { it.clientId == clientId },
+                        undoTrashedClientId = clientId,
+                    )
+                }
+
+                is ApiResult.Failure -> _state.update { it.copy(busyClientId = null, actionError = true) }
+            }
+        }
+    }
+
+    fun restore(clientId: String) {
+        if (_state.value.busyClientId != null) return
+        _state.update { it.copy(busyClientId = clientId, actionError = false, undoTrashedClientId = null) }
+        viewModelScope.launch {
+            when (val result = repository.restore(bookId, clientId)) {
+                is ApiResult.Success -> _state.update { state ->
+                    state.copy(
+                        busyClientId = null,
+                        trashedEntries = state.trashedEntries.filterNot { it.clientId == clientId },
+                        activeEntries = (
+                            listOf(result.value) +
+                                state.activeEntries.filterNot { it.clientId == clientId }
+                            ).sortedByDescending { it.createdAt },
+                    )
+                }
+
+                is ApiResult.Failure -> _state.update { it.copy(busyClientId = null, actionError = true) }
+            }
+        }
+    }
+
+    fun requestPurge(clientId: String) {
+        _state.update { it.copy(pendingPurgeClientId = clientId) }
+    }
+
+    fun dismissPurge() {
+        _state.update { it.copy(pendingPurgeClientId = null) }
+    }
+
+    fun confirmPurge() {
+        val clientId = _state.value.pendingPurgeClientId ?: return
+        _state.update { it.copy(pendingPurgeClientId = null, busyClientId = clientId, actionError = false) }
+        viewModelScope.launch {
+            when (repository.purge(bookId, clientId)) {
+                is ApiResult.Success -> _state.update { state ->
+                    state.copy(
+                        busyClientId = null,
+                        trashedEntries = state.trashedEntries.filterNot { it.clientId == clientId },
+                    )
+                }
+
+                is ApiResult.Failure -> _state.update { it.copy(busyClientId = null, actionError = true) }
+            }
+        }
+    }
+
+    fun undoShown() {
+        _state.update { it.copy(undoTrashedClientId = null) }
+    }
+
+    private companion object {
+        const val MillisPerSecond = 1000.0
+    }
+}

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="section_journal">Reading journal</string>
+    <string name="journal_see_all">See all</string>
+    <string name="journal_write">Write</string>
+    <string name="journal_write_first">Write a journal entry</string>
+    <string name="journal_empty_hint">Capture thoughts, reactions, and quotes as you read.</string>
+    <string name="journal_filter_active">Active (%1$d)</string>
+    <string name="journal_filter_trash">Trash (%1$d)</string>
+    <string name="journal_empty_active">No journal entries yet.</string>
+    <string name="journal_empty_trash">Trash is empty.</string>
+    <string name="journal_new_entry">New entry</string>
+    <string name="journal_editor_new_title">New journal entry</string>
+    <string name="journal_editor_edit_title">Edit journal entry</string>
+    <string name="journal_body_label">Your thoughts</string>
+    <string name="journal_body_placeholder">Write a note about this book…</string>
+    <string name="journal_quote_toggle">Add a quote (optional)</string>
+    <string name="journal_quote_label">Quote</string>
+    <string name="journal_quote_placeholder">Paste or type a passage from the book…</string>
+    <string name="journal_captured_position">Position: %1$s</string>
+    <string name="journal_position_percent">%1$d%%</string>
+    <string name="journal_save">Save</string>
+    <string name="journal_cancel">Cancel</string>
+    <string name="journal_close">Close</string>
+    <string name="journal_edit">Edit</string>
+    <string name="journal_trash">Move to trash</string>
+    <string name="journal_restore">Restore</string>
+    <string name="journal_purge">Delete permanently</string>
+    <string name="journal_purge_title">Delete permanently?</string>
+    <string name="journal_purge_message">This journal entry will be permanently deleted and cannot be restored.</string>
+    <string name="journal_trashed_snackbar">Entry moved to trash.</string>
+    <string name="journal_undo">Undo</string>
+    <string name="journal_deleted_on">Deleted %1$s</string>
+    <string name="journal_error_load">Could not load the reading journal.</string>
+    <string name="journal_error_save">Could not save the journal entry.</string>
+    <string name="journal_error_action">Could not update the journal entry.</string>
+    <string name="journal_retry">Retry</string>
+</resources>
