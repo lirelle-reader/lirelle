@@ -217,5 +217,11 @@ class ReadingStatsViewModelTest {
         vm.selectReviewYear(prevYear)
         advanceUntilIdle()
         assertThat(vm.state.value.yearReview?.year).isEqualTo(prevYear)
+
+        repo.yearReviewError = ApiError.Unexpected
+        vm.selectReviewYear(currentYear)
+        advanceUntilIdle()
+        assertThat(vm.state.value.reviewError).isTrue()
+        assertThat(vm.state.value.yearReview).isNull()
     }
 }

@@ -71,17 +71,34 @@ internal fun YearReviewTab(
             state.reviewError && state.yearReview == null -> Column(
                 modifier = Modifier
                     .widthIn(max = ReviewMaxWidth)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.year_review_error, state.reviewYear),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                OutlinedButton(onClick = part.onRetryYearReview) {
-                    WrappingLabel(stringResource(R.string.stats_retry))
+                if (state.reviewAvailableYears.size > 1) {
+                    YearSelectorHeader(
+                        selectedYear = state.reviewYear,
+                        availableYears = state.reviewAvailableYears,
+                        partial = false,
+                        loading = state.reviewLoading,
+                        onSelectYear = part.onSelectReviewYear,
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.year_review_error, state.reviewYear),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    OutlinedButton(onClick = part.onRetryYearReview) {
+                        WrappingLabel(stringResource(R.string.stats_retry))
+                    }
                 }
             }
 

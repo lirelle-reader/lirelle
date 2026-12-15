@@ -109,17 +109,29 @@ class ReadingStatsViewModel @Inject constructor(
                 _state.update { ReadingStatsUiState(supported = false) }
                 return@launch
             }
-            _state.update { it.copy(reviewLoading = true, reviewError = false) }
-            when (val result = repository.yearReview(year)) {
-                is ApiResult.Success -> if (myGen == reviewGeneration) {
+            _state.update { cur ->
+                cur.copy(
+                    reviewLoading = true,
+                    reviewError = false,
+                    yearReview = cur.yearReview?.takeIf { it.year == year },
+                )
+            }
+            val reviewDeferred = async { repository.yearReview(year) }
+            val yearsDeferred = if (_state.value.overview == null) async { repository.activityCalendar(year) } else null
+            val result = reviewDeferred.await()
+            val extraYears = (yearsDeferred?.await() as? ApiResult.Success)?.value?.availableYears.orEmpty()
+            if (myGen != reviewGeneration) return@launch
+            if (!repository.supportsStats()) {
+                _state.update { ReadingStatsUiState(supported = false) }
+                return@launch
+            }
+            when (result) {
+                is ApiResult.Success -> {
                     val review = result.value
-                    _state.update { current ->
-                        val years = buildSet {
-                            addAll(current.reviewAvailableYears)
-                            add(review.year)
-                            review.previousYear?.year?.let(::add)
-                        }.sortedDescending()
-                        current.copy(
+                    _state.update { cur ->
+                        val extra = extraYears + listOfNotNull(review.year, review.previousYear?.year)
+                        val years = (cur.reviewAvailableYears + extra).distinct().sortedDescending()
+                        cur.copy(
                             supported = true,
                             reviewYear = review.year,
                             reviewAvailableYears = years,
@@ -130,12 +142,14 @@ class ReadingStatsViewModel @Inject constructor(
                     }
                 }
 
-                is ApiResult.Failure -> if (myGen == reviewGeneration) {
-                    if (!repository.supportsStats()) {
-                        _state.update { ReadingStatsUiState(supported = false) }
-                    } else {
-                        _state.update { it.copy(reviewLoading = false, reviewError = true) }
-                    }
+                is ApiResult.Failure -> _state.update { cur ->
+                    val years = (cur.reviewAvailableYears + extraYears).distinct().sortedDescending()
+                    cur.copy(
+                        reviewAvailableYears = years,
+                        reviewLoading = false,
+                        reviewError = true,
+                        yearReview = null,
+                    )
                 }
             }
         }
