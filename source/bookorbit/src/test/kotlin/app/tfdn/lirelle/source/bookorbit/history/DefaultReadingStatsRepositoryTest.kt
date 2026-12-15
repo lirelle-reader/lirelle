@@ -80,7 +80,7 @@ class DefaultReadingStatsRepositoryTest {
                 "year": 2026,
                 "goalBooks": 24,
                 "completedBooks": 19,
-                "projectedBooks": 20,
+                "projectedBooks": 19.9,
                 "status": "on_pace"
               },
               "rhythm": {

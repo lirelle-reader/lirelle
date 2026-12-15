@@ -40,7 +40,7 @@ internal data class ActivityGoalDto(
     val year: Int,
     val goalBooks: Int? = null,
     val completedBooks: Int = 0,
-    val projectedBooks: Int = 0,
+    val projectedBooks: Double = 0.0,
     val status: String? = null,
 )
 

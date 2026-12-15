@@ -29,6 +29,7 @@ import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 @Suppress("TooManyFunctions")
@@ -85,7 +86,7 @@ internal class DefaultReadingStatsRepository(
             year = dto.goal.year,
             goalBooks = dto.goal.goalBooks,
             completedBooks = dto.goal.completedBooks,
-            projectedBooks = dto.goal.projectedBooks,
+            projectedBooks = dto.goal.projectedBooks.roundToInt(),
             status = when (dto.goal.status) {
                 "ahead" -> GoalPaceStatus.Ahead
                 "on_pace" -> GoalPaceStatus.OnPace
