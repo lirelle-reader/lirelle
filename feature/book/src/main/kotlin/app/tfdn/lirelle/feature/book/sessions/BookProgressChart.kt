@@ -138,11 +138,13 @@ internal fun BookProgressChart(
         ) {
             drawCombinedChart(series = series, palette = palette)
         }
+        val projFraction = computeProjectionFraction(firstDay, lastRealDay, projectionDate)
         ChartAxisLabels(
             firstDay = firstDay,
             lastRealDay = lastRealDay,
             today = today,
             projectionDate = projectionDate,
+            projectionFraction = projFraction,
             projectionColor = palette.projectionColor,
             locale = locale,
         )
@@ -155,17 +157,25 @@ internal fun BookProgressChart(
     }
 }
 
+private fun computeProjectionFraction(
+    firstDay: LocalDate,
+    lastRealDay: LocalDate,
+    projectionDate: LocalDate?,
+): Float {
+    val proj = projectionDate ?: return 0f
+    val realDays = (ChronoUnit.DAYS.between(firstDay, lastRealDay) + 1L).coerceAtLeast(1L)
+    val projDays = ChronoUnit.DAYS.between(lastRealDay, proj).coerceAtLeast(1L)
+    return (projDays.toFloat() / (realDays + projDays).toFloat())
+        .coerceIn(MinProjectionWidthFraction, MaxProjectionWidthFraction)
+}
+
 private fun DrawScope.drawCombinedChart(series: ChartSeries, palette: ChartPalette) {
     val chartTop = 10.dp.toPx()
     val chartBottom = size.height - 6.dp.toPx()
     val chartHeight = (chartBottom - chartTop).coerceAtLeast(1f)
 
     val realDays = (ChronoUnit.DAYS.between(series.firstDay, series.lastRealDay) + 1L).coerceAtLeast(1L)
-    val projFraction = series.projectionDate?.let { proj ->
-        val projDays = ChronoUnit.DAYS.between(series.lastRealDay, proj).coerceAtLeast(1L)
-        (projDays.toFloat() / (realDays + projDays).toFloat())
-            .coerceIn(MinProjectionWidthFraction, MaxProjectionWidthFraction)
-    } ?: 0f
+    val projFraction = computeProjectionFraction(series.firstDay, series.lastRealDay, series.projectionDate)
     val realWidth = size.width * (1f - projFraction)
 
     val gridDash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
@@ -276,39 +286,52 @@ private fun DrawScope.drawProgressAndProjection(
     drawCircle(color = palette.lineColor, radius = 4.dp.toPx(), center = lastPt)
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun ChartAxisLabels(
     firstDay: LocalDate,
     lastRealDay: LocalDate,
     today: LocalDate,
     projectionDate: LocalDate?,
+    projectionFraction: Float,
     projectionColor: Color,
     locale: Locale,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = formatShortDate(firstDay, locale),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = if (lastRealDay == today) {
-                stringResource(R.string.sessions_chart_today)
-            } else {
-                formatShortDate(lastRealDay, locale)
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (projectionDate != null) {
+    val endLabel = if (lastRealDay == today) {
+        stringResource(R.string.sessions_chart_today)
+    } else {
+        formatShortDate(lastRealDay, locale)
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.weight((1f - projectionFraction).coerceAtLeast(MidGridFraction)),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(
-                text = stringResource(R.string.sessions_chart_projection_date, formatShortDate(projectionDate, locale)),
+                text = formatShortDate(firstDay, locale),
                 style = MaterialTheme.typography.labelSmall,
-                color = projectionColor,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                text = endLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        if (projectionDate != null && projectionFraction > 0f) {
+            Box(
+                modifier = Modifier.weight(projectionFraction),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.sessions_chart_projection_date,
+                        formatShortDate(projectionDate, locale),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = projectionColor,
+                )
+            }
         }
     }
 }

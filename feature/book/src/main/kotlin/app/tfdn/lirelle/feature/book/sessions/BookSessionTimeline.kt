@@ -344,7 +344,7 @@ internal fun sourceLabel(source: String): String = when (source.lowercase(Locale
     "watchos" -> stringResource(R.string.sessions_source_watchos)
     "kobo" -> stringResource(R.string.sessions_source_kobo)
     "koreader" -> stringResource(R.string.sessions_source_koreader)
-    "web" -> stringResource(R.string.sessions_source_web)
+    "web", "bookorbit" -> stringResource(R.string.sessions_source_web)
     "manual" -> stringResource(R.string.sessions_source_manual)
     else -> source
 }
