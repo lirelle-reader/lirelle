@@ -21,6 +21,7 @@ Lirelle is a client: it signs in to a server you or a friend runs, and reads, sh
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="200" alt="Read-along: the sentence being read is highlighted">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" width="200" alt="A page of Pepper&amp;Carrot">
 </p>
+<p align="center"><a href="https://www.youtube.com/watch?v=NtrIebKgAYQ">Watch the 40-second overview video</a></p>
 <p align="center"><sub>Pepper&amp;Carrot art: David Revoy, <a href="https://www.peppercarrot.com">www.peppercarrot.com</a> (CC BY 4.0).
 Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. See <a href="fastlane/CREDITS.md">the credits</a>.</sub></p>
 
