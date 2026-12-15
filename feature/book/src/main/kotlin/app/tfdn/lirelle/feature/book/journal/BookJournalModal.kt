@@ -22,6 +22,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -64,6 +65,7 @@ class BookJournalModalActions(
     val onSelectFilter: (BookJournalStatus) -> Unit = {},
     val onWrite: () -> Unit = {},
     val onEdit: (BookJournalEntry) -> Unit = {},
+    val onRetry: () -> Unit = {},
     val trash: JournalTrashActions = JournalTrashActions(),
 )
 
@@ -237,6 +239,7 @@ private fun BookJournalModalBody(
             }
 
             val shown = if (state.filter == BookJournalStatus.Active) state.activeEntries else state.trashedEntries
+            val showTrashError = state.filter == BookJournalStatus.Trashed && state.trashLoadError && shown.isEmpty()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -244,7 +247,21 @@ private fun BookJournalModalBody(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (shown.isEmpty()) {
+                if (showTrashError) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.journal_error_load),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        OutlinedButton(onClick = actions.onRetry) {
+                            WrappingLabel(stringResource(R.string.journal_retry))
+                        }
+                    }
+                } else if (shown.isEmpty()) {
                     Text(
                         text = stringResource(
                             if (state.filter == BookJournalStatus.Active) {
@@ -259,7 +276,7 @@ private fun BookJournalModalBody(
                     )
                 } else {
                     shown.forEach { entry ->
-                        val busy = state.busyClientId == entry.clientId
+                        val busy = entry.clientId in state.busyClientIds
                         JournalEntryCard(
                             entry = entry,
                             preview = false,

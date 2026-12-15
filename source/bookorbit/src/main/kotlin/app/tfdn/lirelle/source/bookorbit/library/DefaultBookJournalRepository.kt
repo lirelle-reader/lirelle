@@ -87,6 +87,7 @@ internal class DefaultBookJournalRepository(
     @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> call(block: suspend (BookJournalApi) -> T): ApiResult<T> {
         val remote = serverUrl()?.let(api::forServer) ?: return ApiResult.Failure(ApiError.SessionExpired)
+        if (!features.supportsAttestedRoutes()) return ApiResult.Failure(ApiError.Unexpected)
         return errors.call(CallKind.Authenticated) {
             try {
                 block(remote)

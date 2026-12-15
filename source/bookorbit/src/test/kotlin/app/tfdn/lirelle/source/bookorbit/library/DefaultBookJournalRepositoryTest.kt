@@ -72,8 +72,15 @@ class DefaultBookJournalRepositoryTest {
         }
     """.trimIndent()
 
+    private suspend fun unlockServer() {
+        server.enqueueJson("""{"settings":{}}""")
+        assertThat(repository.supportsJournal()).isTrue()
+        server.takeRequest()
+    }
+
     @Test
     fun `list queries active and trashed entries`() = runBlocking {
+        unlockServer()
         server.enqueueJson("[${entryJson()}]")
         server.enqueueJson("[${entryJson(deletedAt = "2026-12-15T08:00:00.000Z")}]")
 
@@ -92,6 +99,7 @@ class DefaultBookJournalRepositoryTest {
 
     @Test
     fun `create sends clientId, trimmed fields, and captured position`() = runBlocking {
+        unlockServer()
         server.enqueueJson(entryJson(), code = 201)
         val createdAt = Instant.parse("2026-12-14T21:14:00Z")
 
@@ -115,6 +123,7 @@ class DefaultBookJournalRepositoryTest {
 
     @Test
     fun `update explicitly sends null quote when cleared`() = runBlocking {
+        unlockServer()
         server.enqueueJson(entryJson(quote = null))
 
         val result = repository.update(bookId, clientId, body = "Updated", quote = "   ") as ApiResult.Success
@@ -130,6 +139,7 @@ class DefaultBookJournalRepositoryTest {
 
     @Test
     fun `trash, restore, and purge hit the expected routes`() = runBlocking {
+        unlockServer()
         server.enqueue(MockResponse.Builder().code(204).build())
         server.enqueueJson(entryJson())
         server.enqueue(MockResponse.Builder().code(204).build())
@@ -152,17 +162,20 @@ class DefaultBookJournalRepositoryTest {
     }
 
     @Test
-    fun `403 APP_ATTEST_REQUIRED on a journal call marks attested routes locked`() = runBlocking {
-        server.enqueueJson("""{"settings":{}}""")
-        assertThat(repository.supportsJournal()).isTrue()
+    fun `403 APP_ATTEST_REQUIRED on a journal call marks attested routes locked and blocks later requests`() =
+        runBlocking {
+            unlockServer()
 
-        server.enqueueJson(
-            """{"statusCode":403,"message":"App attestation required","errorCode":"APP_ATTEST_REQUIRED"}""",
-            code = 403,
-        )
-        val result = repository.list(bookId)
+            server.enqueueJson(
+                """{"statusCode":403,"message":"App attestation required","errorCode":"APP_ATTEST_REQUIRED"}""",
+                code = 403,
+            )
+            val result = repository.list(bookId)
+            val countAfterRefusal = server.requestCount
 
-        assertThat(result).isEqualTo(ApiResult.Failure(ApiError.Unexpected))
-        assertThat(repository.supportsJournal()).isFalse()
-    }
+            assertThat(result).isEqualTo(ApiResult.Failure(ApiError.Unexpected))
+            assertThat(repository.supportsJournal()).isFalse()
+            assertThat(repository.trash(bookId, clientId)).isEqualTo(ApiResult.Failure(ApiError.Unexpected))
+            assertThat(server.requestCount).isEqualTo(countAfterRefusal)
+        }
 }

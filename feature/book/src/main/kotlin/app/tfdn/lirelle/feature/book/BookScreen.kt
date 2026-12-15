@@ -191,6 +191,7 @@ fun BookScreen(
                 onSelectFilter = journal::selectFilter,
                 onWrite = { journal.openCreateEditor(reading, listening) },
                 onEdit = journal::openEditEditor,
+                onRetry = journal::refresh,
                 trash = JournalTrashActions(
                     onTrash = journal::trash,
                     onRestore = journal::restore,

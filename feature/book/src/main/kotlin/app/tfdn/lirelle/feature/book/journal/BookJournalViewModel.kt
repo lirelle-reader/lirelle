@@ -43,13 +43,14 @@ data class BookJournalUiState(
     val supported: Boolean = false,
     val loading: Boolean = false,
     val loadError: Boolean = false,
+    val trashLoadError: Boolean = false,
     val activeEntries: List<BookJournalEntry> = emptyList(),
     val trashedEntries: List<BookJournalEntry> = emptyList(),
     val sheetOpen: Boolean = false,
     val filter: BookJournalStatus = BookJournalStatus.Active,
     val editor: JournalEditorState? = null,
     val pendingPurgeClientId: String? = null,
-    val busyClientId: String? = null,
+    val busyClientIds: Set<String> = emptySet(),
     val actionError: Boolean = false,
     val undoTrashedClientId: String? = null,
 )
@@ -68,6 +69,7 @@ class BookJournalViewModel @AssistedInject constructor(
 
     private val bookId = BookId(bookIdText)
     private var loadedOnce = false
+    private var generation = 0L
 
     private val _state = MutableStateFlow(BookJournalUiState())
     val state: StateFlow<BookJournalUiState> = _state.asStateFlow()
@@ -81,30 +83,34 @@ class BookJournalViewModel @AssistedInject constructor(
 
     /** Reloads support status and active/trashed entries from the server. */
     fun refresh() {
+        val myGeneration = ++generation
         viewModelScope.launch {
             val supported = repository.supportsJournal()
+            if (myGeneration != generation) return@launch
             if (!supported) {
-                _state.update { it.copy(supported = false, loading = false, loadError = false) }
+                _state.update { it.copy(supported = false, loading = false, loadError = false, trashLoadError = false) }
                 return@launch
             }
-            _state.update { it.copy(supported = true, loading = true, loadError = false) }
+            _state.update { it.copy(supported = true, loading = true, loadError = false, trashLoadError = false) }
             val activeDeferred = async { repository.list(bookId, BookJournalStatus.Active) }
             val trashedDeferred = async { repository.list(bookId, BookJournalStatus.Trashed) }
             val activeResult = activeDeferred.await()
             val trashedResult = trashedDeferred.await()
+            if (myGeneration != generation) return@launch
             if (!repository.supportsJournal()) {
                 _state.update { BookJournalUiState(supported = false) }
                 return@launch
             }
             if (activeResult is ApiResult.Success) {
-                val trashed = (trashedResult as? ApiResult.Success)?.value ?: _state.value.trashedEntries
+                val trashedOk = trashedResult is ApiResult.Success
                 _state.update {
                     it.copy(
                         supported = true,
                         loading = false,
                         loadError = false,
+                        trashLoadError = !trashedOk,
                         activeEntries = activeResult.value,
-                        trashedEntries = trashed,
+                        trashedEntries = if (trashedOk) trashedResult.value else it.trashedEntries,
                     )
                 }
             } else {
@@ -158,9 +164,7 @@ class BookJournalViewModel @AssistedInject constructor(
     }
 
     fun closeEditor() {
-        _state.update { state ->
-            if (state.editor?.saving == true) state else state.copy(editor = null)
-        }
+        _state.update { it.copy(editor = null) }
     }
 
     fun updateEditorBody(text: String) {
@@ -182,6 +186,7 @@ class BookJournalViewModel @AssistedInject constructor(
     fun saveEditor() {
         val editor = _state.value.editor ?: return
         if (!editor.canSave) return
+        generation++
         _state.update { it.copy(editor = editor.copy(saving = true, error = false)) }
         viewModelScope.launch {
             val result = if (editor.isEditing) {
@@ -218,7 +223,8 @@ class BookJournalViewModel @AssistedInject constructor(
                     if (!repository.supportsJournal()) {
                         _state.update { BookJournalUiState(supported = false) }
                     } else {
-                        _state.update { it.copy(editor = it.editor?.copy(saving = false, error = true)) }
+                        // Re-open with the draft if the user dismissed the sheet while saving failed.
+                        _state.update { it.copy(editor = editor.copy(saving = false, error = true)) }
                     }
                 }
             }
@@ -226,15 +232,16 @@ class BookJournalViewModel @AssistedInject constructor(
     }
 
     fun trash(clientId: String) {
-        if (_state.value.busyClientId != null) return
-        _state.update { it.copy(busyClientId = clientId, actionError = false) }
+        if (clientId in _state.value.busyClientIds) return
+        generation++
+        _state.update { it.copy(busyClientIds = it.busyClientIds + clientId, actionError = false) }
         viewModelScope.launch {
             when (repository.trash(bookId, clientId)) {
                 is ApiResult.Success -> _state.update { state ->
                     val moved = state.activeEntries.firstOrNull { it.clientId == clientId }
                         ?.copy(deletedAt = Instant.now())
                     state.copy(
-                        busyClientId = null,
+                        busyClientIds = state.busyClientIds - clientId,
                         activeEntries = state.activeEntries.filterNot { it.clientId == clientId },
                         trashedEntries = listOfNotNull(moved) +
                             state.trashedEntries.filterNot { it.clientId == clientId },
@@ -242,19 +249,26 @@ class BookJournalViewModel @AssistedInject constructor(
                     )
                 }
 
-                is ApiResult.Failure -> _state.update { it.copy(busyClientId = null, actionError = true) }
+                is ApiResult.Failure -> handleActionFailure(clientId)
             }
         }
     }
 
     fun restore(clientId: String) {
-        if (_state.value.busyClientId != null) return
-        _state.update { it.copy(busyClientId = clientId, actionError = false, undoTrashedClientId = null) }
+        if (clientId in _state.value.busyClientIds) return
+        generation++
+        _state.update {
+            it.copy(
+                busyClientIds = it.busyClientIds + clientId,
+                actionError = false,
+                undoTrashedClientId = if (it.undoTrashedClientId == clientId) null else it.undoTrashedClientId,
+            )
+        }
         viewModelScope.launch {
             when (val result = repository.restore(bookId, clientId)) {
                 is ApiResult.Success -> _state.update { state ->
                     state.copy(
-                        busyClientId = null,
+                        busyClientIds = state.busyClientIds - clientId,
                         trashedEntries = state.trashedEntries.filterNot { it.clientId == clientId },
                         activeEntries = (
                             listOf(result.value) +
@@ -263,7 +277,7 @@ class BookJournalViewModel @AssistedInject constructor(
                     )
                 }
 
-                is ApiResult.Failure -> _state.update { it.copy(busyClientId = null, actionError = true) }
+                is ApiResult.Failure -> handleActionFailure(clientId)
             }
         }
     }
@@ -278,18 +292,34 @@ class BookJournalViewModel @AssistedInject constructor(
 
     fun confirmPurge() {
         val clientId = _state.value.pendingPurgeClientId ?: return
-        _state.update { it.copy(pendingPurgeClientId = null, busyClientId = clientId, actionError = false) }
+        if (clientId in _state.value.busyClientIds) return
+        generation++
+        _state.update {
+            it.copy(
+                pendingPurgeClientId = null,
+                busyClientIds = it.busyClientIds + clientId,
+                actionError = false,
+            )
+        }
         viewModelScope.launch {
             when (repository.purge(bookId, clientId)) {
                 is ApiResult.Success -> _state.update { state ->
                     state.copy(
-                        busyClientId = null,
+                        busyClientIds = state.busyClientIds - clientId,
                         trashedEntries = state.trashedEntries.filterNot { it.clientId == clientId },
                     )
                 }
 
-                is ApiResult.Failure -> _state.update { it.copy(busyClientId = null, actionError = true) }
+                is ApiResult.Failure -> handleActionFailure(clientId)
             }
+        }
+    }
+
+    private suspend fun handleActionFailure(clientId: String) {
+        if (!repository.supportsJournal()) {
+            _state.update { BookJournalUiState(supported = false) }
+        } else {
+            _state.update { it.copy(busyClientIds = it.busyClientIds - clientId, actionError = true) }
         }
     }
 
