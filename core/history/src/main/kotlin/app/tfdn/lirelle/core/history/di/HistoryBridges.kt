@@ -2,6 +2,7 @@ package app.tfdn.lirelle.core.history.di
 
 import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.history.ReadRecordCache
+import app.tfdn.lirelle.core.history.ReadingStatsRepository
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.entry
@@ -21,6 +22,8 @@ interface HistoryProfileEntry {
     fun historyRepository(): HistoryRepository
 
     fun historyReadRecordCache(): ReadRecordCache
+
+    fun readingStatsRepository(): ReadingStatsRepository
 }
 
 /**
@@ -38,4 +41,8 @@ internal object HistoryBridges {
     @Provides
     fun readRecordCache(current: CurrentProfile): ReadRecordCache =
         current.entry<HistoryProfileEntry>().historyReadRecordCache()
+
+    @Provides
+    fun readingStats(current: CurrentProfile): ReadingStatsRepository =
+        current.entry<HistoryProfileEntry>().readingStatsRepository()
 }

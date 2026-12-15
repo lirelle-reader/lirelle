@@ -53,6 +53,8 @@ private val Allowed: Map<String, String> = mapOf(
         "maps BookOrbit's history answers, numbered, to the history's models",
     "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/history/BookOrbitHistoryRepository.kt" to
         "asks BookOrbit for a finished reading's marks and rating by its number",
+    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/history/DefaultReadingStatsRepository.kt" to
+        "maps BookOrbit's daily session book ids, numbered, to opaque BookId",
     "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultLibraryRepository.kt" to
         "asks BookOrbit for books, series, authors and shelves by their numbers",
     "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultReaderRepository.kt" to

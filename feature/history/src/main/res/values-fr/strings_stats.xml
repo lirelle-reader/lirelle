@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_tab_log">Historique</string>
+    <string name="history_tab_stats">Statistiques</string>
+    <string name="stats_today">Aujourd\'hui</string>
+    <string name="stats_last_7_days">7 derniers jours</string>
+    <string name="stats_streak">Série en cours</string>
+    <string name="stats_goal_year">Objectif %1$d</string>
+    <string name="stats_books_ytd">Terminés en %1$d</string>
+    <string name="stats_goal_progress">%1$d / %2$d</string>
+    <string name="stats_goal_projection">Projection : %1$d</string>
+    <string name="stats_goal_ahead">En avance</string>
+    <string name="stats_goal_on_pace">En rythme</string>
+    <string name="stats_goal_behind">En retard</string>
+    <string name="stats_reading_listening">Lecture %1$s · Audio %2$s</string>
+    <string name="stats_delta_up">+%1$d\u00A0%% vs 7 j préc.</string>
+    <string name="stats_delta_down">%1$d\u00A0%% vs 7 j préc.</string>
+    <string name="stats_best_streak">Record : %1$d j</string>
+    <plurals name="stats_streak_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <string name="stats_calendar_title">Calendrier d\'activité</string>
+    <string name="stats_calendar_hint">Touchez un jour pour voir ses séances.</string>
+    <string name="stats_rhythm_title">Rythme hebdomadaire</string>
+    <string name="stats_rhythm_peak">Favori : %1$s · Pic : %2$d\u00A0h</string>
+    <string name="stats_rhythm_favorite">Jour favori : %1$s</string>
+    <string name="stats_rhythm_hour">Heure de pointe : %1$d\u00A0h</string>
+    <string name="stats_rhythm_empty">Pas encore assez de séances pour calculer votre rythme.</string>
+    <string name="stats_genres_title">Temps par genre</string>
+    <string name="stats_genres_empty">Aucun temps par genre enregistré pour le moment.</string>
+    <string name="stats_day_empty">Aucune séance enregistrée ce jour-là.</string>
+    <string name="stats_day_summary">%1$s · %2$d séances</string>
+    <string name="stats_day_type_read">Lecture</string>
+    <string name="stats_day_type_listen">Audio</string>
+    <string name="stats_day_untitled">Livre sans titre</string>
+    <string name="stats_day_close">Fermer</string>
+    <string name="stats_error_load">Impossible de charger les statistiques.</string>
+    <string name="stats_error_day">Impossible de charger les séances de ce jour.</string>
+    <string name="stats_retry">Réessayer</string>
+    <string name="stats_duration_hours_minutes">%1$d\u00A0h\u00A0%2$02d</string>
+    <string name="stats_duration_minutes">%1$d\u00A0min</string>
+    <string name="stats_duration_zero">0\u00A0min</string>
+    <string name="stats_weekday_mon">Lun</string>
+    <string name="stats_weekday_tue">Mar</string>
+    <string name="stats_weekday_wed">Mer</string>
+    <string name="stats_weekday_thu">Jeu</string>
+    <string name="stats_weekday_fri">Ven</string>
+    <string name="stats_weekday_sat">Sam</string>
+    <string name="stats_weekday_sun">Dim</string>
+</resources>

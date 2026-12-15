@@ -1,0 +1,157 @@
+package app.tfdn.lirelle.feature.history.stats
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.tfdn.lirelle.core.history.ReadingStatsRepository
+import app.tfdn.lirelle.core.history.model.ActivityCalendar
+import app.tfdn.lirelle.core.history.model.ActivityDayDetail
+import app.tfdn.lirelle.core.history.model.ActivityOverview
+import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
+import app.tfdn.lirelle.core.network.ApiResult
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Top-level tab of the History screen when detailed statistics are supported. */
+enum class HistoryTab { Log, Stats }
+
+/** Modal state when a user taps a calendar day to inspect its sessions. */
+data class DayDetailModalState(
+    val day: LocalDate,
+    val loading: Boolean = true,
+    val error: Boolean = false,
+    val detail: ActivityDayDetail? = null,
+)
+
+/** UI state for the BookOrbit Statistics tab in the History screen. */
+data class ReadingStatsUiState(
+    val supported: Boolean = false,
+    val activeTab: HistoryTab = HistoryTab.Log,
+    val loading: Boolean = false,
+    val loadError: Boolean = false,
+    val overview: ActivityOverview? = null,
+    val calendar: ActivityCalendar? = null,
+    val calendarLoading: Boolean = false,
+    val genres: GenreTimeBreakdown? = null,
+    val dayModal: DayDetailModalState? = null,
+)
+
+@HiltViewModel
+class ReadingStatsViewModel @Inject constructor(
+    private val repository: ReadingStatsRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ReadingStatsUiState())
+    val state: StateFlow<ReadingStatsUiState> = _state.asStateFlow()
+
+    private var statsLoaded = false
+    private var loadGeneration = 0L
+    private var calendarGeneration = 0L
+    private var dayGeneration = 0L
+
+    init {
+        viewModelScope.launch {
+            val supported = repository.supportsStats()
+            _state.update { it.copy(supported = supported) }
+        }
+    }
+
+    fun selectTab(tab: HistoryTab) {
+        _state.update { it.copy(activeTab = tab) }
+        if (tab == HistoryTab.Stats && !statsLoaded) {
+            statsLoaded = true
+            refresh()
+        }
+    }
+
+    fun refresh() {
+        val myGen = ++loadGeneration
+        viewModelScope.launch {
+            if (!repository.supportsStats()) {
+                _state.update { ReadingStatsUiState(supported = false) }
+                return@launch
+            }
+            _state.update { it.copy(loading = true, loadError = false) }
+            val overviewDeferred = async { repository.activityOverview() }
+            val genresDeferred = async { repository.genreTime() }
+            val overviewResult = overviewDeferred.await()
+            val genresResult = genresDeferred.await()
+            if (myGen != loadGeneration) return@launch
+            if (!repository.supportsStats()) {
+                _state.update { ReadingStatsUiState(supported = false) }
+                return@launch
+            }
+            if (overviewResult is ApiResult.Success) {
+                val genres = (genresResult as? ApiResult.Success)?.value ?: _state.value.genres
+                _state.update {
+                    it.copy(
+                        supported = true,
+                        loading = false,
+                        loadError = false,
+                        overview = overviewResult.value,
+                        calendar = overviewResult.value.calendar,
+                        genres = genres,
+                    )
+                }
+            } else {
+                _state.update { it.copy(loading = false, loadError = true) }
+            }
+        }
+    }
+
+    fun selectCalendarYear(year: Int) {
+        if (_state.value.calendar?.year == year) return
+        val myGen = ++calendarGeneration
+        _state.update { it.copy(calendarLoading = true) }
+        viewModelScope.launch {
+            when (val result = repository.activityCalendar(year)) {
+                is ApiResult.Success -> if (myGen == calendarGeneration) {
+                    _state.update { it.copy(calendar = result.value, calendarLoading = false) }
+                }
+
+                is ApiResult.Failure -> if (myGen == calendarGeneration) {
+                    if (!repository.supportsStats()) {
+                        _state.update { ReadingStatsUiState(supported = false) }
+                    } else {
+                        _state.update { it.copy(calendarLoading = false) }
+                    }
+                }
+            }
+        }
+    }
+
+    fun openDay(day: LocalDate) {
+        val myGen = ++dayGeneration
+        _state.update { it.copy(dayModal = DayDetailModalState(day = day, loading = true)) }
+        viewModelScope.launch {
+            when (val result = repository.activityDay(day)) {
+                is ApiResult.Success -> if (myGen == dayGeneration) {
+                    _state.update {
+                        it.copy(dayModal = DayDetailModalState(day = day, loading = false, detail = result.value))
+                    }
+                }
+
+                is ApiResult.Failure -> if (myGen == dayGeneration) {
+                    if (!repository.supportsStats()) {
+                        _state.update { ReadingStatsUiState(supported = false) }
+                    } else {
+                        _state.update {
+                            it.copy(dayModal = DayDetailModalState(day = day, loading = false, error = true))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun closeDay() {
+        dayGeneration++
+        _state.update { it.copy(dayModal = null) }
+    }
+}

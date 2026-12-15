@@ -4,6 +4,8 @@ import app.tfdn.lirelle.core.comics.PageSource
 import app.tfdn.lirelle.core.downloads.DownloadLocations
 import app.tfdn.lirelle.core.downloads.DownloadRefusals
 import app.tfdn.lirelle.core.history.HistoryRepository
+import app.tfdn.lirelle.core.history.NoOpReadingStatsRepository
+import app.tfdn.lirelle.core.history.ReadingStatsRepository
 import app.tfdn.lirelle.core.library.AudioBookmarkRepository
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.BookJournalRepository
@@ -188,6 +190,15 @@ internal object ChosenLibraryModule {
         @SourceOf(ServerKind.Kavita) kavita: Provider<HistoryRepository>,
         @SourceOf(ServerKind.Audiobookshelf) audiobookshelf: Provider<HistoryRepository>,
     ): HistoryRepository = session.chosen(bookOrbit, komga, kavita, audiobookshelf)
+
+    @Provides
+    fun readingStats(
+        session: ProfileSession,
+        @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<ReadingStatsRepository>,
+    ): ReadingStatsRepository = when (session.kind) {
+        ServerKind.BookOrbit -> bookOrbit.get()
+        else -> NoOpReadingStatsRepository
+    }
 
     @Provides
     fun capabilities(

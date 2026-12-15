@@ -3,6 +3,7 @@ package app.tfdn.lirelle.feature.history
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,11 @@ import app.tfdn.lirelle.core.history.model.HistoryPeriod
 import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.feature.history.stats.HistoryTab
+import app.tfdn.lirelle.feature.history.stats.HistoryTabStrip
+import app.tfdn.lirelle.feature.history.stats.ReadingStatsPart
+import app.tfdn.lirelle.feature.history.stats.ReadingStatsTab
+import app.tfdn.lirelle.feature.history.stats.ReadingStatsViewModel
 
 private val ContentMaxWidth = 600.dp
 
@@ -45,8 +51,10 @@ fun HistoryRoute(
     onOpenRead: (readId: ReadId, bookId: BookId?) -> Unit,
     onBack: () -> Unit,
     viewModel: HistoryViewModel = hiltViewModel(),
+    statsViewModel: ReadingStatsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val statsState by statsViewModel.state.collectAsStateWithLifecycle()
     HistoryScreen(
         state = state,
         onSelectPeriod = viewModel::selectPeriod,
@@ -56,6 +64,14 @@ fun HistoryRoute(
         onBack = onBack,
         onRetrySummary = viewModel::retrySummary,
         onRetryLog = viewModel::retryLog,
+        stats = ReadingStatsPart(
+            state = statsState,
+            onSelectTab = statsViewModel::selectTab,
+            onRefresh = statsViewModel::refresh,
+            onSelectYear = statsViewModel::selectCalendarYear,
+            onOpenDay = statsViewModel::openDay,
+            onCloseDay = statsViewModel::closeDay,
+        ),
     )
 }
 
@@ -71,6 +87,7 @@ fun HistoryScreen(
     onRetrySummary: () -> Unit,
     onRetryLog: () -> Unit,
     modifier: Modifier = Modifier,
+    stats: ReadingStatsPart = ReadingStatsPart(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -93,22 +110,35 @@ fun HistoryScreen(
             )
         },
     ) { padding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentAlignment = Alignment.TopCenter,
         ) {
-            LazyColumn(
-                modifier = Modifier.widthIn(max = ContentMaxWidth),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                item(key = "periods") { PeriodChips(state, onSelectPeriod) }
-                summaryItems(state, onRetrySummary)
-                if (state.capabilities.outcomes) {
-                    item(key = "outcomes") { OutcomeChips(state.outcomes, onToggleOutcome) }
+            if (stats.state.supported) {
+                HistoryTabStrip(activeTab = stats.state.activeTab, onSelect = stats.onSelectTab)
+            }
+            if (stats.state.supported && stats.state.activeTab == HistoryTab.Stats) {
+                ReadingStatsTab(part = stats, modifier = Modifier.weight(1f))
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.widthIn(max = ContentMaxWidth),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                    ) {
+                        item(key = "periods") { PeriodChips(state, onSelectPeriod) }
+                        summaryItems(state, onRetrySummary)
+                        if (state.capabilities.outcomes) {
+                            item(key = "outcomes") { OutcomeChips(state.outcomes, onToggleOutcome) }
+                        }
+                        logItems(state, onLoadMore, onOpenRead, onRetryLog)
+                    }
                 }
-                logItems(state, onLoadMore, onOpenRead, onRetryLog)
             }
         }
     }

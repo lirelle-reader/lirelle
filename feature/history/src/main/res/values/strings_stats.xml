@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_tab_log">History</string>
+    <string name="history_tab_stats">Statistics</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_last_7_days">Last 7 days</string>
+    <string name="stats_streak">Current streak</string>
+    <string name="stats_goal_year">Goal %1$d</string>
+    <string name="stats_books_ytd">Finished in %1$d</string>
+    <string name="stats_goal_progress">%1$d / %2$d</string>
+    <string name="stats_goal_projection">Projected: %1$d</string>
+    <string name="stats_goal_ahead">Ahead</string>
+    <string name="stats_goal_on_pace">On pace</string>
+    <string name="stats_goal_behind">Behind</string>
+    <string name="stats_reading_listening">Read %1$s · Listen %2$s</string>
+    <string name="stats_delta_up">+%1$d%% vs prev. 7d</string>
+    <string name="stats_delta_down">%1$d%% vs prev. 7d</string>
+    <string name="stats_best_streak">Best: %1$d d</string>
+    <plurals name="stats_streak_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="stats_calendar_title">Activity calendar</string>
+    <string name="stats_calendar_hint">Tap a day to view its sessions.</string>
+    <string name="stats_rhythm_title">Weekly rhythm</string>
+    <string name="stats_rhythm_peak">Favorite: %1$s · Peak: %2$d:00</string>
+    <string name="stats_rhythm_favorite">Favorite day: %1$s</string>
+    <string name="stats_rhythm_hour">Peak hour: %1$d:00</string>
+    <string name="stats_rhythm_empty">Not enough sessions yet to compute your rhythm.</string>
+    <string name="stats_genres_title">Time by genre</string>
+    <string name="stats_genres_empty">No genre reading time recorded yet.</string>
+    <string name="stats_day_empty">No sessions recorded on this day.</string>
+    <string name="stats_day_summary">%1$s · %2$d sessions</string>
+    <string name="stats_day_type_read">Reading</string>
+    <string name="stats_day_type_listen">Listening</string>
+    <string name="stats_day_untitled">Untitled book</string>
+    <string name="stats_day_close">Close</string>
+    <string name="stats_error_load">Could not load reading statistics.</string>
+    <string name="stats_error_day">Could not load sessions for this day.</string>
+    <string name="stats_retry">Retry</string>
+    <string name="stats_duration_hours_minutes">%1$d h %2$02d</string>
+    <string name="stats_duration_minutes">%1$d min</string>
+    <string name="stats_duration_zero">0 min</string>
+    <string name="stats_weekday_mon">Mon</string>
+    <string name="stats_weekday_tue">Tue</string>
+    <string name="stats_weekday_wed">Wed</string>
+    <string name="stats_weekday_thu">Thu</string>
+    <string name="stats_weekday_fri">Fri</string>
+    <string name="stats_weekday_sat">Sat</string>
+    <string name="stats_weekday_sun">Sun</string>
+</resources>
