@@ -172,6 +172,14 @@ private fun TieCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
+                if (!tie.outgoing) {
+                    Text(
+                        text = tie.otherName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(PillCorner),
                     color = MaterialTheme.colorScheme.secondaryContainer,
@@ -183,12 +191,14 @@ private fun TieCard(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                 }
-                Text(
-                    text = tie.otherName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                if (tie.outgoing) {
+                    Text(
+                        text = tie.otherName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
             val quote = tie.quotes.firstOrNull()?.quote?.takeIf { it.isNotBlank() }
             if (quote != null) {

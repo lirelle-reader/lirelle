@@ -38,6 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -59,6 +63,17 @@ private val TabCorner = 12.dp
 
 internal enum class StoryGuideTab { Recap, World }
 
+private class StoryGuideModalState(
+    val selectedTab: StoryGuideTab,
+    val onSelectTab: (StoryGuideTab) -> Unit,
+    val searchQuery: String,
+    val onSearchChange: (String) -> Unit,
+    val selectedKind: StoryEntityKind?,
+    val onSelectKind: (StoryEntityKind?) -> Unit,
+    val selectedEntityKey: String?,
+    val onSelectEntity: (String?) -> Unit,
+)
+
 /**
  * Modal presenting a spoiler-free [ScopedStoryGuide].
  * Uses a full-height [ModalBottomSheet] on compact phones and a centered [Dialog] on tablets,
@@ -72,6 +87,24 @@ fun StoryGuideModal(
     progressPercent: Int?,
     onDismiss: () -> Unit,
 ) {
+    val defaultTab = remember(guide) {
+        if (guide.summaries.isNotEmpty()) StoryGuideTab.Recap else StoryGuideTab.World
+    }
+    var selectedTab by rememberSaveable { mutableStateOf(defaultTab) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedKind by rememberSaveable { mutableStateOf<StoryEntityKind?>(null) }
+    var selectedEntityKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val modalState = StoryGuideModalState(
+        selectedTab = selectedTab,
+        onSelectTab = { selectedTab = it },
+        searchQuery = searchQuery,
+        onSearchChange = { searchQuery = it },
+        selectedKind = selectedKind,
+        onSelectKind = { selectedKind = it },
+        selectedEntityKey = selectedEntityKey,
+        onSelectEntity = { selectedEntityKey = it },
+    )
+
     val widthClass = LocalWindowWidthClass.current
     if (widthClass == WindowWidthClass.Compact) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -86,6 +119,7 @@ fun StoryGuideModal(
                 guide = guide,
                 progressPercent = progressPercent,
                 splitPane = false,
+                modalState = modalState,
                 onDismiss = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -114,6 +148,7 @@ fun StoryGuideModal(
                     guide = guide,
                     progressPercent = progressPercent,
                     splitPane = widthClass == WindowWidthClass.Expanded,
+                    modalState = modalState,
                     onDismiss = onDismiss,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -122,31 +157,25 @@ fun StoryGuideModal(
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun StoryGuideBody(
     bookTitle: String,
     guide: ScopedStoryGuide,
     progressPercent: Int?,
     splitPane: Boolean,
+    modalState: StoryGuideModalState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val defaultTab = remember(guide) {
-        if (guide.summaries.isNotEmpty()) StoryGuideTab.Recap else StoryGuideTab.World
-    }
-    var selectedTab by rememberSaveable { mutableStateOf(defaultTab) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedKind by rememberSaveable { mutableStateOf<StoryEntityKind?>(null) }
-    var selectedEntityKey by rememberSaveable { mutableStateOf<String?>(null) }
-
     val entitiesByKey = remember(guide.entities) { guide.entities.associateBy { it.key } }
-    val selectedEntity = selectedEntityKey?.let(entitiesByKey::get)
+    val selectedEntity = modalState.selectedEntityKey?.let(entitiesByKey::get)
 
     if (!splitPane && selectedEntity != null) {
         StoryGuideEntityDetailPane(
             entity = selectedEntity,
-            onBack = { selectedEntityKey = null },
-            onSelectEntity = { selectedEntityKey = it },
+            onBack = { modalState.onSelectEntity(null) },
+            onSelectEntity = modalState.onSelectEntity,
             modifier = modifier,
         )
         return
@@ -160,12 +189,12 @@ private fun StoryGuideBody(
             onDismiss = onDismiss,
         )
         StoryGuideTabBar(
-            selected = selectedTab,
-            onSelect = { selectedTab = it },
+            selected = modalState.selectedTab,
+            onSelect = modalState.onSelectTab,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        when (selectedTab) {
+        when (modalState.selectedTab) {
             StoryGuideTab.Recap -> StoryGuideRecapList(
                 guide = guide,
                 modifier = Modifier
@@ -174,12 +203,13 @@ private fun StoryGuideBody(
             )
             StoryGuideTab.World -> StoryGuideWorldArea(
                 guide = guide,
-                searchQuery = searchQuery,
-                onSearchChange = { searchQuery = it },
-                selectedKind = selectedKind,
-                onSelectKind = { selectedKind = it },
-                selectedEntityKey = selectedEntityKey ?: if (splitPane) guide.entities.firstOrNull()?.key else null,
-                onSelectEntity = { selectedEntityKey = it },
+                searchQuery = modalState.searchQuery,
+                onSearchChange = modalState.onSearchChange,
+                selectedKind = modalState.selectedKind,
+                onSelectKind = modalState.onSelectKind,
+                selectedEntityKey = modalState.selectedEntityKey
+                    ?: if (splitPane) guide.entities.firstOrNull()?.key else null,
+                onSelectEntity = modalState.onSelectEntity,
                 splitPane = splitPane,
                 entitiesByKey = entitiesByKey,
                 modifier = Modifier
@@ -327,7 +357,10 @@ private fun TabPill(
         color = bgColor,
         contentColor = fgColor,
         border = BorderStroke(width = 1.dp, color = borderColor),
-        modifier = modifier,
+        modifier = modifier.semantics {
+            this.selected = selected
+            this.role = Role.Tab
+        },
     ) {
         Box(
             modifier = Modifier

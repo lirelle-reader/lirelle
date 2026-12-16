@@ -111,7 +111,7 @@ internal fun PanelWindows(state: ReaderUiState, actions: ReaderActions, now: Ins
         ReaderSheet.StoryGuide -> state.storyGuide?.let { guide ->
             val loc = state.location
             val sectionFraction = if (loc?.page != null && loc.pages != null && loc.pages > 0) {
-                loc.page.toDouble() / loc.pages.toDouble()
+                (loc.page - 1).coerceAtLeast(0).toDouble() / loc.pages.toDouble()
             } else {
                 null
             }

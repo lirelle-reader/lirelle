@@ -1,6 +1,6 @@
 package app.tfdn.lirelle.core.library.model
 
-private const val FinishedThresholdPercent = 99.5
+private const val FinishedThresholdPercent = 100.0
 private const val PercentScale = 100.0
 private const val FirstSpineStep = 2
 private val CfiSpineRegex = Regex("""epubcfi\(/6/(\d+)""")

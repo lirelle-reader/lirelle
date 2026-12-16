@@ -166,6 +166,10 @@ class StoryGuideFilterTest {
         ).isEqualTo(StoryGuideCutoff.EndOfBook)
 
         assertThat(
+            StoryGuideFilter.cutoffFromBookProgress(sampleGuide, finished = false, percentage = 99.5, cfi = null),
+        ).isInstanceOf(StoryGuideCutoff.Position::class.java)
+
+        assertThat(
             StoryGuideFilter.cutoffFromBookProgress(
                 sampleGuide,
                 finished = false,
