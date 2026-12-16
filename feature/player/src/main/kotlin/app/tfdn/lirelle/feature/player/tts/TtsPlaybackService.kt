@@ -7,26 +7,39 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import app.tfdn.lirelle.feature.player.di.PlayerReceiverEntry
+import app.tfdn.lirelle.feature.player.service.sessionCovers
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Foreground service keeping server-side captioned TTS playing while the EPUB reader is closed or
  * the screen is locked, exposing a platform [MediaSession] + [Notification.MediaStyle] so Android's
  * system media controls (notification shade, lock screen, and headset buttons) drive playback.
  */
+@Suppress("TooManyFunctions") // Android foreground service + MediaSession + artwork loading.
 class TtsPlaybackService : Service() {
 
     private var mediaSession: MediaSession? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var artworkUrl: String? = null
+    private var artworkBitmap: Bitmap? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -65,9 +78,12 @@ class TtsPlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         mediaSession?.isActive = false
         mediaSession?.release()
         mediaSession = null
+        artworkUrl = null
+        artworkBitmap = null
         super.onDestroy()
     }
 
@@ -89,6 +105,7 @@ class TtsPlaybackService : Service() {
             return START_NOT_STICKY
         }
         val subtitle = subtitleFor(state)
+        maybeLoadArtwork(state.coverUrl)
         updateMediaSession(state, subtitle)
         val notification = buildNotification(state, subtitle)
         ServiceCompat.startForeground(
@@ -98,6 +115,31 @@ class TtsPlaybackService : Service() {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         return START_NOT_STICKY
+    }
+
+    private fun maybeLoadArtwork(url: String?) {
+        if (url == artworkUrl) return
+        artworkUrl = url
+        artworkBitmap = null
+        if (url.isNullOrBlank()) return
+        val entry = runCatching {
+            EntryPointAccessors.fromApplication(applicationContext, PlayerReceiverEntry::class.java)
+                .currentProfile()
+                .entry<PlayerProfileEntry>()
+        }.getOrNull() ?: return
+        val loader = entry.playbackParts().streams.sessionCovers(applicationContext)
+        serviceScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching { loader.loadBitmap(Uri.parse(url)).get() }.getOrNull()
+            } ?: return@launch
+            if (artworkUrl != url) return@launch
+            artworkBitmap = bitmap
+            val latest = currentController()?.state?.value ?: return@launch
+            val sub = subtitleFor(latest)
+            updateMediaSession(latest, sub)
+            getSystemService(NotificationManager::class.java)
+                ?.notify(NotificationId, buildNotification(latest, sub))
+        }
     }
 
     private fun currentController(): TtsController? = runCatching {
@@ -129,12 +171,11 @@ class TtsPlaybackService : Service() {
 
     private fun updateMediaSession(state: TtsSessionState, subtitle: String) {
         val session = mediaSession ?: return
-        session.setMetadata(
-            MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, state.title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
-                .build(),
-        )
+        val metadata = MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, state.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
+        artworkBitmap?.let { metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) }
+        session.setMetadata(metadata.build())
         val playbackState = when (state.status) {
             TtsStatus.Playing -> PlaybackState.STATE_PLAYING
             TtsStatus.Paused -> PlaybackState.STATE_PAUSED
@@ -167,7 +208,7 @@ class TtsPlaybackService : Service() {
             .setShowActionsInCompactView(0, 1, 2)
         mediaSession?.sessionToken?.let { style.setMediaSession(it) }
 
-        return Notification.Builder(this, ChannelId)
+        val builder = Notification.Builder(this, ChannelId)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle(state.title)
             .setContentText(subtitle)
@@ -177,6 +218,8 @@ class TtsPlaybackService : Service() {
             .setOngoing(state.status == TtsStatus.Playing || state.status == TtsStatus.Loading)
             .setOnlyAlertOnce(true)
             .setStyle(style)
+        artworkBitmap?.let { builder.setLargeIcon(it) }
+        return builder
             .addAction(
                 Notification.Action.Builder(
                     Icon.createWithResource(this, android.R.drawable.ic_media_previous),
