@@ -178,7 +178,7 @@ private fun onVolumeKey(event: KeyEvent, state: ReaderUiState, host: ReaderHostE
 /** The same rule as the view model's for a press: the option is on, the book is shown, nothing is above it. */
 private val ReaderUiState.takesVolumeKeys: Boolean
     get() = settings.volumeKeys && opened && openSheet == null && endPanel == null && externalLink == null &&
-        !noteOpen && highlightPanel == null
+        !noteOpen && highlightPanel == null && journalEditor == null && !tts.sheetOpen
 
 /** A window's callback that offers each key to [onKey] first, and is otherwise [wrapped]. */
 private class KeyInterceptor(

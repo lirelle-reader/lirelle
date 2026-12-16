@@ -1,6 +1,8 @@
 package app.tfdn.lirelle.feature.player.di
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.tfdn.lirelle.core.library.TtsRepository
@@ -28,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 private const val Tag = "PlayerController"
 
@@ -83,8 +86,16 @@ internal object PlayerControllerModule {
                 }
             },
         )
+        scope.launch {
+            playerController.state.collect { audio ->
+                if (audio.playing && tts.state.value != null) {
+                    tts.stop()
+                }
+            }
+        }
+        val mainHandler = Handler(Looper.getMainLooper())
         scope.coroutineContext[Job]?.invokeOnCompletion {
-            engine.release()
+            mainHandler.post { engine.release() }
             serviceHost.update(null)
         }
         return tts

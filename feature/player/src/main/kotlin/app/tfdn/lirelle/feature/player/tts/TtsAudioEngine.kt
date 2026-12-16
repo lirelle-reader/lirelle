@@ -20,6 +20,10 @@ interface TtsAudioEngine {
 
     fun playPreview(audioBytes: ByteArray, onDone: () -> Unit)
 
+    fun stopPreview() = Unit
+
+    fun setOnExternalPause(listener: (() -> Unit)?) = Unit
+
     fun pause()
 
     fun resume()
@@ -43,6 +47,12 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
     private var previewPlayer: ExoPlayer? = null
     private var completedCallback: (() -> Unit)? = null
     private var errorCallback: (() -> Unit)? = null
+    private var externalPauseCallback: (() -> Unit)? = null
+    private var resumeMainAfterPreview = false
+
+    override fun setOnExternalPause(listener: (() -> Unit)?) {
+        externalPauseCallback = listener
+    }
 
     private fun ensurePlayer(): ExoPlayer {
         player?.let { return it }
@@ -63,6 +73,15 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
                             }
                         }
 
+                        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                            val externalLoss = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
+                                reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+                            if (!playWhenReady && externalLoss) {
+                                resumeMainAfterPreview = false
+                                externalPauseCallback?.invoke()
+                            }
+                        }
+
                         override fun onPlayerError(error: PlaybackException) {
                             errorCallback?.invoke()
                         }
@@ -73,6 +92,7 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
     }
 
     override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) {
+        resumeMainAfterPreview = false
         val safeExt = format.filter { it.isLetterOrDigit() }.ifEmpty { "mp3" }
         val file = File(context.cacheDir, "tts_current.$safeExt")
         file.writeBytes(audioBytes)
@@ -85,10 +105,13 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
     }
 
     override fun playPreview(audioBytes: ByteArray, onDone: () -> Unit) {
+        val replacingPreview = previewPlayer != null
         previewPlayer?.release()
         previewPlayer = null
-        val resumeMain = player?.playWhenReady == true
-        if (resumeMain) player?.playWhenReady = false
+        if (!replacingPreview) {
+            resumeMainAfterPreview = player?.playWhenReady == true
+        }
+        if (resumeMainAfterPreview) player?.playWhenReady = false
         val file = File(context.cacheDir, "tts_preview.mp3")
         file.writeBytes(audioBytes)
         val attrs = AudioAttributes.Builder()
@@ -101,7 +124,9 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
                 finished = true
                 previewPlayer?.release()
                 previewPlayer = null
-                if (resumeMain) player?.playWhenReady = true
+                val shouldResume = resumeMainAfterPreview
+                resumeMainAfterPreview = false
+                if (shouldResume) player?.playWhenReady = true
                 onDone()
             }
         }
@@ -124,7 +149,14 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
             }
     }
 
+    override fun stopPreview() {
+        previewPlayer?.release()
+        previewPlayer = null
+        resumeMainAfterPreview = false
+    }
+
     override fun pause() {
+        resumeMainAfterPreview = false
         player?.playWhenReady = false
     }
 
@@ -133,6 +165,7 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
     }
 
     override fun stop() {
+        resumeMainAfterPreview = false
         completedCallback = null
         errorCallback = null
         player?.stop()
@@ -142,8 +175,10 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
     override fun currentPositionSec(): Double = (player?.currentPosition ?: 0L) / MillisPerSecond
 
     override fun release() {
+        resumeMainAfterPreview = false
         completedCallback = null
         errorCallback = null
+        externalPauseCallback = null
         player?.release()
         player = null
         previewPlayer?.release()

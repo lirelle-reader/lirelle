@@ -83,6 +83,7 @@ internal fun ReaderTopBar(
     onOpenNarration: () -> Unit = {},
     bookmarks: Boolean = true,
     tts: ReaderTtsUi = ReaderTtsUi(),
+    opened: Boolean = true,
 ) {
     Row(
         modifier = modifier
@@ -105,6 +106,7 @@ internal fun ReaderTopBar(
         } else if (tts.available) {
             IconButton(
                 onClick = if (tts.active) actions::openTtsSettings else actions::startTtsHere,
+                enabled = tts.active || opened,
                 modifier = Modifier
                     .size(BarRowHeight)
                     .testTag(ReaderTtsButtonTag),

@@ -59,7 +59,8 @@ internal fun ReaderTtsSlot(
     actions: ReaderTtsActions,
     modifier: Modifier = Modifier,
 ) {
-    if (shown.phase is ReaderPhase.Reading && shown.tts.active && !shown.controlsShown) {
+    val canOverlay = shown.phase is ReaderPhase.Reading && shown.tts.active
+    if (canOverlay && !shown.controlsShown && shown.selection == null) {
         ReaderTtsOverlay(
             tts = shown.tts,
             actions = actions,
@@ -173,7 +174,11 @@ private fun TtsLoadingPill(actions: ReaderTtsActions) {
                 strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.primary,
             )
-            SingleLineLabel(stringResource(R.string.reader_tts_synthesizing))
+            Text(
+                text = stringResource(R.string.reader_tts_synthesizing),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             IconButton(onClick = actions::ttsStop, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.reader_tts_stop))
             }

@@ -69,7 +69,7 @@ internal class ReaderTtsPart(
     fun start() {
         core.scope.launch {
             network.collect { net ->
-                val available = net.online && controller != null && repository.supportsTts()
+                val available = net.online && controller != null && repository.supportsTts() && network.value.online
                 core.update { it.copy(tts = it.tts.copy(available = available)) }
             }
         }
@@ -77,16 +77,31 @@ internal class ReaderTtsPart(
         core.scope.launch {
             activeController.state.collect { session ->
                 val mine = session?.takeIf { it.bookId == core.bookId }
-                core.update { it.copy(tts = it.tts.copy(session = mine)) }
+                core.update {
+                    it.copy(
+                        tts = it.tts.copy(
+                            session = mine,
+                            sheetOpen = if (mine == null) false else it.tts.sheetOpen,
+                        ),
+                    )
+                }
                 syncWebViewMark(mine, core.current.tts.following)
+                if (mine?.status == TtsStatus.Error) {
+                    refreshAvailability()
+                }
             }
         }
     }
 
     fun onResumed() {
-        if (!network.value.online || controller == null || core.current.tts.available) return
+        if (!network.value.online || controller == null) return
+        refreshAvailability()
+    }
+
+    private fun refreshAvailability() {
         core.scope.launch {
-            val available = network.value.online && repository.supportsTts()
+            val supported = network.value.online && controller != null && repository.supportsTts()
+            val available = supported && network.value.online
             core.update { it.copy(tts = it.tts.copy(available = available)) }
         }
     }
@@ -100,6 +115,7 @@ internal class ReaderTtsPart(
     fun onUserMove() {
         if (!core.current.tts.active || !core.current.tts.following) return
         core.update { it.copy(tts = it.tts.copy(following = false)) }
+        syncWebViewMark(core.current.tts.session, follow = false)
     }
 
     fun onMessage(message: PageMessage.TtsFound) {
@@ -123,7 +139,7 @@ internal class ReaderTtsPart(
     }
 
     override fun startTtsHere() {
-        if (!core.current.tts.available || controller == null) return
+        if (!core.current.opened || !core.current.tts.available || controller == null) return
         val id = nextRequestId++
         pendingRequestId = id
         core.driver.send(HostMessage.TtsFind(requestId = id, cfi = null))
@@ -131,7 +147,7 @@ internal class ReaderTtsPart(
 
     override fun startTtsFromSelection() {
         val cfi = core.current.selection?.cfi ?: return
-        if (!core.current.tts.available || controller == null) return
+        if (!core.current.opened || !core.current.tts.available || controller == null) return
         clearSelection()
         if (lastSentMark != null) {
             lastSentMark = null
@@ -161,6 +177,7 @@ internal class ReaderTtsPart(
     }
 
     override fun ttsStop() {
+        pendingRequestId = null
         controller?.stop()
         core.update { it.copy(tts = it.tts.copy(sheetOpen = false, following = true)) }
     }

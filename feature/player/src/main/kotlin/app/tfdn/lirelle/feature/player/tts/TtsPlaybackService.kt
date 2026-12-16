@@ -18,7 +18,7 @@ import android.os.IBinder
 import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
 import androidx.media3.common.util.UnstableApi
-import app.tfdn.lirelle.core.session.profile.entry
+import app.tfdn.lirelle.core.session.profile.openEntryOrNull
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import app.tfdn.lirelle.feature.player.di.PlayerReceiverEntry
@@ -130,7 +130,8 @@ class TtsPlaybackService : Service() {
         val entry = runCatching {
             EntryPointAccessors.fromApplication(applicationContext, PlayerReceiverEntry::class.java)
                 .currentProfile()
-                .entry<PlayerProfileEntry>()
+                .openEntryOrNull<PlayerProfileEntry>()
+                ?.entry
         }.getOrNull() ?: return
         val loader = entry.playbackParts().streams.sessionCovers(applicationContext)
         serviceScope.launch {
@@ -148,9 +149,11 @@ class TtsPlaybackService : Service() {
     }
 
     private fun currentController(): TtsController? = runCatching {
-        val profile = EntryPointAccessors.fromApplication(applicationContext, PlayerReceiverEntry::class.java)
+        EntryPointAccessors.fromApplication(applicationContext, PlayerReceiverEntry::class.java)
             .currentProfile()
-        profile.entry<PlayerProfileEntry>().ttsController()
+            .openEntryOrNull<PlayerProfileEntry>()
+            ?.entry
+            ?.ttsController()
     }.getOrNull()
 
     private fun ensureChannel() {

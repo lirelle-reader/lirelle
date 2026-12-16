@@ -29,6 +29,7 @@ const tts = {
     drawnBlockKey: null,
     cachedDoc: null,
     cachedRanges: [],
+    cachedTokensDoc: null,
     cachedTokensKey: null,
     cachedTokens: [],
 }
@@ -117,7 +118,7 @@ const normalizeToken = raw => (raw || '')
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
 
 const collectBlockTokens = (doc, blockRange, cacheKey) => {
-    if (tts.cachedTokensKey === cacheKey) return tts.cachedTokens
+    if (tts.cachedTokensDoc === doc && tts.cachedTokensKey === cacheKey) return tts.cachedTokens
     const textNodes = []
     const root = blockRange.commonAncestorContainer
     if (root.nodeType === Node.TEXT_NODE) {
@@ -142,6 +143,7 @@ const collectBlockTokens = (doc, blockRange, cacheKey) => {
             }
         }
     }
+    tts.cachedTokensDoc = doc
     tts.cachedTokensKey = cacheKey
     tts.cachedTokens = tokens
     return tokens
@@ -224,10 +226,21 @@ const renderMark = () => {
         return
     }
 
+    const wordRange = mark.word && !mark.paused
+        ? findWordRange(
+            content.doc,
+            range,
+            `${mark.sectionIndex}:${mark.blockIndex}`,
+            mark.word,
+            mark.wordIndex,
+        )
+        : null
+
     if (mark.follow && !tts.touching()) {
         const box = visibleBox(content.doc)
-        if (!isRangeVisible(content.doc, range, box)) {
-            tts.move(() => tts.view.renderer.scrollToAnchor(range))
+        const focusRange = wordRange || range
+        if (!isRangeVisible(content.doc, focusRange, box)) {
+            tts.move(() => tts.view.renderer.scrollToAnchor(focusRange))
         }
     }
 
@@ -246,20 +259,11 @@ const renderMark = () => {
                 content.overlayer.remove(WORD_KEY)
             } catch {}
         }
-        if (mark.word && !mark.paused) {
-            const wordRange = findWordRange(
-                content.doc,
-                range,
-                `${mark.sectionIndex}:${mark.blockIndex}`,
-                mark.word,
-                mark.wordIndex,
-            )
-            if (wordRange) {
-                content.overlayer.add(WORD_KEY, wordRange, drawRects, {
-                    color: WORD_ACCENT,
-                    opacity: 0.45,
-                })
-            }
+        if (wordRange) {
+            content.overlayer.add(WORD_KEY, wordRange, drawRects, {
+                color: WORD_ACCENT,
+                opacity: 0.45,
+            })
         }
     }
 }
@@ -281,6 +285,7 @@ export const resetTts = () => {
     tts.mark = null
     tts.cachedDoc = null
     tts.cachedRanges = []
+    tts.cachedTokensDoc = null
     tts.cachedTokensKey = null
     tts.cachedTokens = []
 }

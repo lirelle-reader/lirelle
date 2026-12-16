@@ -446,6 +446,7 @@ private fun TopChrome(
                     onOpenNarration = onOpenNarration,
                     bookmarks = state.capabilities.annotations,
                     tts = state.tts,
+                    opened = state.opened,
                 )
             }
             if (offered != null) {

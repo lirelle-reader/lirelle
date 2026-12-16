@@ -137,7 +137,7 @@ internal object BookOrbitLibraryModule {
         api = api,
         errors = ErrorMapper(json),
         features = features,
-        serverUrl = { session.session.value.serverUrl },
+        serverUrl = { session.session.value.serverUrl.takeIf { session.open } },
     )
 
     /** BookOrbit can do everything the app shows. */
