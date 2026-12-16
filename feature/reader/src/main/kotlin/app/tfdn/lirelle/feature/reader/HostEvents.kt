@@ -14,6 +14,7 @@ internal class HostEvents(
     private val marks: MarksPart,
     private val search: SearchPart,
     private val notes: NotesPart,
+    private val journal: ReaderJournalPart,
 ) : ReaderHostEvents {
 
     /** A second engine is a web view that replaced a dead one: the book opens again where it was. */
@@ -52,7 +53,7 @@ internal class HostEvents(
             core.update { it.copy(externalLink = null) }
             return true
         }
-        if (notes.onBack() || marks.onBack()) return true
+        if (journal.onBack() || notes.onBack() || marks.onBack()) return true
         val state = core.current
         when {
             state.openSheet != null -> core.update { under ->
@@ -78,7 +79,7 @@ internal class HostEvents(
     override fun onVolumeKey(volumeDown: Boolean): Boolean {
         val state = core.current
         val covered = state.openSheet != null || state.endPanel != null || state.externalLink != null ||
-            state.noteOpen || state.highlightPanel != null
+            state.noteOpen || state.highlightPanel != null || state.journalEditor != null
         if (!state.settings.volumeKeys || !state.opened || covered) return false
         core.turn(forward = volumeDown)
         return true

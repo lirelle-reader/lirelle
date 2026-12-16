@@ -111,4 +111,5 @@ interface PlayerActions :
     PlayerSettingsActions,
     LoadActions,
     BookmarkActions,
-    CastActions
+    CastActions,
+    PlayerJournalActions

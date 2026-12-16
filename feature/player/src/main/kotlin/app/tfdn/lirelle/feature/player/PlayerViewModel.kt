@@ -3,7 +3,9 @@ package app.tfdn.lirelle.feature.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.audio.bookmarks.AudioBookmarks
+import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
+import app.tfdn.lirelle.core.library.NoOpBookJournalRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.net.DeviceNetwork
@@ -52,6 +54,8 @@ class PlayerViewModel private constructor(
     private val marks: BookmarksPart,
     private val capabilities: SourceCapabilities,
     private val network: StateFlow<NetworkState>,
+    private val journalRepo: BookJournalRepository,
+    private val changes: ReadingChanges,
 ) : ViewModel(),
     PlayerActions,
     PlaybackControls by controller,
@@ -73,6 +77,7 @@ class PlayerViewModel private constructor(
         @PlayerControllerScope scope: CoroutineScope,
         capabilities: SourceCapabilities,
         deviceNetwork: DeviceNetwork,
+        journal: BookJournalRepository,
     ) : this(
         controller,
         library,
@@ -81,6 +86,7 @@ class PlayerViewModel private constructor(
         scope,
         capabilities,
         deviceNetwork.state,
+        journal,
     )
 
     internal constructor(
@@ -93,6 +99,7 @@ class PlayerViewModel private constructor(
         network: StateFlow<NetworkState> = MutableStateFlow(
             NetworkState(online = true, unmetered = true, localNetwork = true),
         ),
+        journal: BookJournalRepository = NoOpBookJournalRepository,
     ) : this(
         controller,
         JumpsPart(controller),
@@ -101,6 +108,8 @@ class PlayerViewModel private constructor(
         scope,
         capabilities,
         network,
+        journal,
+        changes,
     )
 
     /** A bookmark is gone to as a chapter is: [jumps] offers "Go back". */
@@ -112,6 +121,8 @@ class PlayerViewModel private constructor(
         scope: CoroutineScope,
         capabilities: SourceCapabilities,
         network: StateFlow<NetworkState>,
+        journal: BookJournalRepository,
+        changes: ReadingChanges,
     ) : this(
         controller,
         jumps,
@@ -119,6 +130,8 @@ class PlayerViewModel private constructor(
         BookmarksPart(bookmarks, scope, jumps::jumpTo),
         capabilities,
         network,
+        journal,
+        changes,
     )
 
     /** False when the source has no audiobooks: the player, reached by an old link, goes back (spec 2c). */
@@ -129,9 +142,12 @@ class PlayerViewModel private constructor(
     /** One collector: each event is delivered once, and kept until it is collected. */
     val events: Flow<PlayerEvent> = mutableEvents.receiveAsFlow()
 
+    private val journalPart = PlayerJournalPart(journalRepo, changes, viewModelScope) { state.value }
+
     init {
         // Collected in the view model's own scope: the controller, which outlives it, holds nothing of it.
         viewModelScope.launch { controller.closed.collect { mutableEvents.send(PlayerEvent.Leave) } }
+        journalPart.refreshSupport()
     }
 
     /** Whether the narration shown has had its [PlayerEvent.Leave]: once for each. */
@@ -148,6 +164,14 @@ class PlayerViewModel private constructor(
         .combine(marks.shown) { state, bookmarks -> state.copy(bookmarks = bookmarks) }
         .combine(listening.listened, listening::applyTo)
         .combine(network) { state, net -> state.copy(castAvailable = net.localNetwork) }
+        .combine(journalPart.state) { state, journal ->
+            val online = network.value.online && !state.offline
+            state.copy(
+                journalAvailable = online && state.bookId != null && !state.narrating && journal.supported,
+                journalEditor = journal.editor,
+                journalSaved = journal.saved,
+            )
+        }
         .map { it.copy(capabilities = capabilities) }
         .stateIn(
             viewModelScope,
@@ -159,7 +183,24 @@ class PlayerViewModel private constructor(
         )
 
     /** The screen came to the front. */
-    fun onShown() = controller.checkNewerPosition()
+    fun onShown() {
+        controller.checkNewerPosition()
+        journalPart.refreshSupport()
+    }
+
+    override fun openJournal() = journalPart.openJournal()
+
+    override fun updateJournalBody(text: String) = journalPart.updateJournalBody(text)
+
+    override fun updateJournalQuote(text: String) = journalPart.updateJournalQuote(text)
+
+    override fun toggleJournalQuote() = journalPart.toggleJournalQuote()
+
+    override fun saveJournal() = journalPart.saveJournal()
+
+    override fun closeJournal() = journalPart.closeJournal()
+
+    override fun journalSavedShown() = journalPart.journalSavedShown()
 
     /** The wait for nothing loaded, once started: one per screen, however many times it is asked. */
     private var leavingWhenEmpty: Job? = null

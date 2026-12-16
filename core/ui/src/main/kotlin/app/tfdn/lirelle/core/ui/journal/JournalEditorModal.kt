@@ -1,4 +1,4 @@
-package app.tfdn.lirelle.feature.book.journal
+package app.tfdn.lirelle.core.ui.journal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -30,13 +31,13 @@ import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.ui.GripSheet
-import app.tfdn.lirelle.feature.book.R
+import app.tfdn.lirelle.core.ui.R
 
-internal const val JournalEditorModalTag = "book-journal-editor"
-internal const val JournalBodyInputTag = "book-journal-body-input"
-internal const val JournalQuoteToggleTag = "book-journal-quote-toggle"
-internal const val JournalQuoteInputTag = "book-journal-quote-input"
-internal const val JournalSaveButtonTag = "book-journal-save"
+const val JournalEditorModalTag = "book-journal-editor"
+const val JournalBodyInputTag = "book-journal-body-input"
+const val JournalQuoteToggleTag = "book-journal-quote-toggle"
+const val JournalQuoteInputTag = "book-journal-quote-input"
+const val JournalSaveButtonTag = "book-journal-save"
 
 private val EditorDialogMaxWidth = 520.dp
 private val EditorCorner = 28.dp
@@ -45,15 +46,19 @@ private const val BodyMaxLines = 8
 private const val QuoteMinLines = 2
 private const val QuoteMaxLines = 5
 
-/** Create or edit modal for a single reading journal entry. */
+/**
+ * Shared create or edit modal for a single reading journal entry: bottom sheet on compact/medium
+ * windows, centered dialog on expanded tablet windows.
+ */
 @Composable
-internal fun JournalEditorModal(
+fun JournalEditorModal(
     state: JournalEditorState,
     onBodyChange: (String) -> Unit,
     onQuoteChange: (String) -> Unit,
     onToggleQuote: () -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
+    preferTimePosition: Boolean = false,
 ) {
     if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {
         Dialog(
@@ -71,6 +76,7 @@ internal fun JournalEditorModal(
             ) {
                 JournalEditorContent(
                     state = state,
+                    preferTimePosition = preferTimePosition,
                     onBodyChange = onBodyChange,
                     onQuoteChange = onQuoteChange,
                     onToggleQuote = onToggleQuote,
@@ -87,6 +93,7 @@ internal fun JournalEditorModal(
         ) {
             JournalEditorContent(
                 state = state,
+                preferTimePosition = preferTimePosition,
                 onBodyChange = onBodyChange,
                 onQuoteChange = onQuoteChange,
                 onToggleQuote = onToggleQuote,
@@ -102,6 +109,7 @@ internal fun JournalEditorModal(
 @Composable
 private fun JournalEditorContent(
     state: JournalEditorState,
+    preferTimePosition: Boolean,
     onBodyChange: (String) -> Unit,
     onQuoteChange: (String) -> Unit,
     onToggleQuote: () -> Unit,
@@ -109,7 +117,20 @@ private fun JournalEditorContent(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val positionText = formatJournalPosition(state.capturedPercent, state.capturedSeconds)
+    val positionText = formatJournalPosition(
+        percent = state.capturedPercent,
+        seconds = state.capturedSeconds,
+        preferTime = preferTimePosition,
+    )
+    val chapter = state.capturedChapter?.trim()?.takeIf { it.isNotEmpty() }
+    val contextPill = when {
+        chapter != null && positionText != null ->
+            stringResource(R.string.journal_captured_chapter_position, chapter, positionText)
+        chapter != null -> chapter
+        positionText != null -> stringResource(R.string.journal_captured_position, positionText)
+        else -> null
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -129,15 +150,17 @@ private fun JournalEditorContent(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            if (positionText != null) {
+            if (contextPill != null) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {
                     Text(
-                        text = stringResource(R.string.journal_captured_position, positionText),
+                        text = contextPill,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }

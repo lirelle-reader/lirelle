@@ -10,6 +10,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.AudioBookmark
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import app.tfdn.lirelle.feature.player.service.CastSessionExtras
 import java.time.Instant
 import kotlin.math.roundToLong
@@ -81,6 +82,9 @@ data class PlayerUiState(
     val capabilities: SourceCapabilities = SourceCapabilities.Everything,
     val cast: CastSessionExtras = CastSessionExtras.Empty,
     val castAvailable: Boolean = true,
+    val journalAvailable: Boolean = false,
+    val journalEditor: JournalEditorState? = null,
+    val journalSaved: Boolean = false,
 ) {
     /**
      * A narration is loaded, not an audiobook: the player screen is not for it (the reader is, through

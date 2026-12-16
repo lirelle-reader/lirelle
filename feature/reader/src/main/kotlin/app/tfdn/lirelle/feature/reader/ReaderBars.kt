@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.outlined.Toc
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.FilledTonalButton
@@ -53,6 +54,7 @@ internal const val ReaderTopBarTag = "reader-top-bar"
 internal const val ReaderBottomBarTag = "reader-bottom-bar"
 internal const val ReaderSliderTag = "reader-slider"
 internal const val ReaderStoryGuideTag = "reader-story-guide"
+internal const val ReaderJournalTag = "reader-journal"
 
 private const val Hundred = 100
 private const val Ellipsis = "…"
@@ -159,6 +161,8 @@ internal fun ReaderBottomBar(
     modifier: Modifier = Modifier,
     storyGuideAvailable: Boolean = false,
     onOpenStoryGuide: () -> Unit = {},
+    journalAvailable: Boolean = false,
+    onOpenJournal: () -> Unit = {},
 ) {
     val fraction = location?.fraction?.toFloat() ?: 0f
     // Where the finger holds the slider. On release the thumb is the book's again: the page says
@@ -199,6 +203,33 @@ internal fun ReaderBottomBar(
                     stateDescription = percent
                 },
         )
+        if (storyGuideAvailable || journalAvailable) {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (storyGuideAvailable) {
+                    BottomBarPill(
+                        icon = Icons.Outlined.AutoStories,
+                        label = stringResource(UiR.string.story_guide_short_label),
+                        tag = ReaderStoryGuideTag,
+                        onClick = onOpenStoryGuide,
+                    )
+                }
+                if (journalAvailable) {
+                    BottomBarPill(
+                        icon = Icons.Outlined.EditNote,
+                        label = stringResource(UiR.string.journal_short_label),
+                        tag = ReaderJournalTag,
+                        onClick = onOpenJournal,
+                    )
+                }
+            }
+        }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -208,25 +239,23 @@ internal fun ReaderBottomBar(
             TextButton(onClick = navigation::previousChapter, modifier = Modifier.heightIn(min = BarRowHeight)) {
                 SingleLineLabel(stringResource(R.string.reader_previous_chapter))
             }
-            if (storyGuideAvailable) {
-                FilledTonalButton(
-                    onClick = onOpenStoryGuide,
-                    modifier = Modifier
-                        .heightIn(min = BarRowHeight)
-                        .testTag(ReaderStoryGuideTag),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoStories,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    SingleLineLabel(stringResource(UiR.string.story_guide_short_label))
-                }
-            }
             TextButton(onClick = navigation::nextChapter, modifier = Modifier.heightIn(min = BarRowHeight)) {
                 SingleLineLabel(stringResource(R.string.reader_next_chapter))
             }
         }
+    }
+}
+
+@Composable
+private fun BottomBarPill(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier
+            .heightIn(min = BarRowHeight)
+            .testTag(tag),
+    ) {
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        SingleLineLabel(label)
     }
 }

@@ -111,7 +111,8 @@ interface ReaderActions :
     EndPanelActions,
     MarksActions,
     SearchActions,
-    ReaderNarrationActions
+    ReaderNarrationActions,
+    ReaderJournalActions
 
 /** What the screen and its window tell the reader. Call these on the main thread. */
 interface ReaderHostEvents {

@@ -46,6 +46,7 @@ import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.reader.marks.HighlightColour
 import app.tfdn.lirelle.feature.reader.narration.ReadFromHereRow
 import app.tfdn.lirelle.feature.reader.text.TextAction
+import app.tfdn.lirelle.core.ui.R as UiR
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -91,9 +92,10 @@ internal fun SelectionBar(
     modifier: Modifier = Modifier,
     onReadFromHere: (() -> Unit)? = null,
     annotations: Boolean = true,
+    journal: Boolean = false,
 ) {
     Layout(
-        content = { BarCard(offered, current, actions, onReadFromHere, annotations) },
+        content = { BarCard(offered, current, actions, onReadFromHere, annotations, journal) },
         modifier = modifier.fillMaxSize(),
     ) { measurables, constraints ->
         val margin = BarMargin.roundToPx()
@@ -143,12 +145,15 @@ private fun BarCard(
     actions: SelectionActions,
     onReadFromHere: (() -> Unit)?,
     annotations: Boolean,
+    journal: Boolean,
 ) {
     val translate = stringResource(R.string.reader_selection_translate)
     val define = stringResource(R.string.reader_selection_define)
     val note = stringResource(R.string.reader_selection_note)
+    val journalLabel = stringResource(UiR.string.journal_short_label)
     val buttons = buildList {
         if (annotations) add(BarAction(note, actions::noteOnSelection))
+        if (journal) add(BarAction(journalLabel, actions::journalOnSelection))
         if (TextAction.Translate in offered) add(BarAction(translate) { actions.selectionAction(TextAction.Translate) })
         if (TextAction.Define in offered) add(BarAction(define) { actions.selectionAction(TextAction.Define) })
         add(BarAction(stringResource(R.string.reader_selection_search), actions::searchSelection))

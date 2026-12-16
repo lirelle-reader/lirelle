@@ -10,6 +10,7 @@ import app.tfdn.lirelle.core.library.model.BookJournalStatus
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -22,21 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** State for the create/edit journal entry modal. */
-data class JournalEditorState(
-    val clientId: String,
-    val isEditing: Boolean,
-    val body: String = "",
-    val quote: String = "",
-    val quoteExpanded: Boolean = false,
-    val capturedPercent: Double? = null,
-    val capturedSeconds: Double? = null,
-    val saving: Boolean = false,
-    val error: Boolean = false,
-) {
-    val canSave: Boolean get() = !saving && body.trim().isNotEmpty()
-}
 
 /** UI state for a book's reading journal on the book detail screen. */
 data class BookJournalUiState(
@@ -79,6 +65,11 @@ class BookJournalViewModel @AssistedInject constructor(
         if (loadedOnce) return
         loadedOnce = true
         refresh()
+    }
+
+    /** Refreshes the journal if it was already loaded (e.g. returning from a reader). */
+    fun refreshIfLoaded() {
+        if (loadedOnce) refresh()
     }
 
     /** Reloads support status and active/trashed entries from the server. */
@@ -156,6 +147,7 @@ class BookJournalViewModel @AssistedInject constructor(
                     body = entry.body,
                     quote = entry.quote.orEmpty(),
                     quoteExpanded = !entry.quote.isNullOrBlank(),
+                    capturedChapter = entry.chapterTitle,
                     capturedPercent = entry.positionPercent,
                     capturedSeconds = entry.positionSeconds,
                 ),

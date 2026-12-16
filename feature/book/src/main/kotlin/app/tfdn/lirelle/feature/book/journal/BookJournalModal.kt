@@ -49,6 +49,7 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.BookJournalEntry
 import app.tfdn.lirelle.core.library.model.BookJournalStatus
 import app.tfdn.lirelle.core.ui.GripSheet
+import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.feature.book.R
 
 internal const val BookJournalModalTag = "book-journal-modal"
@@ -151,7 +152,7 @@ internal fun BookJournalModal(
             },
             dismissButton = {
                 TextButton(onClick = actions.trash.onDismissPurge) {
-                    WrappingLabel(stringResource(R.string.journal_cancel))
+                    WrappingLabel(stringResource(UiR.string.journal_cancel))
                 }
             },
         )

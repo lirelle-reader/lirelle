@@ -276,6 +276,11 @@ fun ReaderContent(
                             .windowInsetsPadding(WindowInsets.displayCutout),
                     )
                 }
+                JournalSavedSnackbar(
+                    saved = shown.journalSaved,
+                    onShown = actions::journalSavedShown,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
         }
         ReaderNarrationOverlays(
@@ -362,6 +367,7 @@ private fun PageWithRunningLines(
                     actions = actions,
                     onReadFromHere = actions::readFromSelection.takeIf { state.narrationOffered },
                     annotations = state.capabilities.annotations,
+                    journal = state.journalAvailable,
                 )
             }
         }
@@ -478,6 +484,8 @@ private fun BottomChrome(
                         modifier = Modifier.widthIn(max = BottomBarMaxWidth),
                         storyGuideAvailable = state.storyGuide != null,
                         onOpenStoryGuide = { actions.showSheet(ReaderSheet.StoryGuide) },
+                        journalAvailable = state.journalAvailable,
+                        onOpenJournal = actions::openJournal,
                     )
                 }
             }

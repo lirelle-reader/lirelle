@@ -40,13 +40,13 @@ import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.BookJournalEntry
 import app.tfdn.lirelle.core.library.model.BookJournalStatus
+import app.tfdn.lirelle.core.ui.journal.formatJournalPosition
 import app.tfdn.lirelle.feature.book.R
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlin.math.roundToInt
 
 internal const val JournalBlockTag = "book-journal-block"
 internal const val JournalWriteButtonTag = "book-journal-write"
@@ -55,8 +55,6 @@ internal const val JournalSeeAllButtonTag = "book-journal-see-all"
 private const val PreviewCount = 2
 private const val PreviewBodyMaxLines = 3
 private const val PreviewQuoteMaxLines = 2
-private const val SecondsPerHour = 3600
-private const val SecondsPerMinute = 60
 private val QuoteBarColor = Color(0xFFF2B544)
 private val CardCorner = 12.dp
 private val QuoteBarWidth = 3.dp
@@ -385,20 +383,6 @@ internal fun JournalQuoteBlock(quote: String, maxLines: Int = Int.MAX_VALUE) {
             overflow = if (maxLines < Int.MAX_VALUE) TextOverflow.Ellipsis else TextOverflow.Clip,
         )
     }
-}
-
-@Composable
-internal fun formatJournalPosition(percent: Double?, seconds: Double?): String? {
-    if (percent != null) {
-        return stringResource(R.string.journal_position_percent, percent.roundToInt())
-    }
-    if (seconds != null && seconds > 0.0) {
-        val total = seconds.roundToInt()
-        val hours = total / SecondsPerHour
-        val minutes = (total % SecondsPerHour) / SecondsPerMinute
-        return if (hours > 0) "${hours}h ${minutes.toString().padStart(2, '0')}" else "${minutes} min"
-    }
-    return null
 }
 
 internal fun formatJournalDate(instant: Instant, locale: Locale = Locale.getDefault()): String {

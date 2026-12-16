@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.core.downloads.DeviceCopyControl
 import app.tfdn.lirelle.core.downloads.DeviceCopySources
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
+import app.tfdn.lirelle.core.library.net.DeviceNetwork
+import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.reader.marks.Marks
 import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
 import app.tfdn.lirelle.feature.player.narration.NarrationActions
@@ -26,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -39,7 +43,7 @@ private fun mainScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.imme
 
 /** What a reader is made of besides its book, injected together. */
 @Suppress("LongParameterList") // Hilt dependency bundle for Reader.
-class ReaderServices @Inject constructor(
+class ReaderServices internal constructor(
     internal val opener: BookOpener,
     internal val sessions: ReadingSessionFactory,
     internal val repository: ReaderRepository,
@@ -50,7 +54,38 @@ class ReaderServices @Inject constructor(
     internal val textActions: TextActions,
     internal val narration: NarrationServices,
     internal val device: DeviceCopySources,
-)
+    internal val journal: BookJournalRepository,
+    internal val network: StateFlow<NetworkState>,
+) {
+    @Inject
+    constructor(
+        opener: BookOpener,
+        sessions: ReadingSessionFactory,
+        repository: ReaderRepository,
+        library: LibraryRepository,
+        settings: ReaderSettingsStore,
+        changes: ReadingChanges,
+        marks: Marks,
+        textActions: TextActions,
+        narration: NarrationServices,
+        device: DeviceCopySources,
+        journal: BookJournalRepository,
+        deviceNetwork: DeviceNetwork,
+    ) : this(
+        opener,
+        sessions,
+        repository,
+        library,
+        settings,
+        changes,
+        marks,
+        textActions,
+        narration,
+        device,
+        journal,
+        deviceNetwork.state,
+    )
+}
 
 /**
  * The parts of the reader, wired together. [scope] is the view model's; [lasting] outlives it. [capabilities]
@@ -83,10 +118,19 @@ internal class Reader(
 
     val search = SearchPart(core)
     private val notes = NotesPart(core)
-    val marks = MarksPart(core, services.marks, services.textActions, appearance, lasting, search::searchFor)
+    val journal = ReaderJournalPart(core, services.journal, services.network, services.changes)
+    val marks = MarksPart(
+        core,
+        services.marks,
+        services.textActions,
+        appearance,
+        lasting,
+        search::searchFor,
+        journal::openFromSelection,
+    )
     val chrome = Chrome(core, appearance, opening, marks)
     val prompts = Prompts(core)
-    val host = HostEvents(core, appearance, opening, endOfBook, navigation, marks, search, notes)
+    val host = HostEvents(core, appearance, opening, endOfBook, navigation, marks, search, notes, journal)
     // A source without read-along narrates nothing, even asked to by an old link (spec 2c).
     val narration = NarrationPart(
         core,
@@ -109,6 +153,7 @@ internal class Reader(
         }
         appearance.start()
         marks.start()
+        journal.start()
         narration.start()
         opening.start()
     }
@@ -141,6 +186,7 @@ class ReaderViewModel private constructor(private val reader: Reader) :
     MarkListActions by reader.marks.bookmarks,
     SearchActions by reader.search,
     ReaderNarrationActions by reader.narration,
+    ReaderJournalActions by reader.journal,
     ReaderHostEvents by reader.host {
 
     @AssistedInject

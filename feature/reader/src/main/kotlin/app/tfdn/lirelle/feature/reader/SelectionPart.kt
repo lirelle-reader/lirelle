@@ -26,6 +26,7 @@ internal class SelectionPart(
     private val appearance: Appearance,
     private val panel: HighlightPanelPart,
     private val search: (String) -> Unit,
+    private val onJournal: (SelectionUi) -> Unit = {},
 ) : SelectionActions {
 
     /** What the device offers is asked when a selection starts, not while its handles move. */
@@ -55,7 +56,7 @@ internal class SelectionPart(
             if (exactId != null) {
                 recolour(bookId, exactId, colour)
             } else {
-                addHighlight(bookId, selection.with(fileId, colour))
+                addHighlight(bookId, selection.toNewHighlight(fileId, colour, core.current.sectionLabels))
             }
         }
     }
@@ -70,7 +71,7 @@ internal class SelectionPart(
         if (!selection.fitsTheServer()) return
         val colour = HighlightColour.display(core.current.settings.lastHighlightColour)
         writes.launch { bookId ->
-            val id = addHighlight(bookId, selection.with(fileId, colour))
+            val id = addHighlight(bookId, selection.toNewHighlight(fileId, colour, core.current.sectionLabels))
             panel.open(HighlightPanelUi(id, selection.text, colour, "", "", focusNote = true, confirmDiscard = false))
         }
     }
@@ -88,6 +89,11 @@ internal class SelectionPart(
     override fun searchSelection() {
         val selection = take() ?: return
         search(selection.text)
+    }
+
+    override fun journalOnSelection() {
+        val selection = take() ?: return
+        onJournal(selection)
     }
 
     /** The system's back ends the selection. False when there was none. */
@@ -108,17 +114,17 @@ internal class SelectionPart(
      */
     private fun exactOf(selection: SelectionUi): Highlight? =
         selection.exactId?.let { id -> core.current.marks.highlights.firstOrNull { it.id == id } }
-
-    /** The chapter is the contents entry the selection's section belongs to. */
-    private fun SelectionUi.with(fileId: FileId, colour: String) = NewHighlight(
-        cfi = cfi,
-        fileId = fileId,
-        text = text,
-        color = colour,
-        note = null,
-        chapterTitle = core.current.sectionLabels.getOrNull(sectionIndex),
-    )
 }
+
+/** The chapter is the contents entry the selection's section belongs to. */
+private fun SelectionUi.toNewHighlight(fileId: FileId, colour: String, sectionLabels: List<String?>) = NewHighlight(
+    cfi = cfi,
+    fileId = fileId,
+    text = text,
+    color = colour,
+    note = null,
+    chapterTitle = sectionLabels.getOrNull(sectionIndex),
+)
 
 /** A highlight of a place longer than the server takes would be refused, and vanish: it is never made. */
 private fun SelectionUi.fitsTheServer() = cfi.length <= MaxHighlightCfiLength

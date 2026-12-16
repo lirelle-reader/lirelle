@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -57,6 +58,7 @@ import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ui.NotOffered
 import app.tfdn.lirelle.core.ui.OnShown
+import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarkEditing
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarkSnackbar
 import app.tfdn.lirelle.feature.player.bookmarks.PlayerBookmarks
@@ -68,6 +70,7 @@ import java.time.Instant
 
 internal const val PlayerMenuTag = "player-menu"
 internal const val PlayerCastButtonTag = "player-cast-button"
+internal const val PlayerJournalButtonTag = "player-journal-button"
 internal const val PlayerLoadingTag = "player-loading"
 internal const val PlayerRetryTag = "player-retry"
 
@@ -150,6 +153,8 @@ internal fun PlayerContent(
                         (state.castAvailable || state.cast.isConnected || state.cast.isConnecting),
                     cast = state.cast,
                     onCast = { sheet = PlayerSheet.Cast },
+                    showJournal = state.journalAvailable,
+                    onJournal = actions::openJournal,
                     onMinimise = onMinimise,
                     onOpenBook = onOpenBook,
                     onOpenSettings = onOpenSettings,
@@ -177,12 +182,18 @@ internal fun PlayerContent(
                 snackbar = { BookmarkSnackbar(it) },
             )
         }
+        PlayerJournalSnackbar(
+            saved = state.journalSaved,
+            onShown = actions::journalSavedShown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
         panel?.let {
             AudioEndPanel(it, state.title, state.listenedSeconds, actions, ratings = state.capabilities.ratings)
         }
     }
     PlayerSheets(sheet, state, actions, bookmarks, onDismiss = { sheet = null })
     bookmarks?.let { BookmarkEditing(state, it, actions) }
+    PlayerJournalEditor(state, actions)
 }
 
 /**
@@ -225,6 +236,8 @@ private fun PlayerTopBar(
     showCast: Boolean,
     cast: CastSessionExtras,
     onCast: () -> Unit,
+    showJournal: Boolean,
+    onJournal: () -> Unit,
     onMinimise: () -> Unit,
     onOpenBook: (BookId) -> Unit,
     onOpenSettings: () -> Unit,
@@ -275,6 +288,11 @@ private fun PlayerTopBar(
         }
         if (showCast) {
             CastTopBarButton(cast = cast, onClick = onCast)
+        }
+        if (showJournal) {
+            IconButton(onClick = onJournal, modifier = Modifier.testTag(PlayerJournalButtonTag)) {
+                Icon(Icons.Outlined.EditNote, contentDescription = stringResource(UiR.string.journal_add_entry))
+            }
         }
         Box {
             IconButton(onClick = { menu = true }, modifier = Modifier.testTag(PlayerMenuTag)) {

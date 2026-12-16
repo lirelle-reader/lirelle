@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
+import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.cache.CacheState
@@ -14,6 +15,7 @@ import app.tfdn.lirelle.core.reader.cache.ReaderCache
 import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
 import app.tfdn.lirelle.core.reader.sync.PositionSyncFactory
 import app.tfdn.lirelle.core.reader.sync.SessionClockFactory
+import app.tfdn.lirelle.core.testing.FakeBookJournalRepository
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
 import app.tfdn.lirelle.core.testing.FakeMarks
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
@@ -40,6 +42,7 @@ import java.time.ZoneOffset
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 
@@ -159,6 +162,8 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
     val kept = FakeKeptBookData()
     val downloads = FakeDownloads()
     val deletions = FakeClosingDeletions(downloads)
+    val journal = FakeBookJournalRepository()
+    val network = MutableStateFlow(NetworkState(online = true, unmetered = true, localNetwork = true))
 
     /** What the profile's source can do: everything, as BookOrbit, unless a test says otherwise. */
     var capabilities: SourceCapabilities = SourceCapabilities.Everything
@@ -199,6 +204,8 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
             textActions,
             narration,
             device,
+            journal,
+            network,
         )
         return ReaderViewModel("12", fromStart, narrate, services, scope.backgroundScope, capabilities)
     }

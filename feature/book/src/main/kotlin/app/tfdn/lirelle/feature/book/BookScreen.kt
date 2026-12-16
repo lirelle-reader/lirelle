@@ -48,6 +48,7 @@ import app.tfdn.lirelle.core.ui.NotificationsQuestion
 import app.tfdn.lirelle.core.ui.OnShown
 import app.tfdn.lirelle.core.ui.ServerFailureBar
 import app.tfdn.lirelle.core.ui.isNoNetwork
+import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.storyguide.StoryGuideModal
 import app.tfdn.lirelle.feature.book.download.BookDownloadUiState
 import app.tfdn.lirelle.feature.book.download.BookDownloadViewModel
@@ -60,7 +61,6 @@ import app.tfdn.lirelle.feature.book.journal.BookJournalViewModel
 import app.tfdn.lirelle.feature.book.journal.JournalActions
 import app.tfdn.lirelle.feature.book.journal.JournalBlock
 import app.tfdn.lirelle.feature.book.journal.JournalEditorActions
-import app.tfdn.lirelle.feature.book.journal.JournalEditorModal
 import app.tfdn.lirelle.feature.book.journal.JournalTrashActions
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsModal
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsPart
@@ -160,7 +160,13 @@ fun BookScreen(
     val download by downloads.state.collectAsStateWithLifecycle()
     val journalState by journal.state.collectAsStateWithLifecycle()
     val sessionsState by sessions.state.collectAsStateWithLifecycle()
-    OnShown(viewModel::onShown, viewModel::onHidden)
+    OnShown(
+        {
+            viewModel.onShown()
+            if (!state.offline) journal.refreshIfLoaded()
+        },
+        viewModel::onHidden,
+    )
     // The formats of the book shown are what can be asked; a download asked keeps the page with the server's reading.
     val book = (state.book as? Loadable.Ready)?.value
     val reading = state.reading.takeUnless { state.offline }

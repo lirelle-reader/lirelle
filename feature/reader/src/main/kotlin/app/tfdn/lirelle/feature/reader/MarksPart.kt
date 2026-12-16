@@ -30,10 +30,11 @@ internal class MarksPart(
     appearance: Appearance,
     lasting: CoroutineScope,
     search: (String) -> Unit,
+    onJournal: (SelectionUi) -> Unit = {},
 ) {
     private val writes = MarkWrites(lasting, marks, core.bookId)
     val panel = HighlightPanelPart(core, writes, appearance)
-    val selection = SelectionPart(core, writes, textActions, appearance, panel, search)
+    val selection = SelectionPart(core, writes, textActions, appearance, panel, search, onJournal)
     val bookmarks = BookmarkPart(core, writes)
 
     /** What the page holds of ours; null until it opened a book. */

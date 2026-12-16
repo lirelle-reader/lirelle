@@ -12,6 +12,9 @@ interface SelectionActions {
     /** "Note": a highlight in the last colour used, its panel open on the note; on an exact highlight, its panel. */
     fun noteOnSelection()
 
+    /** "Journal": opens the reading journal editor with the selected text pre-filled as a quote. */
+    fun journalOnSelection() = Unit
+
     /**
      * Translate, Define, Copy, Share, SearchWeb or another app, with the selected text. With the
      * highlight's panel open and no selection, with the highlighted text (the panel's Copy).

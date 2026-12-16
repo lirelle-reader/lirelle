@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.reader.marks.BookMarks
 import app.tfdn.lirelle.core.reader.marks.MarkId
 import app.tfdn.lirelle.core.reader.settings.ReaderSettings
+import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import app.tfdn.lirelle.feature.reader.bridge.PageBounds
 import app.tfdn.lirelle.feature.reader.bridge.SearchHit
 import app.tfdn.lirelle.feature.reader.bridge.TocEntry
@@ -242,6 +243,9 @@ data class ReaderUiState(
     val narration: ReaderNarrationUi = ReaderNarrationUi(),
     val storyGuide: StoryGuide? = null,
     val sectionIndex: Int = 0,
+    val journalAvailable: Boolean = false,
+    val journalEditor: JournalEditorState? = null,
+    val journalSaved: Boolean = false,
     val capabilities: SourceCapabilities = SourceCapabilities.Everything,
 )
 

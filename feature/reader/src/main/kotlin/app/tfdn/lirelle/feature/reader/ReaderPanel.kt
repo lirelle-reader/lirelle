@@ -3,21 +3,30 @@ package app.tfdn.lirelle.feature.reader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,8 +43,10 @@ import app.tfdn.lirelle.core.library.model.StoryGuideFilter
 import app.tfdn.lirelle.core.reader.marks.CfiOrder
 import app.tfdn.lirelle.core.reader.marks.Highlight
 import app.tfdn.lirelle.core.ui.GripSheet
+import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.core.ui.rememberDayLabels
 import app.tfdn.lirelle.core.ui.sheetListHeight
+import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.storyguide.StoryGuideModal
 import java.time.Instant
 
@@ -94,7 +105,8 @@ internal fun ReaderPanel(state: ReaderUiState, actions: ReaderActions, now: Inst
 internal val ReaderUiState.panelWindowOpen: Boolean
     get() = openSheet == ReaderSheet.Contents ||
         (openSheet == ReaderSheet.Search && search != null) ||
-        (openSheet == ReaderSheet.StoryGuide && storyGuide != null)
+        (openSheet == ReaderSheet.StoryGuide && storyGuide != null) ||
+        journalEditor != null
 
 /**
  * The panel of contents, bookmarks and notes, or the search's panel, whichever the state opens. The
@@ -130,6 +142,33 @@ internal fun PanelWindows(state: ReaderUiState, actions: ReaderActions, now: Ins
         }
         else -> Unit
     }
+    state.journalEditor?.let { editor ->
+        JournalEditorModal(
+            state = editor,
+            onBodyChange = actions::updateJournalBody,
+            onQuoteChange = actions::updateJournalQuote,
+            onToggleQuote = actions::toggleJournalQuote,
+            onSave = actions::saveJournal,
+            onDismiss = actions::closeJournal,
+        )
+    }
+}
+
+@Composable
+internal fun JournalSavedSnackbar(saved: Boolean, onShown: () -> Unit, modifier: Modifier = Modifier) {
+    val snackbar = remember { SnackbarHostState() }
+    val message = stringResource(UiR.string.journal_saved_snackbar)
+    LaunchedEffect(saved) {
+        if (!saved) return@LaunchedEffect
+        snackbar.showSnackbar(message = message, duration = SnackbarDuration.Short)
+        onShown()
+    }
+    SnackbarHost(
+        hostState = snackbar,
+        modifier = modifier.windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+        ),
+    )
 }
 
 /**
