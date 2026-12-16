@@ -30,6 +30,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private const val Tag = "PlayerController"
@@ -87,15 +90,21 @@ internal object PlayerControllerModule {
             },
         )
         scope.launch {
-            playerController.state.collect { audio ->
-                if (audio.playing && tts.state.value != null) {
-                    tts.stop()
+            tts.state.map { it != null }.distinctUntilChanged().collectLatest { active ->
+                if (active) {
+                    playerController.state.collect { audio ->
+                        if (audio.playing) tts.stop()
+                    }
                 }
             }
         }
-        val mainHandler = Handler(Looper.getMainLooper())
+        val mainLooper = Looper.getMainLooper()
         scope.coroutineContext[Job]?.invokeOnCompletion {
-            mainHandler.post { engine.release() }
+            if (mainLooper != null) {
+                Handler(mainLooper).post { engine.release() }
+            } else {
+                engine.release()
+            }
             serviceHost.update(null)
         }
         return tts
