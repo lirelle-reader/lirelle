@@ -15,6 +15,7 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.StoryEntityDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StoryGuidePayloadDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StoryJoinDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StorySpotDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.StoryThroughDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StoryTieDto
 import java.time.Instant
 
@@ -30,9 +31,15 @@ internal object StoryGuideMapper {
         entities = dto.entities.map(::mapEntity),
         ties = dto.ties.map(::mapTie),
         summaries = dto.summaries.map { s ->
-            StorySummary(through = StoryThrough(s.through.s, s.through.end), text = s.text)
+            StorySummary(through = mapThrough(s.through), text = s.text)
         },
     )
+
+    private fun mapThrough(dto: StoryThroughDto): StoryThrough {
+        val isEnd = dto.end ?: (dto.o == null)
+        val offset = if (isEnd) null else dto.o?.coerceAtLeast(0)
+        return StoryThrough(section = dto.s, end = isEnd, offset = offset)
+    }
 
     private fun mapSpot(dto: StorySpotDto) = StorySpot(
         section = dto.s,
@@ -44,8 +51,8 @@ internal object StoryGuideMapper {
         key = dto.key,
         name = dto.name,
         names = dto.names.map { StoryName(it.text, mapSpot(it.at)) },
-        lines = dto.lines.map { StoryTextEntry(StoryThrough(it.through.s, it.through.end), it.text) },
-        profiles = dto.profiles.map { StoryTextEntry(StoryThrough(it.through.s, it.through.end), it.text) },
+        lines = dto.lines.map { StoryTextEntry(mapThrough(it.through), it.text) },
+        profiles = dto.profiles.map { StoryTextEntry(mapThrough(it.through), it.text) },
         revealAt = mapSpot(dto.at),
     )
 
@@ -55,8 +62,8 @@ internal object StoryGuideMapper {
         kind = mapKind(dto.kind),
         names = dto.names.map { StoryName(it.text, mapSpot(it.at)) },
         joins = dto.joins.map(::mapJoin),
-        lines = dto.lines.map { StoryTextEntry(StoryThrough(it.through.s, it.through.end), it.text) },
-        profiles = dto.profiles.map { StoryTextEntry(StoryThrough(it.through.s, it.through.end), it.text) },
+        lines = dto.lines.map { StoryTextEntry(mapThrough(it.through), it.text) },
+        profiles = dto.profiles.map { StoryTextEntry(mapThrough(it.through), it.text) },
     )
 
     private fun mapTie(dto: StoryTieDto) = StoryTie(

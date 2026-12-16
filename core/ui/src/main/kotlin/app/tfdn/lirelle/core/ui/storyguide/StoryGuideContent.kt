@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
@@ -71,7 +72,7 @@ internal fun StoryGuideRecapList(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(guide.summaries, key = { it.sectionIndex }) { summary ->
+        itemsIndexed(guide.summaries, key = { index, summary -> "${summary.sectionIndex}:$index" }) { _, summary ->
             Surface(
                 shape = RoundedCornerShape(CardCorner),
                 color = MaterialTheme.colorScheme.surface,

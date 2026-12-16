@@ -16,10 +16,14 @@ data class StorySpot(
     val quote: String,
 )
 
-/** A chapter-end (or section-level) boundary through which a summary, line, or profile applies. */
+/**
+ * A boundary through which a summary, line, or profile applies: either the end of spine
+ * [section] (`end = true`) or a mid-section UTF-16 [offset] (`end = false`).
+ */
 data class StoryThrough(
     val section: Int,
     val end: Boolean,
+    val offset: Int? = null,
 )
 
 /** Category of an entity in a Story Guide. Unknown kinds map to [Other]. */

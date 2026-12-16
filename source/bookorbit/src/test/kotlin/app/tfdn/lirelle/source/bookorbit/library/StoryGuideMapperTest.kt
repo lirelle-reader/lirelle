@@ -73,4 +73,24 @@ class StoryGuideMapperTest {
         assertThat(mapped.ties.single().label).isEqualTo("works with")
         assertThat(mapped.summaries.single().text).isEqualTo("Holmes meets Watson.")
     }
+
+    @Test
+    fun mapsMidChapterThroughAnchorWithOffset() {
+        val dto = StoryGuidePayloadDto(
+            summaries = listOf(
+                StorySummaryDto(StoryThroughDto(s = 7, o = 12_000), "First half of chapter 7."),
+                StorySummaryDto(StoryThroughDto(s = 7, end = true), "Second half of chapter 7."),
+            ),
+        )
+
+        val mapped = StoryGuideMapper.map(dto)
+
+        assertThat(mapped.summaries).hasSize(2)
+        assertThat(mapped.summaries[0].through.section).isEqualTo(7)
+        assertThat(mapped.summaries[0].through.end).isFalse()
+        assertThat(mapped.summaries[0].through.offset).isEqualTo(12_000)
+        assertThat(mapped.summaries[1].through.section).isEqualTo(7)
+        assertThat(mapped.summaries[1].through.end).isTrue()
+        assertThat(mapped.summaries[1].through.offset).isNull()
+    }
 }

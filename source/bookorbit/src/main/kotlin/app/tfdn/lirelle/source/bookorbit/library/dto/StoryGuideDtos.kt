@@ -30,7 +30,8 @@ internal data class StorySpotDto(
 @Serializable
 internal data class StoryThroughDto(
     val s: Int,
-    val end: Boolean = true,
+    val o: Int? = null,
+    val end: Boolean? = null,
 )
 
 @Serializable

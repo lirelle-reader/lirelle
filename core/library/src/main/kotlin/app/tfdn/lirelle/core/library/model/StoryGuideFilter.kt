@@ -124,16 +124,7 @@ object StoryGuideFilter {
             )
         }
 
-        val summaries = guide.summaries
-            .filter { it.through.isPassed(cutoff) }
-            .sortedBy { it.through.section }
-            .map { summary ->
-                ScopedStorySummary(
-                    sectionIndex = summary.through.section,
-                    sectionTitle = sectionTitles[summary.through.section],
-                    text = summary.text,
-                )
-            }
+        val summaries = resolveSummaries(guide.summaries, cutoff, sectionTitles)
 
         val (rawEntities, keyRemap) = resolveEntities(guide.entities, cutoff)
         val byKey = rawEntities.associateBy { it.key }
@@ -168,6 +159,27 @@ object StoryGuideFilter {
             entities = entities,
         )
     }
+
+    private fun resolveSummaries(
+        summaries: List<StorySummary>,
+        cutoff: StoryGuideCutoff,
+        sectionTitles: Map<Int, String?>,
+    ): List<ScopedStorySummary> = summaries
+        .filter { it.through.isPassed(cutoff) }
+        .sortedWith(
+            compareBy(
+                { it.through.section },
+                { it.through.end },
+                { it.through.offset ?: Int.MAX_VALUE },
+            ),
+        )
+        .map { summary ->
+            ScopedStorySummary(
+                sectionIndex = summary.through.section,
+                sectionTitle = sectionTitles[summary.through.section],
+                text = summary.text,
+            )
+        }
 
     private fun cutoffFromPercentage(sections: List<StorySection>, percentage: Double): StoryGuideCutoff {
         val ordered = sections.sortedBy { it.index }
@@ -207,7 +219,7 @@ object StoryGuideFilter {
             val revealedJoins = partitionJoins(entity, cutoff, result, keyRemap)
             buildParentEntity(entity, revealedJoins, cutoff)?.let { result += it }
         }
-        return result to keyRemap
+        return result.distinctBy { it.key } to keyRemap
     }
 
     private fun partitionJoins(
@@ -358,6 +370,9 @@ private fun StorySpot.isBeforeOrAt(cutoff: StoryGuideCutoff): Boolean = when (cu
 private fun StoryThrough.isPassed(cutoff: StoryGuideCutoff): Boolean = when (cutoff) {
     StoryGuideCutoff.NotStarted -> false
     StoryGuideCutoff.EndOfBook -> true
-    is StoryGuideCutoff.Position ->
-        if (end) section < cutoff.section else section <= cutoff.section
+    is StoryGuideCutoff.Position -> when {
+        end -> section < cutoff.section
+        offset != null -> section < cutoff.section || (section == cutoff.section && offset <= cutoff.offset)
+        else -> section <= cutoff.section
+    }
 }

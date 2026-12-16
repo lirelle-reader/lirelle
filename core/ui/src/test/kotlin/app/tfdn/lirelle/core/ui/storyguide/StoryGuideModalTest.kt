@@ -142,4 +142,30 @@ class StoryGuideModalTest {
         rule.onAllNodesWithText("Sherlock Holmes").assertCountEquals(2)
         rule.onNodeWithText("Brilliant detective living at 221B Baker Street.").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun recapList_rendersMultipleSummariesForSameSectionWithoutKeyCollision() {
+        val multiPartGuide = scopedGuide.copy(
+            summaries = listOf(
+                ScopedStorySummary(sectionIndex = 7, sectionTitle = "Chapter 7", text = "First part of chapter 7."),
+                ScopedStorySummary(sectionIndex = 7, sectionTitle = "Chapter 7", text = "Second part of chapter 7."),
+            ),
+        )
+
+        rule.setContent {
+            CompositionLocalProvider(LocalWindowWidthClass provides WindowWidthClass.Compact) {
+                LirelleTheme {
+                    StoryGuideModal(
+                        bookTitle = "Red Mars",
+                        guide = multiPartGuide,
+                        progressPercent = 45,
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+        rule.onNodeWithText("First part of chapter 7.").assertIsDisplayed()
+        rule.onNodeWithText("Second part of chapter 7.").assertIsDisplayed()
+    }
 }

@@ -187,4 +187,35 @@ class StoryGuideFilterTest {
         assertThat(pctCutoff).isInstanceOf(StoryGuideCutoff.Position::class.java)
         assertThat((pctCutoff as StoryGuideCutoff.Position).section).isEqualTo(4)
     }
+
+    @Test
+    fun multiPartChapterSummaries_unlockByOffsetAndSortInReadingOrder() {
+        val longChapterGuide = StoryGuide(
+            format = 1,
+            builtAt = null,
+            language = "en",
+            sections = listOf(StorySection(index = 7, title = "Chapter 7", chars = 20_000)),
+            entities = emptyList(),
+            ties = emptyList(),
+            summaries = listOf(
+                StorySummary(StoryThrough(7, end = true), "Part 3."),
+                StorySummary(StoryThrough(7, end = false, offset = 12_000), "Part 2."),
+                StorySummary(StoryThrough(7, end = false, offset = 5_000), "Part 1."),
+            ),
+        )
+
+        val midChapter = StoryGuideFilter.scope(
+            longChapterGuide,
+            StoryGuideCutoff.Position(section = 7, offset = 6_000),
+        )
+        assertThat(midChapter.summaries.map { it.text }).containsExactly("Part 1.")
+
+        val afterChapter = StoryGuideFilter.scope(
+            longChapterGuide,
+            StoryGuideCutoff.Position(section = 8, offset = 0),
+        )
+        assertThat(afterChapter.summaries.map { it.text })
+            .containsExactly("Part 1.", "Part 2.", "Part 3.")
+            .inOrder()
+    }
 }
