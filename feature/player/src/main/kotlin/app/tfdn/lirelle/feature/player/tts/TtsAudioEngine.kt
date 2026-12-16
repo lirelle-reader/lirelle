@@ -86,23 +86,36 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
 
     override fun playPreview(audioBytes: ByteArray, onDone: () -> Unit) {
         previewPlayer?.release()
+        previewPlayer = null
+        val resumeMain = player?.playWhenReady == true
+        if (resumeMain) player?.playWhenReady = false
         val file = File(context.cacheDir, "tts_preview.mp3")
         file.writeBytes(audioBytes)
         val attrs = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
             .build()
+        var finished = false
+        val finish = {
+            if (!finished) {
+                finished = true
+                previewPlayer?.release()
+                previewPlayer = null
+                if (resumeMain) player?.playWhenReady = true
+                onDone()
+            }
+        }
         previewPlayer = ExoPlayer.Builder(context)
-            .setAudioAttributes(attrs, /* handleAudioFocus = */ true)
+            .setAudioAttributes(attrs, /* handleAudioFocus = */ false)
             .build()
             .also { exo ->
                 exo.addListener(
                     object : Player.Listener {
                         override fun onPlaybackStateChanged(playbackState: Int) {
-                            if (playbackState == Player.STATE_ENDED) onDone()
+                            if (playbackState == Player.STATE_ENDED) finish()
                         }
 
-                        override fun onPlayerError(error: PlaybackException) = onDone()
+                        override fun onPlayerError(error: PlaybackException) = finish()
                     },
                 )
                 exo.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))

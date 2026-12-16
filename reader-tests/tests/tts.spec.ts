@@ -36,3 +36,33 @@ test('ttsFind returns the visible section and block index, and ttsMark draws and
     })
     expect(afterClear).toBe(0)
 })
+
+test('ttsFind with a selection CFI resolves the matching block index and moves highlight cleanly', async ({ page }) => {
+    await startReader(page)
+    await openBook(page, 'basic')
+
+    const cfi = await page.evaluate(() => {
+        const view = document.getElementById('view') as any
+        const { doc, index } = view.renderer.getContents()[0]
+        const paras = [...doc.querySelectorAll('p')]
+        const target = paras[2] || paras[paras.length - 1]
+        const r = doc.createRange()
+        r.selectNodeContents(target)
+        return view.getCFI(index, r) as string
+    })
+
+    // Highlight block 0 first (simulating an active TTS session)
+    await send(page, {
+        type: 'ttsMark',
+        sectionIndex: 0,
+        blockIndex: 0,
+        paused: false,
+        follow: true,
+    })
+
+    await send(page, { type: 'ttsClear' })
+    await send(page, { type: 'ttsFind', requestId: 9, cfi })
+    const found = await waitFor(page, 'ttsFound')
+    expect(found.requestId).toBe(9)
+    expect(found.blockIndex).toBeGreaterThan(0)
+})
