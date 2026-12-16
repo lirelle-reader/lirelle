@@ -26,7 +26,8 @@ private const val SummarySeparator = " · "
 @Composable
 fun ReaderSheets(state: ReaderUiState, actions: ReaderActions, modifier: Modifier = Modifier) {
     val sheet = state.openSheet
-    if (sheet == null || sheet == ReaderSheet.Contents || sheet == ReaderSheet.Search) return
+    val settingsSheets = setOf(ReaderSheet.Settings, ReaderSheet.RunningLines, ReaderSheet.MoreOptions)
+    if (sheet !in settingsSheets) return
     ReaderChromeTheme(state.colours) {
         when (sheet) {
             ReaderSheet.RunningLines -> RunningLineSettings(state, actions, modifier)

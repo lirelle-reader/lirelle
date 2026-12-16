@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.feature.reader
 
+import app.tfdn.lirelle.core.library.LibraryRepository
+import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.feature.reader.bridge.BookFormat
 import app.tfdn.lirelle.feature.reader.bridge.HostMessage
 import kotlinx.coroutines.Deferred
@@ -15,12 +17,14 @@ internal class Opening(
     private val core: ReaderCore,
     private val opener: BookOpener,
     private val sessions: ReadingSessionFactory,
+    private val library: LibraryRepository,
     private val settingsLoaded: Deferred<Unit>,
     fromStart: Boolean,
 ) {
     /** Until the book was opened at its beginning once: opened again after a failure, it is where the user is. */
     private var startOver = fromStart
     private var job: Job? = null
+    private var guideJob: Job? = null
     private var finished = false
 
     fun start() {
@@ -76,6 +80,13 @@ internal class Opening(
         core.session = session
         core.restored = session.restore(fromStart = startOver)
         startOver = false
+        if (core.capabilities.storyGuide) {
+            guideJob?.cancel()
+            guideJob = core.scope.launch {
+                val guide = (library.storyGuide(book.file.id) as? ApiResult.Success)?.value
+                core.update { it.copy(storyGuide = guide) }
+            }
+        }
         settingsLoaded.await()
         show(book)
     }
@@ -87,6 +98,8 @@ internal class Opening(
 
     /** The position first, then the session; the book is closed and its place in the cache freed. */
     private fun release() {
+        guideJob?.cancel()
+        guideJob = null
         core.session?.close()
         core.session = null
         core.book?.close()
@@ -94,6 +107,6 @@ internal class Opening(
         core.restored = null
         core.lastCfi = null
         core.goBack.clear()
-        core.update { it.copy(location = null, goBackShown = false) }
+        core.update { it.copy(location = null, goBackShown = false, storyGuide = null) }
     }
 }

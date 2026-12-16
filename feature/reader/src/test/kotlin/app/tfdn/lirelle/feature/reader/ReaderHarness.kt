@@ -188,8 +188,18 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
         val opener = BookOpener(library, cache, { epub }, { webViewVersion }, kept, downloads)
         val narration = NarrationServices(player, maps, places, kept, downloads)
         val device = DeviceCopySources(downloads, deletions)
-        val services =
-            ReaderServices(opener, sessions, repository, settings, changes, marks, textActions, narration, device)
+        val services = ReaderServices(
+            opener,
+            sessions,
+            repository,
+            library,
+            settings,
+            changes,
+            marks,
+            textActions,
+            narration,
+            device,
+        )
         return ReaderViewModel("12", fromStart, narrate, services, scope.backgroundScope, capabilities)
     }
 

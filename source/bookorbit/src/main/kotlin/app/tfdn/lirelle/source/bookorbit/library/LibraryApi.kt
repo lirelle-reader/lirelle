@@ -16,9 +16,12 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.SeriesBooksPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SeriesPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SessionsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SmartScopeDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.StoryGuidePayloadDto
 import kotlinx.serialization.json.JsonObject
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -107,6 +110,13 @@ internal interface LibraryApi {
         @Query("page") page: Int,
         @Query("pageSize") pageSize: Int,
     ): BookSessionsPageDto
+
+    @GET("mobile/books/files/{fileId}/story-guide")
+    suspend fun storyGuide(
+        @Path("fileId") fileId: Long,
+        @Query("format") format: Int = 1,
+        @Header("If-None-Match") ifNoneMatch: String? = null,
+    ): Response<StoryGuidePayloadDto>
 
     @GET("books/{id}/series-books")
     suspend fun seriesBooksOf(@Path("id") id: Long): List<RelatedBookDto>

@@ -90,6 +90,7 @@ internal class PageEvents(
         core.update { it.copy(pageBookmarks = message.bookmarkIds.map(::MarkId), ribbonHidden = false) }
         if (resent) return
         core.sectionIndex = message.sectionIndex
+        core.update { it.copy(sectionIndex = message.sectionIndex) }
         if (core.isFollow(message)) return followed(message)
         val passing = message.byHost && core.movesAwaited > 1
         // A page from before the answers never sends one: what it sends ends the wait, as it always did.

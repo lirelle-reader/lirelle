@@ -472,7 +472,13 @@ private fun BottomChrome(
             if (state.goBackOffered && !state.noteOpen) GoBackButton(actions::goBack, sides)
             Surface(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.windowInsetsPadding(bottom), contentAlignment = Alignment.Center) {
-                    ReaderBottomBar(state.location, actions, Modifier.widthIn(max = BottomBarMaxWidth))
+                    ReaderBottomBar(
+                        location = state.location,
+                        navigation = actions,
+                        modifier = Modifier.widthIn(max = BottomBarMaxWidth),
+                        storyGuideAvailable = state.storyGuide != null,
+                        onOpenStoryGuide = { actions.showSheet(ReaderSheet.StoryGuide) },
+                    )
                 }
             }
             if (docked) {

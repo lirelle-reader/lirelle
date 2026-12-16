@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.core.downloads.DeviceCopyControl
 import app.tfdn.lirelle.core.downloads.DeviceCopySources
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
@@ -37,10 +38,12 @@ private const val Narrate = "narrate"
 private fun mainScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 /** What a reader is made of besides its book, injected together. */
+@Suppress("LongParameterList") // Hilt dependency bundle for Reader.
 class ReaderServices @Inject constructor(
     internal val opener: BookOpener,
     internal val sessions: ReadingSessionFactory,
     internal val repository: ReaderRepository,
+    internal val library: LibraryRepository,
     internal val settings: ReaderSettingsStore,
     internal val changes: ReadingChanges,
     internal val marks: Marks,
@@ -66,7 +69,14 @@ internal class Reader(
 ) {
     val core = ReaderCore(bookId, scope, capabilities)
     private val appearance = Appearance(core, services.settings, lasting)
-    private val opening = Opening(core, services.opener, services.sessions, appearance.loaded, fromStart)
+    private val opening = Opening(
+        core,
+        services.opener,
+        services.sessions,
+        services.library,
+        appearance.loaded,
+        fromStart,
+    )
     private val device = DeviceCopyControl(services.device, scope).apply { show(bookId) }
     val endOfBook = EndOfBook(core, services.repository, services.changes, device)
     val navigation = Navigation(core)

@@ -20,7 +20,10 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,6 +38,8 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.ReadState
+import app.tfdn.lirelle.core.library.model.StoryGuideFilter
 import app.tfdn.lirelle.core.ui.DetailScaffold
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadableContent
@@ -43,6 +48,7 @@ import app.tfdn.lirelle.core.ui.NotificationsQuestion
 import app.tfdn.lirelle.core.ui.OnShown
 import app.tfdn.lirelle.core.ui.ServerFailureBar
 import app.tfdn.lirelle.core.ui.isNoNetwork
+import app.tfdn.lirelle.core.ui.storyguide.StoryGuideModal
 import app.tfdn.lirelle.feature.book.download.BookDownloadUiState
 import app.tfdn.lirelle.feature.book.download.BookDownloadViewModel
 import app.tfdn.lirelle.feature.book.download.DownloadActions
@@ -87,6 +93,7 @@ class BookRatingActions(
 internal class BookReadingLinks(
     val onOpenRating: () -> Unit = {},
     val onOpenSessions: () -> Unit = {},
+    val onOpenStoryGuide: () -> Unit = {},
 )
 
 internal class BookLinks(
@@ -272,6 +279,7 @@ fun BookContent(
     sessions: BookSessionsPart = BookSessionsPart(),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
+    var storyGuideOpen by rememberSaveable { mutableStateOf(false) }
     val gone = state.offline && !state.noNetwork
     val part = DownloadPart(download, downloadActions, kept = state.keptFormats.takeIf { state.offline }, gone)
     val starts = BookStarts(onRead, onListen, onNarrate, onReadComic)
@@ -282,7 +290,11 @@ fun BookContent(
         starts = starts,
         download = part,
         onOpenSeries = onOpenSeries,
-        reading = BookReadingLinks(onOpenRating = ratingActions.onOpen, onOpenSessions = sessions.onOpen),
+        reading = BookReadingLinks(
+            onOpenRating = ratingActions.onOpen,
+            onOpenSessions = sessions.onOpen,
+            onOpenStoryGuide = { storyGuideOpen = true },
+        ),
         journal = journal,
         offers = capabilities,
     )
@@ -312,17 +324,22 @@ fun BookContent(
         download = download,
         downloadActions = downloadActions,
         ratingActions = ratingActions,
+        storyGuideOpen = storyGuideOpen,
+        onCloseStoryGuide = { storyGuideOpen = false },
         journal = journal,
         sessions = sessions,
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun BookModals(
     state: BookUiState,
     download: BookDownloadUiState,
     downloadActions: DownloadActions,
     ratingActions: BookRatingActions,
+    storyGuideOpen: Boolean,
+    onCloseStoryGuide: () -> Unit,
     journal: BookJournalPart,
     sessions: BookSessionsPart,
 ) {
@@ -348,6 +365,21 @@ private fun BookModals(
     }
     if (sessions.state.sheetOpen) {
         BookSessionsModal(bookTitle = book.title, part = sessions)
+    }
+    val storyGuide = state.storyGuide
+    if (storyGuideOpen && storyGuide != null) {
+        val cutoff = StoryGuideFilter.cutoffFromBookProgress(
+            guide = storyGuide,
+            finished = book.readState == ReadState.Read,
+            percentage = state.reading?.progressPercent?.toDouble(),
+            cfi = null,
+        )
+        StoryGuideModal(
+            bookTitle = book.title,
+            guide = StoryGuideFilter.scope(storyGuide, cutoff),
+            progressPercent = state.reading?.progressPercent,
+            onDismiss = onCloseStoryGuide,
+        )
     }
     journal.state.editor?.let { editor ->
         JournalEditorModal(
@@ -494,6 +526,7 @@ private fun LowerBlocks(book: BookDetail, state: BookUiState, links: BookLinks) 
         positionNote = positionNote,
         sessions = links.offers.readingSessions,
         onOpenSessions = links.reading.onOpenSessions.takeIf { !state.offline && links.offers.bookSessionHistory },
+        onOpenStoryGuide = links.reading.onOpenStoryGuide.takeIf { !state.offline && state.storyGuide != null },
     )
     if (!state.offline) {
         JournalBlock(

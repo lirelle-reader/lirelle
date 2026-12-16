@@ -13,9 +13,11 @@ import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.RelatedBooks
+import app.tfdn.lirelle.core.library.model.StoryGuide
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.ui.Loadable
@@ -66,6 +68,7 @@ data class BookUiState(
     val ratingSheetOpen: Boolean = false,
     val ratingSaving: Boolean = false,
     val ratingError: Boolean = false,
+    val storyGuide: StoryGuide? = null,
 )
 
 /**
@@ -371,6 +374,19 @@ class BookViewModel @AssistedInject constructor(
             launch {
                 val related = repository.relatedBooks(book.id)
                 mutableState.update { it.copy(related = related.withoutRepeats()) }
+            }
+            if (capabilities.storyGuide) {
+                val textFiles = book.files
+                    .filter { it.kind == BookFileKind.ReadAlongEpub || it.kind == BookFileKind.Text }
+                    .sortedBy { if (it.kind == BookFileKind.ReadAlongEpub) 0 else 1 }
+                if (textFiles.isNotEmpty()) {
+                    launch {
+                        val guide = textFiles.firstNotNullOfOrNull { file ->
+                            (repository.storyGuide(file.id) as? ApiResult.Success)?.value
+                        }
+                        mutableState.update { it.copy(storyGuide = guide) }
+                    }
+                }
             }
         }
     }

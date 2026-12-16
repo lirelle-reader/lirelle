@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.library.model.StoryGuide
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.reader.marks.BookMarks
 import app.tfdn.lirelle.core.reader.marks.MarkId
@@ -99,7 +100,7 @@ data class Location(
 /** A position found on the server, newer than the reader's and somewhere else. [percent] goes from 0 to 100. */
 data class OfferedPosition(val percent: Double, val updatedAt: Instant?)
 
-enum class ReaderSheet { Contents, Settings, RunningLines, MoreOptions, Search }
+enum class ReaderSheet { Contents, Settings, RunningLines, MoreOptions, Search, StoryGuide }
 
 /**
  * The panel shown at the end of the book.
@@ -239,6 +240,8 @@ data class ReaderUiState(
     val search: SearchUi? = null,
     val noteOpen: Boolean = false,
     val narration: ReaderNarrationUi = ReaderNarrationUi(),
+    val storyGuide: StoryGuide? = null,
+    val sectionIndex: Int = 0,
     val capabilities: SourceCapabilities = SourceCapabilities.Everything,
 )
 

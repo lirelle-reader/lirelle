@@ -30,11 +30,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.library.model.PositionStatus
+import app.tfdn.lirelle.core.library.model.StoryGuideFilter
 import app.tfdn.lirelle.core.reader.marks.CfiOrder
 import app.tfdn.lirelle.core.reader.marks.Highlight
 import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.core.ui.rememberDayLabels
 import app.tfdn.lirelle.core.ui.sheetListHeight
+import app.tfdn.lirelle.core.ui.storyguide.StoryGuideModal
 import java.time.Instant
 
 internal const val ReaderPanelTag = "reader-panel"
@@ -90,7 +92,9 @@ internal fun ReaderPanel(state: ReaderUiState, actions: ReaderActions, now: Inst
 
 /** Whether a panel drawn in a window of its own is open: the one of contents, bookmarks and notes, or the search's. */
 internal val ReaderUiState.panelWindowOpen: Boolean
-    get() = openSheet == ReaderSheet.Contents || (openSheet == ReaderSheet.Search && search != null)
+    get() = openSheet == ReaderSheet.Contents ||
+        (openSheet == ReaderSheet.Search && search != null) ||
+        (openSheet == ReaderSheet.StoryGuide && storyGuide != null)
 
 /**
  * The panel of contents, bookmarks and notes, or the search's panel, whichever the state opens. The
@@ -104,6 +108,26 @@ internal fun PanelWindows(state: ReaderUiState, actions: ReaderActions, now: Ins
             ReaderPanel(state, actions, now = now ?: opened)
         }
         ReaderSheet.Search -> state.search?.let { SearchPanel(it, actions, state.undo) }
+        ReaderSheet.StoryGuide -> state.storyGuide?.let { guide ->
+            val loc = state.location
+            val sectionFraction = if (loc?.page != null && loc.pages != null && loc.pages > 0) {
+                loc.page.toDouble() / loc.pages.toDouble()
+            } else {
+                null
+            }
+            val cutoff = StoryGuideFilter.cutoffFromReader(
+                guide = guide,
+                sectionIndex = state.sectionIndex,
+                sectionFraction = sectionFraction,
+                atEnd = loc?.atEnd == true,
+            )
+            StoryGuideModal(
+                bookTitle = state.title,
+                guide = StoryGuideFilter.scope(guide, cutoff),
+                progressPercent = loc?.percent,
+                onDismiss = actions::dismissSheet,
+            )
+        }
         else -> Unit
     }
 }

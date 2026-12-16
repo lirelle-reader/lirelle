@@ -87,6 +87,6 @@ internal class HostEvents(
     /** The two sheets opened from the settings go back to them. */
     private fun sheetUnder(sheet: ReaderSheet): ReaderSheet? = when (sheet) {
         ReaderSheet.RunningLines, ReaderSheet.MoreOptions -> ReaderSheet.Settings
-        ReaderSheet.Contents, ReaderSheet.Settings, ReaderSheet.Search -> null
+        ReaderSheet.Contents, ReaderSheet.Settings, ReaderSheet.Search, ReaderSheet.StoryGuide -> null
     }
 }

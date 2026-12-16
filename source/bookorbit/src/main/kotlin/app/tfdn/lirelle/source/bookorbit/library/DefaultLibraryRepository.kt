@@ -4,6 +4,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.IndexPagingSource
@@ -34,6 +35,7 @@ import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
+import app.tfdn.lirelle.core.library.model.StoryGuide
 import app.tfdn.lirelle.core.library.model.unitClass
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
@@ -50,6 +52,7 @@ import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.libraryIdOf
 import java.io.IOException
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -71,6 +74,10 @@ internal class DefaultLibraryRepository(
 ) : LibraryRepository {
 
     private class Remote(val api: LibraryApi, val mapper: LibraryMapper)
+
+    private data class CachedStoryGuide(val etag: String?, val guide: StoryGuide)
+
+    private val storyGuideCache = ConcurrentHashMap<String, CachedStoryGuide>()
 
     private fun remote(): Remote? = serverUrl()?.let { Remote(api.forServer(it), LibraryMapper(it)) }
 
@@ -349,6 +356,38 @@ internal class DefaultLibraryRepository(
             .mapNotNull { dto -> dto.genre?.takeIf { it.isNotBlank() && dto.count > 0 }?.let { Genre(it, dto.count) } }
     }
 
+    override suspend fun storyGuide(fileId: FileId): ApiResult<StoryGuide?> {
+        val base = serverUrl() ?: return ApiResult.Failure(ApiError.SessionExpired)
+        val numericId = fileId.bookOrbit()
+        val cacheKey = "$base:$numericId"
+        val cached = storyGuideCache[cacheKey]
+        val result = errors.call(CallKind.Authenticated) {
+            val response = api.forServer(base).storyGuide(
+                fileId = numericId,
+                ifNoneMatch = cached?.etag,
+            )
+            when (response.code()) {
+                HttpNotModified -> cached?.guide
+                HttpForbidden, HttpNotFound -> {
+                    storyGuideCache.remove(cacheKey)
+                    null
+                }
+                else -> {
+                    if (!response.isSuccessful) throw HttpException(response)
+                    val body = response.body() ?: return@call null
+                    val mapped = StoryGuideMapper.map(body)
+                    storyGuideCache[cacheKey] = CachedStoryGuide(response.headers()["ETag"], mapped)
+                    mapped
+                }
+            }
+        }
+        return if (result is ApiResult.Failure && cached != null) {
+            ApiResult.Success(cached.guide)
+        } else {
+            result
+        }
+    }
+
     override fun errorOf(throwable: Throwable): ApiError = errors.map(throwable, CallKind.Authenticated)
 
     private fun pagingConfig(pageSize: Int) =
@@ -364,5 +403,8 @@ internal class DefaultLibraryRepository(
 
         /** How many results of each kind a search asks for. */
         const val SearchLimit = 10
+        const val HttpNotModified = 304
+        const val HttpForbidden = 403
+        const val HttpNotFound = 404
     }
 }

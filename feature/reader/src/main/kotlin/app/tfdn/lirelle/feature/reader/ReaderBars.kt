@@ -6,17 +6,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Toc
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +52,7 @@ import app.tfdn.lirelle.core.ui.R as UiR
 internal const val ReaderTopBarTag = "reader-top-bar"
 internal const val ReaderBottomBarTag = "reader-bottom-bar"
 internal const val ReaderSliderTag = "reader-slider"
+internal const val ReaderStoryGuideTag = "reader-story-guide"
 
 private const val Hundred = 100
 private const val Ellipsis = "…"
@@ -148,7 +153,13 @@ private fun BarButton(icon: ImageVector, label: String, onClick: () -> Unit) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ReaderBottomBar(location: Location?, navigation: ReaderNavigation, modifier: Modifier = Modifier) {
+internal fun ReaderBottomBar(
+    location: Location?,
+    navigation: ReaderNavigation,
+    modifier: Modifier = Modifier,
+    storyGuideAvailable: Boolean = false,
+    onOpenStoryGuide: () -> Unit = {},
+) {
     val fraction = location?.fraction?.toFloat() ?: 0f
     // Where the finger holds the slider. On release the thumb is the book's again: the page says
     // where it went, and says nothing when that is where it already was.
@@ -188,9 +199,30 @@ internal fun ReaderBottomBar(location: Location?, navigation: ReaderNavigation, 
                     stateDescription = percent
                 },
         )
-        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             TextButton(onClick = navigation::previousChapter, modifier = Modifier.heightIn(min = BarRowHeight)) {
                 SingleLineLabel(stringResource(R.string.reader_previous_chapter))
+            }
+            if (storyGuideAvailable) {
+                FilledTonalButton(
+                    onClick = onOpenStoryGuide,
+                    modifier = Modifier
+                        .heightIn(min = BarRowHeight)
+                        .testTag(ReaderStoryGuideTag),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoStories,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    SingleLineLabel(stringResource(UiR.string.story_guide_short_label))
+                }
             }
             TextButton(onClick = navigation::nextChapter, modifier = Modifier.heightIn(min = BarRowHeight)) {
                 SingleLineLabel(stringResource(R.string.reader_next_chapter))

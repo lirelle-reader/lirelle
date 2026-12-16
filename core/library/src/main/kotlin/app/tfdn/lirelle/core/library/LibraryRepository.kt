@@ -3,6 +3,7 @@ package app.tfdn.lirelle.core.library
 import androidx.paging.PagingData
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.Author
 import app.tfdn.lirelle.core.library.model.AuthorDetail
@@ -25,6 +26,7 @@ import app.tfdn.lirelle.core.library.model.SeriesUnitClass
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.Shelves
 import app.tfdn.lirelle.core.library.model.SortDirection
+import app.tfdn.lirelle.core.library.model.StoryGuide
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import kotlinx.coroutines.flow.Flow
@@ -82,6 +84,12 @@ interface LibraryRepository {
     /** One page of per-book reading sessions and progress history, when supported by the source. */
     suspend fun bookSessions(bookId: BookId, page: Int = 1, pageSize: Int = 25): ApiResult<BookSessionsPage> =
         ApiResult.Failure(ApiError.NotFound)
+
+    /**
+     * Fetches the spoiler-free Story Guide for [fileId], or `Success(null)` when none exists or the server
+     * does not expose Story Guide routes.
+     */
+    suspend fun storyGuide(fileId: FileId): ApiResult<StoryGuide?> = ApiResult.Success(null)
 
     /** Never fails: a list whose call failed is empty. */
     suspend fun relatedBooks(bookId: BookId): RelatedBooks

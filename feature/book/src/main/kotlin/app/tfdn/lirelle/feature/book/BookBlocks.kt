@@ -7,10 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -34,6 +38,7 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.ui.CollapsibleText
+import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.feature.book.sessions.ReadingViewSessionsTag
 
 // ---------- 3. Facts ----------
@@ -124,6 +129,7 @@ internal fun ReadState.labelRes(): Int = when (this) {
 }
 
 internal const val ReadingPageTag = "book-reading-page"
+internal const val ReadingStoryGuideTag = "book-story-guide"
 
 /**
  * Not shown for a book that was never opened and has no status of interest. Under the bar, the page a comic
@@ -140,10 +146,12 @@ internal fun ReadingBlock(
     @StringRes positionNote: Int? = null,
     sessions: Boolean = true,
     onOpenSessions: (() -> Unit)? = null,
+    onOpenStoryGuide: (() -> Unit)? = null,
 ) {
     val status = book.readState?.takeIf { it != ReadState.Unread }
     val hasReading = if (sessions) reading?.hasAny == true else reading?.progressPercent != null
-    if (!hasReading && status == null && book.startedAt == null) return
+    val hasReadingFacts = hasReading || status != null || book.startedAt != null
+    if (!hasReadingFacts && onOpenStoryGuide == null) return
     val locale = currentLocale()
     Section(R.string.section_reading, tag = "book-reading") {
         ReadingProgressDetails(reading = reading, positionNote = positionNote)
@@ -154,22 +162,51 @@ internal fun ReadingBlock(
             reading?.sessionCount?.takeIf { it > 0 }?.let { Fact(R.string.reading_sessions, it.toString()) }
         }
         book.startedAt?.let { Fact(R.string.reading_started, dateText(it, locale)) }
-        ReadingSessionsAction(sessions = sessions, reading = reading, onOpenSessions = onOpenSessions)
+        ReadingActionsRow(
+            sessions = sessions,
+            reading = reading,
+            onOpenSessions = onOpenSessions,
+            onOpenStoryGuide = onOpenStoryGuide,
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReadingSessionsAction(
+private fun ReadingActionsRow(
     sessions: Boolean,
     reading: BookReading?,
     onOpenSessions: (() -> Unit)?,
+    onOpenStoryGuide: (() -> Unit)?,
 ) {
-    if (!sessions || onOpenSessions == null || (reading?.sessionCount ?: 0) <= 0) return
-    OutlinedButton(
-        onClick = onOpenSessions,
-        modifier = Modifier.testTag(ReadingViewSessionsTag),
+    val showSessions = sessions && onOpenSessions != null && (reading?.sessionCount ?: 0) > 0
+    if (!showSessions && onOpenStoryGuide == null) return
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        WrappingLabel(stringResource(R.string.reading_view_sessions))
+        if (showSessions && onOpenSessions != null) {
+            OutlinedButton(
+                onClick = onOpenSessions,
+                modifier = Modifier.testTag(ReadingViewSessionsTag),
+            ) {
+                WrappingLabel(stringResource(R.string.reading_view_sessions))
+            }
+        }
+        if (onOpenStoryGuide != null) {
+            OutlinedButton(
+                onClick = onOpenStoryGuide,
+                modifier = Modifier.testTag(ReadingStoryGuideTag),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoStories,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                WrappingLabel(stringResource(UiR.string.story_guide_title))
+            }
+        }
     }
 }
 
