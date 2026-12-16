@@ -2,9 +2,11 @@ package app.tfdn.lirelle.feature.reader
 
 import app.tfdn.lirelle.feature.reader.bridge.ReaderEngine
 import app.tfdn.lirelle.feature.reader.narration.loaded
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsPart
 import kotlinx.coroutines.launch
 
 /** What the screen and its window tell the reader. */
+@Suppress("LongParameterList", "TooManyFunctions")
 internal class HostEvents(
     private val core: ReaderCore,
     private val appearance: Appearance,
@@ -15,6 +17,7 @@ internal class HostEvents(
     private val search: SearchPart,
     private val notes: NotesPart,
     private val journal: ReaderJournalPart,
+    private val tts: ReaderTtsPart,
 ) : ReaderHostEvents {
 
     /** A second engine is a web view that replaced a dead one: the book opens again where it was. */
@@ -26,6 +29,7 @@ internal class HostEvents(
     override fun onResumed() {
         marks.onResumed()
         journal.onResumed()
+        tts.onResumed()
         core.onFront()
         val session = core.session ?: return
         // While the book is narrated, the narration moves the server's text position ahead of the page, which
@@ -50,12 +54,16 @@ internal class HostEvents(
      * stars chosen, and leaves the book open), the search's bar.
      */
     override fun onBack(): Boolean {
-        if (core.current.externalLink != null) {
+        val state = core.current
+        if (state.externalLink != null) {
             core.update { it.copy(externalLink = null) }
             return true
         }
-        if (journal.onBack() || notes.onBack() || marks.onBack()) return true
-        val state = core.current
+        val handledByPart = tts.onBack() || journal.onBack() || notes.onBack() || marks.onBack()
+        return handledByPart || dismissChrome(state)
+    }
+
+    private fun dismissChrome(state: ReaderUiState): Boolean {
         when {
             state.openSheet != null -> core.update { under ->
                 sheetUnder(state.openSheet)?.let { under.copy(openSheet = it) } ?: under.withoutSheet()
@@ -80,7 +88,7 @@ internal class HostEvents(
     override fun onVolumeKey(volumeDown: Boolean): Boolean {
         val state = core.current
         val covered = state.openSheet != null || state.endPanel != null || state.externalLink != null ||
-            state.noteOpen || state.highlightPanel != null || state.journalEditor != null
+            state.noteOpen || state.highlightPanel != null || state.journalEditor != null || state.tts.sheetOpen
         if (!state.settings.volumeKeys || !state.opened || covered) return false
         core.turn(forward = volumeDown)
         return true

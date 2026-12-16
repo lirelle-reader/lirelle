@@ -6,6 +6,7 @@ import app.tfdn.lirelle.feature.reader.bridge.PageDirection
 import app.tfdn.lirelle.feature.reader.bridge.PageErrorCode
 import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import app.tfdn.lirelle.feature.reader.narration.NarrationPart
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsPart
 
 /** The share of the width, on each side, where a tap turns the page. */
 private const val EdgeZone = 0.2
@@ -15,6 +16,7 @@ private const val CornerWidth = 0.15
 private const val CornerHeight = 0.1
 
 /** What the page says, turned into state, positions and commands. */
+@Suppress("TooManyFunctions")
 internal class PageEvents(
     private val core: ReaderCore,
     private val appearance: Appearance,
@@ -24,6 +26,7 @@ internal class PageEvents(
     private val search: SearchPart,
     private val notes: NotesPart,
     private val narration: NarrationPart,
+    private val tts: ReaderTtsPart,
 ) : PageDriver.Listener {
 
     /** The last relocation since the page opened the book: the page sends it again when only its bookmarks change. */
@@ -39,10 +42,16 @@ internal class PageEvents(
         is PageMessage.Brightness -> appearance.onBrightness(message)
         is PageMessage.Link -> link(message)
         is PageMessage.Error -> error(message)
+        else -> onPartMessage(message)
+    }
+
+    private suspend fun onPartMessage(message: PageMessage) = when (message) {
         is PageMessage.Marking -> marks.onMessage(message)
         is PageMessage.Finding -> search.run.onMessage(message)
         is PageMessage.Noting -> notes.onMessage(message)
         is PageMessage.Narrating -> narration.onMessage(message)
+        is PageMessage.TtsFound -> tts.onMessage(message)
+        else -> Unit
     }
 
     override fun onStuck() = core.fail(ReaderFailure.Engine)
@@ -62,6 +71,7 @@ internal class PageEvents(
         endOfBook.onOpened()
         narration.starts.forget()
         narration.following.onOpened()
+        tts.onOpened()
     }
 
     /**

@@ -11,9 +11,12 @@ import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import app.tfdn.lirelle.feature.player.controller.StopWatchingAfter
 import app.tfdn.lirelle.feature.player.service.NarrationStart
 import app.tfdn.lirelle.feature.player.service.PlaybackServiceRunning
+import app.tfdn.lirelle.feature.player.tts.TtsController
+import app.tfdn.lirelle.feature.player.tts.TtsSessionState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -34,11 +37,17 @@ class MiniPlayerViewModel internal constructor(
     private val controller: PlayerController,
     running: StateFlow<Boolean>,
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
+    private val ttsController: TtsController? = null,
 ) : ViewModel() {
 
     @Inject
-    constructor(controller: PlayerController, capabilities: SourceCapabilities) :
-        this(controller, PlaybackServiceRunning.running, capabilities)
+    constructor(
+        controller: PlayerController,
+        capabilities: SourceCapabilities,
+        ttsController: TtsController,
+    ) : this(controller, PlaybackServiceRunning.running, capabilities, ttsController)
+
+    val tts: StateFlow<TtsSessionState?> = ttsController?.state ?: MutableStateFlow(null)
 
     /** The player's state, with what the profile's source can do: without ratings the bar offers none. */
     val state: StateFlow<PlayerUiState> = running
@@ -63,6 +72,18 @@ class MiniPlayerViewModel internal constructor(
         )
 
     fun playPause() = controller.playPause()
+
+    fun ttsPlayPause() {
+        ttsController?.playPause()
+    }
+
+    fun ttsPrevious() {
+        ttsController?.previousBlock()
+    }
+
+    fun ttsStop() {
+        ttsController?.stop()
+    }
 
     /** Back by the configured interval. */
     fun back() = controller.back()

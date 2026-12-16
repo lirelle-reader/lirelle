@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.FilledTonalButton
@@ -48,6 +49,7 @@ import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationUi
 import app.tfdn.lirelle.feature.reader.narration.WaveButton
 import app.tfdn.lirelle.feature.reader.narration.loaded
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsUi
 import app.tfdn.lirelle.core.ui.R as UiR
 
 internal const val ReaderTopBarTag = "reader-top-bar"
@@ -55,6 +57,7 @@ internal const val ReaderBottomBarTag = "reader-bottom-bar"
 internal const val ReaderSliderTag = "reader-slider"
 internal const val ReaderStoryGuideTag = "reader-story-guide"
 internal const val ReaderJournalTag = "reader-journal"
+internal const val ReaderTtsButtonTag = "reader-tts-button"
 
 private const val Hundred = 100
 private const val Ellipsis = "…"
@@ -79,6 +82,7 @@ internal fun ReaderTopBar(
     narration: ReaderNarrationUi = ReaderNarrationUi(),
     onOpenNarration: () -> Unit = {},
     bookmarks: Boolean = true,
+    tts: ReaderTtsUi = ReaderTtsUi(),
 ) {
     Row(
         modifier = modifier
@@ -98,6 +102,25 @@ internal fun ReaderTopBar(
                 onStart = actions::startHere,
                 onOpenPanel = onOpenNarration,
             )
+        } else if (tts.available) {
+            IconButton(
+                onClick = if (tts.active) actions::openTtsSettings else actions::startTtsHere,
+                modifier = Modifier
+                    .size(BarRowHeight)
+                    .testTag(ReaderTtsButtonTag),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.RecordVoiceOver,
+                    contentDescription = stringResource(
+                        if (tts.active) R.string.reader_tts_settings else R.string.reader_tts_start,
+                    ),
+                    tint = if (tts.active) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
         }
         BarButton(Icons.Outlined.Search, stringResource(R.string.reader_search_book), actions::openSearch)
         if (bookmarks) {

@@ -68,6 +68,7 @@ import app.tfdn.lirelle.feature.reader.narration.narrationDocked
 import app.tfdn.lirelle.feature.reader.narration.rememberNarrationPlace
 import app.tfdn.lirelle.feature.reader.narration.rememberNarrationStop
 import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsSlot
 import app.tfdn.lirelle.feature.reader.web.ReaderWebView
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -281,6 +282,11 @@ fun ReaderContent(
                     onShown = actions::journalSavedShown,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+                ReaderTtsSlot(
+                    shown = shown,
+                    actions = actions,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
         }
         ReaderNarrationOverlays(
@@ -366,6 +372,7 @@ private fun PageWithRunningLines(
                     current = state.selectionColour(selection),
                     actions = actions,
                     onReadFromHere = actions::readFromSelection.takeIf { state.narrationOffered },
+                    onTtsFromHere = actions::startTtsFromSelection.takeIf { state.ttsOffered },
                     annotations = state.capabilities.annotations,
                     journal = state.journalAvailable,
                 )
@@ -437,6 +444,7 @@ private fun TopChrome(
                     narration = state.narration.takeIf { state.capabilities.readAlong } ?: ReaderNarrationUi(),
                     onOpenNarration = onOpenNarration,
                     bookmarks = state.capabilities.annotations,
+                    tts = state.tts,
                 )
             }
             if (offered != null) {

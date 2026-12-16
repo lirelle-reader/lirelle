@@ -37,6 +37,11 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".tts.TtsPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!--
             The covers of the open profile, for the car, which loads pictures by itself and cannot sign in to
             the server. Exported without a permission: Android Auto could not be granted one. The provider

@@ -12,6 +12,8 @@ import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.library.NoOpBookJournalRepository
+import app.tfdn.lirelle.core.library.NoOpTtsRepository
+import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
@@ -115,6 +117,7 @@ internal object ChosenSignInModule {
  * What the open profile's server says of its books, its readings and its listenings, and what it can do, as the
  * source of its kind says it. Unscoped: each source scopes its own.
  */
+@Suppress("TooManyFunctions") // Hilt provider module binding each source-specific repository.
 @Module
 @InstallIn(ProfileComponent::class)
 internal object ChosenLibraryModule {
@@ -144,6 +147,15 @@ internal object ChosenLibraryModule {
     ): BookJournalRepository = when (session.kind) {
         ServerKind.BookOrbit -> bookOrbit.get()
         else -> NoOpBookJournalRepository
+    }
+
+    @Provides
+    fun tts(
+        session: ProfileSession,
+        @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<TtsRepository>,
+    ): TtsRepository = when (session.kind) {
+        ServerKind.BookOrbit -> bookOrbit.get()
+        else -> NoOpTtsRepository
     }
 
     @Provides

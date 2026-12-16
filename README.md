@@ -64,6 +64,9 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **Reading statistics and Year in Review**: activity snapshot, annual heatmap calendar with daily sessions, weekly
   rhythm, time by genre, and an annual retrospective (reader profile, monthly activity, highlight of the year, and top
   books, authors, and genres) from the History screen when connected to a BookOrbit server with open statistics routes.
+- **Server-side TTS read-along**: read any plain EPUB aloud with synchronized paragraph and word highlighting, voice
+  previews, per-book voice and speed preferences, background playback, and mini-player controls when connected to a
+  BookOrbit server with a configured TTS provider and open TTS routes.
 - **English and French**, and layouts made for tablets as well as phones.
 
 ## What it does not do

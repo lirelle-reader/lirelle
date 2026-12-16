@@ -19,6 +19,7 @@ import app.tfdn.lirelle.core.testing.FakeBookJournalRepository
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
 import app.tfdn.lirelle.core.testing.FakeMarks
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
+import app.tfdn.lirelle.core.testing.FakeTtsRepository
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import app.tfdn.lirelle.core.testing.InMemoryReaderSettingsStore
@@ -164,6 +165,8 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
     val deletions = FakeClosingDeletions(downloads)
     val journal = FakeBookJournalRepository()
     val network = MutableStateFlow(NetworkState(online = true, unmetered = true, localNetwork = true))
+    val ttsRepository = FakeTtsRepository()
+    var ttsController: app.tfdn.lirelle.feature.player.tts.TtsController? = null
 
     /** What the profile's source can do: everything, as BookOrbit, unless a test says otherwise. */
     var capabilities: SourceCapabilities = SourceCapabilities.Everything
@@ -206,6 +209,8 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
             device,
             journal,
             network,
+            ttsRepository,
+            ttsController = ttsController,
         )
         return ReaderViewModel("12", fromStart, narrate, services, scope.backgroundScope, capabilities)
     }

@@ -3,16 +3,21 @@ package app.tfdn.lirelle.feature.player.di
 import android.content.Context
 import android.util.Log
 import androidx.core.content.ContextCompat
+import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileLife
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.feature.player.controller.MediaControllerConnection
 import app.tfdn.lirelle.feature.player.controller.MediaSessionConnector
 import app.tfdn.lirelle.feature.player.controller.PlayerConnection
+import app.tfdn.lirelle.feature.player.controller.PlayerController
 import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.controller.SectionNames
 import app.tfdn.lirelle.feature.player.service.NarrationTexts
 import app.tfdn.lirelle.feature.player.service.PlaybackServiceRunning
+import app.tfdn.lirelle.feature.player.tts.AndroidTtsServiceHost
+import app.tfdn.lirelle.feature.player.tts.ExoTtsAudioEngine
+import app.tfdn.lirelle.feature.player.tts.TtsController
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -56,6 +61,34 @@ internal object PlayerControllerModule {
             ContextCompat.getMainExecutor(context),
             PlaybackServiceRunning.running,
         )
+
+    @Provides
+    @ProfileScoped
+    fun ttsController(
+        @ApplicationContext context: Context,
+        repository: TtsRepository,
+        playerController: PlayerController,
+        @PlayerControllerScope scope: CoroutineScope,
+    ): TtsController {
+        val engine = ExoTtsAudioEngine(context)
+        val serviceHost = AndroidTtsServiceHost(context)
+        val tts = TtsController(
+            repository = repository,
+            engine = engine,
+            serviceHost = serviceHost,
+            scope = scope,
+            stopOtherPlayback = {
+                if (playerController.state.value.bookId != null) {
+                    playerController.stopListening()
+                }
+            },
+        )
+        scope.coroutineContext[Job]?.invokeOnCompletion {
+            engine.release()
+            serviceHost.update(null)
+        }
+        return tts
+    }
 }
 
 /** What the player takes from the device, whoever is signed in. */

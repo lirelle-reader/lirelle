@@ -57,6 +57,7 @@ import app.tfdn.lirelle.core.ui.BookCover
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import app.tfdn.lirelle.feature.player.controller.timeLeft
+import app.tfdn.lirelle.feature.player.tts.MiniTtsBar
 import kotlinx.coroutines.launch
 
 internal const val MiniPlayerTag = "mini-player"
@@ -91,10 +92,22 @@ fun MiniPlayer(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val narration by viewModel.narration.collectAsStateWithLifecycle()
+    val tts by viewModel.tts.collectAsStateWithLifecycle()
     // The bar goes once the book is closed; this scope, the shell's, keeps the snackbar's wait.
     val scope = rememberCoroutineScope()
     val stopped = stringResource(R.string.player_stopped)
     val undo = stringResource(R.string.player_stopped_undo)
+    if (state.bookId == null && tts != null) {
+        MiniTtsBar(
+            state = tts!!,
+            onOpenReader = onOpenReader,
+            onPlayPause = viewModel::ttsPlayPause,
+            onPrevious = viewModel::ttsPrevious,
+            onStop = viewModel::ttsStop,
+            modifier = modifier,
+        )
+        return
+    }
     MiniPlayerContent(
         state = state,
         onOpenPlayer = onOpenPlayer,

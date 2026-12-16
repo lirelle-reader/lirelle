@@ -22,6 +22,9 @@ import {
     narrationRelocated, resetNarration,
 } from './narration.js'
 import {
+    applyTtsSettings, attachTts, resetTts, ttsClear, ttsFind, ttsMark, ttsRelocated,
+} from './tts.js'
+import {
     applyNoteSettings, attachNotes, closeNote, dropLoadingNote, isNoteReference, noteLink, noteOpen,
 } from './notes.js'
 import {
@@ -321,6 +324,7 @@ const applySettings = raw => {
     document.body.style.background = s.background
     applyMarkSettings(s)
     applyNarrationSettings(s)
+    applyTtsSettings(s)
     applyFindSettings(s)
     applyNoteSettings(s)
     const { view } = state
@@ -652,6 +656,7 @@ const closeBook = () => {
     clearTimeout(state.turn && state.turn.timer)
     clearMarks()
     resetNarration()
+    resetTts()
     resetSelection()
     dropFlash()
     Object.assign(state, {
@@ -753,6 +758,7 @@ const flushRelocation = () => {
     message.bookmarkIds = bookmarksOn(visible)
     postRelocation(message, takeHostAnswer(), byNarration)
     narrationRelocated()
+    ttsRelocated()
 }
 
 // A relocation that says nothing new (a second layout pass, a drag that snaps
@@ -1589,6 +1595,9 @@ const handle = async message => {
         case 'narrationClear': return narrationClear()
         case 'narrationFind': return narrationFind(message)
         case 'narrationCfi': return narrationCfi(message)
+        case 'ttsFind': return ttsFind(message)
+        case 'ttsMark': return ttsMark(message)
+        case 'ttsClear': return ttsClear()
         default: console.warn('Unknown message type', message.type)
     }
 }
@@ -1657,6 +1666,11 @@ const boot = async () => {
     })
     attachArrival(state.view)
     attachNarration(state.view, {
+        post,
+        move: action => navigate(action, { origin: 'narration' }),
+        touching: touchHolds,
+    })
+    attachTts(state.view, {
         post,
         move: action => navigate(action, { origin: 'narration' }),
         touching: touchHolds,

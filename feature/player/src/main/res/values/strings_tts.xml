@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tts_notification_channel">Read aloud</string>
+    <string name="tts_mini_subtitle">Read aloud</string>
+    <string name="tts_mini_subtitle_voice">Read aloud · %1$s</string>
+    <string name="tts_status_synthesizing">Synthesizing…</string>
+    <string name="tts_error_unavailable">Voice service unavailable</string>
+    <string name="tts_action_prev">Previous paragraph</string>
+    <string name="tts_action_next">Next paragraph</string>
+    <string name="tts_action_stop">Stop reading aloud</string>
+</resources>

@@ -91,11 +91,12 @@ internal fun SelectionBar(
     actions: SelectionActions,
     modifier: Modifier = Modifier,
     onReadFromHere: (() -> Unit)? = null,
+    onTtsFromHere: (() -> Unit)? = null,
     annotations: Boolean = true,
     journal: Boolean = false,
 ) {
     Layout(
-        content = { BarCard(offered, current, actions, onReadFromHere, annotations, journal) },
+        content = { BarCard(offered, current, actions, onReadFromHere, onTtsFromHere, annotations, journal) },
         modifier = modifier.fillMaxSize(),
     ) { measurables, constraints ->
         val margin = BarMargin.roundToPx()
@@ -144,6 +145,7 @@ private fun BarCard(
     current: String?,
     actions: SelectionActions,
     onReadFromHere: (() -> Unit)?,
+    onTtsFromHere: (() -> Unit)?,
     annotations: Boolean,
     journal: Boolean,
 ) {
@@ -180,6 +182,9 @@ private fun BarCard(
         Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
             if (onReadFromHere != null) {
                 ReadFromHereRow(MaterialTheme.colorScheme.primary, onReadFromHere)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            } else if (onTtsFromHere != null) {
+                ReadFromHereRow(MaterialTheme.colorScheme.primary, onTtsFromHere)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
             if (annotations) {

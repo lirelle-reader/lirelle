@@ -84,13 +84,7 @@ object BridgeCodec {
     fun encode(message: HostMessage): String = buildJsonObject {
         put("type", message.wire)
         when (message) {
-            is HostMessage.Open -> {
-                put("base", message.base)
-                put("cfi", message.cfi)
-                put("fraction", finite(message.fraction))
-                put("format", message.format.wire)
-                put("settings", settings(message.settings))
-            }
+            is HostMessage.Open -> encodeOpen(message)
             is HostMessage.GoTo -> target(message)
             is HostMessage.ApplySettings -> put("settings", settings(message.settings))
             is HostMessage.SetHighlights -> put("items", JsonArray(message.items.map(::highlight)))
@@ -102,13 +96,12 @@ object BridgeCodec {
                 put("query", message.query)
             }
             is HostMessage.ShowSearchResult -> put("cfi", message.cfi)
-            is HostMessage.NarrationMark -> narrationMark(message)
-            is HostMessage.NarrationFind -> narrationFind(message)
-            is HostMessage.NarrationCfi -> {
-                put("requestId", message.requestId)
-                put("sectionIndex", message.sectionIndex)
-                put("id", message.id)
-            }
+            is HostMessage.NarrationMark,
+            is HostMessage.NarrationFind,
+            is HostMessage.NarrationCfi,
+            is HostMessage.TtsFind,
+            is HostMessage.TtsMark,
+            -> encodeSpoken(message)
             HostMessage.Next,
             HostMessage.Prev,
             HostMessage.ClearSelection,
@@ -116,31 +109,17 @@ object BridgeCodec {
             HostMessage.ClearSearch,
             HostMessage.CloseNote,
             HostMessage.NarrationClear,
+            HostMessage.TtsClear,
             -> Unit
         }
     }.toString()
 
-    private fun highlight(item: PageHighlight) = buildJsonObject {
-        put("id", item.id)
-        put("cfi", item.cfi)
-        put("color", item.color)
-        put("style", item.style.wire)
-        put("note", item.note)
-    }
-
-    private fun JsonObjectBuilder.narrationMark(message: HostMessage.NarrationMark) {
-        put("sectionIndex", message.sectionIndex)
-        put("id", message.id)
-        put("paused", message.paused)
-        put("follow", message.follow)
-    }
-
-    private fun JsonObjectBuilder.narrationFind(message: HostMessage.NarrationFind) {
-        put("requestId", message.requestId)
-        put("sectionIndex", message.sectionIndex)
-        put("ids", JsonArray(message.ids.take(BridgeLimits.MaxNarrationIds).map(::JsonPrimitive)))
-        put("what", message.what.wire)
-        message.prefer?.let { put("prefer", it) }
+    private fun JsonObjectBuilder.encodeOpen(message: HostMessage.Open) {
+        put("base", message.base)
+        put("cfi", message.cfi)
+        put("fraction", finite(message.fraction))
+        put("format", message.format.wire)
+        put("settings", settings(message.settings))
     }
 
     private fun bookmark(item: PageBookmark) = buildJsonObject {
@@ -197,4 +176,46 @@ object BridgeCodec {
 
     /** JSON has no word for a number that is not finite: the page gets null and falls back. */
     private fun finite(value: Double?) = if (value != null && value.isFinite()) JsonPrimitive(value) else JsonNull
+}
+
+private fun highlight(item: PageHighlight) = buildJsonObject {
+    put("id", item.id)
+    put("cfi", item.cfi)
+    put("color", item.color)
+    put("style", item.style.wire)
+    put("note", item.note)
+}
+
+private fun JsonObjectBuilder.encodeSpoken(message: HostMessage) = when (message) {
+    is HostMessage.NarrationMark -> {
+        put("sectionIndex", message.sectionIndex)
+        put("id", message.id)
+        put("paused", message.paused)
+        put("follow", message.follow)
+    }
+    is HostMessage.NarrationFind -> {
+        put("requestId", message.requestId)
+        put("sectionIndex", message.sectionIndex)
+        put("ids", JsonArray(message.ids.take(BridgeLimits.MaxNarrationIds).map(::JsonPrimitive)))
+        put("what", message.what.wire)
+        message.prefer?.let { put("prefer", it) }
+    }
+    is HostMessage.NarrationCfi -> {
+        put("requestId", message.requestId)
+        put("sectionIndex", message.sectionIndex)
+        put("id", message.id)
+    }
+    is HostMessage.TtsFind -> {
+        put("requestId", message.requestId)
+        message.cfi?.let { put("cfi", it) }
+    }
+    is HostMessage.TtsMark -> {
+        put("sectionIndex", message.sectionIndex)
+        put("blockIndex", message.blockIndex)
+        message.word?.let { put("word", it) }
+        message.wordIndex?.let { put("wordIndex", it) }
+        put("paused", message.paused)
+        put("follow", message.follow)
+    }
+    else -> Unit
 }

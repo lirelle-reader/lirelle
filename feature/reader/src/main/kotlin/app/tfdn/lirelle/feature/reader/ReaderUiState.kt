@@ -15,6 +15,7 @@ import app.tfdn.lirelle.feature.reader.bridge.SearchHit
 import app.tfdn.lirelle.feature.reader.bridge.TocEntry
 import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationUi
 import app.tfdn.lirelle.feature.reader.text.TextAction
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsUi
 import java.time.Instant
 
 private const val Hundred = 100
@@ -241,6 +242,7 @@ data class ReaderUiState(
     val search: SearchUi? = null,
     val noteOpen: Boolean = false,
     val narration: ReaderNarrationUi = ReaderNarrationUi(),
+    val tts: ReaderTtsUi = ReaderTtsUi(),
     val storyGuide: StoryGuide? = null,
     val sectionIndex: Int = 0,
     val journalAvailable: Boolean = false,
@@ -252,6 +254,10 @@ data class ReaderUiState(
 /** The file has a narration the source lets the reader offer: "Read from here" and the wave (spec 2c). */
 val ReaderUiState.narrationOffered: Boolean
     get() = capabilities.readAlong && narration.available
+
+/** Server-side captioned TTS is offered on EPUBs without a paired Read-Along narration. */
+val ReaderUiState.ttsOffered: Boolean
+    get() = !narrationOffered && tts.available
 
 /** The page shows its ribbon, and the top bar a filled bookmark: it holds one, and is not being turned. */
 val ReaderUiState.ribbonShown: Boolean

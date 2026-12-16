@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.RecentSearches
 import app.tfdn.lirelle.core.library.SourceCapabilities
+import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.entry
@@ -32,6 +33,8 @@ interface LibraryProfileEntry {
     fun libraryReaderRepository(): ReaderRepository
 
     fun libraryBookJournalRepository(): BookJournalRepository
+
+    fun libraryTtsRepository(): TtsRepository
 
     fun libraryReadingChanges(): ReadingChanges
 
@@ -81,6 +84,10 @@ internal object LibraryRepositoryBridges {
     @Provides
     fun bookJournal(current: CurrentProfile): BookJournalRepository =
         current.entry<LibraryProfileEntry>().libraryBookJournalRepository()
+
+    @Provides
+    fun tts(current: CurrentProfile): TtsRepository =
+        current.entry<LibraryProfileEntry>().libraryTtsRepository()
 
     @Provides
     fun readingChanges(current: CurrentProfile): ReadingChanges =

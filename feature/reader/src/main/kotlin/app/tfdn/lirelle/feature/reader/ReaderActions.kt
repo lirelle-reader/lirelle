@@ -7,6 +7,7 @@ import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
 import app.tfdn.lirelle.feature.reader.bridge.ReaderEngine
 import app.tfdn.lirelle.feature.reader.bridge.TocEntry
 import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationActions
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsActions
 
 /** Something to do once, outside the reader's own state. */
 sealed interface ReaderEvent {
@@ -112,7 +113,8 @@ interface ReaderActions :
     MarksActions,
     SearchActions,
     ReaderNarrationActions,
-    ReaderJournalActions
+    ReaderJournalActions,
+    ReaderTtsActions
 
 /** What the screen and its window tell the reader. Call these on the main thread. */
 interface ReaderHostEvents {

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_tts_start">Lire à voix haute</string>
+    <string name="reader_tts_from_here">Lire à voix haute d\'ici</string>
+    <string name="reader_tts_back_to_speech">Revenir à la lecture</string>
+    <string name="reader_tts_synthesizing">Synthèse en cours…</string>
+    <string name="reader_tts_error_unavailable">Service vocal indisponible.</string>
+    <string name="reader_tts_retry">Réessayer</string>
+    <string name="reader_tts_prev">Paragraphe précédent</string>
+    <string name="reader_tts_next">Paragraphe suivant</string>
+    <string name="reader_tts_play">Lecture</string>
+    <string name="reader_tts_pause">Pause</string>
+    <string name="reader_tts_stop">Arrêter la lecture</string>
+    <string name="reader_tts_settings">Voix et vitesse</string>
+    <string name="reader_tts_sheet_title">Lecture à voix haute</string>
+    <string name="reader_tts_speed_label">Vitesse · %1$s</string>
+    <string name="reader_tts_voices_heading">Voix</string>
+    <string name="reader_tts_preview">Écouter</string>
+    <string name="reader_tts_close">Fermer</string>
+</resources>

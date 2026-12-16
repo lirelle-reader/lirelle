@@ -135,6 +135,9 @@ sealed interface PageMessage {
 
     /** The sentence of a [HostMessage.NarrationMark] is not in its section's document: nothing is underlined. */
     data class NarrationMissing(val sectionIndex: Int, val id: String) : Narrating
+
+    /** Answer to [HostMessage.TtsFind]: the starting section and block index for server-side TTS. */
+    data class TtsFound(val requestId: Int, val sectionIndex: Int, val blockIndex: Int) : PageMessage
 }
 
 /** A rectangle in fractions (0..1) of the page, the visible part only. */
@@ -295,6 +298,28 @@ sealed interface HostMessage {
     /** The position of the start of a sentence: answered by a [PageMessage.NarrationCfiOf]. */
     data class NarrationCfi(val requestId: Int, val sectionIndex: Int, val id: String) : HostMessage {
         override val wire get() = "narrationCfi"
+    }
+
+    /** Asks the page for the visible or selection block index to start server-side TTS from. */
+    data class TtsFind(val requestId: Int, val cfi: String? = null) : HostMessage {
+        override val wire get() = "ttsFind"
+    }
+
+    /** Highlights the spoken TTS block and optional current word in the page. */
+    data class TtsMark(
+        val sectionIndex: Int,
+        val blockIndex: Int,
+        val word: String?,
+        val wordIndex: Int?,
+        val paused: Boolean,
+        val follow: Boolean,
+    ) : HostMessage {
+        override val wire get() = "ttsMark"
+    }
+
+    /** Removes TTS block and word highlights from the page. */
+    data object TtsClear : HostMessage {
+        override val wire get() = "ttsClear"
     }
 }
 

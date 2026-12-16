@@ -8,6 +8,7 @@ import app.tfdn.lirelle.feature.player.controller.PlayerController
 import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.service.LastBookMark
 import app.tfdn.lirelle.feature.player.service.PlaybackParts
+import app.tfdn.lirelle.feature.player.tts.TtsController
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.EntryPoint
@@ -21,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 @InstallIn(ProfileComponent::class)
 interface PlayerProfileEntry {
     fun playerController(): PlayerController
+
+    fun ttsController(): TtsController
 
     @PlayerControllerScope
     fun playerControllerScope(): CoroutineScope
@@ -62,6 +65,9 @@ internal object PlayerBridges {
 
     @Provides
     fun controller(current: CurrentProfile): PlayerController = current.entry<PlayerProfileEntry>().playerController()
+
+    @Provides
+    fun ttsController(current: CurrentProfile): TtsController = current.entry<PlayerProfileEntry>().ttsController()
 
     @Provides
     @PlayerControllerScope

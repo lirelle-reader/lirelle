@@ -48,6 +48,7 @@ import app.tfdn.lirelle.core.ui.rememberDayLabels
 import app.tfdn.lirelle.core.ui.sheetListHeight
 import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.storyguide.StoryGuideModal
+import app.tfdn.lirelle.feature.reader.tts.TtsSettingsSheet
 import java.time.Instant
 
 internal const val ReaderPanelTag = "reader-panel"
@@ -106,7 +107,8 @@ internal val ReaderUiState.panelWindowOpen: Boolean
     get() = openSheet == ReaderSheet.Contents ||
         (openSheet == ReaderSheet.Search && search != null) ||
         (openSheet == ReaderSheet.StoryGuide && storyGuide != null) ||
-        journalEditor != null
+        journalEditor != null ||
+        tts.sheetOpen
 
 /**
  * The panel of contents, bookmarks and notes, or the search's panel, whichever the state opens. The
@@ -151,6 +153,11 @@ internal fun PanelWindows(state: ReaderUiState, actions: ReaderActions, now: Ins
             onSave = actions::saveJournal,
             onDismiss = actions::closeJournal,
         )
+    }
+    if (state.tts.sheetOpen) {
+        state.tts.session?.let { session ->
+            TtsSettingsSheet(session = session, actions = actions)
+        }
     }
 }
 

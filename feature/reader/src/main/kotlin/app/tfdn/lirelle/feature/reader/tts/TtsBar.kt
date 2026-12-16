@@ -1,0 +1,216 @@
+package app.tfdn.lirelle.feature.reader.tts
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.core.designsystem.SingleLineLabel
+import app.tfdn.lirelle.feature.player.tts.TtsSessionState
+import app.tfdn.lirelle.feature.player.tts.TtsStatus
+import app.tfdn.lirelle.feature.reader.R
+import app.tfdn.lirelle.feature.reader.ReaderPhase
+import app.tfdn.lirelle.feature.reader.ReaderUiState
+import java.util.Locale
+
+internal const val ReaderTtsBarTag = "reader-tts-bar"
+internal const val ReaderTtsBackPillTag = "reader-tts-back-pill"
+
+private val BarMaxWidth = 560.dp
+private val BarShape = RoundedCornerShape(18.dp)
+private val ControlSize = 40.dp
+
+@Composable
+internal fun ReaderTtsSlot(
+    shown: ReaderUiState,
+    actions: ReaderTtsActions,
+    modifier: Modifier = Modifier,
+) {
+    if (shown.phase is ReaderPhase.Reading && shown.tts.active && !shown.controlsShown) {
+        ReaderTtsOverlay(
+            tts = shown.tts,
+            actions = actions,
+            modifier = modifier,
+        )
+    }
+}
+
+/** Floating TTS playback dock + optional "Back to speech" pill inside the EPUB reader. */
+@Composable
+internal fun ReaderTtsOverlay(
+    tts: ReaderTtsUi,
+    actions: ReaderTtsActions,
+    modifier: Modifier = Modifier,
+) {
+    val session = tts.session ?: return
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (!tts.following) {
+            FilledTonalButton(
+                onClick = actions::ttsBackToSpeech,
+                modifier = Modifier.testTag(ReaderTtsBackPillTag),
+            ) {
+                SingleLineLabel(stringResource(R.string.reader_tts_back_to_speech))
+            }
+        }
+        Surface(
+            modifier = Modifier
+                .widthIn(max = BarMaxWidth)
+                .fillMaxWidth()
+                .testTag(ReaderTtsBarTag),
+            shape = BarShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
+        ) {
+            if (session.status == TtsStatus.Error) {
+                TtsErrorRow(actions)
+            } else {
+                TtsPlaybackRow(session, actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TtsErrorRow(actions: ReaderTtsActions) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.reader_tts_error_unavailable),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = actions::ttsRetry) {
+                SingleLineLabel(stringResource(R.string.reader_tts_retry))
+            }
+            IconButton(onClick = actions::ttsStop, modifier = Modifier.size(ControlSize)) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.reader_tts_stop))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TtsPlaybackRow(session: TtsSessionState, actions: ReaderTtsActions) {
+    val subtitle = if (session.status == TtsStatus.Loading) {
+        stringResource(R.string.reader_tts_synthesizing)
+    } else {
+        session.voiceName.orEmpty()
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            IconButton(onClick = actions::ttsPreviousBlock, modifier = Modifier.size(ControlSize)) {
+                Icon(Icons.Rounded.SkipPrevious, contentDescription = stringResource(R.string.reader_tts_prev))
+            }
+            FilledIconButton(onClick = actions::ttsPlayPause, modifier = Modifier.size(ControlSize)) {
+                when (session.status) {
+                    TtsStatus.Loading -> CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    TtsStatus.Playing -> Icon(
+                        Icons.Rounded.Pause,
+                        contentDescription = stringResource(R.string.reader_tts_pause),
+                    )
+                    TtsStatus.Paused -> Icon(
+                        Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(R.string.reader_tts_play),
+                    )
+                    TtsStatus.Error -> Icon(
+                        Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.reader_tts_retry),
+                    )
+                }
+            }
+            IconButton(onClick = actions::ttsNextBlock, modifier = Modifier.size(ControlSize)) {
+                Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.reader_tts_next))
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = actions::openTtsSettings) {
+                SingleLineLabel(formatTtsSpeed(session.speed))
+            }
+            IconButton(onClick = actions::openTtsSettings, modifier = Modifier.size(ControlSize)) {
+                Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.reader_tts_settings))
+            }
+            IconButton(onClick = actions::ttsStop, modifier = Modifier.size(ControlSize)) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.reader_tts_stop))
+            }
+        }
+    }
+}
+
+internal fun formatTtsSpeed(speed: Double): String {
+    val rounded = String.format(Locale.getDefault(), "%.2f", speed)
+        .trimEnd('0')
+        .trimEnd('.', ',')
+    return "${rounded}×"
+}

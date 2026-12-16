@@ -3,10 +3,12 @@ package app.tfdn.lirelle.source.bookorbit.network
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import okhttp3.Interceptor
 import okhttp3.Response
 
 private val DefaultPatience = 5.minutes
+private val TtsPatience = 90.seconds
 
 /**
  * Waits longer for the first bytes of a book file than for an ordinary answer: BookOrbit's long transfers
@@ -21,6 +23,11 @@ private val DefaultPatience = 5.minutes
 internal class DownloadPatience(private val patience: Duration = DefaultPatience) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val path = chain.request().url.encodedPath
+        val isTts = path.endsWith("/tts/synthesize/captioned") || path.endsWith("/tts/preview")
+        if (isTts) {
+            val millis = TtsPatience.inWholeMilliseconds.toInt()
+            return chain.withReadTimeout(millis, TimeUnit.MILLISECONDS).proceed(chain.request())
+        }
         val isFile = path.endsWith("/serve") || path.endsWith("/audioless-epub/download") ||
             path.endsWith("/media-overlay") || isAudioAsset(path) || isNarrationTrack(path)
         if (!isFile) return chain.proceed(chain.request())

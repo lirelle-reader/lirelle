@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
+import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.session.ServerKind
@@ -16,8 +17,10 @@ import app.tfdn.lirelle.source.bookorbit.library.BookJournalApi
 import app.tfdn.lirelle.source.bookorbit.library.DefaultBookJournalRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultLibraryRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultReaderRepository
+import app.tfdn.lirelle.source.bookorbit.library.DefaultTtsRepository
 import app.tfdn.lirelle.source.bookorbit.library.LibraryApi
 import app.tfdn.lirelle.source.bookorbit.library.ReaderApi
+import app.tfdn.lirelle.source.bookorbit.library.TtsApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
@@ -104,6 +107,33 @@ internal object BookOrbitLibraryModule {
         features: ServerFeatures,
         session: ProfileSession,
     ): BookJournalRepository = DefaultBookJournalRepository(
+        api = api,
+        errors = ErrorMapper(json),
+        features = features,
+        serverUrl = { session.session.value.serverUrl },
+    )
+
+    @Provides
+    @ProfileScoped
+    fun ttsApi(
+        @AuthenticatedClient client: OkHttpClient,
+        @LongTransferOf(ServerKind.BookOrbit) patience: Interceptor,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+    ): ApiProvider<TtsApi> = ApiProvider(
+        client.newBuilder().addInterceptor(patience).build(),
+        json,
+        TtsApi::class.java,
+    )
+
+    @Provides
+    @ProfileScoped
+    @SourceOf(ServerKind.BookOrbit)
+    fun ttsRepository(
+        api: ApiProvider<TtsApi>,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+        features: ServerFeatures,
+        session: ProfileSession,
+    ): TtsRepository = DefaultTtsRepository(
         api = api,
         errors = ErrorMapper(json),
         features = features,

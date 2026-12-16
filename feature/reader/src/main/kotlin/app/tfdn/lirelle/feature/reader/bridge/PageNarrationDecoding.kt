@@ -15,6 +15,11 @@ internal fun decodeNarrationMessage(type: String, fields: PageFields): PageMessa
         sectionIndex = sectionIndex(fields),
         id = fields.text("id", BridgeLimits.MaxElementIdLength),
     )
+    "ttsFound" -> PageMessage.TtsFound(
+        requestId = requestId(fields),
+        sectionIndex = sectionIndex(fields),
+        blockIndex = fields.integer("blockIndex", 0..Int.MAX_VALUE),
+    )
     else -> null
 }
 

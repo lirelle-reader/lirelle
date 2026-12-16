@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tts_notification_channel">Lecture à voix haute</string>
+    <string name="tts_mini_subtitle">Lecture à voix haute</string>
+    <string name="tts_mini_subtitle_voice">Lecture à voix haute · %1$s</string>
+    <string name="tts_status_synthesizing">Synthèse en cours…</string>
+    <string name="tts_error_unavailable">Service vocal indisponible</string>
+    <string name="tts_action_prev">Paragraphe précédent</string>
+    <string name="tts_action_next">Paragraphe suivant</string>
+    <string name="tts_action_stop">Arrêter la lecture</string>
+</resources>

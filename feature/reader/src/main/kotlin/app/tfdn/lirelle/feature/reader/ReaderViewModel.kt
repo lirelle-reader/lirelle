@@ -9,17 +9,21 @@ import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
+import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.library.net.DeviceNetwork
 import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.reader.marks.Marks
 import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
 import app.tfdn.lirelle.feature.player.narration.NarrationActions
+import app.tfdn.lirelle.feature.player.tts.TtsController
 import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
 import app.tfdn.lirelle.feature.reader.narration.Following
 import app.tfdn.lirelle.feature.reader.narration.NarrationPart
 import app.tfdn.lirelle.feature.reader.narration.NarrationServices
 import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationActions
 import app.tfdn.lirelle.feature.reader.text.TextActions
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsActions
+import app.tfdn.lirelle.feature.reader.tts.ReaderTtsPart
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -56,6 +60,8 @@ class ReaderServices internal constructor(
     internal val device: DeviceCopySources,
     internal val journal: BookJournalRepository,
     internal val network: StateFlow<NetworkState>,
+    internal val ttsRepository: TtsRepository,
+    internal val ttsController: TtsController?,
 ) {
     @Inject
     constructor(
@@ -71,6 +77,8 @@ class ReaderServices internal constructor(
         device: DeviceCopySources,
         journal: BookJournalRepository,
         deviceNetwork: DeviceNetwork,
+        ttsRepository: TtsRepository,
+        ttsController: TtsController,
     ) : this(
         opener,
         sessions,
@@ -84,6 +92,8 @@ class ReaderServices internal constructor(
         device,
         journal,
         deviceNetwork.state,
+        ttsRepository,
+        ttsController,
     )
 }
 
@@ -130,7 +140,10 @@ internal class Reader(
     )
     val chrome = Chrome(core, appearance, opening, marks)
     val prompts = Prompts(core)
-    val host = HostEvents(core, appearance, opening, endOfBook, navigation, marks, search, notes, journal)
+    val tts = ReaderTtsPart(core, services.ttsController, services.ttsRepository, services.network) {
+        marks.selection.onBack()
+    }
+    val host = HostEvents(core, appearance, opening, endOfBook, navigation, marks, search, notes, journal, tts)
     // A source without read-along narrates nothing, even asked to by an old link (spec 2c).
     val narration = NarrationPart(
         core,
@@ -141,10 +154,11 @@ internal class Reader(
     )
 
     init {
-        core.driver.listener = PageEvents(core, appearance, opening, endOfBook, marks, search, notes, narration)
+        core.driver.listener = PageEvents(core, appearance, opening, endOfBook, marks, search, notes, narration, tts)
         core.onNavigated = {
             narration.following.navigated()
             narration.starts.forget()
+            tts.onUserMove()
         }
         // While away the page may have missed a move to follow (a touch whose end it was never told held it): it is
         // told the sentence again, to go there at once.
@@ -154,6 +168,7 @@ internal class Reader(
         appearance.start()
         marks.start()
         journal.start()
+        tts.start()
         narration.start()
         opening.start()
     }
@@ -187,6 +202,7 @@ class ReaderViewModel private constructor(private val reader: Reader) :
     SearchActions by reader.search,
     ReaderNarrationActions by reader.narration,
     ReaderJournalActions by reader.journal,
+    ReaderTtsActions by reader.tts,
     ReaderHostEvents by reader.host {
 
     @AssistedInject
