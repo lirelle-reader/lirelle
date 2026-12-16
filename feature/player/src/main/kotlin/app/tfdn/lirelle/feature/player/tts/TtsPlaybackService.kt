@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.feature.player.tts
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,7 +15,9 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.IBinder
+import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
+import androidx.media3.common.util.UnstableApi
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
@@ -33,6 +36,7 @@ import kotlinx.coroutines.withContext
  * the screen is locked, exposing a platform [MediaSession] + [Notification.MediaStyle] so Android's
  * system media controls (notification shade, lock screen, and headset buttons) drive playback.
  */
+@SuppressLint("MissingOnPlayFromSearch") // TTS is not an Android Auto voice-search service.
 @Suppress("TooManyFunctions") // Android foreground service + MediaSession + artwork loading.
 class TtsPlaybackService : Service() {
 
@@ -117,6 +121,7 @@ class TtsPlaybackService : Service() {
         return START_NOT_STICKY
     }
 
+    @OptIn(UnstableApi::class)
     private fun maybeLoadArtwork(url: String?) {
         if (url == artworkUrl) return
         artworkUrl = url
