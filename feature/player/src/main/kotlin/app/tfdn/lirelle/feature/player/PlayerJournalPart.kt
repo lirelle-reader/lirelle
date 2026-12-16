@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.model.BookJournalDraft
@@ -66,6 +67,7 @@ internal class PlayerJournalPart(
 
     private val mutableState = MutableStateFlow(PlayerJournalState())
     val state: StateFlow<PlayerJournalState> = mutableState.asStateFlow()
+    private var capturedBookId: BookId? = null
 
     fun refreshSupport() {
         scope.launch {
@@ -76,7 +78,9 @@ internal class PlayerJournalPart(
 
     override fun openJournal() {
         val ui = currentState()
-        if (!ui.journalAvailable || ui.bookId == null) return
+        val bookId = ui.bookId ?: return
+        if (!ui.journalAvailable) return
+        capturedBookId = bookId
         val seconds = ui.bookTimeMs.takeIf { it > 0L }?.let { it / MillisPerSecond }
         val percent = ui.bookPercent ?: ui.totalMs?.takeIf { it > 0L }?.let { ui.bookTimeMs * Hundred / it }
         val chapter = ui.chapterTitle.takeIf { it.isNotBlank() }
@@ -111,7 +115,7 @@ internal class PlayerJournalPart(
 
     override fun saveJournal() {
         val editor = mutableState.value.editor ?: return
-        val bookId = currentState().bookId ?: return
+        val bookId = capturedBookId ?: return
         if (!editor.canSave) return
         mutableState.update { it.copy(editor = editor.copy(saving = true, error = false)) }
         scope.launch {
@@ -130,15 +134,22 @@ internal class PlayerJournalPart(
             when (result) {
                 is ApiResult.Success -> {
                     changes.changed()
-                    mutableState.update { it.copy(editor = null, saved = true) }
+                    mutableState.update { s ->
+                        val same = s.editor?.clientId == editor.clientId
+                        if (same) capturedBookId = null
+                        s.copy(editor = if (same) null else s.editor, saved = true)
+                    }
                 }
                 is ApiResult.Failure -> {
                     val stillSupported = repository.supportsJournal()
                     mutableState.update { s ->
                         if (!stillSupported) {
+                            capturedBookId = null
                             s.copy(supported = false, editor = null)
-                        } else {
+                        } else if (s.editor?.clientId == editor.clientId) {
                             s.copy(editor = editor.copy(saving = false, error = true))
+                        } else {
+                            s
                         }
                     }
                 }
@@ -147,6 +158,7 @@ internal class PlayerJournalPart(
     }
 
     override fun closeJournal() {
+        capturedBookId = null
         mutableState.update { it.copy(editor = null) }
     }
 

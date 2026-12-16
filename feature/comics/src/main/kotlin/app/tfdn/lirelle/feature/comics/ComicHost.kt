@@ -12,6 +12,7 @@ internal class ComicHost(
     private val scrolling: Scrolling,
     private val network: NetworkReturn,
     private val notes: ComicNotesPart,
+    private val journal: ComicJournalPart,
 ) :
     ComicHostEvents,
     NewerPageActions {
@@ -29,6 +30,7 @@ internal class ComicHost(
     override fun onForeground() {
         network.foreground()
         notes.onForeground()
+        journal.onForeground()
         val session = core.session ?: return
         core.scope.launch { offer(session.resumed()) }
     }

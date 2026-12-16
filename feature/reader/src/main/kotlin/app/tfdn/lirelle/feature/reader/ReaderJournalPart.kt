@@ -34,6 +34,7 @@ interface ReaderJournalActions {
  * Manages quick reading journal entry creation from the EPUB reader (bottom bar pill and text
  * selection bar). Silently unavailable when offline or when the server does not support journal.
  */
+@Suppress("TooManyFunctions") // Implements 7 ReaderJournalActions + reader lifecycle hooks.
 internal class ReaderJournalPart(
     private val core: ReaderCore,
     private val repository: BookJournalRepository,
@@ -47,6 +48,14 @@ internal class ReaderJournalPart(
                 val available = net.online && repository.supportsJournal()
                 core.update { it.copy(journalAvailable = available) }
             }
+        }
+    }
+
+    fun onResumed() {
+        if (!network.value.online || core.current.journalAvailable) return
+        core.scope.launch {
+            val available = network.value.online && repository.supportsJournal()
+            core.update { it.copy(journalAvailable = available) }
         }
     }
 
@@ -120,15 +129,24 @@ internal class ReaderJournalPart(
             when (result) {
                 is ApiResult.Success -> {
                     changes.changed()
-                    core.update { it.copy(journalEditor = null, journalSaved = true) }
+                    core.update { state ->
+                        val nextEditor = if (state.journalEditor?.clientId == editor.clientId) {
+                            null
+                        } else {
+                            state.journalEditor
+                        }
+                        state.copy(journalEditor = nextEditor, journalSaved = true)
+                    }
                 }
                 is ApiResult.Failure -> {
                     val stillSupported = repository.supportsJournal()
                     core.update { state ->
                         if (!stillSupported) {
                             state.copy(journalAvailable = false, journalEditor = null)
-                        } else {
+                        } else if (state.journalEditor?.clientId == editor.clientId) {
                             state.copy(journalEditor = editor.copy(saving = false, error = true))
+                        } else {
+                            state
                         }
                     }
                 }

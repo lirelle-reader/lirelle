@@ -95,4 +95,25 @@ class PlayerJournalTest {
 
         assertThat(part.state.value.editor).isNull()
     }
+
+    @Test
+    fun `saveJournal targets the book captured when editor opened even if playback switches books`() = runTest {
+        val repo = FakeBookJournalRepository(supported = true)
+        val changes = ReadingChanges()
+        var ui = sampleState()
+        val part = PlayerJournalPart(repo, changes, this) { ui }
+        part.refreshSupport()
+        advanceUntilIdle()
+
+        part.openJournal()
+        part.updateJournalBody("Note for Exit Strategy")
+        ui = ui.copy(bookId = BookId("99"), title = "Next Book")
+        part.saveJournal()
+        advanceUntilIdle()
+
+        val firstEntries = (repo.list(BookId("42")) as ApiResult.Success).value
+        val secondEntries = (repo.list(BookId("99")) as ApiResult.Success).value
+        assertThat(firstEntries).hasSize(1)
+        assertThat(secondEntries).isEmpty()
+    }
 }

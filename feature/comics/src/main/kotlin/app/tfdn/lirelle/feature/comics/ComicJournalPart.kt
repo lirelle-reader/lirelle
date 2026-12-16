@@ -51,12 +51,23 @@ internal class ComicJournalPart(
     private val changes: ReadingChanges,
 ) : ComicJournalActions {
 
+    private var lastOnline = false
+
     fun start() {
         core.scope.launch {
             online.collect { connected ->
+                lastOnline = connected
                 val available = connected && repository.supportsJournal()
                 core.update { it.copy(journalAvailable = available) }
             }
+        }
+    }
+
+    fun onForeground() {
+        if (!lastOnline || core.current.journalAvailable) return
+        core.scope.launch {
+            val available = lastOnline && repository.supportsJournal()
+            core.update { it.copy(journalAvailable = available) }
         }
     }
 
@@ -109,15 +120,24 @@ internal class ComicJournalPart(
             when (result) {
                 is ApiResult.Success -> {
                     changes.changed()
-                    core.update { it.copy(journalEditor = null, journalSaved = true) }
+                    core.update { state ->
+                        val nextEditor = if (state.journalEditor?.clientId == editor.clientId) {
+                            null
+                        } else {
+                            state.journalEditor
+                        }
+                        state.copy(journalEditor = nextEditor, journalSaved = true)
+                    }
                 }
                 is ApiResult.Failure -> {
                     val stillSupported = repository.supportsJournal()
                     core.update { state ->
                         if (!stillSupported) {
                             state.copy(journalAvailable = false, journalEditor = null)
-                        } else {
+                        } else if (state.journalEditor?.clientId == editor.clientId) {
                             state.copy(journalEditor = editor.copy(saving = false, error = true))
+                        } else {
+                            state
                         }
                     }
                 }

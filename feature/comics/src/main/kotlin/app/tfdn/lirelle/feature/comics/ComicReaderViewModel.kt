@@ -83,7 +83,7 @@ internal class ComicReader(
     val journal = ComicJournalPart(core, services.journal, online.online, services.changes)
     val opening = ComicOpening(core, services, lasting, fromStart, OpenedParts(settings, turning, bars, notes))
     private val network = NetworkReturn(core, online, opening)
-    val host = ComicHost(core, turning, scrolling, network, notes)
+    val host = ComicHost(core, turning, scrolling, network, notes, journal)
     val panelMode = PanelMode(core, settings, bars, services.settings)
 
     init {

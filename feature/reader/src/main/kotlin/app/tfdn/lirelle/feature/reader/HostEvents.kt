@@ -25,6 +25,7 @@ internal class HostEvents(
 
     override fun onResumed() {
         marks.onResumed()
+        journal.onResumed()
         core.onFront()
         val session = core.session ?: return
         // While the book is narrated, the narration moves the server's text position ahead of the page, which
