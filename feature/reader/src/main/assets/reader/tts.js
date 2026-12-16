@@ -9,6 +9,7 @@ const BLOCK_KEY = '__lirelle_tts_block__'
 const WORD_KEY = '__lirelle_tts_word__'
 const DEFAULT_ACCENT = '#1F2A55'
 const WORD_ACCENT = '#F2B544'
+const SLIVER_PX = 1
 
 const BLOCK_TAGS = new Set([
     'article', 'aside', 'audio', 'blockquote', 'caption', 'details', 'dialog', 'div',
@@ -138,6 +139,18 @@ const findWordRange = (doc, blockRange, word, wordIndex) => {
     return range
 }
 
+const isRangeVisible = (doc, range, box) => {
+    try {
+        const rects = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0)
+        if (rects.length === 0) return false
+        return onPage(doc, rects).some(r =>
+            r.right > box.left + SLIVER_PX && r.left < box.right - SLIVER_PX &&
+            r.bottom > box.top + SLIVER_PX && r.top < box.bottom - SLIVER_PX)
+    } catch {
+        return false
+    }
+}
+
 const renderMark = () => {
     clearOverlay()
     const mark = tts.mark
@@ -154,8 +167,8 @@ const renderMark = () => {
     if (!range) return
 
     if (mark.follow && !tts.touching()) {
-        const box = visibleBox(tts.view)
-        if (box && !onPage(range, box)) {
+        const box = visibleBox(content.doc)
+        if (!isRangeVisible(content.doc, range, box)) {
             tts.move(() => tts.view.renderer.scrollToAnchor(range))
         }
     }
@@ -220,40 +233,50 @@ export const ttsRelocated = () => {
 
 export const ttsFind = message => {
     const list = contents()
-    const content = list[0]
-    if (!content || !content.doc) {
+    if (list.length === 0) {
         tts.post({ type: 'ttsFound', requestId: message.requestId, sectionIndex: 0, blockIndex: 0 })
         return
     }
-    const ranges = collectBlockRanges(content.doc)
+    let sectionIndex = list[0].index
     let foundIndex = 0
     if (message.cfi && tts.view && tts.view.resolveCFI) {
         try {
             const resolved = tts.view.resolveCFI(message.cfi)
-            const targetRange = resolved && resolved.anchor ? resolved.anchor(content.doc) : null
-            if (targetRange) {
-                const match = ranges.findIndex(r => {
-                    try {
-                        return r.compareBoundaryPoints(Range.END_TO_START, targetRange) <= 0 &&
-                            r.compareBoundaryPoints(Range.START_TO_END, targetRange) >= 0
-                    } catch {
-                        return false
-                    }
-                })
-                if (match >= 0) foundIndex = match
+            const content = list.find(c => c.index === resolved.index) || list[0]
+            if (content && content.doc) {
+                sectionIndex = content.index
+                const ranges = collectBlockRanges(content.doc)
+                const targetRange = resolved && resolved.anchor ? resolved.anchor(content.doc) : null
+                if (targetRange) {
+                    const match = ranges.findIndex(r => {
+                        try {
+                            return r.compareBoundaryPoints(Range.END_TO_START, targetRange) <= 0 &&
+                                r.compareBoundaryPoints(Range.START_TO_END, targetRange) >= 0
+                        } catch {
+                            return false
+                        }
+                    })
+                    if (match >= 0) foundIndex = match
+                }
             }
         } catch {}
     } else {
-        const box = visibleBox(tts.view)
-        if (box) {
-            const match = ranges.findIndex(r => onPage(r, box))
-            if (match >= 0) foundIndex = match
+        for (const content of list) {
+            if (!content || !content.doc) continue
+            const box = visibleBox(content.doc)
+            const ranges = collectBlockRanges(content.doc)
+            const match = ranges.findIndex(r => isRangeVisible(content.doc, r, box))
+            if (match >= 0) {
+                sectionIndex = content.index
+                foundIndex = match
+                break
+            }
         }
     }
     tts.post({
         type: 'ttsFound',
         requestId: message.requestId,
-        sectionIndex: content.index,
+        sectionIndex,
         blockIndex: foundIndex,
     })
 }
