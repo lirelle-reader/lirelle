@@ -68,6 +68,7 @@ import app.tfdn.lirelle.feature.reader.narration.narrationDocked
 import app.tfdn.lirelle.feature.reader.narration.rememberNarrationPlace
 import app.tfdn.lirelle.feature.reader.narration.rememberNarrationStop
 import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
+import app.tfdn.lirelle.feature.reader.tts.ControlsTtsDock
 import app.tfdn.lirelle.feature.reader.tts.ReaderTtsSlot
 import app.tfdn.lirelle.feature.reader.web.ReaderWebView
 import java.time.Instant
@@ -472,7 +473,10 @@ private fun BottomChrome(
     onStopNarration: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val docked = state.controlsShown && state.narrationDocked(narration)
+    val narrationDocked = state.controlsShown && state.narrationDocked(narration)
+    val ttsSession = state.tts.session
+    val ttsDocked = state.controlsShown && !narrationDocked && ttsSession != null
+    val docked = narrationDocked || ttsDocked
     val bottom = if (docked) {
         WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     } else {
@@ -497,10 +501,13 @@ private fun BottomChrome(
                     )
                 }
             }
-            if (docked) {
+            if (narrationDocked) {
                 // A hairline between the reader's own controls and the narration's, which are two things.
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 ControlsNarrationDock(state, actions, narration, onStopNarration)
+            } else if (ttsDocked && ttsSession != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                ControlsTtsDock(ttsSession, actions)
             }
         } else {
             val footer = with(LocalDensity.current) { footerHeight.toDp() }

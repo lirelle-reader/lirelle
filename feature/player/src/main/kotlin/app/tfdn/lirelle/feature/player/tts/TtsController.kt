@@ -459,8 +459,12 @@ class TtsController(
 private fun cacheKey(text: String, providerId: String, voiceId: String, speed: Double): String =
     "$providerId|$voiceId|$speed|${text.hashCode()}|${text.length}"
 
-/** Binary-searches [words] for the spoken token covering [positionSec]. */
+/**
+ * Binary-searches [words] for the spoken token at [positionSec].
+ * Keeps the last started word active across tiny inter-word silences so the highlight never blinks off.
+ */
 internal fun findActiveWord(words: List<TtsWordTiming>, positionSec: Double): TtsActiveWord? {
+    if (words.isEmpty() || positionSec < words.first().startTimeSec) return null
     var low = 0
     var high = words.lastIndex
     while (low <= high) {
@@ -472,5 +476,7 @@ internal fun findActiveWord(words: List<TtsWordTiming>, positionSec: Double): Tt
             else -> return TtsActiveWord(mid, item.word, item.startTimeSec, item.endTimeSec)
         }
     }
-    return null
+    val holdIndex = high.coerceIn(0, words.lastIndex)
+    val held = words[holdIndex]
+    return TtsActiveWord(holdIndex, held.word, held.startTimeSec, held.endTimeSec)
 }

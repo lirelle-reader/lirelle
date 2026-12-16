@@ -82,6 +82,28 @@ class TtsUiTest(
     }
 
     @Test
+    fun `controls tts dock fits in playing loading and error states`() {
+        val actions = RecordingActions()
+        val sessions = listOf(
+            sampleSession(TtsStatus.Playing),
+            sampleSession(TtsStatus.Loading),
+            sampleSession(TtsStatus.Error),
+        )
+        var current by mutableStateOf(sessions.first())
+        compose.setContent {
+            CompositionLocalProvider(LocalWindowWidthClass provides widthClass) {
+                LirelleTheme {
+                    ControlsTtsDock(session = current, actions = actions)
+                }
+            }
+        }
+        sessions.forEach { session ->
+            compose.runOnIdle { current = session }
+            compose.assertAllTextFits(unbreakable = setOf("Siwis (French)"))
+        }
+    }
+
+    @Test
     fun `tts settings sheet fits on phone and tablet`() {
         val actions = RecordingActions()
         val session = sampleSession()

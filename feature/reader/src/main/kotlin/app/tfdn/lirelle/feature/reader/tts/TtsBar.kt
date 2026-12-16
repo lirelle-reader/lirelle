@@ -68,7 +68,47 @@ internal fun ReaderTtsSlot(
     }
 }
 
-/** Floating TTS playback dock + optional "Back to speech" pill inside the EPUB reader. */
+/**
+ * TTS controls docked under the reader bottom bar while the chrome is shown — matches Read-Along
+ * so the reading page stays completely unobstructed when the bars are hidden.
+ */
+@Composable
+internal fun ControlsTtsDock(
+    session: TtsSessionState,
+    actions: ReaderTtsActions,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(ReaderTtsBarTag),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(modifier = Modifier.widthIn(max = BarMaxWidth).fillMaxWidth()) {
+                if (session.status == TtsStatus.Error) {
+                    TtsErrorRow(actions)
+                } else {
+                    TtsPlaybackRow(session, actions)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Unobtrusive floating overlays shown while reader controls are hidden:
+ * - "Back to speech" pill when the user turned away from the spoken block.
+ * - Non-blocking error banner when synthesis fails (e.g. Kokoro stopped/unreachable).
+ * - Compact "Synthesizing…" pill during cold starts (disappears as soon as audio plays).
+ * When Playing or Paused with following enabled, nothing covers the book text.
+ */
 @Composable
 internal fun ReaderTtsOverlay(
     tts: ReaderTtsUi,
@@ -76,6 +116,10 @@ internal fun ReaderTtsOverlay(
     modifier: Modifier = Modifier,
 ) {
     val session = tts.session ?: return
+    val showBack = !tts.following
+    val showError = session.status == TtsStatus.Error
+    val showLoading = session.status == TtsStatus.Loading
+    if (!showBack && !showError && !showLoading) return
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -84,7 +128,7 @@ internal fun ReaderTtsOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (!tts.following) {
+        if (showBack) {
             FilledTonalButton(
                 onClick = actions::ttsBackToSpeech,
                 modifier = Modifier.testTag(ReaderTtsBackPillTag),
@@ -92,20 +136,46 @@ internal fun ReaderTtsOverlay(
                 SingleLineLabel(stringResource(R.string.reader_tts_back_to_speech))
             }
         }
-        Surface(
-            modifier = Modifier
-                .widthIn(max = BarMaxWidth)
-                .fillMaxWidth()
-                .testTag(ReaderTtsBarTag),
-            shape = BarShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            shadowElevation = 6.dp,
-        ) {
-            if (session.status == TtsStatus.Error) {
+        if (showError) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = BarMaxWidth)
+                    .fillMaxWidth()
+                    .testTag(ReaderTtsBarTag),
+                shape = BarShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+                shadowElevation = 6.dp,
+            ) {
                 TtsErrorRow(actions)
-            } else {
-                TtsPlaybackRow(session, actions)
+            }
+        } else if (showLoading) {
+            TtsLoadingPill(actions)
+        }
+    }
+}
+
+@Composable
+private fun TtsLoadingPill(actions: ReaderTtsActions) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 4.dp,
+        shadowElevation = 4.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            SingleLineLabel(stringResource(R.string.reader_tts_synthesizing))
+            IconButton(onClick = actions::ttsStop, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.reader_tts_stop))
             }
         }
     }

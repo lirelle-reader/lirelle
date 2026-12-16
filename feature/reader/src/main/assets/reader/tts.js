@@ -26,8 +26,11 @@ const tts = {
     accent: DEFAULT_ACCENT,
     mark: null,
     overlayer: null,
+    drawnBlockKey: null,
     cachedDoc: null,
     cachedRanges: [],
+    cachedTokensKey: null,
+    cachedTokens: [],
 }
 
 const createSvg = tag => document.createElementNS('http://www.w3.org/2000/svg', tag)
@@ -87,20 +90,26 @@ const collectBlockRanges = doc => {
 }
 
 const clearOverlay = () => {
-    if (!tts.overlayer) return
-    try {
-        tts.overlayer.remove(BLOCK_KEY)
-        tts.overlayer.remove(WORD_KEY)
-    } catch {}
+    if (tts.overlayer) {
+        try {
+            tts.overlayer.remove(BLOCK_KEY)
+            tts.overlayer.remove(WORD_KEY)
+        } catch {}
+    }
     tts.overlayer = null
+    tts.drawnBlockKey = null
 }
 
-const findWordRange = (doc, blockRange, word, wordIndex) => {
-    if (!word || !word.trim()) return null
-    const target = word.trim().toLowerCase()
-    const cleanTarget = target.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
-    const needle = cleanTarget || target
+const normalizeToken = raw => (raw || '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201B\u02BC]/g, "'")
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u0153/g, 'oe')
+    .replace(/\u00E6/g, 'ae')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
 
+const collectBlockTokens = (doc, blockRange, cacheKey) => {
+    if (tts.cachedTokensKey === cacheKey) return tts.cachedTokens
     const textNodes = []
     const root = blockRange.commonAncestorContainer
     if (root.nodeType === Node.TEXT_NODE) {
@@ -113,29 +122,64 @@ const findWordRange = (doc, blockRange, word, wordIndex) => {
             } catch {}
         }
     }
-
-    const occurrences = []
+    const tokens = []
+    const tokenRe = /[\p{L}\p{N}]+(?:['\u2018\u2019\u201B\u02BC\-][\p{L}\p{N}]+)*/gu
     for (const node of textNodes) {
         const value = node.nodeValue || ''
-        const lower = value.toLowerCase()
-        let pos = 0
-        while (pos < lower.length) {
-            const idx = lower.indexOf(needle, pos)
-            if (idx < 0) break
-            occurrences.push({ node, start: idx, end: idx + needle.length })
-            pos = idx + needle.length
+        tokenRe.lastIndex = 0
+        for (let m = tokenRe.exec(value); m; m = tokenRe.exec(value)) {
+            const norm = normalizeToken(m[0])
+            if (norm) {
+                tokens.push({ norm, node, start: m.index, end: m.index + m[0].length })
+            }
         }
     }
-    if (occurrences.length === 0) return null
+    tts.cachedTokensKey = cacheKey
+    tts.cachedTokens = tokens
+    return tokens
+}
 
-    // Pick the occurrence closest to the relative word position in the block.
-    const fullWords = blockRange.toString().trim().split(/\s+/).length || 1
-    const ratio = typeof wordIndex === 'number' && wordIndex >= 0 ? Math.min(1, wordIndex / fullWords) : 0
-    const chosenIdx = Math.min(occurrences.length - 1, Math.floor(ratio * occurrences.length))
-    const chosen = occurrences[chosenIdx]
+const findWordRange = (doc, blockRange, cacheKey, word, wordIndex) => {
+    const needle = normalizeToken(word)
+    if (!needle) return null
+    const tokens = collectBlockTokens(doc, blockRange, cacheKey)
+    if (tokens.length === 0) return null
+
+    const hint = typeof wordIndex === 'number' && wordIndex >= 0
+        ? Math.min(tokens.length - 1, wordIndex)
+        : 0
+
+    // 1) Exact normalized token match closest to wordIndex.
+    let best = null
+    let bestDist = Infinity
+    for (let i = 0; i < tokens.length; i++) {
+        if (tokens[i].norm === needle) {
+            const dist = Math.abs(i - hint)
+            if (dist < bestDist) {
+                bestDist = dist
+                best = tokens[i]
+            }
+        }
+    }
+    // 2) Fallback for elisions / hyphenated splits (e.g. "l'homme" vs "homme") near wordIndex.
+    if (!best) {
+        const start = Math.max(0, hint - 6)
+        const end = Math.min(tokens.length - 1, hint + 6)
+        for (let i = start; i <= end; i++) {
+            const t = tokens[i]
+            if (t.norm.includes(needle) || needle.includes(t.norm)) {
+                const dist = Math.abs(i - hint)
+                if (dist < bestDist) {
+                    bestDist = dist
+                    best = t
+                }
+            }
+        }
+    }
+    if (!best) return null
     const range = doc.createRange()
-    range.setStart(chosen.node, chosen.start)
-    range.setEnd(chosen.node, chosen.end)
+    range.setStart(best.node, best.start)
+    range.setEnd(best.node, best.end)
     return range
 }
 
@@ -152,11 +196,14 @@ const isRangeVisible = (doc, range, box) => {
 }
 
 const renderMark = () => {
-    clearOverlay()
     const mark = tts.mark
-    if (!mark) return
+    if (!mark) {
+        clearOverlay()
+        return
+    }
     const content = contents().find(c => c.index === mark.sectionIndex)
     if (!content || !content.doc) {
+        clearOverlay()
         if (mark.follow && !tts.touching() && tts.view) {
             tts.move(() => tts.view.goTo(mark.sectionIndex))
         }
@@ -164,7 +211,10 @@ const renderMark = () => {
     }
     const ranges = collectBlockRanges(content.doc)
     const range = ranges[mark.blockIndex]
-    if (!range) return
+    if (!range) {
+        clearOverlay()
+        return
+    }
 
     if (mark.follow && !tts.touching()) {
         const box = visibleBox(content.doc)
@@ -174,13 +224,28 @@ const renderMark = () => {
     }
 
     if (content.overlayer) {
-        tts.overlayer = content.overlayer
-        content.overlayer.add(BLOCK_KEY, range, drawRects, {
-            color: tts.accent,
-            opacity: mark.paused ? 0.10 : 0.16,
-        })
+        const blockCacheKey = `${mark.sectionIndex}:${mark.blockIndex}:${mark.paused ? 1 : 0}`
+        if (tts.overlayer !== content.overlayer || tts.drawnBlockKey !== blockCacheKey) {
+            clearOverlay()
+            tts.overlayer = content.overlayer
+            tts.drawnBlockKey = blockCacheKey
+            content.overlayer.add(BLOCK_KEY, range, drawRects, {
+                color: tts.accent,
+                opacity: mark.paused ? 0.10 : 0.16,
+            })
+        } else {
+            try {
+                content.overlayer.remove(WORD_KEY)
+            } catch {}
+        }
         if (mark.word && !mark.paused) {
-            const wordRange = findWordRange(content.doc, range, mark.word, mark.wordIndex)
+            const wordRange = findWordRange(
+                content.doc,
+                range,
+                `${mark.sectionIndex}:${mark.blockIndex}`,
+                mark.word,
+                mark.wordIndex,
+            )
             if (wordRange) {
                 content.overlayer.add(WORD_KEY, wordRange, drawRects, {
                     color: WORD_ACCENT,
@@ -208,6 +273,8 @@ export const resetTts = () => {
     tts.mark = null
     tts.cachedDoc = null
     tts.cachedRanges = []
+    tts.cachedTokensKey = null
+    tts.cachedTokens = []
 }
 
 export const ttsClear = () => {
