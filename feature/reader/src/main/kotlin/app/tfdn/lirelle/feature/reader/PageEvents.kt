@@ -136,15 +136,17 @@ internal class PageEvents(
     }
 
     /**
-     * The page went along with the narration: the place is shown, but it is neither a page the user turned nor
-     * the answer to a jump, and not a text position (the narration's own position moves the text on the server).
+     * The page went along with the narration or TTS: the place is shown, and for paired-audio narration
+     * it is not a text position (the audiobook's own position moves the text on the server).
+     * For server-side TTS there is no paired audiobook, so the EPUB session syncs the new CFI and progress.
      */
     private suspend fun followed(message: PageMessage.Relocated) {
         if (message.byHost) core.movesAwaited = (core.movesAwaited - 1).coerceAtLeast(0)
         core.lastCfi = message.cfi
         core.update { it.copy(location = message.location()) }
         endOfBook.onPosition(message.progress)
-        core.session?.relocated(message.cfi, message.progress, moved = false, byUser = false)
+        val syncForTts = core.current.tts.active
+        core.session?.relocated(message.cfi, message.progress, moved = syncForTts, byUser = syncForTts)
     }
 
     /** A page turn of the user's is coming: the ribbon of the page left goes at once. */

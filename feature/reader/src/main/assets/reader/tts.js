@@ -96,6 +96,14 @@ const clearOverlay = () => {
             tts.overlayer.remove(WORD_KEY)
         } catch {}
     }
+    for (const c of contents()) {
+        if (c && c.overlayer && c.overlayer !== tts.overlayer) {
+            try {
+                c.overlayer.remove(BLOCK_KEY)
+                c.overlayer.remove(WORD_KEY)
+            } catch {}
+        }
+    }
     tts.overlayer = null
     tts.drawnBlockKey = null
 }

@@ -108,6 +108,7 @@ internal class ReaderTtsPart(
         val fileId = core.fileId ?: return
         val activeController = controller ?: return
         val state = core.current
+        lastSentMark = null
         core.update { it.copy(controlsShown = false, tts = it.tts.copy(following = true)) }
         activeController.start(
             TtsStartRequest(
@@ -132,6 +133,10 @@ internal class ReaderTtsPart(
         val cfi = core.current.selection?.cfi ?: return
         if (!core.current.tts.available || controller == null) return
         clearSelection()
+        if (lastSentMark != null) {
+            lastSentMark = null
+            core.driver.send(HostMessage.TtsClear)
+        }
         val id = nextRequestId++
         pendingRequestId = id
         core.driver.send(HostMessage.TtsFind(requestId = id, cfi = cfi))

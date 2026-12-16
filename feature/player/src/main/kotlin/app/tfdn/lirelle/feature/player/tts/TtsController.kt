@@ -60,11 +60,12 @@ class TtsController(
     private var prefetchKey: String? = null
     private var wordTickerJob: Job? = null
     private var currentWords: List<TtsWordTiming> = emptyList()
+    private var playbackGeneration: Long = 0L
 
     /** Starts TTS playback for [request]. */
     fun start(request: TtsStartRequest) {
         stopOtherPlayback()
-        cancelJobs()
+        resetPlayback()
         chapterBlocks.clear()
         clipCache.clear()
 
@@ -113,8 +114,7 @@ class TtsController(
 
     fun nextBlock() {
         val current = mutableState.value ?: return
-        cancelJobs()
-        engine.stop()
+        resetPlayback()
         activeJob = scope.launch {
             val blocks = loadChapterBlocks(current.fileId, current.chapterIndex) ?: run {
                 publish(mutableState.value?.copy(status = TtsStatus.Error))
@@ -130,8 +130,7 @@ class TtsController(
 
     fun previousBlock() {
         val current = mutableState.value ?: return
-        cancelJobs()
-        engine.stop()
+        resetPlayback()
         activeJob = scope.launch {
             if (current.blockIndex > 0) {
                 playBlock(current.chapterIndex, current.blockIndex - 1)
@@ -150,8 +149,7 @@ class TtsController(
 
     fun retry() {
         val current = mutableState.value ?: return
-        cancelJobs()
-        engine.stop()
+        resetPlayback()
         activeJob = scope.launch {
             if (current.providerId == null || current.voiceId == null) {
                 val resolved = resolveVoiceAndSpeed(current.bookId)
@@ -229,8 +227,7 @@ class TtsController(
     }
 
     fun stop() {
-        cancelJobs()
-        engine.stop()
+        resetPlayback()
         chapterBlocks.clear()
         clipCache.clear()
         currentWords = emptyList()
@@ -293,13 +290,18 @@ class TtsController(
 
         schedulePrefetch(current.fileId, chapterIndex, clampedIndex + 1, blocks, providerId, voiceId, current.speed)
 
+        val gen = playbackGeneration
         engine.play(
             audioBytes = clip.audioBytes,
             format = clip.format,
-            onCompleted = { onBlockCompleted(chapterIndex, clampedIndex, blocks.size) },
+            onCompleted = {
+                if (gen == playbackGeneration) onBlockCompleted(chapterIndex, clampedIndex, blocks.size)
+            },
             onError = {
-                wordTickerJob?.cancel()
-                publish(mutableState.value?.copy(status = TtsStatus.Error))
+                if (gen == playbackGeneration) {
+                    wordTickerJob?.cancel()
+                    publish(mutableState.value?.copy(status = TtsStatus.Error))
+                }
             },
         )
         startWordTicker()
@@ -431,6 +433,12 @@ class TtsController(
             val eldest = clipCache.keys.firstOrNull() ?: break
             clipCache.remove(eldest)
         }
+    }
+
+    private fun resetPlayback() {
+        playbackGeneration++
+        cancelJobs()
+        engine.stop()
     }
 
     private fun cancelJobs() {
