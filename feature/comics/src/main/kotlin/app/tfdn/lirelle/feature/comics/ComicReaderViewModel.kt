@@ -5,6 +5,8 @@ import app.tfdn.lirelle.core.comics.ComicPagesOpener
 import app.tfdn.lirelle.core.comics.panels.PagePanelsOpener
 import app.tfdn.lirelle.core.comics.settings.ComicSettingsStore
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.BookJournalRepository
+import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.reader.marks.MarkId
 import app.tfdn.lirelle.core.reader.marks.Marks
 import app.tfdn.lirelle.core.reader.sync.Outbox
@@ -45,6 +47,7 @@ class ComicSessionServices @Inject constructor(
 )
 
 /** What a comics reader is made of besides its album, injected together. */
+@Suppress("LongParameterList") // Hilt dependency bundle for ComicReader.
 class ComicReaderServices @Inject constructor(
     internal val books: ComicBooks,
     internal val end: EndOfAlbumServices,
@@ -53,6 +56,8 @@ class ComicReaderServices @Inject constructor(
     internal val settings: ComicSettingsStore,
     internal val timings: ComicTimings,
     internal val marks: Marks,
+    internal val journal: BookJournalRepository,
+    internal val changes: ReadingChanges,
 )
 
 /**
@@ -75,6 +80,7 @@ internal class ComicReader(
     val scrolling = Scrolling(core, turning, bars, end)
     val settings = SettingsPart(core, services.settings, bars, scrolling)
     val notes = ComicNotesPart(core, services.marks, turning, lasting)
+    val journal = ComicJournalPart(core, services.journal, online.online, services.changes)
     val opening = ComicOpening(core, services, lasting, fromStart, OpenedParts(settings, turning, bars, notes))
     private val network = NetworkReturn(core, online, opening)
     val host = ComicHost(core, turning, scrolling, network, notes)
@@ -89,6 +95,7 @@ internal class ComicReader(
         }
         core.onJumped = watch::jumped
         network.watch()
+        journal.start()
         opening.start()
     }
 
@@ -130,6 +137,7 @@ class ComicReaderViewModel private constructor(private val reader: ComicReader) 
     PanelModeActions by reader.panelMode,
     ComicNotesListActions by reader.notes,
     ComicNoteEditorActions by reader.notes.editor,
+    ComicJournalActions by reader.journal,
     ComicHostEvents by reader.host {
 
     override fun deleteNote(id: MarkId) = reader.notes.deleteNote(id)

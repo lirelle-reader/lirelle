@@ -181,7 +181,8 @@ interface ComicReaderActions :
     NewerPageActions,
     ComicEndActions,
     PanelModeActions,
-    ComicNotesActions {
+    ComicNotesActions,
+    ComicJournalActions {
     fun toggleBars()
 
     /** The page moved under a tap on its edge, without a turn: the bars go, as they do when a page is turned. */

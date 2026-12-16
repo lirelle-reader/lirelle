@@ -139,6 +139,7 @@ private fun BoxScope.OpenAlbum(state: ComicReaderUiState, actions: ComicReaderAc
             onSettings = { settingsOpen = true },
             onPanelMode = actions::setPanelMode,
             onNotes = actions::openNotesSheet,
+            onJournal = actions::openJournal,
         )
     }
     Column(Modifier.align(Alignment.BottomCenter)) {
@@ -157,6 +158,12 @@ private fun BoxScope.OpenAlbum(state: ComicReaderUiState, actions: ComicReaderAc
         ComicNoteEditorSheet(editor, actions)
     }
     if (state.panels.notice) PanelNoticeDialog(onClose = actions::closePanelNotice)
+    ComicJournalSnackbar(
+        saved = state.journalSaved,
+        onShown = actions::journalSavedShown,
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
+    ComicJournalEditor(state, actions)
 }
 
 /**

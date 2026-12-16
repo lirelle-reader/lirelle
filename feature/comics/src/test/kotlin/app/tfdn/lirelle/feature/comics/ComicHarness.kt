@@ -17,6 +17,7 @@ import app.tfdn.lirelle.core.reader.sync.PositionSyncFactory
 import app.tfdn.lirelle.core.reader.sync.SessionClockFactory
 import app.tfdn.lirelle.core.testing.FakeComicPages
 import app.tfdn.lirelle.core.testing.FakeComicPagesOpener
+import app.tfdn.lirelle.core.testing.FakeBookJournalRepository
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
 import app.tfdn.lirelle.core.testing.FakeMarks
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
@@ -95,6 +96,7 @@ internal class ComicHarness(
     val panels = FakePagePanels()
     val panelsOpener = FakePagePanelsOpener(panels)
     val timings = ComicTimings()
+    val journal = FakeBookJournalRepository()
 
     /** Whether the device has a network: the tests take it away and give it back. */
     val online = MutableStateFlow(true)
@@ -113,6 +115,8 @@ internal class ComicHarness(
         settings = settings,
         timings = timings,
         marks = marks,
+        journal = journal,
+        changes = changes,
     )
     private val lasting =
         CoroutineScope(scope.backgroundScope.coroutineContext + UnconfinedTestDispatcher(scope.testScheduler))

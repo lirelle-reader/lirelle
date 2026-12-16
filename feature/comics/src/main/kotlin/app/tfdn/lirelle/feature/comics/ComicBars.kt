@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.StickyNote2
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewComfy
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import app.tfdn.lirelle.core.ui.R as UiR
 const val ComicTopBarTag = "comic-top-bar"
 const val ComicBottomBarTag = "comic-bottom-bar"
 const val ComicNotesButtonTag = "comic-notes-button"
+const val ComicJournalButtonTag = "comic-journal-button"
 const val ComicSettingsButtonTag = "comic-settings-button"
 const val ComicPanelModeButtonTag = "comic-panel-mode-button"
 
@@ -90,6 +92,7 @@ internal fun ComicTopBar(
     modifier: Modifier = Modifier,
     onPanelMode: ((Boolean) -> Unit)? = null,
     onNotes: (() -> Unit)? = null,
+    onJournal: (() -> Unit)? = null,
 ) {
     val edges = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ReaderBar(modifier.testTag(ComicTopBarTag)) {
@@ -110,6 +113,11 @@ internal fun ComicTopBar(
                     indicatorHex = state.notes.indicatorColor(state.spread?.pages.orEmpty()),
                     onClick = onNotes,
                 )
+            }
+            if (onJournal != null && state.journalAvailable) {
+                IconButton(onClick = onJournal, modifier = Modifier.size(MinTarget).testTag(ComicJournalButtonTag)) {
+                    Icon(Icons.Outlined.EditNote, stringResource(UiR.string.journal_add_entry))
+                }
             }
             if (onPanelMode != null && state.panels.offered) PanelModeButton(state.panels.on, onPanelMode)
             if (onSettings != null) {

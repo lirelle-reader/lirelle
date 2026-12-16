@@ -16,6 +16,7 @@ import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.library.model.SeriesUnit
 import app.tfdn.lirelle.core.network.ApiError
+import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import app.tfdn.lirelle.feature.comics.notes.ComicNotesState
 
 /** Why an album could not be opened. */
@@ -158,6 +159,9 @@ data class ComicReaderUiState(
     val panels: PanelReading = PanelReading(),
     val landing: Landing = Landing(),
     val notes: ComicNotesState = ComicNotesState(),
+    val journalAvailable: Boolean = false,
+    val journalEditor: JournalEditorState? = null,
+    val journalSaved: Boolean = false,
 ) {
     /** Whether the pages follow one another down the screen, which scrolls, instead of being turned. */
     val vertical: Boolean get() = settings.direction == Direction.Vertical
