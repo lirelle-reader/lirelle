@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.feature.history.R
 
 private const val SelectedBorderWidth = 2
+private const val EarnedBorderAlpha = 0.45f
+private const val PartialBorderAlpha = 0.30f
+private const val LockedBorderAlpha = 0.55f
 
 /** Single achievement or grouped tiered series card in the catalogue list. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -44,18 +47,33 @@ internal fun AchievementCard(
 ) {
     val primary = card.primary
     val hiddenLocked = primary.hidden && !primary.earned
-    val border = if (selected) {
-        BorderStroke(SelectedBorderWidth.dp, MaterialTheme.colorScheme.primary)
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val highestEarned = card.tiers.lastOrNull { it.earned }
+    val medallionRarity = highestEarned?.rarity ?: primary.rarity
+    val earnedAccent = rarityColor(medallionRarity)
+    val border = when {
+        selected -> BorderStroke(SelectedBorderWidth.dp, MaterialTheme.colorScheme.primary)
+        card.allEarned -> BorderStroke(1.dp, earnedAccent.copy(alpha = EarnedBorderAlpha))
+        card.anyEarned -> BorderStroke(1.dp, earnedAccent.copy(alpha = PartialBorderAlpha))
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = LockedBorderAlpha))
     }
+    val containerColor = if (card.anyEarned) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val titleColor = if (card.anyEarned) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = containerColor,
         border = border,
     ) {
         Row(
@@ -65,9 +83,10 @@ internal fun AchievementCard(
         ) {
             AchievementMedallion(
                 iconName = primary.iconName,
-                rarity = primary.rarity,
+                rarity = medallionRarity,
                 earned = card.anyEarned,
                 hiddenLocked = hiddenLocked,
+                showCheckmark = card.anyEarned,
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -80,7 +99,8 @@ internal fun AchievementCard(
                     Text(
                         text = primary.name,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = if (card.anyEarned) FontWeight.SemiBold else FontWeight.Medium,
+                        color = titleColor,
                     )
                     RarityPill(rarity = primary.rarity, secret = hiddenLocked)
                 }
@@ -89,7 +109,7 @@ internal fun AchievementCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                AchievementCardFooter(card)
+                AchievementCardFooter(card, earnedAccent)
             }
         }
     }
@@ -97,7 +117,10 @@ internal fun AchievementCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AchievementCardFooter(card: AchievementCardModel) {
+private fun AchievementCardFooter(
+    card: AchievementCardModel,
+    earnedAccent: androidx.compose.ui.graphics.Color,
+) {
     val next = card.nextUpcoming
     val nextProgress = next?.progressPair()
     if (card.isSeries) {
@@ -107,23 +130,49 @@ private fun AchievementCardFooter(card: AchievementCardModel) {
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             TierDots(card)
-            val label = if (nextProgress != null) {
-                stringResource(
+            val label = when {
+                card.allEarned -> stringResource(
+                    R.string.achievements_tier_complete,
+                    card.earnedTierCount,
+                    card.totalTierCount,
+                )
+                nextProgress != null -> stringResource(
                     R.string.achievements_tier_progress_numbers,
                     card.earnedTierCount,
                     card.totalTierCount,
                     formatCount(nextProgress.first),
                     formatCount(nextProgress.second),
                 )
-            } else {
-                stringResource(R.string.achievements_tier_progress, card.earnedTierCount, card.totalTierCount)
+                else -> stringResource(
+                    R.string.achievements_tier_progress,
+                    card.earnedTierCount,
+                    card.totalTierCount,
+                )
             }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (card.allEarned) earnedAccent else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    } else if (card.primary.earned) {
+        card.primary.awardedAt?.let { awardedAt ->
+            Text(
+                text = stringResource(R.string.achievements_earned_on, formatAwardDate(awardedAt)),
+                style = MaterialTheme.typography.labelSmall,
+                color = earnedAccent,
+            )
+        }
+    } else if (nextProgress != null) {
+        Text(
+            text = stringResource(
+                R.string.achievements_ratio,
+                formatCount(nextProgress.first),
+                formatCount(nextProgress.second),
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     if (next != null && nextProgress != null) {
         val fraction = (nextProgress.first.toFloat() / nextProgress.second.toFloat()).coerceIn(0f, 1f)

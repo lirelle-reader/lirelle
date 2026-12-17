@@ -24,6 +24,7 @@
 
     <string name="achievements_tier_progress">Palier %1$d/%2$d</string>
     <string name="achievements_tier_progress_numbers">Palier %1$d/%2$d · %3$s / %4$s</string>
+    <string name="achievements_tier_complete">Palier %1$d/%2$d · Complet</string>
     <string name="achievements_tier_label">Palier %1$d</string>
     <string name="achievements_tiers_heading">PALIERS DE LA SÉRIE</string>
     <string name="achievements_progress_heading">Progression vers le palier suivant</string>

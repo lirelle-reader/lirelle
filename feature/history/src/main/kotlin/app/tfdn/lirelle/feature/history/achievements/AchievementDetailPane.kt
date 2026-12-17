@@ -2,6 +2,7 @@ package app.tfdn.lirelle.feature.history.achievements
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,9 +48,11 @@ import app.tfdn.lirelle.feature.history.R
 
 internal const val AchievementDetailTag = "achievement-detail-pane"
 
-private const val MedallionEarnedAlpha = 0.16f
+private const val MedallionEarnedAlpha = 0.18f
+private const val MedallionBorderAlpha = 0.5f
 private const val MedallionLockedAlpha = 0.08f
 private const val MedallionIconFraction = 0.52f
+private const val CheckBadgeFraction = 0.38f
 private const val PillAlpha = 0.15f
 private const val HintBgAlpha = 0.08f
 
@@ -61,6 +64,7 @@ internal fun AchievementMedallion(
     earned: Boolean,
     hiddenLocked: Boolean,
     size: Dp = 48.dp,
+    showCheckmark: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val accent = rarityColor(rarity)
@@ -70,19 +74,46 @@ internal fun AchievementMedallion(
         MaterialTheme.colorScheme.onSurface.copy(alpha = MedallionLockedAlpha)
     }
     val iconColor = if (earned) accent else MaterialTheme.colorScheme.onSurfaceVariant
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(bgColor),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = achievementIcon(iconName, hiddenLocked),
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(size * MedallionIconFraction),
-        )
+    Box(modifier = modifier.size(size)) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(bgColor)
+                .then(
+                    if (earned) {
+                        Modifier.border(1.5.dp, accent.copy(alpha = MedallionBorderAlpha), CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = achievementIcon(iconName, hiddenLocked),
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(size * MedallionIconFraction),
+            )
+        }
+        if (showCheckmark && earned) {
+            val badgeSize = size * CheckBadgeFraction
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(badgeSize)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(badgeSize),
+                )
+            }
+        }
     }
 }
 

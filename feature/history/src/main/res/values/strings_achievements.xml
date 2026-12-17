@@ -24,6 +24,7 @@
 
     <string name="achievements_tier_progress">Tier %1$d/%2$d</string>
     <string name="achievements_tier_progress_numbers">Tier %1$d/%2$d · %3$s / %4$s</string>
+    <string name="achievements_tier_complete">Tier %1$d/%2$d · Complete</string>
     <string name="achievements_tier_label">Tier %1$d</string>
     <string name="achievements_tiers_heading">SERIES TIERS</string>
     <string name="achievements_progress_heading">Progress toward next tier</string>
