@@ -12,6 +12,9 @@
     <string name="more_account_description">Comptes, serveurs et connexion</string>
     <string name="more_history">Historique</string>
     <string name="more_history_description">Votre journal de lecture</string>
+    <string name="more_achievements">Succès</string>
+    <string name="more_achievements_description">Jalons de lecture et progression</string>
+    <string name="more_achievements_progress">%1$d / %2$d débloqués · %3$d%%</string>
     <string name="more_settings">Réglages</string>
     <string name="more_settings_description">Apparence, lecture, audio, téléchargements</string>
     <string name="more_about">À propos</string>

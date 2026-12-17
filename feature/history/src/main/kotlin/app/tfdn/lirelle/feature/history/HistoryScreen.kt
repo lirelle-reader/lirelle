@@ -51,6 +51,7 @@ private val ContentMaxWidth = 600.dp
 fun HistoryRoute(
     onOpenRead: (readId: ReadId, bookId: BookId?) -> Unit,
     onBack: () -> Unit,
+    onOpenAchievements: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
     statsViewModel: ReadingStatsViewModel = hiltViewModel(),
 ) {
@@ -82,6 +83,7 @@ fun HistoryRoute(
             onSelectReviewYear = statsViewModel::selectReviewYear,
             onRetryYearReview = statsViewModel::retryYearReview,
         ),
+        onOpenAchievements = onOpenAchievements,
     )
 }
 
@@ -98,6 +100,7 @@ fun HistoryScreen(
     onRetryLog: () -> Unit,
     modifier: Modifier = Modifier,
     stats: ReadingStatsPart = ReadingStatsPart(),
+    onOpenAchievements: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -136,6 +139,7 @@ fun HistoryScreen(
                 stats.state.supported && stats.state.activeTab == HistoryTab.Stats -> ReadingStatsTab(
                     part = stats,
                     modifier = Modifier.weight(1f),
+                    onOpenAchievements = onOpenAchievements,
                 )
 
                 stats.state.supported && stats.state.activeTab == HistoryTab.YearReview -> YearReviewTab(

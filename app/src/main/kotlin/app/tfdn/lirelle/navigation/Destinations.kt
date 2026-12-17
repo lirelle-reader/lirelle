@@ -84,6 +84,8 @@ data class ComicsDestination(val bookId: String, val fromStart: Boolean = false)
 
 @Serializable data object HistoryDestination
 
+@Serializable data object AchievementsDestination
+
 /**
  * One read of a book, by its id's text. The book is carried, by its id's text too, so the screen can lead to it;
  * the history screen may not know it.

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="achievements_title">Achievements</string>
+    <string name="achievements_ratio">%1$s / %2$s</string>
+    <string name="achievements_percent_value">%1$d%%</string>
+    <string name="achievements_more_subtitle">%1$d / %2$d unlocked · %3$d%%</string>
+    <string name="achievements_summary_heading">READING ACHIEVEMENTS</string>
+    <string name="achievements_summary_action">View achievements</string>
+    <string name="achievements_hero_percent">%1$d%% of achievements unlocked</string>
+    <string name="achievements_filter_all_categories">All (%1$d/%2$d)</string>
+    <string name="achievements_filter_category_item">%1$s (%2$d/%3$d)</string>
+    <string name="achievements_status_all">All</string>
+    <string name="achievements_status_earned">Unlocked</string>
+    <string name="achievements_status_upcoming">Upcoming</string>
+    <string name="achievements_empty_filter">No achievements match this filter.</string>
+    <string name="achievements_error_load">Could not load achievements.</string>
+    <string name="achievements_retry">Retry</string>
+
+    <string name="achievements_rarity_common">Common</string>
+    <string name="achievements_rarity_rare">Rare</string>
+    <string name="achievements_rarity_epic">Epic</string>
+    <string name="achievements_rarity_legendary">Legendary</string>
+    <string name="achievements_rarity_secret">Secret</string>
+
+    <string name="achievements_tier_progress">Tier %1$d/%2$d</string>
+    <string name="achievements_tier_progress_numbers">Tier %1$d/%2$d · %3$s / %4$s</string>
+    <string name="achievements_tier_label">Tier %1$d</string>
+    <string name="achievements_tiers_heading">SERIES TIERS</string>
+    <string name="achievements_progress_heading">Progress toward next tier</string>
+    <string name="achievements_earned_on">Unlocked on %1$s</string>
+    <string name="achievements_earned_with">Unlocked with: %1$s</string>
+    <string name="achievements_hint_heading">Hint</string>
+    <string name="achievements_hint_badge">Hint available</string>
+    <string name="achievements_select_prompt">Select an achievement to inspect its tiers and hints.</string>
+
+    <string name="achievements_hint_reading_pace">At your current pace (%1$s h over the last %2$s days), about %3$s days left to reach this tier.</string>
+    <string name="achievements_hint_nearly_finished">%1$d book(s) in progress are close to completion.</string>
+    <string name="achievements_hint_long_books">%1$d long book(s) in your library can help unlock this achievement.</string>
+    <string name="achievements_hint_stalled_book">Pick up a paused book again to unlock this achievement.</string>
+    <string name="achievements_hint_unrated_finished">You have %1$d finished book(s) without a rating.</string>
+    <string name="achievements_hint_period_unread">%1$d unread book(s) from this era are waiting in your library.</string>
+    <string name="achievements_hint_short_books">%1$d short book(s) in your library qualify for this achievement.</string>
+    <string name="achievements_hint_old_books">%1$d older book(s) in your library qualify for this achievement.</string>
+    <string name="achievements_hint_author_unread">Explore more unread books by the same author.</string>
+    <string name="achievements_hint_language_unread">%1$d unread book(s) in another language are in your library.</string>
+    <string name="achievements_hint_months_left">Keep reading each month to complete this yearly challenge.</string>
+    <string name="achievements_hint_unavailable">This yearly achievement cannot be completed for the current period.</string>
+
+    <string name="achievements_celebration_badge">Achievement unlocked · %1$s</string>
+    <string name="achievements_celebration_dismiss">Awesome!</string>
+    <string name="achievements_celebration_open_catalogue">View in achievements</string>
+</resources>

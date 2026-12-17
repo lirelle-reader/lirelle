@@ -45,6 +45,7 @@ import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.GoalPaceStatus
 import app.tfdn.lirelle.core.history.model.WeekdayRhythm
 import app.tfdn.lirelle.feature.history.R
+import app.tfdn.lirelle.feature.history.achievements.AchievementSummaryCard
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -144,6 +145,7 @@ internal fun HistoryTabStrip(
 internal fun ReadingStatsTab(
     part: ReadingStatsPart,
     modifier: Modifier = Modifier,
+    onOpenAchievements: () -> Unit = {},
 ) {
     val state = part.state
     val isExpanded = LocalWindowWidthClass.current == WindowWidthClass.Expanded
@@ -188,6 +190,12 @@ internal fun ReadingStatsTab(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 SnapshotGrid(overview = state.overview, expanded = isExpanded)
+                state.achievements?.let { catalogue ->
+                    AchievementSummaryCard(
+                        catalogue = catalogue,
+                        onOpenAchievements = onOpenAchievements,
+                    )
+                }
                 state.calendar?.let { calendar ->
                     HeatmapCard(
                         calendar = calendar,

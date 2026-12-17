@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Tune
@@ -28,8 +29,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.R
+import kotlin.math.roundToInt
 
 private val ContentMaxWidth = 600.dp
+private const val PercentFactor = 100f
 
 /**
  * More: the profiles, the reading history, the settings and About, one row each. Without [onOpenHistory] (a source
@@ -42,6 +45,8 @@ fun MoreScreen(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAchievements: (() -> Unit)? = null,
+    achievementsProgress: Pair<Int, Int>? = null,
 ) {
     Box(
         modifier = modifier
@@ -66,6 +71,21 @@ fun MoreScreen(
             if (onOpenHistory != null) {
                 MoreRow(icons.History, R.string.more_history, R.string.more_history_description, onOpenHistory)
             }
+            if (onOpenAchievements != null) {
+                val supporting = if (achievementsProgress != null && achievementsProgress.second > 0) {
+                    val (earned, total) = achievementsProgress
+                    val percent = ((earned.toFloat() / total.toFloat()) * PercentFactor).roundToInt()
+                    stringResource(R.string.more_achievements_progress, earned, total, percent)
+                } else {
+                    stringResource(R.string.more_achievements_description)
+                }
+                MoreRow(
+                    icon = icons.EmojiEvents,
+                    name = stringResource(R.string.more_achievements),
+                    about = supporting,
+                    onClick = onOpenAchievements,
+                )
+            }
             MoreRow(icons.Tune, R.string.more_settings, R.string.more_settings_description, onOpenSettings)
             MoreRow(icons.Info, R.string.more_about, R.string.more_about_description, onOpenAbout)
         }
@@ -78,9 +98,14 @@ fun MoreScreen(
  */
 @Composable
 private fun MoreRow(icon: ImageVector, @StringRes name: Int, @StringRes about: Int, onClick: () -> Unit) {
+    MoreRow(icon, stringResource(name), stringResource(about), onClick)
+}
+
+@Composable
+private fun MoreRow(icon: ImageVector, name: String, about: String, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(stringResource(name)) },
-        supportingContent = { Text(stringResource(about)) },
+        headlineContent = { Text(name) },
+        supportingContent = { Text(about) },
         leadingContent = { Icon(icon, contentDescription = null) },
         modifier = Modifier.clickable(onClick = onClick),
     )

@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.feature.history.HistoryRoute
 import app.tfdn.lirelle.feature.history.ReadDetailRoute
+import app.tfdn.lirelle.feature.history.achievements.AchievementsRoute
 
 /**
  * The reading history, one read of it, and the screens a book of it leads to: the page of the book and what
@@ -23,6 +24,13 @@ fun NavGraphBuilder.moreDestinations(navController: NavHostController, modes: Bo
         HistoryRoute(
             onOpenRead = { readId, bookId -> openRead(readId to bookId) },
             onBack = entry.ifResumed { navController.popBackStack() },
+            onOpenAchievements = entry.ifResumed { navController.navigate(AchievementsDestination) },
+        )
+    }
+    composable<AchievementsDestination> { entry ->
+        AchievementsRoute(
+            onBack = entry.ifResumed { navController.popBackStack() },
+            onOpenBook = entry.ifResumedWith { navController.navigate(BookDestination(it.value)) },
         )
     }
     composable<ReadDetailDestination> { entry ->

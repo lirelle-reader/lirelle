@@ -38,6 +38,7 @@ kotlin {
 
 dependencies {
     api(project(":core:history"))
+    implementation(project(":core:library"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:ui"))
     implementation(libs.compose.material.icons.extended)

@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.bookorbit.di
 
+import app.tfdn.lirelle.core.library.AchievementsRepository
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
@@ -13,7 +14,9 @@ import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
+import app.tfdn.lirelle.source.bookorbit.library.AchievementsApi
 import app.tfdn.lirelle.source.bookorbit.library.BookJournalApi
+import app.tfdn.lirelle.source.bookorbit.library.DefaultAchievementsRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultBookJournalRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultLibraryRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultReaderRepository
@@ -40,6 +43,7 @@ import okhttp3.OkHttpClient
  */
 @Module
 @InstallIn(ProfileComponent::class)
+@Suppress("TooManyFunctions") // Hilt provider module for BookOrbit library repositories.
 internal object BookOrbitLibraryModule {
 
     @Provides
@@ -137,6 +141,29 @@ internal object BookOrbitLibraryModule {
         api = api,
         errors = ErrorMapper(json),
         features = features,
+        serverUrl = { session.session.value.serverUrl.takeIf { session.open } },
+    )
+
+    @Provides
+    @ProfileScoped
+    fun achievementsApi(
+        @AuthenticatedClient client: OkHttpClient,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+    ): ApiProvider<AchievementsApi> = ApiProvider(client, json, AchievementsApi::class.java)
+
+    @Provides
+    @ProfileScoped
+    @SourceOf(ServerKind.BookOrbit)
+    fun achievementsRepository(
+        api: ApiProvider<AchievementsApi>,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+        features: ServerFeatures,
+        session: ProfileSession,
+    ): AchievementsRepository = DefaultAchievementsRepository(
+        api = api,
+        errors = ErrorMapper(json),
+        features = features,
+        json = json,
         serverUrl = { session.session.value.serverUrl.takeIf { session.open } },
     )
 

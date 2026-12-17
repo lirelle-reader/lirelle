@@ -3,6 +3,9 @@ package app.tfdn.lirelle.feature.history.stats
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.history.ReadingStatsRepository
+import app.tfdn.lirelle.core.library.AchievementsRepository
+import app.tfdn.lirelle.core.library.NoOpAchievementsRepository
+import app.tfdn.lirelle.core.library.model.AchievementCatalogue
 import app.tfdn.lirelle.core.history.model.ActivityCalendar
 import app.tfdn.lirelle.core.history.model.ActivityDayDetail
 import app.tfdn.lirelle.core.history.model.ActivityOverview
@@ -49,11 +52,13 @@ data class ReadingStatsUiState(
     val reviewLoading: Boolean = false,
     val reviewError: Boolean = false,
     val yearReview: YearReview? = null,
+    val achievements: AchievementCatalogue? = null,
 )
 
 @HiltViewModel
 class ReadingStatsViewModel @Inject constructor(
     private val repository: ReadingStatsRepository,
+    private val achievementsRepository: AchievementsRepository = NoOpAchievementsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ReadingStatsUiState())
@@ -165,8 +170,14 @@ class ReadingStatsViewModel @Inject constructor(
             _state.update { it.copy(loading = true, loadError = false) }
             val overviewDeferred = async { repository.activityOverview() }
             val genresDeferred = async { repository.genreTime() }
+            val achievementsDeferred = if (achievementsRepository.supported) {
+                async { achievementsRepository.catalogue() }
+            } else {
+                null
+            }
             val overviewResult = overviewDeferred.await()
             val genresResult = genresDeferred.await()
+            val achievementsResult = achievementsDeferred?.await()
             if (myGen != loadGeneration) return@launch
             if (!repository.supportsStats()) {
                 _state.update { ReadingStatsUiState(supported = false) }
@@ -175,6 +186,7 @@ class ReadingStatsViewModel @Inject constructor(
             if (overviewResult is ApiResult.Success) {
                 val genres = (genresResult as? ApiResult.Success)?.value ?: _state.value.genres
                 val genresFailed = genresResult is ApiResult.Failure && genres == null
+                val achievements = (achievementsResult as? ApiResult.Success)?.value ?: _state.value.achievements
                 _state.update {
                     val years = buildSet {
                         addAll(it.reviewAvailableYears)
@@ -189,6 +201,7 @@ class ReadingStatsViewModel @Inject constructor(
                         genres = genres,
                         genresError = genresFailed,
                         reviewAvailableYears = years,
+                        achievements = achievements,
                     )
                 }
             } else {

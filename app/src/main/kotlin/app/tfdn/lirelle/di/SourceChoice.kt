@@ -7,7 +7,9 @@ import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.history.NoOpReadingStatsRepository
 import app.tfdn.lirelle.core.history.ReadingStatsRepository
 import app.tfdn.lirelle.core.library.AudioBookmarkRepository
+import app.tfdn.lirelle.core.library.AchievementsRepository
 import app.tfdn.lirelle.core.library.AudioRepository
+import app.tfdn.lirelle.core.library.NoOpAchievementsRepository
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MarksRepository
@@ -210,6 +212,15 @@ internal object ChosenLibraryModule {
     ): ReadingStatsRepository = when (session.kind) {
         ServerKind.BookOrbit -> bookOrbit.get()
         else -> NoOpReadingStatsRepository
+    }
+
+    @Provides
+    fun achievements(
+        session: ProfileSession,
+        @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<AchievementsRepository>,
+    ): AchievementsRepository = when (session.kind) {
+        ServerKind.BookOrbit -> bookOrbit.get()
+        else -> NoOpAchievementsRepository
     }
 
     @Provides

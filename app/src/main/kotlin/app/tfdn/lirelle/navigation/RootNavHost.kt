@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -24,6 +26,8 @@ import app.tfdn.lirelle.core.ui.LocalSignInAgain
 import app.tfdn.lirelle.core.ui.LocalSignInNeeded
 import app.tfdn.lirelle.core.ui.SignInNeeded
 import app.tfdn.lirelle.feature.account.ProfilesRoute
+import app.tfdn.lirelle.feature.history.achievements.AchievementCelebrationDialog
+import app.tfdn.lirelle.feature.history.achievements.CelebrationViewModel
 import app.tfdn.lirelle.feature.login.RedirectsOutsideSignIn
 import app.tfdn.lirelle.feature.login.SignInOverProfile
 import app.tfdn.lirelle.feature.login.SignInPurpose
@@ -68,6 +72,14 @@ fun RootNavHost(
         // Home's notice of an expired session, for one to sign in again.
         shell = { modes, bookRequests, player, profiles ->
             val snackbars = remember { SnackbarHostState() }
+            val celebrations: CelebrationViewModel = hiltViewModel()
+            val isOnline by online.collectAsStateWithLifecycle()
+            LaunchedEffect(isOnline) {
+                if (isOnline) celebrations.checkCelebrations()
+            }
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                if (online.value) celebrations.checkCelebrations(force = true)
+            }
             Shell(
                 account = { onBack -> ProfilesRoute(onBack, profiles.addProfile, profiles.signInAgain) },
                 home = { shellController ->
@@ -94,6 +106,20 @@ fun RootNavHost(
                 snackbars = snackbars,
                 railProfiles = { onManageProfiles -> RailProfileButton(profiles, onManageProfiles) },
                 historyOffered = { hiltViewModel<MoreViewModel>().history },
+                achievementsOffered = {
+                    hiltViewModel<MoreViewModel>().achievements.collectAsStateWithLifecycle().value
+                },
+                celebrationHost = { onOpenBook, onOpenAchievements ->
+                    val current by celebrations.current.collectAsStateWithLifecycle()
+                    current?.let { celebration ->
+                        AchievementCelebrationDialog(
+                            celebration = celebration,
+                            onDismiss = celebrations::acknowledgeCurrent,
+                            onOpenBook = onOpenBook,
+                            onOpenCatalogue = onOpenAchievements,
+                        )
+                    }
+                },
             )
         },
         reader = { book, onLeave, onOpenBook -> ReaderRoute(book, onLeave, onOpenBook) },

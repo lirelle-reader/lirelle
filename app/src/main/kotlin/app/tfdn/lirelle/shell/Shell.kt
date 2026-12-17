@@ -47,6 +47,7 @@ import app.tfdn.lirelle.core.ui.LocalDownloadMarks
 import app.tfdn.lirelle.core.ui.LocalOpenDownloads
 import app.tfdn.lirelle.navigation.AboutDestination
 import app.tfdn.lirelle.navigation.AccountDestination
+import app.tfdn.lirelle.navigation.AchievementsDestination
 import app.tfdn.lirelle.navigation.BookDestination
 import app.tfdn.lirelle.navigation.HistoryDestination
 import app.tfdn.lirelle.navigation.BookRequests
@@ -126,12 +127,14 @@ fun Shell(
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
     railProfiles: @Composable (onManageProfiles: () -> Unit) -> Unit = {},
     historyOffered: @Composable () -> Boolean = { true },
+    achievementsOffered: @Composable () -> AchievementsMoreState = { AchievementsMoreState() },
+    celebrationHost: @Composable (onOpenBook: (BookId) -> Unit, onOpenAchievements: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val navController = rememberNavController()
     // Decided once, and kept with the navigation's own state: the graph made again starts where this one did.
     val startedOffline = rememberSaveable { startOffline }
     val graphs = ShellGraphs(
-        home, library, search, downloads, more, historyOffered,
+        home, library, search, downloads, more, historyOffered, achievementsOffered,
         if (startedOffline) DownloadsGraph else HomeGraph,
     )
     LaunchedEffect(downloadsRequests.pending) {
@@ -180,6 +183,13 @@ fun Shell(
             }
         }
     }
+    celebrationHost(
+        { id -> if (!navController.showsBook(id)) navController.navigate(BookDestination(id.value)) },
+        {
+            navController.select(TopLevelDestination.More)
+            navController.navigate(AchievementsDestination)
+        },
+    )
 }
 
 /**
@@ -211,6 +221,7 @@ private class ShellGraphs(
     val downloads: NavGraphBuilder.(NavHostController) -> Unit,
     val more: NavGraphBuilder.(NavHostController) -> Unit,
     val historyOffered: @Composable () -> Boolean,
+    val achievementsOffered: @Composable () -> AchievementsMoreState,
     val start: Any,
 )
 
@@ -236,12 +247,16 @@ private fun ShellNavHost(
                 // Dropped unless this screen is the one in front: the second tap of a
                 // double tap must not open the Profiles page twice.
                 val history = graphs.historyOffered()
+                val achievements = graphs.achievementsOffered()
                 val openHistory = dropUnlessResumed { navController.navigate(HistoryDestination) }
+                val openAchievements = dropUnlessResumed { navController.navigate(AchievementsDestination) }
                 MoreScreen(
                     onOpenProfiles = dropUnlessResumed { navController.navigate(AccountDestination) },
                     onOpenHistory = openHistory.takeIf { history },
                     onOpenSettings = dropUnlessResumed { navController.navigate(SettingsDestination) },
                     onOpenAbout = dropUnlessResumed { navController.navigate(AboutDestination) },
+                    onOpenAchievements = openAchievements.takeIf { achievements.supported },
+                    achievementsProgress = achievements.progress,
                 )
             }
             composable<AccountDestination> {
