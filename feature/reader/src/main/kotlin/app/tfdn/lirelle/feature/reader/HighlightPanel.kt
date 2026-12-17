@@ -86,7 +86,12 @@ private val Gutter = 16.dp
  * discard a note that was changed. Give it the whole of the reader's area.
  */
 @Composable
-internal fun HighlightPanel(panel: HighlightPanelUi, actions: ReaderActions, modifier: Modifier = Modifier) {
+internal fun HighlightPanel(
+    panel: HighlightPanelUi,
+    actions: ReaderActions,
+    modifier: Modifier = Modifier,
+    colorNames: Map<String, String> = emptyMap(),
+) {
     val note = rememberNote(panel, actions)
     val pane = stringResource(R.string.reader_highlight_pane)
     BoxWithConstraints(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.BottomCenter) {
@@ -112,6 +117,13 @@ internal fun HighlightPanel(panel: HighlightPanelUi, actions: ReaderActions, mod
                 Handle(Modifier.align(Alignment.CenterHorizontally))
                 Quote(panel.text, panel.color)
                 ColourDots(panel.color, actions::setHighlightColour, choice = true)
+                colorNames[HighlightColour.display(panel.color)]?.takeIf { it.isNotBlank() }?.let { customName ->
+                    Text(
+                        text = customName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 NoteField(note, panel)
                 PanelButtons(changed = note.text.trim() != panel.note.trim(), actions)
             }

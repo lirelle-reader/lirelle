@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.library.AchievementsRepository
 import app.tfdn.lirelle.core.library.NoOpAchievementsRepository
+import app.tfdn.lirelle.core.library.NoOpNotebookRepository
+import app.tfdn.lirelle.core.library.NotebookRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
@@ -24,11 +26,22 @@ data class AchievementsMoreState(
         get() = if (earned != null && total != null && total > 0) earned to total else null
 }
 
-/** What More offers beside its fixed rows: reading history and achievements when the profile's source supports them. */
+/** Summary shown on the Notebook row in the More screen. */
+data class NotebookMoreState(
+    val supported: Boolean = false,
+    val entries: Int? = null,
+    val books: Int? = null,
+) {
+    val summary: Pair<Int, Int>?
+        get() = if (entries != null && books != null) entries to books else null
+}
+
+/** What More offers beside its fixed rows: reading history, notebook, and achievements when supported. */
 @HiltViewModel
 class MoreViewModel @Inject constructor(
     capabilities: SourceCapabilities,
     private val achievementsRepository: AchievementsRepository = NoOpAchievementsRepository,
+    private val notebookRepository: NotebookRepository = NoOpNotebookRepository,
 ) : ViewModel() {
     val history: Boolean = capabilities.history
 
@@ -37,8 +50,14 @@ class MoreViewModel @Inject constructor(
     )
     val achievements: StateFlow<AchievementsMoreState> = _achievements.asStateFlow()
 
+    private val _notebook = MutableStateFlow(
+        NotebookMoreState(supported = false),
+    )
+    val notebook: StateFlow<NotebookMoreState> = _notebook.asStateFlow()
+
     init {
         refreshAchievements()
+        refreshNotebook()
     }
 
     /** Refreshes the achievements progress counter shown on the More row. */
@@ -59,6 +78,30 @@ class MoreViewModel @Inject constructor(
                 is ApiResult.Failure -> {
                     if (result.error == ApiError.NotFound) {
                         _achievements.value = AchievementsMoreState(supported = false)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Refreshes the Notebook entry count shown on the More row (hidden silently when locked or 404). */
+    fun refreshNotebook() {
+        if (!notebookRepository.supported) {
+            _notebook.value = NotebookMoreState(supported = false)
+            return
+        }
+        viewModelScope.launch {
+            when (val result = notebookRepository.overview()) {
+                is ApiResult.Success -> {
+                    _notebook.value = NotebookMoreState(
+                        supported = true,
+                        entries = result.value.total,
+                        books = result.value.books,
+                    )
+                }
+                is ApiResult.Failure -> {
+                    if (result.error == ApiError.NotFound) {
+                        _notebook.value = NotebookMoreState(supported = false)
                     }
                 }
             }

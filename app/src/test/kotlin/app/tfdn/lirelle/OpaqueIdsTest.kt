@@ -73,6 +73,8 @@ private val Allowed: Map<String, String> = mapOf(
         "asks BookOrbit for a book's TTS preferences and chapter text by its numbers",
     "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultAchievementsRepository.kt" to
         "maps BookOrbit's achievement context and hint book ids, numbered, to opaque BookId",
+    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultNotebookRepository.kt" to
+        "maps BookOrbit's notebook book ids, numbered, to and from opaque BookId",
     "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/comics/BookOrbitPageSource.kt" to
         "asks BookOrbit for an album's pages, and writes their addresses, by its file's number",
     "source/kavita/src/main/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaIds.kt" to

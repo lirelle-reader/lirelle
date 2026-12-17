@@ -302,7 +302,7 @@ fun ReaderContent(
         shown.externalLink?.let { ExternalLinkDialog(it, actions::confirmExternalLink, actions::dismissExternalLink) }
         sheets()
         endPanel()
-        shown.highlightPanel?.let { HighlightPanel(it, actions) }
+        shown.highlightPanel?.let { HighlightPanel(it, actions, colorNames = shown.annotationColorNames) }
         // Last, above the sheets drawn in the reader's window, the highlight's panel, the bottom bar,
         // the search's bar and "Go back". The panel of contents, bookmarks and notes and the search's
         // panel are windows of their own, which would cover it: while one is open, the offer is shown in it.

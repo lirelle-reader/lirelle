@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
@@ -45,6 +46,8 @@ fun MoreScreen(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenNotebook: (() -> Unit)? = null,
+    notebookSummary: Pair<Int, Int>? = null,
     onOpenAchievements: (() -> Unit)? = null,
     achievementsProgress: Pair<Int, Int>? = null,
 ) {
@@ -70,6 +73,19 @@ fun MoreScreen(
             MoreRow(icons.AccountCircle, R.string.more_account, R.string.more_account_description, onOpenProfiles)
             if (onOpenHistory != null) {
                 MoreRow(icons.History, R.string.more_history, R.string.more_history_description, onOpenHistory)
+            }
+            if (onOpenNotebook != null) {
+                val supporting = if (notebookSummary != null) {
+                    stringResource(R.string.more_notebook_progress, notebookSummary.first, notebookSummary.second)
+                } else {
+                    stringResource(R.string.more_notebook_description)
+                }
+                MoreRow(
+                    icon = icons.Bookmarks,
+                    name = stringResource(R.string.more_notebook),
+                    about = supporting,
+                    onClick = onOpenNotebook,
+                )
             }
             if (onOpenAchievements != null) {
                 val supporting = if (achievementsProgress != null && achievementsProgress.second > 0) {

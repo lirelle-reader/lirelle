@@ -10,6 +10,8 @@ import app.tfdn.lirelle.core.library.AudioBookmarkRepository
 import app.tfdn.lirelle.core.library.AchievementsRepository
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.NoOpAchievementsRepository
+import app.tfdn.lirelle.core.library.NoOpNotebookRepository
+import app.tfdn.lirelle.core.library.NotebookRepository
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MarksRepository
@@ -221,6 +223,15 @@ internal object ChosenLibraryModule {
     ): AchievementsRepository = when (session.kind) {
         ServerKind.BookOrbit -> bookOrbit.get()
         else -> NoOpAchievementsRepository
+    }
+
+    @Provides
+    fun notebook(
+        session: ProfileSession,
+        @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<NotebookRepository>,
+    ): NotebookRepository = when (session.kind) {
+        ServerKind.BookOrbit -> bookOrbit.get()
+        else -> NoOpNotebookRepository
     }
 
     @Provides

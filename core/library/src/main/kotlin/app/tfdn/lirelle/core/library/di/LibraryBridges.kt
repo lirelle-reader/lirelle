@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryChoice
 import app.tfdn.lirelle.core.library.LibraryRepository
+import app.tfdn.lirelle.core.library.NotebookRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.RecentSearches
@@ -38,6 +39,8 @@ interface LibraryProfileEntry {
     fun libraryTtsRepository(): TtsRepository
 
     fun libraryAchievementsRepository(): AchievementsRepository
+
+    fun libraryNotebookRepository(): NotebookRepository
 
     fun libraryReadingChanges(): ReadingChanges
 
@@ -95,6 +98,10 @@ internal object LibraryRepositoryBridges {
     @Provides
     fun achievements(current: CurrentProfile): AchievementsRepository =
         current.entry<LibraryProfileEntry>().libraryAchievementsRepository()
+
+    @Provides
+    fun notebook(current: CurrentProfile): NotebookRepository =
+        current.entry<LibraryProfileEntry>().libraryNotebookRepository()
 
     @Provides
     fun readingChanges(current: CurrentProfile): ReadingChanges =

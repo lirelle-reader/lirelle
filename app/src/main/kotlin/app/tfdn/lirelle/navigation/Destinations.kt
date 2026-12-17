@@ -84,6 +84,8 @@ data class ComicsDestination(val bookId: String, val fromStart: Boolean = false)
 
 @Serializable data object HistoryDestination
 
+@Serializable data object NotebookDestination
+
 @Serializable data object AchievementsDestination
 
 /**

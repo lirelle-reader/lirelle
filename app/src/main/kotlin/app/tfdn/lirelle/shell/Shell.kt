@@ -60,6 +60,7 @@ import app.tfdn.lirelle.navigation.LibraryDestination
 import app.tfdn.lirelle.navigation.LibraryGraph
 import app.tfdn.lirelle.navigation.MoreDestination
 import app.tfdn.lirelle.navigation.MoreGraph
+import app.tfdn.lirelle.navigation.NotebookDestination
 import app.tfdn.lirelle.navigation.SearchDestination
 import app.tfdn.lirelle.navigation.SearchGraph
 import app.tfdn.lirelle.navigation.SettingsDestination
@@ -127,6 +128,7 @@ fun Shell(
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
     railProfiles: @Composable (onManageProfiles: () -> Unit) -> Unit = {},
     historyOffered: @Composable () -> Boolean = { true },
+    notebookOffered: @Composable () -> NotebookMoreState = { NotebookMoreState() },
     achievementsOffered: @Composable () -> AchievementsMoreState = { AchievementsMoreState() },
     celebrationHost: @Composable (onOpenBook: (BookId) -> Unit, onOpenAchievements: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -134,7 +136,7 @@ fun Shell(
     // Decided once, and kept with the navigation's own state: the graph made again starts where this one did.
     val startedOffline = rememberSaveable { startOffline }
     val graphs = ShellGraphs(
-        home, library, search, downloads, more, historyOffered, achievementsOffered,
+        home, library, search, downloads, more, historyOffered, notebookOffered, achievementsOffered,
         if (startedOffline) DownloadsGraph else HomeGraph,
     )
     LaunchedEffect(downloadsRequests.pending) {
@@ -221,6 +223,7 @@ private class ShellGraphs(
     val downloads: NavGraphBuilder.(NavHostController) -> Unit,
     val more: NavGraphBuilder.(NavHostController) -> Unit,
     val historyOffered: @Composable () -> Boolean,
+    val notebookOffered: @Composable () -> NotebookMoreState,
     val achievementsOffered: @Composable () -> AchievementsMoreState,
     val start: Any,
 )
@@ -247,14 +250,18 @@ private fun ShellNavHost(
                 // Dropped unless this screen is the one in front: the second tap of a
                 // double tap must not open the Profiles page twice.
                 val history = graphs.historyOffered()
+                val notebook = graphs.notebookOffered()
                 val achievements = graphs.achievementsOffered()
                 val openHistory = dropUnlessResumed { navController.navigate(HistoryDestination) }
+                val openNotebook = dropUnlessResumed { navController.navigate(NotebookDestination) }
                 val openAchievements = dropUnlessResumed { navController.navigate(AchievementsDestination) }
                 MoreScreen(
                     onOpenProfiles = dropUnlessResumed { navController.navigate(AccountDestination) },
                     onOpenHistory = openHistory.takeIf { history },
                     onOpenSettings = dropUnlessResumed { navController.navigate(SettingsDestination) },
                     onOpenAbout = dropUnlessResumed { navController.navigate(AboutDestination) },
+                    onOpenNotebook = openNotebook.takeIf { notebook.supported },
+                    notebookSummary = notebook.summary,
                     onOpenAchievements = openAchievements.takeIf { achievements.supported },
                     achievementsProgress = achievements.progress,
                 )

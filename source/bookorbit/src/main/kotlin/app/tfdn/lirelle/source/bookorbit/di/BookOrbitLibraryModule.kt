@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.library.AchievementsRepository
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
+import app.tfdn.lirelle.core.library.NotebookRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.TtsRepository
@@ -19,9 +20,11 @@ import app.tfdn.lirelle.source.bookorbit.library.BookJournalApi
 import app.tfdn.lirelle.source.bookorbit.library.DefaultAchievementsRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultBookJournalRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultLibraryRepository
+import app.tfdn.lirelle.source.bookorbit.library.DefaultNotebookRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultReaderRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultTtsRepository
 import app.tfdn.lirelle.source.bookorbit.library.LibraryApi
+import app.tfdn.lirelle.source.bookorbit.library.NotebookApi
 import app.tfdn.lirelle.source.bookorbit.library.ReaderApi
 import app.tfdn.lirelle.source.bookorbit.library.TtsApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
@@ -164,6 +167,28 @@ internal object BookOrbitLibraryModule {
         errors = ErrorMapper(json),
         features = features,
         json = json,
+        serverUrl = { session.session.value.serverUrl.takeIf { session.open } },
+    )
+
+    @Provides
+    @ProfileScoped
+    fun notebookApi(
+        @AuthenticatedClient client: OkHttpClient,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+    ): ApiProvider<NotebookApi> = ApiProvider(client, json, NotebookApi::class.java)
+
+    @Provides
+    @ProfileScoped
+    @SourceOf(ServerKind.BookOrbit)
+    fun notebookRepository(
+        api: ApiProvider<NotebookApi>,
+        @SourceOf(ServerKind.BookOrbit) json: Json,
+        features: ServerFeatures,
+        session: ProfileSession,
+    ): NotebookRepository = DefaultNotebookRepository(
+        api = api,
+        errors = ErrorMapper(json),
+        features = features,
         serverUrl = { session.session.value.serverUrl.takeIf { session.open } },
     )
 

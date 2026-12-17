@@ -6,7 +6,10 @@ import app.tfdn.lirelle.core.downloads.DeviceCopySources
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
+import app.tfdn.lirelle.core.library.NoOpNotebookRepository
+import app.tfdn.lirelle.core.library.NotebookRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
+import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.TtsRepository
@@ -37,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** The names of the reader's two assisted flags, which share a type. */
 private const val FromStart = "fromStart"
@@ -62,6 +66,7 @@ class ReaderServices internal constructor(
     internal val network: StateFlow<NetworkState>,
     internal val ttsRepository: TtsRepository,
     internal val ttsController: TtsController?,
+    internal val notebook: NotebookRepository = NoOpNotebookRepository,
 ) {
     @Inject
     constructor(
@@ -79,6 +84,7 @@ class ReaderServices internal constructor(
         deviceNetwork: DeviceNetwork,
         ttsRepository: TtsRepository,
         ttsController: TtsController,
+        notebook: NotebookRepository,
     ) : this(
         opener,
         sessions,
@@ -94,6 +100,7 @@ class ReaderServices internal constructor(
         deviceNetwork.state,
         ttsRepository,
         ttsController,
+        notebook,
     )
 }
 
@@ -171,6 +178,14 @@ internal class Reader(
         tts.start()
         narration.start()
         opening.start()
+        if (services.notebook.supported) {
+            scope.launch {
+                val names = (services.notebook.annotationColorNames() as? ApiResult.Success)?.value.orEmpty()
+                if (names.isNotEmpty()) {
+                    core.update { it.copy(annotationColorNames = names) }
+                }
+            }
+        }
     }
 
     /** A brightness a finger was still moving is stored, then the reading is closed. */

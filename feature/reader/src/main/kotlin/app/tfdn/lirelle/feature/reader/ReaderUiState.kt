@@ -248,6 +248,7 @@ data class ReaderUiState(
     val journalAvailable: Boolean = false,
     val journalEditor: JournalEditorState? = null,
     val journalSaved: Boolean = false,
+    val annotationColorNames: Map<String, String> = emptyMap(),
     val capabilities: SourceCapabilities = SourceCapabilities.Everything,
 )
 

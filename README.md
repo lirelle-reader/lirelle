@@ -67,6 +67,10 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **Reading achievements and celebrations**: tiered achievement catalogue grouped by progression series, category and
   status filters, actionable hints with recommended books, and unlock celebration modals when connected to a BookOrbit
   server (catalogue and hints work on standard servers; celebrations require open attested routes).
+- **Global Notebook and custom annotation color names**: library-wide stream of highlights, reading journal entries,
+  bookmarks, and reviews with search, type/color/starred filters, per-book grouping, daily & shuffled highlight review,
+  "On this day" memories, and synced custom highlight color names shown in both the Notebook and the EPUB reader when
+  connected to a BookOrbit server with open Notebook routes.
 - **Server-side TTS read-along**: read any plain EPUB aloud with synchronized paragraph and word highlighting, voice
   previews, per-book voice and speed preferences, background playback, and mini-player controls when connected to a
   BookOrbit server with a configured TTS provider and open TTS routes.
