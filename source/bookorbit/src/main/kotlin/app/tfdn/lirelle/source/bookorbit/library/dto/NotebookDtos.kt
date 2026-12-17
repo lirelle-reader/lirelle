@@ -62,7 +62,7 @@ internal data class NotebookEntryDto(
     val body: String? = null,
     val quote: String? = null,
     val positionPercent: Double? = null,
-    val positionSeconds: Int? = null,
+    val positionSeconds: Double? = null,
     // Bookmark fields
     val title: String? = null,
     // Review fields

@@ -83,6 +83,11 @@ class DefaultNotebookRepositoryTest {
                       "updatedAt": "2026-12-14T18:30:00Z", "text": "Hello", "color": "#facc15",
                       "style": "highlight", "note": "Note", "chapterTitle": "Ch 1",
                       "origin": "kobo", "starredAt": "2026-12-14T18:31:00Z"
+                    },
+                    {
+                      "kind": "bookmark", "id": 11, "bookId": 42, "clientId": "bm-1",
+                      "createdAt": "2026-12-14T18:35:00Z", "updatedAt": "2026-12-14T18:35:00Z",
+                      "title": "Chapter 2", "note": null, "positionSeconds": 124.75, "origin": "web"
                     }
                   ],
                   "books": {
@@ -98,8 +103,10 @@ class DefaultNotebookRepositoryTest {
                 NotebookFilter(kinds = setOf(NotebookEntryKind.Highlight), starredOnly = true),
             ) as ApiResult.Success
             ).value
-        assertEquals(1, page.items.size)
-        val highlight = page.items.single() as NotebookEntry.Highlight
+        assertEquals(2, page.items.size)
+        val highlight = page.items.first() as NotebookEntry.Highlight
+        val bookmark = page.items[1] as NotebookEntry.Bookmark
+        assertEquals(124, bookmark.positionSeconds)
         assertEquals("Hello", highlight.text)
         assertEquals("#FACC15", highlight.color)
         assertTrue(highlight.starred)

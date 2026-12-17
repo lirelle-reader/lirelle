@@ -296,7 +296,7 @@ private fun NotebookEntryDto.toModel(): NotebookEntry? {
             quote = quote,
             chapterTitle = chapterTitle,
             positionPercent = positionPercent,
-            positionSeconds = positionSeconds,
+            positionSeconds = positionSeconds?.toInt(),
         )
         "bookmark" -> NotebookEntry.Bookmark(
             key = key,
@@ -305,7 +305,7 @@ private fun NotebookEntryDto.toModel(): NotebookEntry? {
             updatedAt = updated,
             title = title.orEmpty(),
             note = note,
-            positionSeconds = positionSeconds,
+            positionSeconds = positionSeconds?.toInt(),
             origin = origin ?: "web",
         )
         "review" -> NotebookEntry.Review(
