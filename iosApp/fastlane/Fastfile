@@ -31,16 +31,6 @@ platform :ios do
 
     profile_name = ENV["sigh_app.tfdn.lirelle_appstore_profile-name"] || "match AppStore app.tfdn.lirelle"
 
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      path: "Lirelle.xcodeproj",
-      team_id: "8AXCB8FJ6H",
-      targets: ["Lirelle"],
-      build_configurations: ["Release"],
-      code_sign_identity: "Apple Distribution",
-      profile_name: profile_name,
-    )
-
     build_app(
       project: "Lirelle.xcodeproj",
       scheme: "Lirelle",
@@ -48,6 +38,12 @@ platform :ios do
       export_method: "app-store",
       output_directory: "build/ipa",
       output_name: "Lirelle.ipa",
+      xcargs: [
+        "CODE_SIGN_STYLE=Manual",
+        "DEVELOPMENT_TEAM=8AXCB8FJ6H",
+        "CODE_SIGN_IDENTITY='Apple Distribution'",
+        "PROVISIONING_PROFILE_SPECIFIER='#{profile_name}'",
+      ].join(" "),
       export_options: {
         provisioningProfiles: {
           "app.tfdn.lirelle" => profile_name,
