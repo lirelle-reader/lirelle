@@ -23,7 +23,7 @@ import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -87,7 +87,7 @@ internal class PlayerJournalPart(
         mutableState.update {
             it.copy(
                 editor = JournalEditorState(
-                    clientId = UUID.randomUUID().toString(),
+                    clientId = Uuid.random().toString(),
                     isEditing = false,
                     capturedChapter = chapter,
                     capturedPercent = percent,

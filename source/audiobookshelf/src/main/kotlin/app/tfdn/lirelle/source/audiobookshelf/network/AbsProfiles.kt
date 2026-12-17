@@ -10,10 +10,10 @@ import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsUserDto
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** A new sign-in's id: a random UUID. */
-internal val DrawSignInId: () -> String = { UUID.randomUUID().toString() }
+internal val DrawSignInId: () -> String = { Uuid.random().toString() }
 
 /**
  * The saving of an Audiobookshelf profile, whichever way it signed in: its access and refresh tokens, their expiries

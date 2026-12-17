@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.reader.marks
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.NewHighlight
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -20,7 +20,7 @@ class DefaultMarks(
     private val store: MarksStore,
     private val refresher: MarksRefresher,
     private val flusher: MarksFlusher,
-    private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val newId: () -> String = { Uuid.random().toString() },
     override val supportsPageNotes: suspend () -> Boolean = { false },
 ) : Marks {
     override fun of(bookId: BookId): Flow<BookMarks> = store.book(bookId)

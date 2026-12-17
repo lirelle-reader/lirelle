@@ -11,7 +11,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -35,7 +35,7 @@ internal class AlbumSource(private val source: PageSource, private val kind: Pag
      */
     suspend fun page(album: Album, index: Int): PageState {
         val place = album.page(index)
-        val part = File(place.parentFile, "${place.name}.${UUID.randomUUID()}$PartSuffix")
+        val part = File(place.parentFile, "${place.name}.${Uuid.random()}$PartSuffix")
         return try {
             val fetched = source.page(kind, album.fileId, index) {
                 if (!album.makeFolder()) throw IOException("The album's folder is not there")

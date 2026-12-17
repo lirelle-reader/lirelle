@@ -3,7 +3,7 @@ package app.tfdn.lirelle.source.audiobookshelf.network
 import java.time.DateTimeException
 import java.time.Duration
 import java.time.Instant
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -69,7 +69,7 @@ internal object AbsJwt {
 
     /** Base64url, without padding as JWTs write it, or with; null when it is not. */
     private fun decoded(part: String): String? = try {
-        String(Base64.getUrlDecoder().decode(part), Charsets.UTF_8)
+        Base64.UrlSafe.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(part).decodeToString()
     } catch (_: IllegalArgumentException) {
         null
     }

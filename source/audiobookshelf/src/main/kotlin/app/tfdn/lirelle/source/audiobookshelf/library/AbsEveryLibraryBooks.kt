@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemsPageDto
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,7 +119,7 @@ internal fun AbsItemDto.hasGenre(shown: String): Boolean = media.metadata.genres
  * query value.
  */
 internal fun genreFilter(name: String): String =
-    "genres." + Base64.getEncoder().encodeToString(name.toByteArray(Charsets.UTF_8))
+    "genres." + Base64.Default.encode(name.encodeToByteArray())
 
 /** The page [page] (from 0) of [size] of these books, and how many there are in all. */
 internal fun <T> List<T>.pageOf(page: Int, size: Int): PageResult<T> =

@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import java.time.Clock
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 import javax.inject.Inject
 
 private const val MillisPerSecond = 1000L
@@ -28,7 +28,7 @@ private const val ShortestSessionMillis = 10 * MillisPerSecond
 class SessionClock(
     private val monotonic: MonotonicClock,
     private val wall: Clock,
-    private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val newId: () -> String = { Uuid.random().toString() },
 ) {
     private class Running(val id: String, val startedAt: Instant, val startPercent: Double, now: Long) {
         var percent = startPercent

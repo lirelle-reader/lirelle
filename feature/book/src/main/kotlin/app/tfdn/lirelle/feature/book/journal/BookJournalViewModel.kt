@@ -16,7 +16,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -148,7 +148,7 @@ class BookJournalViewModel @AssistedInject constructor(
         _state.update {
             it.copy(
                 editor = JournalEditorState(
-                    clientId = UUID.randomUUID().toString(),
+                    clientId = Uuid.random().toString(),
                     isEditing = false,
                     capturedPercent = percent,
                     capturedSeconds = seconds,

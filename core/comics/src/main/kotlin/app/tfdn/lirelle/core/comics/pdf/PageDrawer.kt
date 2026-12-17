@@ -12,7 +12,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 
 private const val JpegQuality = 90
@@ -159,7 +159,7 @@ internal class PageDrawer(
  * make and to read by regions. Nothing is written once the [album]'s profile closed.
  */
 private fun Bitmap.writeTo(place: File, album: Album) {
-    val part = File(place.parentFile, "${place.name}.${UUID.randomUUID()}$PartSuffix")
+    val part = File(place.parentFile, "${place.name}.${Uuid.random()}$PartSuffix")
     try {
         if (!album.makeFolder()) throw IOException("The album's folder is not there")
         val written = part.outputStream().use { compress(Bitmap.CompressFormat.JPEG, JpegQuality, it) }

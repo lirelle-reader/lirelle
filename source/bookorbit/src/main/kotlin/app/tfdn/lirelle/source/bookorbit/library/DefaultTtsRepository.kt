@@ -21,7 +21,7 @@ import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -102,7 +102,7 @@ internal class DefaultTtsRepository(
             ),
         )
         val audioBytes = withContext(Dispatchers.Default) {
-            Base64.getDecoder().decode(dto.audio)
+            Base64.Default.decode(dto.audio)
         }
         TtsCaptionedAudio(
             audioBytes = audioBytes,

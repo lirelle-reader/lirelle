@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.AudioBookmark
 import app.tfdn.lirelle.core.library.model.BookmarkCreateResult
 import java.time.Clock
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -51,7 +51,7 @@ class DefaultAudioBookmarks(
     private val queue: BookmarkQueue,
     private val flusher: BookmarkFlusher,
     private val clock: Clock,
-    private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val newId: () -> String = { Uuid.random().toString() },
 ) : AudioBookmarks {
 
     override fun of(bookId: BookId): Flow<List<AudioBookmark>> =

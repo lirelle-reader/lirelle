@@ -11,7 +11,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsSeriesDto
 import java.time.Instant
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /**
  * The series of the library the Library shows, and a series' page, asked of [server] (spec §4 and §5). The list is
@@ -76,7 +76,7 @@ internal class AbsSeries(
  * value.
  */
 internal fun seriesFilter(id: String): String =
-    "series." + Base64.getEncoder().encodeToString(id.toByteArray(Charsets.UTF_8))
+    "series." + Base64.Default.encode(id.encodeToByteArray())
 
 /**
  * [series] as a tile shows it, made of its [books] in their order: their number, those read as [readings] say, the

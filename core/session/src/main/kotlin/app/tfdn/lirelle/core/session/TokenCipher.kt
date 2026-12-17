@@ -6,7 +6,7 @@ import android.security.keystore.KeyProperties
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -42,7 +42,7 @@ class KeystoreTokenCipher : TokenCipher {
         val cipher = Cipher.getInstance(Transformation)
         cipher.init(Cipher.ENCRYPT_MODE, key)
         val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-        return Base64.getEncoder().encodeToString(cipher.iv + encrypted)
+        return Base64.Default.encode(cipher.iv + encrypted)
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -79,7 +79,7 @@ class KeystoreTokenCipher : TokenCipher {
     }
 
     private fun decrypted(cipherText: String): String {
-        val bytes = Base64.getDecoder().decode(cipherText)
+        val bytes = Base64.Default.decode(cipherText)
         val cipher = Cipher.getInstance(Transformation)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TagBits, bytes, 0, IvBytes))
         return String(cipher.doFinal(bytes, IvBytes, bytes.size - IvBytes), Charsets.UTF_8)

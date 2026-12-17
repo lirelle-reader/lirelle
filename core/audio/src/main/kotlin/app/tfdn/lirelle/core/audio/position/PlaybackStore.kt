@@ -5,7 +5,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import androidx.datastore.preferences.core.Preferences
 import app.tfdn.lirelle.core.audio.store.JsonValue
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 
 /**
@@ -33,7 +33,7 @@ data class LocalPlayback(
     val contentVersion: String,
 )
 
-internal fun newOperationId(): String = UUID.randomUUID().toString()
+internal fun newOperationId(): String = Uuid.random().toString()
 
 /** A place of a book this device wrote: a server state there is this device's own, whatever its date says. */
 @Serializable

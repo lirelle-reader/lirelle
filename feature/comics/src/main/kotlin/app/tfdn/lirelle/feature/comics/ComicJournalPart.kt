@@ -22,7 +22,7 @@ import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -78,7 +78,7 @@ internal class ComicJournalPart(
             it.copy(
                 barsShown = false,
                 journalEditor = JournalEditorState(
-                    clientId = UUID.randomUUID().toString(),
+                    clientId = Uuid.random().toString(),
                     isEditing = false,
                     capturedPercent = state.percent.toDouble(),
                 ),

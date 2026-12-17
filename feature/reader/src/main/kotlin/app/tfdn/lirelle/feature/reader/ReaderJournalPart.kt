@@ -7,7 +7,7 @@ import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import java.time.Instant
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -175,7 +175,7 @@ private fun newReaderJournalEditor(
     chapterTitle: String?,
     fraction: Double?,
 ) = JournalEditorState(
-    clientId = UUID.randomUUID().toString(),
+    clientId = Uuid.random().toString(),
     isEditing = false,
     quote = quote.orEmpty(),
     quoteExpanded = !quote.isNullOrBlank(),

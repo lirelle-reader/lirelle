@@ -27,7 +27,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
-import java.util.UUID
+import kotlin.uuid.Uuid
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -64,7 +64,7 @@ internal object SessionModule {
     @Provides
     @Singleton
     fun registry(@SessionDataStore dataStore: DataStore<Preferences>, cipher: TokenCipher): DataStoreProfileRegistry =
-        DataStoreProfileRegistry(dataStore, cipher) { UUID.randomUUID().toString().take(ProfileIdLength) }
+        DataStoreProfileRegistry(dataStore, cipher) { Uuid.random().toString().take(ProfileIdLength) }
 
     @Provides
     fun sessionStore(registry: DataStoreProfileRegistry): SessionStore = registry
