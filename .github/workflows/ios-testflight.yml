@@ -22,7 +22,8 @@ permissions:
 
 jobs:
   testflight:
-    runs-on: xcode-27
+    # Switch to xcode-27 once queue capacity improves / before Apple's April 2027 SDK deadline.
+    runs-on: macos-latest
     environment: release
     timeout-minutes: 45
     steps:
