@@ -57,10 +57,11 @@ jobs:
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           MATCH_TOKEN: ${{ steps.match_token.outputs.token }}
           BOOTSTRAP_CERTS: ${{ inputs.bootstrap_certs }}
+          DELIVER_ITMSTRANSPORTER_ADDITIONAL_UPLOAD_PARAMETERS: "-t DAV"
         run: |
           export MATCH_GIT_BASIC_AUTHORIZATION=$(printf 'x-access-token:%s' "$MATCH_TOKEN" | base64)
           READONLY="true"
           if [ "$BOOTSTRAP_CERTS" = "true" ] || [[ "${GITHUB_REF_NAME:-}" == ios-tf-bootstrap-* ]]; then
             READONLY="false"
           fi
-          fastlane ios testflight_upload readonly:$READONLY
+          fastlane ios testflight_upload readonly:$READONLY --verbose
