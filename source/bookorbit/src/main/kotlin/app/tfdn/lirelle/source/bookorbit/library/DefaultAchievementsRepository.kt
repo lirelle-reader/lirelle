@@ -22,7 +22,10 @@ import java.time.Instant
 import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
+import retrofit2.Response
 
 internal class DefaultAchievementsRepository(
     private val api: ApiProvider<AchievementsApi>,
@@ -35,6 +38,9 @@ internal class DefaultAchievementsRepository(
 
     @Volatile
     private var routeMissing: Boolean = false
+
+    @Volatile
+    private var celebrationsRouteMissing: Boolean = false
 
     override val supported: Boolean
         get() = !routeMissing && serverUrl() != null
@@ -75,21 +81,12 @@ internal class DefaultAchievementsRepository(
 
     @Suppress("TooGenericExceptionCaught")
     override suspend fun claimCelebration(): ApiResult<AchievementCelebration?> {
-        if (routeMissing || !features.supportsAttestedRoutes()) return ApiResult.Success(null)
+        if (celebrationsRouteMissing || !features.supportsAttestedRoutes()) return ApiResult.Success(null)
         val remote = serverUrl()?.let(api::forServer) ?: return ApiResult.Failure(ApiError.SessionExpired)
         return errors.call(CallKind.Authenticated) {
             val response = remote.claimCelebration(acceptLanguage())
             if (!response.isSuccessful) {
-                val ex = HttpException(response)
-                if (errors.isAttestationRefused(ex)) {
-                    features.markAttestedRoutesLocked()
-                    return@call null
-                }
-                if (response.code() == HttpNotFound) {
-                    routeMissing = true
-                    return@call null
-                }
-                throw ex
+                if (handleCelebrationError(response)) return@call null
             }
             val raw = response.body()?.string()?.trim().orEmpty()
             if (raw.isEmpty() || raw == "null") return@call null
@@ -102,19 +99,34 @@ internal class DefaultAchievementsRepository(
     }
 
     override suspend fun acknowledgeCelebration(claimId: String): ApiResult<Unit> {
-        if (routeMissing || !features.supportsAttestedRoutes()) return ApiResult.Success(Unit)
+        if (celebrationsRouteMissing || !features.supportsAttestedRoutes()) return ApiResult.Success(Unit)
         val remote = serverUrl()?.let(api::forServer) ?: return ApiResult.Failure(ApiError.SessionExpired)
         return errors.call(CallKind.Authenticated) {
             val response = remote.acknowledgeCelebration(claimId)
             if (!response.isSuccessful) {
-                val ex = HttpException(response)
-                if (errors.isAttestationRefused(ex)) {
-                    features.markAttestedRoutesLocked()
-                    return@call Unit
-                }
-                if (response.code() != HttpNotFound) throw ex
+                handleCelebrationError(response)
             }
         }
+    }
+
+    /**
+     * Handles non-2xx celebration responses while preserving the one-shot error body for [ErrorMapper].
+     * Returns `true` when the error was handled silently (attestation refused or 404 route missing),
+     * or throws a fresh [HttpException] carrying the original error body.
+     */
+    private fun handleCelebrationError(response: Response<*>): Boolean {
+        val contentType = response.errorBody()?.contentType()
+        val bodyText = response.errorBody()?.string().orEmpty()
+        val checkEx = HttpException(Response.error<ResponseBody>(response.code(), bodyText.toResponseBody(contentType)))
+        if (errors.isAttestationRefused(checkEx)) {
+            features.markAttestedRoutesLocked()
+            return true
+        }
+        if (response.code() == HttpNotFound) {
+            celebrationsRouteMissing = true
+            return true
+        }
+        throw HttpException(Response.error<ResponseBody>(response.code(), bodyText.toResponseBody(contentType)))
     }
 
     companion object {

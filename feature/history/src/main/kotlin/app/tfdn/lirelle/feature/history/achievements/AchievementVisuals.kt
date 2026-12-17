@@ -47,8 +47,8 @@ private val LegendaryLight = Color(0xFFD97706)
 private val LegendaryDark = Color(0xFFFBBF24)
 
 private val IconMatchers: List<Pair<List<String>, ImageVector>> = listOf(
-    listOf("book") to Icons.AutoMirrored.Rounded.MenuBook,
     listOf("bookmark") to Icons.Rounded.Bookmark,
+    listOf("book") to Icons.AutoMirrored.Rounded.MenuBook,
     listOf("flame", "fire") to Icons.Rounded.LocalFireDepartment,
     listOf("star") to Icons.Rounded.Star,
     listOf("heart") to Icons.Rounded.Favorite,

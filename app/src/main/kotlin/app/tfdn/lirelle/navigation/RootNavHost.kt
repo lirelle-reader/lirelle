@@ -107,7 +107,11 @@ fun RootNavHost(
                 railProfiles = { onManageProfiles -> RailProfileButton(profiles, onManageProfiles) },
                 historyOffered = { hiltViewModel<MoreViewModel>().history },
                 achievementsOffered = {
-                    hiltViewModel<MoreViewModel>().achievements.collectAsStateWithLifecycle().value
+                    val moreVm: MoreViewModel = hiltViewModel()
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                        moreVm.refreshAchievements()
+                    }
+                    moreVm.achievements.collectAsStateWithLifecycle().value
                 },
                 celebrationHost = { onOpenBook, onOpenAchievements ->
                     val current by celebrations.current.collectAsStateWithLifecycle()

@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.history.model.ActivityDayDetail
 import app.tfdn.lirelle.core.history.model.ActivityOverview
 import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.YearReview
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -186,7 +187,12 @@ class ReadingStatsViewModel @Inject constructor(
             if (overviewResult is ApiResult.Success) {
                 val genres = (genresResult as? ApiResult.Success)?.value ?: _state.value.genres
                 val genresFailed = genresResult is ApiResult.Failure && genres == null
-                val achievements = (achievementsResult as? ApiResult.Success)?.value ?: _state.value.achievements
+                val achievements = when {
+                    !achievementsRepository.supported -> null
+                    achievementsResult is ApiResult.Success -> achievementsResult.value
+                    achievementsResult is ApiResult.Failure && achievementsResult.error == ApiError.NotFound -> null
+                    else -> _state.value.achievements
+                }
                 _state.update {
                     val years = buildSet {
                         addAll(it.reviewAvailableYears)

@@ -52,6 +52,13 @@ class AchievementsViewModel @Inject constructor(
         }
     }
 
+    /** Silently reloads catalogue and hints when returning from a book or reader. */
+    fun refreshOnResume() {
+        if (repository.supported && _state.value.catalogue != null && !_state.value.loading) {
+            refresh()
+        }
+    }
+
     fun refresh() {
         if (!repository.supported) return
         val myGen = ++loadGeneration

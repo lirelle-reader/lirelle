@@ -187,7 +187,7 @@ fun Shell(
         { id -> if (!navController.showsBook(id)) navController.navigate(BookDestination(id.value)) },
         {
             navController.select(TopLevelDestination.More)
-            navController.navigate(AchievementsDestination)
+            navController.navigate(AchievementsDestination) { launchSingleTop = true }
         },
     )
 }

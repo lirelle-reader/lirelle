@@ -38,20 +38,27 @@ class MoreViewModel @Inject constructor(
     val achievements: StateFlow<AchievementsMoreState> = _achievements.asStateFlow()
 
     init {
-        if (achievementsRepository.supported) {
-            viewModelScope.launch {
-                when (val result = achievementsRepository.catalogue()) {
-                    is ApiResult.Success -> {
-                        _achievements.value = AchievementsMoreState(
-                            supported = true,
-                            earned = result.value.totalEarned,
-                            total = result.value.totalAvailable,
-                        )
-                    }
-                    is ApiResult.Failure -> {
-                        if (result.error == ApiError.NotFound) {
-                            _achievements.value = AchievementsMoreState(supported = false)
-                        }
+        refreshAchievements()
+    }
+
+    /** Refreshes the achievements progress counter shown on the More row. */
+    fun refreshAchievements() {
+        if (!achievementsRepository.supported) {
+            _achievements.value = AchievementsMoreState(supported = false)
+            return
+        }
+        viewModelScope.launch {
+            when (val result = achievementsRepository.catalogue()) {
+                is ApiResult.Success -> {
+                    _achievements.value = AchievementsMoreState(
+                        supported = true,
+                        earned = result.value.totalEarned,
+                        total = result.value.totalAvailable,
+                    )
+                }
+                is ApiResult.Failure -> {
+                    if (result.error == ApiError.NotFound) {
+                        _achievements.value = AchievementsMoreState(supported = false)
                     }
                 }
             }
