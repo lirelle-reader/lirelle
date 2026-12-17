@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Lirelle</string>
+    <string name="poc_subtitle">Your books, audiobooks and comics — now taking its first steps on iOS.</string>
+    <string name="poc_badge">KMP + Compose Multiplatform</string>
+</resources>
