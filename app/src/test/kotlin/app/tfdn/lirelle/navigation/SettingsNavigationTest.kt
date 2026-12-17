@@ -28,7 +28,7 @@ import app.tfdn.lirelle.shell.stubSearch
 import app.tfdn.lirelle.signout.FakeAndroidKeystore
 import app.tfdn.lirelle.until
 import dagger.hilt.android.EntryPointAccessors
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -69,7 +69,7 @@ class SettingsNavigationTest {
      */
     private fun signIn() = runBlocking {
         val device = EntryPointAccessors.fromApplication(compose.activity.application, AccountDataOnDevice::class.java)
-        val tokens = Tokens("access", Instant.MAX, "refresh", Instant.MAX)
+        val tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE)
         val user = UserProfile("1", "reader", "Ann Reader", email = null)
         device.sessions().save(bookOrbitSession("https://books.example", sessionId = 1, tokens = tokens, user = user))
         until("the profile signed in to is shown") { device.openProfiles().shown.value.state is SessionState.SignedIn }

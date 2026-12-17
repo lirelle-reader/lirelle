@@ -11,7 +11,7 @@ import app.tfdn.lirelle.core.testing.bookOrbitSession
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 import kotlin.math.pow
 import org.junit.Test
 
@@ -40,7 +40,7 @@ class ProfileAvatarModelsTest {
         session = bookOrbitSession(
             serverUrl = "https://books.example.org",
             sessionId = 1,
-            tokens = Tokens("access", Instant.MAX, "refresh", Instant.MAX),
+            tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE),
             user = UserProfile("1", username, "Camille Martin", email = null),
         ),
         signInNeeded = signInNeeded,
@@ -87,7 +87,7 @@ class ProfileAvatarModelsTest {
             serverUrl = "https://audio.example.org",
             credential = Credential.RotatingTokens(
                 signInId = "8c1f2b9e-4d7a-4f0e-b6a1-3e5d9c2f7a18",
-                tokens = Tokens("access", Instant.MAX, "refresh", Instant.MAX),
+                tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE),
             ),
             user = UserProfile("2f0c6b1e-7a3d-4c58-9e21-b4d8f6a0c937", "camille", "camille", email = null),
         ),

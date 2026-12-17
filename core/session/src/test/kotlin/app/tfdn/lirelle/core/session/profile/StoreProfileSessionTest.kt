@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.clearCurrent
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -30,7 +30,10 @@ class StoreProfileSessionTest {
 
     /** The same account signed in again: a new session, whose refresh token is another. */
     private val again = session(userId = 1).copy(
-        credential = Credential.SessionTokens(1, Tokens("access-again", Instant.MAX, "refresh-again", Instant.MAX)),
+        credential = Credential.SessionTokens(
+            1,
+            Tokens("access-again", Instant.DISTANT_FUTURE, "refresh-again", Instant.DISTANT_FUTURE),
+        ),
     )
 
     @Test

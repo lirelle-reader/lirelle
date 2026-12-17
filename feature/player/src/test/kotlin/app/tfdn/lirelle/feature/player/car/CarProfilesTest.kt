@@ -11,7 +11,7 @@ import app.tfdn.lirelle.core.session.Session
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -32,7 +32,7 @@ class CarProfilesTest {
         serverUrl: String = "https://books.example/",
         signInNeeded: Boolean = false,
     ): Profile {
-        val tokens = Tokens("a", Instant.MAX, "r", Instant.MAX)
+        val tokens = Tokens("a", Instant.DISTANT_FUTURE, "r", Instant.DISTANT_FUTURE)
         val credential = when (kind) {
             ServerKind.BookOrbit -> Credential.SessionTokens(1L, tokens)
             ServerKind.Audiobookshelf -> Credential.RotatingTokens("s1", tokens)

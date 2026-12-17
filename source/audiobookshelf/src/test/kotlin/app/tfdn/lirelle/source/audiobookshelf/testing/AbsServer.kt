@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.source.audiobookshelf.testing
 
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import java.util.Base64
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -53,10 +54,10 @@ fun statusJson(
 val SignedInAt: Instant = Instant.parse("2026-11-27T10:00:00Z")
 
 /** When the tests' access token expires: an hour after [SignedInAt], as on 2.38. */
-val AccessExpiry: Instant = SignedInAt.plusSeconds(3_600)
+val AccessExpiry: Instant = SignedInAt + (3_600).seconds
 
 /** When the tests' refresh token expires: thirty days after [SignedInAt]. */
-val RefreshExpiry: Instant = SignedInAt.plusSeconds(2_592_000)
+val RefreshExpiry: Instant = SignedInAt + (2_592_000).seconds
 
 private fun base64Url(text: String): String =
     Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray())
@@ -70,8 +71,8 @@ fun madeUpJwt(payload: String): String =
 
 /** A made-up token of Ann's of [type], expiring at [expiry]. */
 fun annToken(type: String, expiry: Instant): String = madeUpJwt(
-    """{"userId":"$AnnId","username":"ann","type":"$type","iat":${SignedInAt.epochSecond},""" +
-        """"exp":${expiry.epochSecond}}""",
+    """{"userId":"$AnnId","username":"ann","type":"$type","iat":${SignedInAt.epochSeconds},""" +
+        """"exp":${expiry.epochSeconds}}""",
 )
 
 /** Ann's account id on the tests' server: a UUID, as Audiobookshelf names its accounts. */

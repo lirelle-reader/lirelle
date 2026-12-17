@@ -10,7 +10,8 @@ import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRefreshDto
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRenewedDto
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -117,7 +118,7 @@ internal class AbsTokenRefresher(
             val known = session.session.value
             if (target != null && !target.isOnServer(known.serverUrl)) return@withLock null
             val current = usable(known.credential, signInNeeded)
-            val expiresSoon = current.tokens.accessTokenExpiresAt.isBefore(now().plusSeconds(ExpiryMarginSeconds))
+            val expiresSoon = current.tokens.accessTokenExpiresAt < now() + ExpiryMarginSeconds.seconds
             if (!expiresSoon && current.tokens.accessToken != rejectedAccessToken) return@withLock current.tokens
             // Asked under the lock: a renewal that waited here for another one learns of a sign-out made meanwhile.
             if (!session.open) throw IOException("The profile is closed: its session is not renewed")

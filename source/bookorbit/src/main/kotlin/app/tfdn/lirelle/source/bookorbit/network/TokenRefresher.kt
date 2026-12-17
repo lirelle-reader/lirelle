@@ -10,8 +10,8 @@ import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshDto
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshRequest
 import java.io.IOException
-import java.time.Instant
-import java.time.format.DateTimeParseException
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -114,7 +114,7 @@ internal class TokenRefresher(
         if (signInNeeded) throw IOException("The session needs a sign-in: nothing is asked in its name")
         val current = known.credential as? Credential.SessionTokens
             ?: throw IOException("The session holds no BookOrbit tokens: nothing is asked in its name")
-        val expiresSoon = current.tokens.accessTokenExpiresAt.isBefore(now().plusSeconds(ExpiryMarginSeconds))
+        val expiresSoon = current.tokens.accessTokenExpiresAt < now() + ExpiryMarginSeconds.seconds
         if (!expiresSoon && current.tokens.accessToken != rejectedAccessToken) return@withLock current.tokens
         // Asked under the lock: a renewal that waited here for another one learns of a sign-out made meanwhile.
         if (!session.open) throw IOException("The profile is closed: its session is not renewed")
@@ -167,7 +167,7 @@ internal class TokenRefresher(
         signedInSince(current)
     } catch (exception: SerializationException) {
         throw IOException("Token renewal returned an unreadable answer", exception)
-    } catch (exception: DateTimeParseException) {
+    } catch (exception: IllegalArgumentException) {
         throw IOException("Token renewal returned an unreadable expiry", exception)
     }
 

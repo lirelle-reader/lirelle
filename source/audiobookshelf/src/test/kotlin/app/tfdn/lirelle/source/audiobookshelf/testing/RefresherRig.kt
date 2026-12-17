@@ -3,7 +3,7 @@ package app.tfdn.lirelle.source.audiobookshelf.testing
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsTokenRefresher
 import app.tfdn.lirelle.source.audiobookshelf.network.absRefreshApi
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger

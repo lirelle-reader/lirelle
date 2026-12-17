@@ -22,7 +22,7 @@ import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dagger.hilt.android.EntryPointAccessors
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -71,7 +71,8 @@ class PlaybackServiceProfileTest {
 
     private suspend fun signIn() {
         val user = UserProfile("1", "user1", "User 1", email = null)
-        device.sessions().save(bookOrbitSession(Server, 1, Tokens("access", Instant.MAX, "refresh", Instant.MAX), user))
+        val tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE)
+        device.sessions().save(bookOrbitSession(Server, 1, tokens, user))
         until("the profile signed in to is shown") { device.openProfiles().shown.value.state is SessionState.SignedIn }
     }
 

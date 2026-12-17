@@ -9,6 +9,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.refreshJson
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
 import kotlinx.coroutines.CoroutineStart
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -85,13 +86,13 @@ class AbsTokenRefresherWaitersTest {
         callersAtOnce().forEach { assertThat(it.exceptionOrNull()).isInstanceOf(IOException::class.java) }
         assertThat(rig.attempts.get()).isEqualTo(1)
 
-        rig.clock = SignedInAt.plusSeconds(30)
+        rig.clock = SignedInAt + 30.seconds
         failsAtOnce()
         assertThat(rig.attempts.get()).isEqualTo(1)
         assertThat(rig.profile.expired).isFalse()
 
         // Asked again, and refused again: another 429 the server had queued.
-        rig.clock = SignedInAt.plusSeconds(61)
+        rig.clock = SignedInAt + 61.seconds
         failsAtOnce()
         assertThat(rig.attempts.get()).isEqualTo(2)
     }
@@ -101,7 +102,7 @@ class AbsTokenRefresherWaitersTest {
         server.enqueueTooMany()
         failsAtOnce()
 
-        rig.clock = SignedInAt.plusSeconds(61)
+        rig.clock = SignedInAt + 61.seconds
         server.enqueueJson(refreshJson())
 
         assertThat(refresher.freshTokens()?.accessToken).isEqualTo(RenewedAccess)

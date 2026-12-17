@@ -8,7 +8,7 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsSignIn
 import app.tfdn.lirelle.source.audiobookshelf.network.absOidcApi
 import app.tfdn.lirelle.source.audiobookshelf.network.absPublicApi
 import java.time.Duration
-import java.time.Instant
+import kotlin.time.Instant
 import okhttp3.OkHttpClient
 
 /** The sign-in id the tests' sign-ins draw. */

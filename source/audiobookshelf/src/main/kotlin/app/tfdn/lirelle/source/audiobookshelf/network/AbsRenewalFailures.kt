@@ -2,14 +2,15 @@ package app.tfdn.lirelle.source.audiobookshelf.network
 
 import app.tfdn.lirelle.core.session.Credential
 import java.io.IOException
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** How long after a renewal failed the callers that waited behind it are given its failure instead of asking again. */
-private val WaitedWindow: Duration = Duration.ofSeconds(10)
+private val WaitedWindow: Duration = 10.seconds
 
 /** How long after the server answered 429 to a renewal nothing is asked again for the same sign-in. */
-private val TooManyCoolOff: Duration = Duration.ofSeconds(60)
+private val TooManyCoolOff: Duration = 60.seconds
 
 /**
  * The last renewal of [AbsTokenRefresher] that failed, so that it is not asked again at once: renewals count against
@@ -44,9 +45,9 @@ internal class AbsRenewalFailures(private val now: () -> Instant) {
      */
     fun check(credential: Credential.RotatingTokens, mark: Long) {
         val failure = last?.takeIf { it.isAbout(credential) } ?: return
-        val since = Duration.between(failure.at, now())
+        val since = now() - failure.at
         // A clock set back meanwhile pauses nothing: it would pause for as long as it went back.
-        if (failure.tooMany && !since.isNegative && since < TooManyCoolOff) {
+        if (failure.tooMany && !since.isNegative() && since < TooManyCoolOff) {
             throw IOException("Token renewal paused after too many attempts", failure.error)
         }
         if (recorded > mark && since < WaitedWindow) throw failure.error

@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.session.profile.FileProfileAvatars
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.core.ui.ProfileAvatarModel
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -33,7 +33,7 @@ class CurrentProfileAvatarTest {
         session = bookOrbitSession(
             serverUrl = "https://books.example.org",
             sessionId = 1,
-            tokens = Tokens("access", Instant.MAX, "refresh", Instant.MAX),
+            tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE),
             user = UserProfile("1", username, "Somebody", email = null),
         ),
         signInNeeded = signInNeeded,

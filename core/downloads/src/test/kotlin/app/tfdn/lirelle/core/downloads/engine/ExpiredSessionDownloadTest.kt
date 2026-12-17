@@ -21,7 +21,7 @@ import app.tfdn.lirelle.core.testing.copyCredential
 import app.tfdn.lirelle.core.testing.tokens
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,7 +72,12 @@ private class MemorySession(serverUrl: String) : ProfileSession {
     }
 
     private companion object {
-        fun tokens(name: String) = Tokens("access-$name", Instant.MAX, "refresh-$name", Instant.MAX)
+        fun tokens(name: String) = Tokens(
+            "access-$name",
+            Instant.DISTANT_FUTURE,
+            "refresh-$name",
+            Instant.DISTANT_FUTURE,
+        )
     }
 }
 

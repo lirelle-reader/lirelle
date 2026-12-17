@@ -30,7 +30,8 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -197,13 +198,15 @@ class ProfileRestartTest {
 
                 // Its objects are there and work on the device; its server is asked nothing, a renewal least of all.
                 val reading = open.profile<ReaderCoreProfileEntry>()
-                reading.readingPositionStore().put(LocalPosition(ReadFile, Place, Halfway, Instant.EPOCH))
+                reading.readingPositionStore()
+                    .put(LocalPosition(ReadFile, Place, Halfway, java.time.Instant.EPOCH))
                 assertThat(reading.readingPositionStore().get(ReadFile)?.cfi).isEqualTo(Place)
                 assertThat(open.online()).isFalse()
                 repeat(AsksWhileMarked) {
                     assertThat(open.asks(server).exceptionOrNull()).isInstanceOf(IOException::class.java)
                 }
-                reading.readingOutbox().enqueuePosition(LocalPosition(ReadFile, Place, Halfway, Instant.now()))
+                reading.readingOutbox()
+                    .enqueuePosition(LocalPosition(ReadFile, Place, Halfway, java.time.Instant.now()))
                 reading.readingOutboxFlusher().kick()
                 assertThat(reading.readingOutbox().pending().positions.map { it.fileId }).containsExactly(ReadFile)
                 assertWithMessage("requests heard from a profile that waits for a sign-in")
@@ -226,7 +229,7 @@ class ProfileRestartTest {
     private fun signedInAgain(address: String) = bookOrbitSession(
         serverUrl = address,
         sessionId = Reader,
-        tokens = Tokens("access-again", Instant.MAX, "refresh-again", Instant.MAX),
+        tokens = Tokens("access-again", Instant.DISTANT_FUTURE, "refresh-again", Instant.DISTANT_FUTURE),
         user = UserProfile("$Reader", "user$Reader", "User $Reader", email = null),
     )
 }

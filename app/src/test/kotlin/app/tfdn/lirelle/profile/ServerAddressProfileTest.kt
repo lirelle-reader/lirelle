@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.core.testing.save
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,7 +47,7 @@ class ServerAddressProfileTest {
     private fun signedInOn(typed: String) = bookOrbitSession(
         serverUrl = (ServerAddress.parse(typed) as ServerAddress.Valid).url,
         sessionId = 1,
-        tokens = Tokens("access", Instant.MAX, "refresh", Instant.MAX),
+        tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE),
         user = UserProfile(id = "1", username = "reader", name = "Ann Reader", email = null),
     )
 

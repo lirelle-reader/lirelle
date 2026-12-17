@@ -24,7 +24,7 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.sessionId
 import app.tfdn.lirelle.source.bookorbit.network.testing.testSession
 import app.tfdn.lirelle.source.bookorbit.network.testing.tokens
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred

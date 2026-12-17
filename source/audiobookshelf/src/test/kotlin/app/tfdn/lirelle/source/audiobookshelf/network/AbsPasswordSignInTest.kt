@@ -28,8 +28,9 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.loginJson
 import app.tfdn.lirelle.source.audiobookshelf.testing.pathText
 import app.tfdn.lirelle.source.audiobookshelf.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
@@ -75,7 +76,12 @@ class AbsPasswordSignInTest {
 
     private val theTokens = Tokens(TheAccessToken, AccessExpiry, TheRefreshToken, RefreshExpiry)
 
-    private val oldTokens = Tokens("old-access", Instant.EPOCH, "old-refresh", Instant.EPOCH)
+    private val oldTokens = Tokens(
+        "old-access",
+        Instant.fromEpochSeconds(0),
+        "old-refresh",
+        Instant.fromEpochSeconds(0),
+    )
 
     @Test
     fun `a password sign-in asks for the tokens and saves an Audiobookshelf profile holding them`() =
@@ -98,14 +104,14 @@ class AbsPasswordSignInTest {
     /** A phone an hour ahead of the server: its tokens last the hour they state, from when they came. */
     @Test
     fun `the tokens' expiries are their lifetimes from the sign-in, on the device's clock`() = runBlocking<Unit> {
-        val ahead = SignedInAt.plus(Duration.ofHours(1))
+        val ahead = SignedInAt + (1).hours
         server.enqueueJson(loginJson())
 
         absSignIn(store, now = { ahead }).signInWithPassword(url, Username, Password)
 
         val tokens = (store.saved.single().first.credential as Credential.RotatingTokens).tokens
-        assertThat(tokens.accessTokenExpiresAt).isEqualTo(ahead.plus(Duration.ofHours(1)))
-        assertThat(tokens.refreshTokenExpiresAt).isEqualTo(ahead.plus(Duration.ofDays(30)))
+        assertThat(tokens.accessTokenExpiresAt).isEqualTo(ahead + (1).hours)
+        assertThat(tokens.refreshTokenExpiresAt).isEqualTo(ahead + (30).days)
     }
 
     @Test

@@ -18,7 +18,8 @@ import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.awaitLoaded
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginRequest
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsStatusDto
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -47,7 +48,7 @@ internal class AbsSignIn(
     pendingOidc: PendingOidcStore,
     private val errors: AbsErrors,
     private val logout: AbsLogout,
-    now: () -> Instant = Instant::now,
+    now: () -> Instant = Clock.System::now,
     newSignInId: () -> String = DrawSignInId,
 ) : SourceSignIn,
     PastedKeySignIn by NoPastedKey {

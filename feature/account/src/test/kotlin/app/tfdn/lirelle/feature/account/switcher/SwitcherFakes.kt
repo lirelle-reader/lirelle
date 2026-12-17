@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.core.ui.profileAvatarModel
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -26,7 +26,7 @@ internal fun profile(
     session = bookOrbitSession(
         serverUrl = server,
         sessionId = 1,
-        tokens = Tokens("access-$id", Instant.MAX, "refresh-$id", Instant.MAX),
+        tokens = Tokens("access-$id", Instant.DISTANT_FUTURE, "refresh-$id", Instant.DISTANT_FUTURE),
         user = UserProfile("1", username, "Name of $username", email = email),
     ),
     signInNeeded = signInNeeded,

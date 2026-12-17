@@ -31,7 +31,7 @@ import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import java.time.Instant
+import kotlin.time.Clock
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 
@@ -50,7 +50,7 @@ internal object AbsNetworkProfileModule {
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
     fun authorizer(session: ProfileSession, @PublicClient client: OkHttpClient): SessionAuthorizer =
-        AbsTokenRefresher(session, absRefreshApi(client), Instant::now)
+        AbsTokenRefresher(session, absRefreshApi(client), Clock.System::now)
 
     @Provides
     @ProfileScoped

@@ -12,7 +12,7 @@ import app.tfdn.lirelle.core.session.profile.FileProfileAvatars
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,7 +111,7 @@ class AvatarFetcherTest {
     private fun session(avatarUrl: String?, access: String = "access-1") = bookOrbitSession(
         serverUrl = address,
         sessionId = 1,
-        tokens = Tokens(access, Instant.MAX, "refresh-1", Instant.MAX),
+        tokens = Tokens(access, Instant.DISTANT_FUTURE, "refresh-1", Instant.DISTANT_FUTURE),
         user = UserProfile("1", "reader", "Ann Reader", email = null, avatarUrl = avatarUrl),
     )
 

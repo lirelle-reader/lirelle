@@ -23,7 +23,7 @@ import app.tfdn.lirelle.source.bookorbit.network.TokenRefresher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import java.time.Instant
+import kotlin.time.Clock
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
@@ -55,7 +55,7 @@ internal object BookOrbitNetworkProfileModule {
             .retryOnConnectionFailure(false)
             .callTimeout(RefreshCallTimeoutSeconds, TimeUnit.SECONDS)
             .build()
-        return TokenRefresher(session, ApiProvider(refreshClient, json, PublicApi::class.java), now = Instant::now)
+        return TokenRefresher(session, ApiProvider(refreshClient, json, PublicApi::class.java), now = Clock.System::now)
     }
 
     @Provides

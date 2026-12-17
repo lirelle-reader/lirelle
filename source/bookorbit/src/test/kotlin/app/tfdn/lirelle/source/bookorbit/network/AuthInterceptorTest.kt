@@ -16,7 +16,8 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.tokens
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
 import java.io.InterruptedIOException
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -62,7 +63,7 @@ class AuthInterceptorTest {
         otherHost.close()
     }
 
-    private fun signIn(accessTokenExpiresAt: Instant = TestNow.plusSeconds(900)) {
+    private fun signIn(accessTokenExpiresAt: Instant = TestNow + (900).seconds) {
         profile.session.value = testSession(server.serverUrl, testTokens(accessTokenExpiresAt = accessTokenExpiresAt))
     }
 
@@ -78,7 +79,7 @@ class AuthInterceptorTest {
 
     @Test
     fun `renews before the request when the token is about to expire`() = runBlocking {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(10))
+        signIn(accessTokenExpiresAt = TestNow + (10).seconds)
         server.enqueueFixture("refresh.json")
         server.enqueueFixture("auth-me.json")
 
@@ -131,7 +132,7 @@ class AuthInterceptorTest {
 
     @Test
     fun `a failed renewal surfaces as a network error and keeps the session`() {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(10))
+        signIn(accessTokenExpiresAt = TestNow + (10).seconds)
         server.enqueueJson("""{"statusCode":503}""", code = 503)
 
         assertThrows(IOException::class.java) { runBlocking { api.me() } }
@@ -160,7 +161,7 @@ class AuthInterceptorTest {
     /** A view model made on a profile that closed, a service's last write: nothing is renewed for them. */
     @Test
     fun `a request of a closed profile whose token must be renewed fails as a network error`() {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(10))
+        signIn(accessTokenExpiresAt = TestNow + (10).seconds)
         profile.gone = true
 
         assertThrows(IOException::class.java) { runBlocking { api.me() } }
@@ -200,7 +201,7 @@ class AuthInterceptorTest {
     /** The request that meets the refusal fails as those after it do: none goes out without a token. */
     @Test
     fun `a renewal refused before the request sends nothing without a token, then or after`() {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(10))
+        signIn(accessTokenExpiresAt = TestNow + (10).seconds)
         server.enqueueJson(unauthorized, code = 401)
         // What a request sent without a token would get, were one wrongly sent.
         server.enqueueJson(unauthorized, code = 401)
@@ -251,7 +252,7 @@ class AuthInterceptorTest {
 
     @Test
     fun `a request to another host does not renew an expiring token`() {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(10))
+        signIn(accessTokenExpiresAt = TestNow + (10).seconds)
         otherHost.enqueueJson("{}")
 
         authenticatedClient.newCall(Request.Builder().url(otherHost.url("/cover.jpg")).build()).execute().close()
@@ -314,7 +315,7 @@ class AuthInterceptorTest {
     // A synchronous call shows exactly what leaves the interceptor.
     @Test
     fun `an unexpected failure while renewing before a request surfaces as a network error`() {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(10))
+        signIn(accessTokenExpiresAt = TestNow + (10).seconds)
         server.enqueueFixture("refresh.json")
         val client = clientOver(FailingWrites(profile))
 
@@ -339,7 +340,7 @@ class AuthInterceptorTest {
 
     @Test
     fun `an interrupted wait surfaces as an interrupted network error and the renewal still completes`() {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(10))
+        signIn(accessTokenExpiresAt = TestNow + (10).seconds)
         server.enqueue(
             MockResponse.Builder()
                 .code(200)

@@ -7,8 +7,9 @@ import app.tfdn.lirelle.core.network.OidcStart
 import app.tfdn.lirelle.core.network.Pkce
 import app.tfdn.lirelle.core.session.PendingOidcRequest
 import app.tfdn.lirelle.core.session.PendingOidcStore
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import retrofit2.HttpException
 import retrofit2.Response
@@ -21,7 +22,7 @@ internal const val ProviderSlug = "openid"
  * spare — as long as a 2.38 server keeps its state. Past it the return is refused: a browser tab finished much later
  * must not sign anybody in, nor change who is current, long after the user moved on.
  */
-private val PendingOidcLifetime: Duration = Duration.ofMinutes(10)
+private val PendingOidcLifetime: Duration = 10.minutes
 
 /** What the first call answers when the server allows the return address: a redirect to the provider's page. */
 private const val Found = 302
@@ -55,7 +56,7 @@ internal class AbsOidc(
         val begun = firstCall(serverUrl, LirelleReturn, state, challenge)
             ?: firstCall(serverUrl, OfficialAppReturn, state, challenge)
             ?: throw ApiErrorException(ApiError.Unexpected)
-        val begunAt = now().toEpochMilli()
+        val begunAt = now().toEpochMilliseconds()
         pendingOidc.save(
             PendingOidcRequest(serverUrl, ProviderSlug, state, verifier, "", begunAt, begun.address, begun.cookies),
         )
@@ -150,5 +151,5 @@ private fun begun(answer: Response<Unit>, address: String, state: String): Begun
  */
 private fun PendingOidcRequest.expired(now: Instant): Boolean {
     val begunAt = begunAtMillis ?: return true
-    return Duration.between(Instant.ofEpochMilli(begunAt), now).abs() > PendingOidcLifetime
+    return (now - Instant.fromEpochMilliseconds(begunAt)).absoluteValue > PendingOidcLifetime
 }

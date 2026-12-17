@@ -13,7 +13,7 @@ import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.signout.TestServer
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

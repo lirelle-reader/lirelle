@@ -20,6 +20,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.Headers.Companion.headersOf
+import kotlin.time.Duration.Companion.seconds
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
@@ -60,7 +61,7 @@ class AuthenticatedClientConcurrencyTest {
     @Test
     fun `concurrent calls on an expiring token all complete after a single renewal`() = runBlocking {
         val profile = FakeProfileSession(
-            testSession(server.serverUrl, testTokens(accessTokenExpiresAt = TestNow.plusSeconds(10))),
+            testSession(server.serverUrl, testTokens(accessTokenExpiresAt = TestNow + 10.seconds)),
         )
         val publicClient = OkHttpClient()
         val refresher = TokenRefresher(profile, ApiProvider(publicClient, ApiJson, PublicApi::class.java)) { TestNow }

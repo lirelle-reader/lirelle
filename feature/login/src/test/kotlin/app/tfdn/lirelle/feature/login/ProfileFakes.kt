@@ -7,7 +7,7 @@ import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.core.testing.bookOrbitSession
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal const val CamilleServer = "https://books.example.com"
@@ -16,7 +16,7 @@ internal const val SachaServer = "https://bd.example.org"
 internal fun session(userId: Long, username: String, server: String) = bookOrbitSession(
     serverUrl = server,
     sessionId = userId,
-    tokens = Tokens("access-$userId", Instant.MAX, "refresh-$userId", Instant.MAX),
+    tokens = Tokens("access-$userId", Instant.DISTANT_FUTURE, "refresh-$userId", Instant.DISTANT_FUTURE),
     user = UserProfile("$userId", username, "Name of $username", email = null),
 )
 

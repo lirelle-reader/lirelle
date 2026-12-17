@@ -37,7 +37,7 @@ import app.tfdn.lirelle.feature.account.switcher.ProfilesSwitcherViewModel
 import app.tfdn.lirelle.shell.Shell
 import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -56,7 +56,7 @@ private fun profile(id: String, username: String) = Profile(
     session = bookOrbitSession(
         serverUrl = "https://livres.example.org",
         sessionId = 1,
-        tokens = Tokens("access-$id", Instant.MAX, "refresh-$id", Instant.MAX),
+        tokens = Tokens("access-$id", Instant.DISTANT_FUTURE, "refresh-$id", Instant.DISTANT_FUTURE),
         user = UserProfile("1", username, "Name of $username", email = null),
     ),
 )

@@ -21,7 +21,7 @@ import app.tfdn.lirelle.source.kavita.testing.kavitaSignIn
 import app.tfdn.lirelle.source.kavita.testing.pathText
 import app.tfdn.lirelle.source.kavita.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -358,7 +358,8 @@ class KavitaKeyEndingTest {
 
     @Test
     fun `a credential that is no key sends nothing`() = runBlocking {
-        signIn.endCredential(url, Credential.SessionTokens(1, Tokens("a", Instant.MAX, "r", Instant.MAX)))
+        val tokens = Tokens("a", Instant.DISTANT_FUTURE, "r", Instant.DISTANT_FUTURE)
+        signIn.endCredential(url, Credential.SessionTokens(1, tokens))
 
         assertThat(server.requestCount).isEqualTo(0)
     }

@@ -76,7 +76,7 @@ class AbsOidcBeginTest {
         assertThat(pending.serverUrl).isEqualTo(url)
         assertThat(pending.providerSlug).isEqualTo("openid")
         assertThat(pending.nonce).isEmpty()
-        assertThat(pending.begunAtMillis).isEqualTo(SignedInAt.toEpochMilli())
+        assertThat(pending.begunAtMillis).isEqualTo(SignedInAt.toEpochMilliseconds())
         assertThat(pending.redirectUri).isEqualTo("lirelle://oauth")
         assertThat(pending.cookies).isEqualTo(TheCookieHeader)
     }

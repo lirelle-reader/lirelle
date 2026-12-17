@@ -28,7 +28,8 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.loginJson
 import app.tfdn.lirelle.source.audiobookshelf.testing.pathText
 import app.tfdn.lirelle.source.audiobookshelf.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import org.junit.After
@@ -74,7 +75,7 @@ class AbsOidcSignInTest {
         state = State,
         codeVerifier = Verifier,
         nonce = "",
-        begunAtMillis = ago?.let { SignedInAt.minus(it).toEpochMilli() },
+        begunAtMillis = ago?.let { SignedInAt.minus(it).toEpochMilliseconds() },
         redirectUri = address,
         cookies = TheCookieHeader,
     )
@@ -216,7 +217,7 @@ class AbsOidcSignInTest {
 
     @Test
     fun `a sign-in begun too long ago, or not saying when, is refused and waits no more`() = runBlocking {
-        listOf(Duration.ofMinutes(11), Duration.ofMinutes(-11), null).forEach { ago ->
+        listOf((11).minutes, (-11).minutes, null).forEach { ago ->
             pendingOidc.pending = begun(ago = ago)
 
             assertThat(signIn.completeOidc(Return)).isEqualTo(refused)
@@ -227,7 +228,7 @@ class AbsOidcSignInTest {
 
     @Test
     fun `a sign-in begun a few minutes ago is completed`() = runBlocking {
-        pendingOidc.pending = begun(ago = Duration.ofMinutes(9))
+        pendingOidc.pending = begun(ago = (9).minutes)
 
         assertThat(signIn.completeOidc(Return)).isEqualTo(ApiResult.Success(Unit))
     }

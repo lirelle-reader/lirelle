@@ -21,7 +21,7 @@ import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -244,7 +244,7 @@ class AuthByKindTest {
         val Ann = bookOrbitSession(
             serverUrl = Typed,
             sessionId = 1,
-            tokens = Tokens("access", Instant.MAX, "refresh", Instant.MAX),
+            tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE),
             user = UserProfile(id = "1", username = "ann", name = "Ann", email = null),
         )
     }

@@ -27,7 +27,7 @@ import app.tfdn.lirelle.signout.clearCurrent
 import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
 import java.io.Closeable
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -149,7 +149,7 @@ class SignInOverProfileTest {
     private fun session(userId: Long) = bookOrbitSession(
         serverUrl = server.address,
         sessionId = userId,
-        tokens = Tokens("access-$userId", Instant.MAX, "refresh-$userId", Instant.MAX),
+        tokens = Tokens("access-$userId", Instant.DISTANT_FUTURE, "refresh-$userId", Instant.DISTANT_FUTURE),
         user = UserProfile("$userId", "user$userId", "User $userId", email = null),
     )
 

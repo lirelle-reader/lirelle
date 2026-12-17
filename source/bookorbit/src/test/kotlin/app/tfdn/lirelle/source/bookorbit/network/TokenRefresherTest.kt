@@ -15,7 +15,8 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.testTokens
 import app.tfdn.lirelle.source.bookorbit.network.testing.tokens
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +81,7 @@ class TokenRefresherTest {
         server.close()
     }
 
-    private fun signIn(accessTokenExpiresAt: Instant = TestNow.plusSeconds(900)) {
+    private fun signIn(accessTokenExpiresAt: Instant = TestNow + (900).seconds) {
         profile.session.value = testSession(server.serverUrl, testTokens(accessTokenExpiresAt = accessTokenExpiresAt))
     }
 
@@ -94,7 +95,7 @@ class TokenRefresherTest {
 
     @Test
     fun `renews a token that expires within 60 seconds`() = runBlocking {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(59))
+        signIn(accessTokenExpiresAt = TestNow + (59).seconds)
         server.enqueueFixture("refresh.json")
 
         val tokens = refresher.freshTokens()
@@ -107,7 +108,7 @@ class TokenRefresherTest {
 
     @Test
     fun `does not renew a token that expires in more than 60 seconds`() = runBlocking {
-        signIn(accessTokenExpiresAt = TestNow.plusSeconds(61))
+        signIn(accessTokenExpiresAt = TestNow + (61).seconds)
 
         assertThat(refresher.freshTokens()?.accessToken).isEqualTo("access-1")
         assertThat(server.requestCount).isEqualTo(0)

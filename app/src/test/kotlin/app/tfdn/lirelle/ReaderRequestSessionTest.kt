@@ -13,7 +13,7 @@ import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.navigation.DownloadsRequests
 import app.tfdn.lirelle.navigation.ReaderRequests
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,7 +36,7 @@ class ReaderRequestSessionTest {
         bookOrbitSession(
             serverUrl = "https://books.example.com",
             sessionId = 1,
-            tokens = Tokens("access", Instant.MAX, "refresh", Instant.MAX),
+            tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE),
             user = UserProfile("1", "reader", "Ann Reader", null),
         ),
     )

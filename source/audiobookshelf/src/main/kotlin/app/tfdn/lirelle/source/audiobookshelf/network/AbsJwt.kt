@@ -1,9 +1,10 @@
 package app.tfdn.lirelle.source.audiobookshelf.network
 
-import java.time.DateTimeException
-import java.time.Duration
-import java.time.Instant
 import kotlin.io.encoding.Base64
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -11,7 +12,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 
 /** How long a refresh token whose expiry cannot be read is taken to last: the shortest any version gave (2.26). */
-private val UnknownRefreshLifetime: Duration = Duration.ofDays(7)
+private val UnknownRefreshLifetime: Duration = 7.days
 
 /** The payload's place among a JWT's three parts: `header.payload.signature`. */
 private const val PayloadPart = 1
@@ -51,7 +52,7 @@ internal object AbsJwt {
 
     /** When the refresh token [token] expires: seven days from [receivedAt] when it does not say. */
     fun refreshExpiry(token: String, receivedAt: Instant): Instant =
-        expiry(token, receivedAt) ?: receivedAt.plus(UnknownRefreshLifetime)
+        expiry(token, receivedAt) ?: (receivedAt + UnknownRefreshLifetime)
 
     /** The claims of a JWT's [payload]; null when it is no JSON object. */
     private fun claims(payload: String): JsonObject? = try {
@@ -74,11 +75,8 @@ internal object AbsJwt {
         null
     }
 
-    private fun instantOrNull(seconds: Long): Instant? = try {
-        Instant.ofEpochSecond(seconds)
-    } catch (_: DateTimeException) {
-        null
-    }
+    private fun instantOrNull(seconds: Long): Instant? =
+        if (seconds in MinEpochSeconds..MaxEpochSeconds) Instant.fromEpochSeconds(seconds) else null
 
     private fun lifetimeOrNull(exp: Long, iat: Long): Long? = try {
         Math.subtractExact(exp, iat)
@@ -87,12 +85,14 @@ internal object AbsJwt {
     }
 
     private fun Instant.plusSecondsOrNull(seconds: Long): Instant? = try {
-        plusSeconds(seconds)
-    } catch (_: DateTimeException) {
-        null
+        val target = Math.addExact(epochSeconds, seconds)
+        if (target in MinEpochSeconds..MaxEpochSeconds) this + seconds.seconds else null
     } catch (_: ArithmeticException) {
         null
     }
+
+    private val MinEpochSeconds = Instant.DISTANT_PAST.epochSeconds
+    private val MaxEpochSeconds = Instant.DISTANT_FUTURE.epochSeconds
 
     /** The seconds a double may hold and still be a [Long]. */
     private val LongSeconds = Long.MIN_VALUE.toDouble()..Long.MAX_VALUE.toDouble()

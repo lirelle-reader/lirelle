@@ -10,8 +10,9 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.enqueueFixture
 import app.tfdn.lirelle.source.bookorbit.network.testing.serverUrl
 import app.tfdn.lirelle.source.bookorbit.network.testing.tokens
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -62,7 +63,7 @@ class PendingOidcAnswerTest {
         state = "state-1",
         codeVerifier = "verifier-1",
         nonce = "nonce-1",
-        begunAtMillis = ago?.let { now.minus(it).toEpochMilli() },
+        begunAtMillis = ago?.let { now.minus(it).toEpochMilliseconds() },
     )
 
     @Test
@@ -145,12 +146,12 @@ class PendingOidcAnswerTest {
 
         repository.beginOidc(url, OidcProvider("authentik", "Authentik", "client-id-1", "openid"))
 
-        assertThat(pendingOidc.pending?.begunAtMillis).isEqualTo(now.toEpochMilli())
+        assertThat(pendingOidc.pending?.begunAtMillis).isEqualTo(now.toEpochMilliseconds())
     }
 
     @Test
     fun `a sign-in begun a few minutes ago is completed`() = runBlocking {
-        pendingOidc.pending = begun(ago = Duration.ofMinutes(9))
+        pendingOidc.pending = begun(ago = (9).minutes)
         server.enqueueFixture("native-auth.json")
 
         assertThat(repository.completeOidc(Answer)).isEqualTo(ApiResult.Success(Unit))
@@ -158,7 +159,7 @@ class PendingOidcAnswerTest {
 
     @Test
     fun `a sign-in begun too long ago is refused, and waits no more`() = runBlocking {
-        pendingOidc.pending = begun(ago = Duration.ofMinutes(11))
+        pendingOidc.pending = begun(ago = (11).minutes)
 
         assertThat(repository.completeOidc(Answer)).isEqualTo(ApiResult.Failure(ApiError.OidcRefused))
 
@@ -170,7 +171,7 @@ class PendingOidcAnswerTest {
     /** The clock was set back meanwhile, by more than a sign-in lasts: nothing says how old it is. */
     @Test
     fun `a sign-in begun long after now is refused`() = runBlocking {
-        pendingOidc.pending = begun(ago = Duration.ofMinutes(-11))
+        pendingOidc.pending = begun(ago = (-11).minutes)
 
         assertThat(repository.completeOidc(Answer)).isEqualTo(ApiResult.Failure(ApiError.OidcRefused))
         assertThat(server.requestCount).isEqualTo(0)

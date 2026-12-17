@@ -322,7 +322,8 @@ class KomgaSignInTest {
 
     @Test
     fun `a sign-out leaves a profile of another kind, or one that is not current, as it is`() = runBlocking {
-        val bookOrbit = bookOrbitSession(url, 1, Tokens("a", Instant.MAX, "r", Instant.MAX), ann)
+        val tokens = Tokens("a", kotlin.time.Instant.DISTANT_FUTURE, "r", kotlin.time.Instant.DISTANT_FUTURE)
+        val bookOrbit = bookOrbitSession(url, 1, tokens, ann)
         store.current.value = Profile("p0", ServerKind.BookOrbit, bookOrbit)
         signIn.signOut("p0")
         store.current.value = Profile("p1", ServerKind.Komga, komgaSession(url))

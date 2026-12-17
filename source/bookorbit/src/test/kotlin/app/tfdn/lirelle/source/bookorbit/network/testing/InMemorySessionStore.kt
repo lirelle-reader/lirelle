@@ -10,7 +10,8 @@ import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -116,12 +117,12 @@ val TestNow: Instant = Instant.parse("2026-11-13T08:00:00Z")
 
 fun testTokens(
     accessToken: String = "access-1",
-    accessTokenExpiresAt: Instant = TestNow.plusSeconds(900),
+    accessTokenExpiresAt: Instant = TestNow + (900).seconds,
 ) = Tokens(
     accessToken = accessToken,
     accessTokenExpiresAt = accessTokenExpiresAt,
     refreshToken = "1".repeat(64),
-    refreshTokenExpiresAt = TestNow.plusSeconds(7 * 24 * 3600L),
+    refreshTokenExpiresAt = TestNow + (7 * 24 * 3600L).seconds,
 )
 
 fun testSession(serverUrl: String, tokens: Tokens = testTokens()) = Session(

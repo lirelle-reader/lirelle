@@ -1,6 +1,6 @@
 package app.tfdn.lirelle.core.session
 
-import java.time.Instant
+import kotlin.time.Instant
 
 data class Tokens(
     val accessToken: String,

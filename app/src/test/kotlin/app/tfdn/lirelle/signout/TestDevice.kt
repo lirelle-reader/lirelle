@@ -14,7 +14,7 @@ import app.tfdn.lirelle.di.AccountDataOnDevice
 import app.tfdn.lirelle.until
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * The server of the accounts of these tests. Nothing listens there, and it is this machine: what the profile
@@ -89,7 +89,7 @@ internal class TestDevice(private val context: Context) : ProfileView {
     private fun session(userId: Long) = bookOrbitSession(
         serverUrl = TestServer,
         sessionId = userId,
-        tokens = Tokens("access-$userId", Instant.MAX, "refresh-$userId", Instant.MAX),
+        tokens = Tokens("access-$userId", Instant.DISTANT_FUTURE, "refresh-$userId", Instant.DISTANT_FUTURE),
         user = UserProfile("$userId", "user$userId", "User $userId", email = null),
     )
 }

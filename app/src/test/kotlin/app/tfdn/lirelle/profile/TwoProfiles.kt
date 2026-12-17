@@ -17,7 +17,7 @@ import app.tfdn.lirelle.signout.TestDevice
 import app.tfdn.lirelle.signout.TestServer
 import app.tfdn.lirelle.signout.installFakeAndroidKeystore
 import app.tfdn.lirelle.until
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -176,7 +176,7 @@ internal class TwoProfiles(private val device: TestDevice) {
     private fun session(userId: Long, server: String) = bookOrbitSession(
         serverUrl = server,
         sessionId = userId,
-        tokens = Tokens("access-$userId", Instant.MAX, "refresh-$userId", Instant.MAX),
+        tokens = Tokens("access-$userId", Instant.DISTANT_FUTURE, "refresh-$userId", Instant.DISTANT_FUTURE),
         user = UserProfile("$userId", "user$userId", "User $userId", email = null),
     )
 }

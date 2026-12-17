@@ -9,7 +9,7 @@ import app.tfdn.lirelle.source.kavita.testing.TheKeyId
 import app.tfdn.lirelle.source.kavita.testing.kavitaSession
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Test
@@ -128,7 +128,7 @@ class KavitaKeyAuthorizerTest {
 
     @Test
     fun `a session that holds no key gives none`() {
-        val tokens = Tokens("access", Instant.EPOCH, "refresh", Instant.EPOCH)
+        val tokens = Tokens("access", Instant.fromEpochSeconds(0), "refresh", Instant.fromEpochSeconds(0))
         session.session.value = kavitaSession(Server).copy(credential = Credential.SessionTokens(sessionId = 1, tokens))
 
         assertThat(authorizer.withKey("$Server/api/Image/series-cover?seriesId=12".toHttpUrl())).isNull()

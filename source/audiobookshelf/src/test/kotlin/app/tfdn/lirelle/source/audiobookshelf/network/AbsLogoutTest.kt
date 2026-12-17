@@ -13,7 +13,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.enqueueRefusal
 import app.tfdn.lirelle.source.audiobookshelf.testing.pathText
 import app.tfdn.lirelle.source.audiobookshelf.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -49,7 +49,7 @@ class AbsLogoutTest {
         server.close()
     }
 
-    private val tokens = Tokens("4cc355", Instant.EPOCH, "r3fr35h", Instant.EPOCH)
+    private val tokens = Tokens("4cc355", Instant.fromEpochSeconds(0), "r3fr35h", Instant.fromEpochSeconds(0))
 
     private fun current(kind: ServerKind, credential: Credential = Credential.RotatingTokens("s1", tokens)) {
         val user = UserProfile(id = "u1", username = "ann", name = "ann", email = null)

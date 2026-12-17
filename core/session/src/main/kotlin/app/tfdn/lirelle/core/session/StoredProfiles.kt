@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.core.session
 
-import java.time.Instant
-import java.time.format.DateTimeParseException
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -320,9 +319,7 @@ private fun StoredSession.read(plain: String, format: CredentialFormat): Session
     }
     credential?.let { Session(serverUrl, it, user.toProfile()) }
 } catch (_: IllegalArgumentException) {
-    // Malformed JSON: SerializationException is an IllegalArgumentException.
-    null
-} catch (_: DateTimeParseException) {
+    // Malformed JSON or timestamp: SerializationException is an IllegalArgumentException.
     null
 }
 

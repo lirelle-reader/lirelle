@@ -14,7 +14,7 @@ import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal const val Server = "https://books.example.com"
@@ -27,7 +27,7 @@ internal fun session(userId: Long = 1) = Session(
 
 /** The BookOrbit tokens of [session] for [userId], with its session id; [access] when renewed. */
 internal fun credential(userId: Long = 1, access: String = "access-$userId") =
-    Credential.SessionTokens(userId, Tokens(access, Instant.MAX, "refresh-$userId", Instant.MAX))
+    Credential.SessionTokens(userId, Tokens(access, Instant.DISTANT_FUTURE, "refresh-$userId", Instant.DISTANT_FUTURE))
 
 internal fun profile(id: String, userId: Long = 1, dataFormat: Int = CurrentDataFormat) =
     Profile(id, ServerKind.BookOrbit, session(userId), dataFormat = dataFormat)

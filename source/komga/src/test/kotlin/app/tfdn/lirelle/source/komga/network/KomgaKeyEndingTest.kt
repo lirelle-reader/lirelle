@@ -189,7 +189,7 @@ class KomgaKeyEndingTest {
     fun `a sign-out of a profile that is not current, or of another kind, sends nothing`() = runBlocking {
         store.current.value = Profile("p1", ServerKind.Komga, komgaSession(url))
         signIn.signOut("p0")
-        val tokens = Tokens("a", Instant.MAX, "r", Instant.MAX)
+        val tokens = Tokens("a", kotlin.time.Instant.DISTANT_FUTURE, "r", kotlin.time.Instant.DISTANT_FUTURE)
         val bookOrbit = bookOrbitSession(url, 1, tokens, UserProfile("1", "ann", "Ann", null))
         store.current.value = Profile("p0", ServerKind.BookOrbit, bookOrbit)
         signIn.signOut("p0")

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Fails when JVM-only APIs that have already been migrated to Kotlin multiplatform stdlib/libraries
+# are reintroduced in production sources. Extended as each Phase 1 KMP lot lands on main.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+failed=0
+
+check_absent() {
+  local label="$1"
+  local pattern="$2"
+  shift 2
+  local dirs=()
+  for d in "$@"; do
+    if [ -d "$d" ]; then
+      dirs+=("$d")
+    fi
+  done
+  if [ "${#dirs[@]}" -eq 0 ]; then
+    return
+  fi
+  if grep -rnE "$pattern" --include='*.kt' "${dirs[@]}"; then
+    echo "error: forbidden JVM-only API ($label) found in migrated sources." >&2
+    failed=1
+  fi
+}
+
+# Lot 1A-1: UUID and Base64 migrated across all production sources; java.time migrated in core:session.
+main_dirs=()
+while IFS= read -r dir; do
+  main_dirs+=("$dir")
+done < <(find app core source feature -type d -path '*/src/main' -not -path 'core/testing/*' 2>/dev/null | sort)
+
+check_absent "java.util.UUID -> use kotlin.uuid.Uuid" '^import java\.util\.UUID\b' "${main_dirs[@]}"
+check_absent "java.util.Base64 -> use kotlin.io.encoding.Base64" '^import java\.util\.Base64\b' "${main_dirs[@]}"
+check_absent "java.time.* in core:session -> use kotlin.time" '^import java\.time\.' core/session/src/main
+
+if [ "$failed" -ne 0 ]; then
+  exit 1
+fi
+echo "KMP readiness checks passed."

@@ -30,6 +30,8 @@ jobs:
         run: scripts/check-hardcoded-text.sh
       - name: One HTTP client
         run: scripts/check-single-http-client.sh
+      - name: KMP readiness
+        run: scripts/check-kmp-readiness.sh
       - name: Secrets
         run: |
           curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION#v}_linux_x64.tar.gz" \

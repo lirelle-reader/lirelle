@@ -25,7 +25,7 @@ import app.tfdn.lirelle.signout.profile
 import app.tfdn.lirelle.signout.removeFakeAndroidKeystore
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test

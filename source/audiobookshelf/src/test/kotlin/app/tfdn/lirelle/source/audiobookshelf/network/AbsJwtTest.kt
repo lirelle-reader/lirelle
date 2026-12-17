@@ -8,8 +8,9 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.TheRefreshToken
 import app.tfdn.lirelle.source.audiobookshelf.testing.madeUpJwt
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Test
 
 /**
@@ -26,22 +27,22 @@ class AbsJwtTest {
 
     @Test
     fun `the expiry is the token's lifetime from its receipt, on the device's clock`() {
-        assertThat(AbsJwt.expiry(TheAccessToken, received)).isEqualTo(received.plus(Duration.ofHours(1)))
-        assertThat(AbsJwt.expiry(TheRefreshToken, received)).isEqualTo(received.plus(Duration.ofDays(30)))
+        assertThat(AbsJwt.expiry(TheAccessToken, received)).isEqualTo(received + (1).hours)
+        assertThat(AbsJwt.expiry(TheRefreshToken, received)).isEqualTo(received + (30).days)
         assertThat(AbsJwt.accessExpiry(TheAccessToken, SignedInAt)).isEqualTo(AccessExpiry)
         assertThat(AbsJwt.refreshExpiry(TheRefreshToken, SignedInAt)).isEqualTo(RefreshExpiry)
     }
 
     @Test
     fun `a clock behind the server's does not matter either`() {
-        val behind = SignedInAt.minus(Duration.ofHours(1))
+        val behind = SignedInAt - (1).hours
 
-        assertThat(AbsJwt.accessExpiry(TheAccessToken, behind)).isEqualTo(behind.plus(Duration.ofHours(1)))
+        assertThat(AbsJwt.accessExpiry(TheAccessToken, behind)).isEqualTo(behind + (1).hours)
     }
 
     @Test
     fun `a token without iat expires at its exp`() {
-        val token = madeUpJwt("""{"exp":${AccessExpiry.epochSecond}}""")
+        val token = madeUpJwt("""{"exp":${AccessExpiry.epochSeconds}}""")
 
         assertThat(AbsJwt.expiry(token, received)).isEqualTo(AccessExpiry)
         assertThat(AbsJwt.accessExpiry(token, received)).isEqualTo(AccessExpiry)
@@ -50,7 +51,7 @@ class AbsJwtTest {
     /** No lifetime can be read from it: its exp is all it says. */
     @Test
     fun `a token whose exp is not after its iat expires at its exp`() {
-        val token = madeUpJwt("""{"iat":${AccessExpiry.epochSecond},"exp":${SignedInAt.epochSecond}}""")
+        val token = madeUpJwt("""{"iat":${AccessExpiry.epochSeconds},"exp":${SignedInAt.epochSeconds}}""")
 
         assertThat(AbsJwt.expiry(token, received)).isEqualTo(SignedInAt)
     }
@@ -59,7 +60,7 @@ class AbsJwtTest {
     @Test
     fun `a payload of any length is read`() {
         listOf("", "a", "ab", "abc").forEach { extra ->
-            val token = madeUpJwt("""{"exp":${SignedInAt.epochSecond},"x":"$extra"}""")
+            val token = madeUpJwt("""{"exp":${SignedInAt.epochSeconds},"x":"$extra"}""")
 
             assertWithMessage(extra).that(AbsJwt.expiry(token, received)).isEqualTo(SignedInAt)
         }
@@ -67,27 +68,27 @@ class AbsJwtTest {
 
     @Test
     fun `claims with a fraction of a second are read to the second`() {
-        assertThat(AbsJwt.expiry(madeUpJwt("""{"exp":${SignedInAt.epochSecond}.75}"""), received))
+        assertThat(AbsJwt.expiry(madeUpJwt("""{"exp":${SignedInAt.epochSeconds}.75}"""), received))
             .isEqualTo(SignedInAt)
-        val withIat = madeUpJwt("""{"iat":${SignedInAt.epochSecond}.5,"exp":${AccessExpiry.epochSecond}.75}""")
-        assertThat(AbsJwt.expiry(withIat, received)).isEqualTo(received.plus(Duration.ofHours(1)))
+        val withIat = madeUpJwt("""{"iat":${SignedInAt.epochSeconds}.5,"exp":${AccessExpiry.epochSeconds}.75}""")
+        assertThat(AbsJwt.expiry(withIat, received)).isEqualTo(received + (1).hours)
     }
 
     /** Never "expiring now", which would renew it before every request: the server's 401 renews it. */
     @Test
     fun `an access token without exp lasts until the server refuses it, a refresh token seven days`() {
-        val token = madeUpJwt("""{"userId":"u","type":"access","iat":${SignedInAt.epochSecond}}""")
+        val token = madeUpJwt("""{"userId":"u","type":"access","iat":${SignedInAt.epochSeconds}}""")
 
         assertThat(AbsJwt.expiry(token, received)).isNull()
         assertThat(AbsJwt.accessExpiry(token, received)).isEqualTo(AbsJwt.UntilRefused)
-        assertThat(AbsJwt.refreshExpiry(token, received)).isEqualTo(received.plus(Duration.ofDays(7)))
+        assertThat(AbsJwt.refreshExpiry(token, received)).isEqualTo(received + (7).days)
     }
 
     /** The profile keeps it as text, read back as it was written. */
     @Test
     fun `lasting until refused survives being kept as text`() {
         assertThat(Instant.parse(AbsJwt.UntilRefused.toString())).isEqualTo(AbsJwt.UntilRefused)
-        assertThat(AbsJwt.UntilRefused.plus(Duration.ofDays(365))).isGreaterThan(AbsJwt.UntilRefused)
+        assertThat(AbsJwt.UntilRefused + (365).days).isGreaterThan(AbsJwt.UntilRefused)
     }
 
     @Test
@@ -103,7 +104,7 @@ class AbsJwtTest {
             madeUpJwt("""{"exp":null}"""),
             madeUpJwt("""{"exp":{"at":1}}"""),
             madeUpJwt("""{"exp":1e300}"""),
-            madeUpJwt("""{"iat":${SignedInAt.epochSecond}}"""),
+            madeUpJwt("""{"iat":${SignedInAt.epochSeconds}}"""),
         )
         garbage.forEach { token ->
             assertWithMessage(token).that(AbsJwt.expiry(token, received)).isNull()
@@ -114,7 +115,7 @@ class AbsJwtTest {
     /** An iat that cannot be read leaves the exp: the lifetime cannot be told. */
     @Test
     fun `an unreadable iat leaves the exp`() {
-        val token = madeUpJwt("""{"iat":"yesterday","exp":${AccessExpiry.epochSecond}}""")
+        val token = madeUpJwt("""{"iat":"yesterday","exp":${AccessExpiry.epochSeconds}}""")
 
         assertThat(AbsJwt.expiry(token, received)).isEqualTo(AccessExpiry)
     }

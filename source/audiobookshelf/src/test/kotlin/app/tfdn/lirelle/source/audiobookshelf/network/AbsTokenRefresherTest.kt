@@ -18,10 +18,12 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.refreshJson
 import app.tfdn.lirelle.source.audiobookshelf.testing.tokens
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
-import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -67,7 +69,7 @@ class AbsTokenRefresherTest {
 
     @Test
     fun `a token that expires in more than 60 seconds is not renewed`() = runBlocking {
-        rig.signIn(accessExpiresAt = SignedInAt.plusSeconds(61))
+        rig.signIn(accessExpiresAt = SignedInAt + (61).seconds)
 
         assertThat(refresher.freshTokens()?.accessToken).isEqualTo("access-1")
         assertThat(server.requestCount).isEqualTo(0)
@@ -75,7 +77,7 @@ class AbsTokenRefresherTest {
 
     @Test
     fun `a token that expires within 60 seconds is renewed with the refresh token in its header`() = runBlocking {
-        rig.signIn(accessExpiresAt = SignedInAt.plusSeconds(59))
+        rig.signIn(accessExpiresAt = SignedInAt + (59).seconds)
         server.enqueueJson(refreshJson())
 
         assertThat(refresher.header(onServer())).isEqualTo(AuthHeader("Authorization", "Bearer $RenewedAccess"))
@@ -96,8 +98,8 @@ class AbsTokenRefresherTest {
 
         assertThat(profile.session.value.tokens).isEqualTo(tokens)
         assertThat(tokens?.refreshToken).isEqualTo(RenewedRefresh)
-        assertThat(tokens?.accessTokenExpiresAt).isEqualTo(AccessExpiry.plusSeconds(60))
-        assertThat(tokens?.refreshTokenExpiresAt).isEqualTo(RefreshExpiry.plusSeconds(60))
+        assertThat(tokens?.accessTokenExpiresAt).isEqualTo(AccessExpiry + (60).seconds)
+        assertThat(tokens?.refreshTokenExpiresAt).isEqualTo(RefreshExpiry + (60).seconds)
         // A renewal is the same sign-in.
         assertThat(profile.session.value.credential)
             .isEqualTo(Credential.RotatingTokens(TheSignInId, checkNotNull(tokens)))
@@ -106,14 +108,14 @@ class AbsTokenRefresherTest {
     /** The server's clock says the new token lasts an hour; the phone's, an hour ahead, must not see it expired. */
     @Test
     fun `a phone clock ahead of the server's does not renew the tokens it just received`() = runBlocking {
-        rig.clock = SignedInAt.plus(Duration.ofHours(1))
+        rig.clock = SignedInAt + (1).hours
         rig.signIn(accessExpiresAt = SignedInAt)
         server.enqueueJson(refreshJson())
 
         val renewed = refresher.freshTokens()
-        assertThat(renewed?.accessTokenExpiresAt).isEqualTo(rig.clock.plusSeconds(3_660))
+        assertThat(renewed?.accessTokenExpiresAt).isEqualTo(rig.clock + (3_660).seconds)
 
-        rig.clock = rig.clock.plusSeconds(5)
+        rig.clock = rig.clock + (5).seconds
         assertThat(refresher.freshTokens()).isEqualTo(renewed)
         assertThat(server.requestCount).isEqualTo(1)
     }
@@ -121,12 +123,12 @@ class AbsTokenRefresherTest {
     /** Never taken as expiring now, which would renew it before every request: the server's 401 renews it. */
     @Test
     fun `an access token without exp is not renewed until the server refuses it`() = runBlocking {
-        val noExp = madeUpJwt("""{"userId":"u","type":"access","iat":${SignedInAt.epochSecond}}""")
+        val noExp = madeUpJwt("""{"userId":"u","type":"access","iat":${SignedInAt.epochSeconds}}""")
         rig.signIn(accessExpiresAt = SignedInAt)
         server.enqueueJson(refreshJson(accessToken = noExp))
 
         assertThat(refresher.freshTokens()?.accessToken).isEqualTo(noExp)
-        rig.clock = rig.clock.plus(Duration.ofDays(2))
+        rig.clock = rig.clock + (2).days
         assertThat(refresher.freshTokens()?.accessToken).isEqualTo(noExp)
         assertThat(server.requestCount).isEqualTo(1)
 

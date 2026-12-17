@@ -17,6 +17,7 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.testSession
 import app.tfdn.lirelle.source.bookorbit.network.testing.testTokens
 import app.tfdn.lirelle.source.bookorbit.network.testing.tokens
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -39,9 +40,9 @@ private val OldRefreshToken = "0".repeat(64)
 
 private val OldTokens = Tokens(
     accessToken = "access-0",
-    accessTokenExpiresAt = TestNow.plusSeconds(900),
+    accessTokenExpiresAt = TestNow + 900.seconds,
     refreshToken = OldRefreshToken,
-    refreshTokenExpiresAt = TestNow.plusSeconds(7 * 24 * 3600L),
+    refreshTokenExpiresAt = TestNow + (7 * 24 * 3600L).seconds,
 )
 
 /**

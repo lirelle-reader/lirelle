@@ -6,7 +6,8 @@ import app.tfdn.lirelle.core.session.Session
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.core.session.profile.ProfileSession
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -62,10 +63,10 @@ fun absSession(serverUrl: String, tokens: Tokens = absTokens(), signInId: String
 val Session.tokens: Tokens get() = (credential as Credential.RotatingTokens).tokens
 
 /** The access token a renewal gives, expiring an hour after [SignedInAt]. */
-val RenewedAccess: String = annToken("access", AccessExpiry.plusSeconds(60))
+val RenewedAccess: String = annToken("access", AccessExpiry + (60).seconds)
 
 /** The refresh token a renewal gives, which replaces the one sent. */
-val RenewedRefresh: String = annToken("refresh", RefreshExpiry.plusSeconds(60))
+val RenewedRefresh: String = annToken("refresh", RefreshExpiry + (60).seconds)
 
 /**
  * What Audiobookshelf answers to `POST auth/refresh`: the account, with the new pair — [accessToken] and

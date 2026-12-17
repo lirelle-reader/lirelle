@@ -28,8 +28,10 @@ import app.tfdn.lirelle.source.bookorbit.network.dto.LoginRequest
 import app.tfdn.lirelle.source.bookorbit.network.dto.NativeAuthDto
 import app.tfdn.lirelle.source.bookorbit.network.dto.OidcCallbackRequest
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshRequest
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -39,7 +41,7 @@ import kotlinx.coroutines.withContext
  * Past it the redirect is refused: a browser tab left open and finished much later must not sign anybody in,
  * nor change who is current, long after the user moved on.
  */
-private val PendingOidcLifetime: Duration = Duration.ofMinutes(10)
+private val PendingOidcLifetime: Duration = 10.minutes
 
 /**
  * Whether this sign-in was begun too long before [now] to be completed. One that does not say when it was
@@ -48,7 +50,7 @@ private val PendingOidcLifetime: Duration = Duration.ofMinutes(10)
  */
 internal fun PendingOidcRequest.expired(now: Instant): Boolean {
     val begunAt = begunAtMillis ?: return true
-    return Duration.between(Instant.ofEpochMilli(begunAt), now).abs() > PendingOidcLifetime
+    return (now - Instant.fromEpochMilliseconds(begunAt)).absoluteValue > PendingOidcLifetime
 }
 
 /**
@@ -68,7 +70,7 @@ internal class BookOrbitSignIn(
     private val publicApi: ApiProvider<PublicApi>,
     private val errors: ErrorMapper,
     private val deviceLabel: DeviceLabelProvider,
-    private val now: () -> Instant = Instant::now,
+    private val now: () -> Instant = Clock.System::now,
 ) : SourceSignIn,
     PastedKeySignIn by NoPastedKey {
 
@@ -101,7 +103,7 @@ internal class BookOrbitSignIn(
             val dto = publicApi.forServer(serverUrl).oidcState(provider.slug)
             val verifier = Pkce.randomToken()
             val nonce = Pkce.randomToken()
-            val begunAt = now().toEpochMilli()
+            val begunAt = now().toEpochMilliseconds()
             pendingOidc.save(PendingOidcRequest(serverUrl, provider.slug, dto.state, verifier, nonce, begunAt))
             val url = buildAuthorizationUrl(
                 authorizationEndpoint = dto.authorizationEndpoint,

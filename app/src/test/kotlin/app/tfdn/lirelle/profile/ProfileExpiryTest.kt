@@ -26,7 +26,8 @@ import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.IOException
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -90,10 +91,10 @@ class ProfileExpiryTest {
     }
 
     /** @param accessUntil when the access token ends: one that has ended is renewed before anything is asked. */
-    private fun session(userId: Long, access: String, accessUntil: Instant = Instant.MAX) = bookOrbitSession(
+    private fun session(userId: Long, access: String, accessUntil: Instant = Instant.DISTANT_FUTURE) = bookOrbitSession(
         serverUrl = server.address,
         sessionId = userId,
-        tokens = Tokens(access, accessUntil, "refresh-$userId", Instant.MAX),
+        tokens = Tokens(access, accessUntil, "refresh-$userId", Instant.DISTANT_FUTURE),
         user = UserProfile("$userId", "user$userId", "User $userId", email = null),
     )
 
@@ -114,7 +115,7 @@ class ProfileExpiryTest {
      * @return the profile, once it is marked.
      */
     private suspend fun expired(): ProfileGraph {
-        val open = signIn(session(Reader, access = "access-dead", accessUntil = Instant.EPOCH))
+        val open = signIn(session(Reader, access = "access-dead", accessUntil = Instant.fromEpochSeconds(0)))
         until("the profile is marked as needing sign-in") { store.profile(open.profileId)?.signInNeeded == true }
         return open
     }
@@ -130,7 +131,8 @@ class ProfileExpiryTest {
     /** A page turned in the reader: kept to be sent, and the sending asked for. */
     private suspend fun ProfileGraph.reads() {
         val reading = GraphView(this).profile<ReaderCoreProfileEntry>()
-        reading.readingOutbox().enqueuePosition(LocalPosition(ReadFile, "epubcfi(/6/8)", Halfway, Instant.now()))
+        reading.readingOutbox()
+            .enqueuePosition(LocalPosition(ReadFile, "epubcfi(/6/8)", Halfway, java.time.Instant.now()))
         reading.readingOutboxFlusher().kick()
     }
 
