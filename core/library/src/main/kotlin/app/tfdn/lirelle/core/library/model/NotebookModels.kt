@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Kind of entry aggregated in the library-wide Notebook. */
 enum class NotebookEntryKind(val apiName: String) {

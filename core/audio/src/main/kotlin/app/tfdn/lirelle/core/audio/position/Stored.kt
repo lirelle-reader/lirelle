@@ -15,8 +15,6 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
 
 /** An instant as ISO-8601 text, so that it comes back exactly as it was written. */
 internal object InstantAsText : KSerializer<Instant> {
@@ -98,8 +96,8 @@ internal data class StoredSession(
         fileId,
         ReadingSessionReport(
             sessionId,
-            startedAt.toJavaInstant(),
-            endedAt.toJavaInstant(),
+            startedAt,
+            endedAt,
             activeSeconds,
             progressDelta,
             endPercent,
@@ -112,8 +110,8 @@ internal data class StoredSession(
             StoredSession(
                 session.fileId,
                 sessionId,
-                startedAt.toKotlinInstant(),
-                endedAt.toKotlinInstant(),
+                startedAt,
+                endedAt,
                 activeSeconds,
                 progressDelta,
                 endPercent,

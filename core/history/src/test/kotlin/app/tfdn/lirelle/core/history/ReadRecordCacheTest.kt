@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
+import kotlin.time.Duration
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 

@@ -21,11 +21,10 @@ import app.tfdn.lirelle.source.komga.testing.komgaSession
 import app.tfdn.lirelle.source.komga.testing.pathText
 import app.tfdn.lirelle.source.komga.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import kotlinx.datetime.TimeZone
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -73,9 +73,9 @@ class KomgaKeyEndingTest {
             api = KomgaApis(komgaSignInClient(OkHttpClient()), KomgaJson, KomgaPublicApi::class.java),
             errors = KomgaErrors(),
             deviceLabel = DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
-            revocation = KomgaRevocation(OkHttpClient(), KomgaJson, timeout = Duration.ofSeconds(1)),
+            revocation = KomgaRevocation(OkHttpClient(), KomgaJson, timeout = 1.seconds),
             now = { Instant.parse("2026-11-22T09:15:30Z") },
-            zone = { ZoneId.of("Europe/Paris") },
+            zone = { TimeZone.of("Europe/Paris") },
         )
     }
 
@@ -189,7 +189,7 @@ class KomgaKeyEndingTest {
     fun `a sign-out of a profile that is not current, or of another kind, sends nothing`() = runBlocking {
         store.current.value = Profile("p1", ServerKind.Komga, komgaSession(url))
         signIn.signOut("p0")
-        val tokens = Tokens("a", kotlin.time.Instant.DISTANT_FUTURE, "r", kotlin.time.Instant.DISTANT_FUTURE)
+        val tokens = Tokens("a", Instant.DISTANT_FUTURE, "r", Instant.DISTANT_FUTURE)
         val bookOrbit = bookOrbitSession(url, 1, tokens, UserProfile("1", "ann", "Ann", null))
         store.current.value = Profile("p0", ServerKind.BookOrbit, bookOrbit)
         signIn.signOut("p0")
@@ -316,7 +316,7 @@ class KomgaKeyEndingTest {
 
     /** A revocation telling [told], given up soon. */
     private fun revocation(told: MutableList<String>) =
-        KomgaRevocation(OkHttpClient(), KomgaJson, timeout = Duration.ofSeconds(1), log = { NetworkLog { told += it } })
+        KomgaRevocation(OkHttpClient(), KomgaJson, timeout = 1.seconds, log = { NetworkLog { told += it } })
 
     @Test
     fun `a refused revocation is told by its status and path, never with the key or the server`() = runBlocking {

@@ -5,7 +5,8 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
 import app.tfdn.lirelle.source.audiobookshelf.testing.MemoryEbookSights
 import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
@@ -16,7 +17,7 @@ private fun record(itemId: String, location: String = "epubcfi(/6/8!/4/2/1:0)") 
     libraryItemId = itemId,
     ebookLocation = location,
     ebookProgress = 0.1,
-    lastUpdate = Now.minusSeconds(3600).toEpochMilli(),
+    lastUpdate = (Now - 3600.seconds).toEpochMilliseconds(),
 )
 
 /**

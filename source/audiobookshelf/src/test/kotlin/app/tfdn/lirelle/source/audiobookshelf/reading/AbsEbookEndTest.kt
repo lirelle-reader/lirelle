@@ -13,7 +13,8 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.progressPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
@@ -82,7 +83,8 @@ class AbsEbookEndTest {
         val progress = record()
         progress.record = progress.record!!.with("ebookLocation", JsonPrimitive("epubcfi(/6/40!/4/2/1:0)"))
             .with("ebookProgress", JsonPrimitive(1.0))
-        val late = Instant.ofEpochMilli(progress.record!!.getValue("lastUpdate").jsonPrimitive.long).plusSeconds(60)
+        val late = Instant.fromEpochMilliseconds(progress.record!!.getValue("lastUpdate").jsonPrimitive.long) +
+            60.seconds
         runBlocking { rig.browse.progress.readings() }
 
         runBlocking { rig.reader.savePosition(file, "epubcfi(/6/40!/4/2/1:0)", 100.0, editedAt = late, page = null) }

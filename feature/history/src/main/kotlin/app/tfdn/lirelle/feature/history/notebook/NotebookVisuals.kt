@@ -4,11 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import app.tfdn.lirelle.feature.history.R
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 private val HexRegex = Regex("^#?[0-9A-Fa-f]{6}$")
 private const val OpaqueAlphaMask = 0xFF000000L
@@ -55,4 +56,4 @@ internal fun formatNotebookDate(instant: Instant): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(Locale.getDefault())
         .withZone(ZoneId.systemDefault())
-        .format(instant)
+        .format(instant.toJavaInstant())

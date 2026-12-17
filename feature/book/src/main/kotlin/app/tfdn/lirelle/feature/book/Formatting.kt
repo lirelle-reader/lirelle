@@ -6,11 +6,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.tfdn.lirelle.core.library.model.formatRating
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 private const val SecondsPerMinute = 60L
 private const val MinutesPerHour = 60L
@@ -25,7 +26,7 @@ internal fun durationParts(seconds: Long): DurationParts {
 internal fun dateText(instant: Instant, locale: Locale, zone: ZoneId = ZoneId.systemDefault()): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(locale)
-        .format(instant.atZone(zone).toLocalDate())
+        .format(instant.toJavaInstant().atZone(zone).toLocalDate())
 
 /** The name of a language code such as "fr" or "en-GB", or the code itself when unknown. */
 internal fun languageName(code: String, locale: Locale): String {

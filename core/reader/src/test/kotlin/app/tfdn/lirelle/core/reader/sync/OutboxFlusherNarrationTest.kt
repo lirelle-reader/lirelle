@@ -21,7 +21,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.toJavaInstant
 
 /** The narrations of read-along books, sent beside the text positions. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +33,7 @@ class OutboxFlusherNarrationTest {
     private val narration = LocalNarration(file12, place, 12.0, at)
     private val position = LocalPosition(file12,"epubcfi(/6/4!/4/2/1:0)", 12.5, at)
     private val session =
-        ReadingSessionReport("s-1", at.toJavaInstant(), (at + 600.seconds).toJavaInstant(), 540, 3.5, 16.0)
+        ReadingSessionReport("s-1", at, (at + 600.seconds), 540, 3.5, 16.0)
     private val repository = FakeReaderRepository()
     private val outbox = InMemoryOutbox()
     private val changes = ReadingChanges()
@@ -133,7 +132,7 @@ class OutboxFlusherNarrationTest {
         flusher.kick()
         runCurrent()
 
-        assertThat(repository.savedNarrationEditedAts).containsExactly(null, next.at.toJavaInstant()).inOrder()
+        assertThat(repository.savedNarrationEditedAts).containsExactly(null, next.at).inOrder()
     }
 
     @Test
@@ -147,14 +146,14 @@ class OutboxFlusherNarrationTest {
         runCurrent()
 
         assertThat(repository.calls).containsExactly("saveNarration 12")
-        assertThat(repository.savedNarrationEditedAts).containsExactly(at.toJavaInstant())
+        assertThat(repository.savedNarrationEditedAts).containsExactly(at)
         assertThat(outbox.narrations).isEmpty()
     }
 
     @Test
     fun `a late narration is never dated before this device's last narration as the server stamped it`() = runTest {
         val stamped = at + (600).seconds
-        repository.saveNarrationResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped.toJavaInstant()))
+        repository.saveNarrationResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped))
         outbox.enqueueNarration(narration)
         val flusher = flusher()
         flusher.kick()
@@ -168,13 +167,13 @@ class OutboxFlusherNarrationTest {
         runCurrent()
 
         assertThat(repository.savedNarrationEditedAts)
-            .containsExactly(null, (stamped + 1.milliseconds).toJavaInstant()).inOrder()
+            .containsExactly(null, (stamped + 1.milliseconds)).inOrder()
     }
 
     @Test
     fun `the server's stamp of a text position does not date a narration`() = runTest {
         val stamped = at + (600).seconds
-        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped.toJavaInstant()))
+        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped))
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()
@@ -187,7 +186,7 @@ class OutboxFlusherNarrationTest {
         flusher.kick()
         runCurrent()
 
-        assertThat(repository.savedNarrationEditedAts).containsExactly(next.at.toJavaInstant())
+        assertThat(repository.savedNarrationEditedAts).containsExactly(next.at)
     }
 
     @Test

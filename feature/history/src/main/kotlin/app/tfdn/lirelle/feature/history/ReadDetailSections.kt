@@ -25,9 +25,10 @@ import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.history.model.HistoryCapabilities
 import app.tfdn.lirelle.core.history.model.ReadMarks
 import app.tfdn.lirelle.core.history.model.ReadRecord
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
 import app.tfdn.lirelle.core.ui.R as UiR
 
 private const val MaxHighlights = 3
@@ -67,11 +68,11 @@ internal fun MetadataGrid(record: ReadRecord, capabilities: HistoryCapabilities)
 private fun dateRange(start: LocalDate?, end: LocalDate?, formatter: DateTimeFormatter): String? = when {
     start != null && end != null -> stringResource(
         R.string.read_detail_dates_range,
-        formatter.format(start),
-        formatter.format(end),
+        formatter.format(start.toJavaLocalDate()),
+        formatter.format(end.toJavaLocalDate()),
     )
-    start != null -> formatter.format(start)
-    end != null -> formatter.format(end)
+    start != null -> formatter.format(start.toJavaLocalDate())
+    end != null -> formatter.format(end.toJavaLocalDate())
     else -> null
 }
 

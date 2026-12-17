@@ -17,9 +17,10 @@ import app.tfdn.lirelle.core.history.model.SeriesRef
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.MarkId
 import app.tfdn.lirelle.core.ids.ReadId
-import java.time.Duration
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 internal fun readRecord(
     id: Long,
@@ -35,13 +36,13 @@ internal fun readRecord(
     series = SeriesRef("Earthsea", "1"),
     coverUrl = null,
     detailCoverUrl = null,
-    startedOn = LocalDate.of(2026, 11, 1),
-    endedOn = LocalDate.of(2026, 11, 12),
+    startedOn = LocalDate(2026, 11, 1),
+    endedOn = LocalDate(2026, 11, 12),
     outcome = outcome,
     readNumber = readNumber,
     progressPercent = null,
     sessions = 7,
-    duration = Duration.ofHours(9),
+    duration = 9.hours,
     rating = rating,
     highlightCount = 12,
     journalCount = 3,
@@ -91,7 +92,7 @@ internal fun historyState(
                 books = 40,
                 pages = 12_345,
                 daysRead = 210,
-                duration = Duration.ofHours(418),
+                duration = 418.hours,
                 averageRating = 4.25,
             ),
             goal = ReadingGoal(target = 50, reached = 42, metOn = null),
@@ -106,8 +107,8 @@ internal fun historyState(
     log: LogUi = LogUi.Loaded(
         sections = listOf(
             MonthSection(
-                month = YearMonth.of(2026, 11),
-                totals = MonthBucket(YearMonth.of(2026, 11), reads = 2, pages = 900, duration = Duration.ofHours(30)),
+                month = YearMonth(2026, 11),
+                totals = MonthBucket(YearMonth(2026, 11), reads = 2, pages = 900, duration = 30.hours),
                 rows = listOf(
                     readRecord(1, "A Wizard of Earthsea"),
                     readRecord(2, "The Tombs of Atuan", ReadOutcome.Skimmed),

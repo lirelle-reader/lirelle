@@ -11,7 +11,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.ReadingRig
 import app.tfdn.lirelle.source.audiobookshelf.testing.ebookFileId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import org.junit.After

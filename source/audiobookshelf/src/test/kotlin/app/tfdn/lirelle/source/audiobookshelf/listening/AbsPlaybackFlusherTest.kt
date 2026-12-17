@@ -28,9 +28,9 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.routeAnswer
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
-import kotlin.time.Clock as KotlinClock
-import kotlin.time.toKotlinInstant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -110,7 +110,7 @@ class AbsPlaybackFlusherTest {
             assetId = track5.ino,
             positionMs = positionMs,
             bookTimeMs = track5.startMs + positionMs,
-            at = FirstAt.plusSeconds(secondsLater).toKotlinInstant(),
+            at = FirstAt + secondsLater.seconds,
             operationId = operation,
             baseVersion = store.knownVersion(Book),
             contentVersion = manifest.audio.contentVersion,
@@ -130,7 +130,7 @@ class AbsPlaybackFlusherTest {
         assertThat(send(position("op-1", secondsLater = 0, positionMs = 1_000))).isEqualTo("written op-1")
         // A sitting over a record older than itself, reported five minutes on and dated then, at the place the record
         // holds (this device's last write).
-        val sittingAt = FirstAt.plusSeconds(300).toEpochMilli()
+        val sittingAt = (FirstAt + 300.seconds).toEpochMilliseconds()
         record.record = record.record!!.with("lastUpdate", JsonPrimitive(sittingAt))
         val asked = routes.requests(progressPath(H2g2Id)).size
 
@@ -171,8 +171,8 @@ class AbsPlaybackFlusherTest {
     private fun sendSitting() {
         val sitting = ReadingSessionReport(
             sessionId = "6f1e2c1a-3b5d-4a8e-9d0c-1a2b3c4d5e6f",
-            startedAt = FirstAt.minusSeconds(300),
-            endedAt = FirstAt.plusSeconds(300),
+            startedAt = FirstAt - 300.seconds,
+            endedAt = FirstAt + 300.seconds,
             activeSeconds = 590,
             progressDelta = 3.3,
             endPercent = 5.6,
@@ -206,8 +206,8 @@ class AbsPlaybackFlusherTest {
 
     /** The core's conflicts over [store] and [outbox], told what the flusher tells, which [told] hears too. */
     private fun conflictsHeard(): ListeningConflicts {
-        val clock = object : KotlinClock {
-            override fun now() = FirstAt.plusSeconds(400).toKotlinInstant()
+        val clock = object : Clock {
+            override fun now() = FirstAt + 400.seconds
         }
         val conflicts = ListeningConflicts(store, outbox, clock) {
             flusher.kick()
@@ -228,7 +228,7 @@ class AbsPlaybackFlusherTest {
 
     /** Another app writes its place Q a minute after the first position: version W, as text. */
     private fun anotherAppWrites(): String {
-        val otherAt = FirstAt.plusSeconds(60).toEpochMilli()
+        val otherAt = (FirstAt + 60.seconds).toEpochMilliseconds()
         record.record = record.record!!
             .with("currentTime", JsonPrimitive(9_000.0))
             .with("lastUpdate", JsonPrimitive(otherAt))
@@ -275,8 +275,8 @@ class AbsPlaybackFlusherTest {
         // Lirelle's sitting, begun after W, is reported while the offer waits: it is held back.
         val sitting = ReadingSessionReport(
             sessionId = "0b7a4c2e-8f1d-4e6a-b3c5-9d8e7f6a5b4c",
-            startedAt = FirstAt.plusSeconds(120),
-            endedAt = FirstAt.plusSeconds(300),
+            startedAt = FirstAt + 120.seconds,
+            endedAt = FirstAt + 300.seconds,
             activeSeconds = 180,
             progressDelta = 1.0,
             endPercent = 5.6,
@@ -306,7 +306,7 @@ class AbsPlaybackFlusherTest {
     @Test
     fun `another app's place written since is not overwritten, the position is dropped and that place offered`() {
         assertThat(send(position("op-1", secondsLater = 0, positionMs = 1_000))).isEqualTo("written op-1")
-        val otherAt = FirstAt.plusSeconds(60).toEpochMilli()
+        val otherAt = (FirstAt + 60.seconds).toEpochMilliseconds()
         record.record = record.record!!
             .with("currentTime", JsonPrimitive(9_000.0))
             .with("lastUpdate", JsonPrimitive(otherAt))
@@ -320,7 +320,7 @@ class AbsPlaybackFlusherTest {
     @Test
     fun `another app's place within 5 s of the position is followed, the position resent on it and nothing offered`() {
         assertThat(send(position("op-1", secondsLater = 0, positionMs = 1_000))).isEqualTo("written op-1")
-        val otherAt = FirstAt.plusSeconds(60).toEpochMilli()
+        val otherAt = (FirstAt + 60.seconds).toEpochMilliseconds()
         record.record = record.record!!
             .with("currentTime", JsonPrimitive((track5.startMs + 29_000) / 1000.0))
             .with("lastUpdate", JsonPrimitive(otherAt))

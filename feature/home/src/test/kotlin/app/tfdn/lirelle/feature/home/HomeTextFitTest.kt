@@ -28,8 +28,9 @@ import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.mediumButtonTag
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,14 +69,14 @@ class HomeTextFitTest(private val screen: String, language: String, fontScale: F
             series = SeriesRef(SeriesId("4"), SeriesName, Volume),
             readState = ReadState.Reading,
             progressPercent = 100,
-        ).copy(coverUrl = UnfetchedCover, lastActivityAt = now.minus(Duration.ofDays(5)), hasAudioFiles = true),
+        ).copy(coverUrl = UnfetchedCover, lastActivityAt = now - 5.days, hasAudioFiles = true),
         sampleBook(
             id = "${kind.name}-2",
             title = LongTitle,
             author = LongAuthor,
             series = SeriesRef(SeriesId("4"), SeriesName, "3"),
             progressPercent = 7,
-        ).copy(coverUrl = UnfetchedCover, lastActivityAt = now.minus(Duration.ofHours(2))),
+        ).copy(coverUrl = UnfetchedCover, lastActivityAt = now - 2.hours),
     )
 
     private val full = HomeUiState(
@@ -145,7 +146,7 @@ class HomeTextFitTest(private val screen: String, language: String, fontScale: F
             .copy(
                 coverUrl = UnfetchedCover,
                 coverShape = CoverShape.Square,
-                lastActivityAt = now.minus(Duration.ofHours(1)),
+                lastActivityAt = now - 1.hours,
             )
         val row = HomeRowKind.Continue to Loadable.Ready(HomeRow(HomeRowKind.Continue, listOf(portrait, square), false))
 

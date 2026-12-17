@@ -3,7 +3,7 @@ package app.tfdn.lirelle.source.audiobookshelf.testing
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsWholeLibrary
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -20,7 +20,7 @@ import mockwebserver3.RecordedRequest
  * not move unless the test moves it.
  */
 internal class BrowseRig(server: MockWebServer) {
-    var instant: Instant = Instant.EPOCH
+    var instant: Instant = Instant.fromEpochMilliseconds(0)
     val profileServer: AbsProfileServer = libraryServer(server)
     val progress = AbsProgress(read = { profileServer.remote().api.me().mediaProgress }, now = { instant })
     val whole = AbsWholeLibrary(now = { instant })

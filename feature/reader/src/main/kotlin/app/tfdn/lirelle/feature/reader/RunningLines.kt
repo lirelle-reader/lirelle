@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.tfdn.lirelle.core.reader.settings.RunningLine
 import app.tfdn.lirelle.core.reader.settings.RunningSlot
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.Date
 import kotlinx.coroutines.delay
 import app.tfdn.lirelle.core.ui.R as UiR

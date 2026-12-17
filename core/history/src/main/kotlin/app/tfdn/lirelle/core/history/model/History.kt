@@ -3,9 +3,9 @@ package app.tfdn.lirelle.core.history.model
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.MarkId
 import app.tfdn.lirelle.core.ids.ReadId
-import java.time.Duration
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlin.time.Duration
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 /** How a read ended. */
 enum class ReadOutcome { Completed, Skimmed, Abandoned }

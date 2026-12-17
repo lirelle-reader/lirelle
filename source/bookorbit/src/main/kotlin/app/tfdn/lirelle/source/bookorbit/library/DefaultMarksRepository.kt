@@ -23,7 +23,7 @@ import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.markIdOf
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -138,7 +138,7 @@ private fun bookmark(dto: BookmarkDto) = ServerBookmark(
     title = dto.title,
     note = dto.note,
     origin = origin(dto.origin),
-    createdAt = instant(dto.createdAt) ?: Instant.EPOCH,
+    createdAt = instant(dto.createdAt) ?: Instant.fromEpochMilliseconds(0),
 )
 
 private fun highlight(dto: HighlightDto) = ServerHighlight(
@@ -152,7 +152,7 @@ private fun highlight(dto: HighlightDto) = ServerHighlight(
     chapterIndex = dto.chapterIndex,
     origin = origin(dto.origin),
     positionStatus = status(dto.positionStatus),
-    createdAt = instant(dto.highlightedAt) ?: instant(dto.createdAt) ?: Instant.EPOCH,
+    createdAt = instant(dto.highlightedAt) ?: instant(dto.createdAt) ?: Instant.fromEpochMilliseconds(0),
     updatedAt = instant(dto.updatedAt),
     page = dto.page?.page,
 )

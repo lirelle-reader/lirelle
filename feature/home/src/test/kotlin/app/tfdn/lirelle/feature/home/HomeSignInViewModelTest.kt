@@ -16,7 +16,7 @@ import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.core.testing.sampleBook
 import app.tfdn.lirelle.core.ui.Loadable
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
+import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -39,7 +39,7 @@ class HomeSignInViewModelTest {
             fake,
             FakeAudioRepository(),
             MonotonicClock { 0 },
-            Clock.systemUTC(),
+            Clock.System,
             ReadingChanges(),
             signIn,
             SourceCapabilities.Everything,

@@ -8,7 +8,6 @@ import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toKotlinInstant
 
 /** How many late writes are remembered. */
 private const val Remembered = 16
@@ -47,7 +46,7 @@ class ReadingWrites @Inject constructor(private val outbox: Outbox) {
     /** A position or narration made at [madeAt], by the device's clock, was sent after it waited: [result]. */
     fun landedLate(madeAt: Instant, result: ApiResult<SavedPosition>) {
         val saved = (result as? ApiResult.Success)?.value?.takeIf { it.outcome == SaveOutcome.Saved }
-        val storedAt = saved?.storedAt?.toKotlinInstant() ?: return
+        val storedAt = saved?.storedAt ?: return
         synchronized(late) {
             late.addLast(Late(madeAt, storedAt))
             if (late.size > Remembered) late.removeFirst()

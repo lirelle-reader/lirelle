@@ -21,7 +21,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.routeAnswer
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
@@ -71,7 +71,7 @@ class AbsReaderPositionTest {
             assertThat(place.page).isNull()
             assertThat(place.percent).isWithin(1e-9).of(44.0)
             val lastUpdate = recordedRecord("progress-indes-noires", on).getValue("lastUpdate").jsonPrimitive.long
-            assertThat(place.updatedAt).isEqualTo(Instant.ofEpochMilli(lastUpdate))
+            assertThat(place.updatedAt).isEqualTo(Instant.fromEpochMilliseconds(lastUpdate))
         }
     }
 

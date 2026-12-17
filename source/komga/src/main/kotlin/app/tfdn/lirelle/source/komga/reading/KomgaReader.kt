@@ -32,12 +32,11 @@ import app.tfdn.lirelle.source.komga.network.bookFileUrl
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
 import java.io.IOException
 import java.io.OutputStream
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeParseException
-import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
@@ -83,7 +82,7 @@ internal class KomgaReader(
     private val pageFormats: KomgaPageFormats,
     private val files: KomgaApis<KomgaFileApi>,
     deviceLabel: DeviceLabelProvider,
-    now: () -> Instant = Instant::now,
+    now: () -> Instant = Clock.System::now,
 ) : ReaderRepository {
 
     private val server = KomgaReadingServer(session, api, pageFormats)
@@ -262,7 +261,7 @@ private class KomgaProgressions(
         return when {
             stored.isOurs(place) -> SavedPosition(SaveOutcome.Saved, stored.at)
             // Once only: a place set aside again is somebody else's, newer still.
-            live -> write(place, maxOf(millis(now()), stored.at.plusMillis(1)), live = false)
+            live -> write(place, maxOf(millis(now()), stored.at + 1.milliseconds), live = false)
             else -> SavedPosition(SaveOutcome.Superseded, stored.at)
         }
     }
@@ -344,7 +343,7 @@ private fun positionForPercent(positions: List<PositionLocatorDto>, percent: Dou
 }
 
 /** Komga is sent no finer time than the millisecond. */
-private fun millis(at: Instant): Instant = at.truncatedTo(ChronoUnit.MILLIS)
+private fun millis(at: Instant): Instant = Instant.fromEpochMilliseconds(at.toEpochMilliseconds())
 
 private suspend fun epubPositionOf(
     fileId: FileId,
@@ -394,8 +393,8 @@ private fun nextVolumeOf(dto: BookDto) =
 /** A time Komga sends, in UTC (`Z`) or with its offset; null when absent or unreadable. */
 private fun instantOf(text: String?): Instant? = text?.let {
     try {
-        OffsetDateTime.parse(it).toInstant()
-    } catch (_: DateTimeParseException) {
+        Instant.parse(it)
+    } catch (_: IllegalArgumentException) {
         null
     }
 }

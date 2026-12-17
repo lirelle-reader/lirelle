@@ -48,9 +48,11 @@ import app.tfdn.lirelle.core.testing.sampleHighlight
 import app.tfdn.lirelle.feature.reader.bridge.PageBounds
 import app.tfdn.lirelle.feature.reader.web.testBook
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
-import kotlin.time.toKotlinInstant
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -361,7 +363,7 @@ class ReaderScreenTest {
     @Test
     fun `the banner says how long ago the newer position was written`() {
         val now = Instant.parse("2026-11-14T10:00:00Z")
-        val offered = OfferedPosition(percent = 41.7, updatedAt = now.minus(Duration.ofHours(2)))
+        val offered = OfferedPosition(percent = 41.7, updatedAt = now - 2.hours)
         show(reading.copy(newerPosition = offered), DeviceReadings(now = now))
 
         compose.onNodeWithText("Newer position: 41%, 2 hours ago").assertIsDisplayed()
@@ -370,7 +372,7 @@ class ReaderScreenTest {
     @Test
     fun `a newer position written seconds ago, or a little ahead of the device, was written just now`() {
         val now = Instant.parse("2026-11-14T10:00:00Z")
-        var offered by mutableStateOf(OfferedPosition(percent = 41.7, updatedAt = now.minusSeconds(20)))
+        var offered by mutableStateOf(OfferedPosition(percent = 41.7, updatedAt = now - 20.seconds))
         compose.setContent {
             LirelleTheme {
                 ReaderContent(
@@ -383,7 +385,7 @@ class ReaderScreenTest {
         }
 
         compose.onNodeWithText("Newer position: 41%, just now").assertIsDisplayed()
-        offered = offered.copy(updatedAt = now.plusSeconds(30))
+        offered = offered.copy(updatedAt = now + 30.seconds)
         compose.onNodeWithText("Newer position: 41%, just now").assertIsDisplayed()
     }
 
@@ -399,7 +401,7 @@ class ReaderScreenTest {
         }
         compose.onNodeWithText(text(R.string.reader_newer_position, 41)).assertIsDisplayed()
 
-        offered = OfferedPosition(percent = 41.7, updatedAt = now.minus(Duration.ofHours(2)))
+        offered = OfferedPosition(percent = 41.7, updatedAt = now - 2.hours)
         device = DeviceReadings()
 
         compose.onNodeWithText(text(R.string.reader_newer_position, 41)).assertIsDisplayed()
@@ -408,7 +410,7 @@ class ReaderScreenTest {
     @Test
     fun `a newer position stamped ahead of this device's clock is of now, not of the future`() {
         val now = Instant.parse("2026-11-14T10:00:00Z")
-        val offered = OfferedPosition(percent = 41.7, updatedAt = now.plus(Duration.ofMinutes(5)))
+        val offered = OfferedPosition(percent = 41.7, updatedAt = now + 5.minutes)
         show(reading.copy(newerPosition = offered), DeviceReadings(now = now))
 
         compose.onNodeWithText("Newer position: 41%, just now").assertIsDisplayed()
@@ -436,10 +438,10 @@ class ReaderScreenTest {
     @Test
     fun `the panel tells the dates of the marks from the moment given`() {
         val marks = BookMarks(
-            bookmarks = listOf(sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", createdAt = Now.toKotlinInstant())),
+            bookmarks = listOf(sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", createdAt = Now)),
         )
         val state = reading.copy(openSheet = ReaderSheet.Contents, panelTab = PanelTab.Bookmarks, marks = marks)
-        show(state, device = DeviceReadings(now = Now.plus(Duration.ofDays(1))))
+        show(state, device = DeviceReadings(now = Now + 1.days))
 
         compose.onNodeWithText(text(UiR.string.date_yesterday), substring = true).assertIsDisplayed()
     }

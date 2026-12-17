@@ -12,7 +12,7 @@ import app.tfdn.lirelle.core.library.model.AudioBookmark
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import app.tfdn.lirelle.feature.player.service.CastSessionExtras
-import java.time.Instant
+import kotlin.time.Instant
 import kotlin.math.roundToLong
 
 private const val Percent = 100.0

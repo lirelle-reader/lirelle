@@ -33,7 +33,9 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.testing.sampleBook
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -164,10 +166,10 @@ class HomePiecesTest {
 
     @Test
     fun `a continue card shows the book, how long ago it was read, and opens its page from the cover`() {
-        showCard(readingBook(now.minusSeconds(2 * 3600)))
+        showCard(readingBook(now - 2.hours))
 
         text("A Book").assertIsDisplayed()
-        text(relativeTime(now.minusSeconds(2 * 3600), now)).assertIsDisplayed()
+        text(relativeTime(now - 2.hours, now)).assertIsDisplayed()
         compose.onNodeWithTag("continue-open-7").performClick()
         assertThat(done).containsExactly("page")
     }
@@ -263,7 +265,7 @@ class HomePiecesTest {
 
     @Test
     fun `the cover and the texts of a continue card are read as one item that opens the page`() {
-        val at = now.minusSeconds(2 * 3600)
+        val at = now - 2.hours
         showCard(readingBook(at))
 
         val config = compose.onNodeWithTag("continue-open-7").fetchSemanticsNode().config
@@ -306,24 +308,24 @@ class HomePiecesTest {
     fun `relative time counts back from the given moment`() {
         val now = Instant.parse("2026-11-13T12:00:00Z")
 
-        assertThat(relativeTime(now.minusSeconds(2 * 3600), now)).contains("2")
-        assertThat(relativeTime(now.minusSeconds(2 * 3600), now))
-            .isNotEqualTo(relativeTime(now.minusSeconds(5 * 3600), now))
+        assertThat(relativeTime(now - 2.hours, now)).contains("2")
+        assertThat(relativeTime(now - 2.hours, now))
+            .isNotEqualTo(relativeTime(now - 5.hours, now))
     }
 
     @Test
     fun `a date a little ahead of the device reads as just now, never in the future`() {
         val now = Instant.parse("2026-11-13T12:00:00Z")
 
-        assertThat(relativeTime(now.plusSeconds(20), now, "Just now")).isEqualTo("Just now")
-        assertThat(relativeTime(now.minusSeconds(30), now, "Just now")).isEqualTo("Just now")
-        assertThat(relativeTime(now.plusSeconds(20), now)).isEqualTo(relativeTime(now, now))
-        assertThat(relativeTime(now.minusSeconds(2 * 3600), now, "Just now")).contains("2")
+        assertThat(relativeTime(now + 20.seconds, now, "Just now")).isEqualTo("Just now")
+        assertThat(relativeTime(now - 30.seconds, now, "Just now")).isEqualTo("Just now")
+        assertThat(relativeTime(now + 20.seconds, now)).isEqualTo(relativeTime(now, now))
+        assertThat(relativeTime(now - 2.hours, now, "Just now")).contains("2")
     }
 
     @Test
     fun `the card of a book read a moment ago says just now`() {
-        showCard(readingBook(lastActivityAt = now.plusSeconds(10)))
+        showCard(readingBook(lastActivityAt = now + 10.seconds))
 
         text(context.getString(R.string.relative_just_now)).assertIsDisplayed()
     }

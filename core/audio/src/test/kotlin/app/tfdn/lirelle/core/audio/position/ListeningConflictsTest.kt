@@ -7,7 +7,6 @@ import org.junit.Test
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 class ListeningConflictsTest {
 
@@ -20,7 +19,7 @@ class ListeningConflictsTest {
 
     /** Someone else's state of book 12, in [version]. */
     private fun elsewhere(version: String = "v5") =
-        PlaybackState("aud_two", 30_000, 50.0, false, (start - (600).seconds).toJavaInstant(), version, SampleContent)
+        PlaybackState("aud_two", 30_000, 50.0, false, (start - (600).seconds), version, SampleContent)
 
     /** This device's write made [seconds] after [start], dropped on [server]. */
     private suspend fun droppedAt(seconds: Long, server: PlaybackState? = elsewhere()) {

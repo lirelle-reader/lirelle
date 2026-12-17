@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.ui.relativeTimeInSentence
 import app.tfdn.lirelle.feature.player.controller.OfferedListening
-import java.time.Instant
+import kotlin.time.Instant
 
 internal const val NewerPositionTag = "player-newer-position"
 internal const val StatusTag = "player-status"

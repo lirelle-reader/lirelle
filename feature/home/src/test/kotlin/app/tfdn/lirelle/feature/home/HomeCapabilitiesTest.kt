@@ -24,7 +24,7 @@ import app.tfdn.lirelle.core.testing.FakeLibraryRepository
 import app.tfdn.lirelle.core.testing.KomgaLikeCapabilities
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.core.testing.sampleBook
-import java.time.Clock
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -54,7 +54,7 @@ class HomeCapabilitiesTest {
             repository,
             FakeAudioRepository(),
             MonotonicClock { 0 },
-            Clock.systemUTC(),
+            Clock.System,
             ReadingChanges(),
             ProfileSignIn("p1", ServerKind.BookOrbit, MutableStateFlow(false)) { "camille" },
             KomgaLikeCapabilities,

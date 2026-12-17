@@ -7,8 +7,8 @@ import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
-import kotlin.time.toKotlinInstant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,16 +33,16 @@ class PlayerControllerFailureTest {
         harness.show(SessionBooks.at())
         val state = harness.watched()
         val tick = LocalPlayback(
-            BookId("42"), "a1", 70_000, 70_000, later.plusSeconds(60).toKotlinInstant(), contentVersion = "rev-1",
+            BookId("42"), "a1", 70_000, 70_000, later + 60.seconds, contentVersion = "rev-1",
         )
         harness.store.put(tick)
 
         harness.conflicts.dropped(tick, SessionBooks.server(later))
         assertThat(state.value.newerPosition).isNull()
 
-        harness.conflicts.dropped(tick, SessionBooks.server(later.plusSeconds(5), version = "v8"))
+        harness.conflicts.dropped(tick, SessionBooks.server(later + 5.seconds, version = "v8"))
 
         assertThat(state.value.newerPosition)
-            .isEqualTo(OfferedListening(120_000, later.plusSeconds(5), OfferedChapter(3, "Closing", 20_000)))
+            .isEqualTo(OfferedListening(120_000, later + 5.seconds, OfferedChapter(3, "Closing", 20_000)))
     }
 }

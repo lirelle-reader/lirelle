@@ -7,7 +7,6 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -39,7 +38,7 @@ class PlaybackFlusherTest : FlusherRig() {
 
         assertThat(repository.writes).containsExactly(
             SampleBook to
-                PlaybackWrite("aud_one", 90_000, position.at.toJavaInstant(), "op-90000", "v3", SampleContent),
+                PlaybackWrite("aud_one", 90_000, position.at, "op-90000", "v3", SampleContent),
         )
         assertThat(outbox.positions).isEmpty()
         assertThat(store.knownVersion(SampleBook)).isEqualTo("v4")

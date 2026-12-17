@@ -16,7 +16,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
-import kotlin.time.toKotlinInstant
 
 private const val Hundred = 100.0
 
@@ -95,7 +94,7 @@ class PositionSync(
             if (queued != null) kick()
             return RestoredPosition(cfi = null, percent = 0.0)
         }
-        val serverAt = server?.updatedAt?.toKotlinInstant()
+        val serverAt = server?.updatedAt
         val useMine = server == null || (queued != null && (serverAt == null || queued.at > serverAt))
         if (!useMine) return follow(checkNotNull(server))
         place = mine
@@ -194,7 +193,7 @@ class PositionSync(
         peek = null
         peekSent = false
         outbox.pending().positions.filter { it.fileId == fileId }.forEach { outbox.markSent(it) }
-        val at = server.updatedAt?.toKotlinInstant()
+        val at = server.updatedAt
         if (at != null) {
             val position = LocalPosition(fileId, server.cfi, server.percent, at, server.page)
             store.put(position)

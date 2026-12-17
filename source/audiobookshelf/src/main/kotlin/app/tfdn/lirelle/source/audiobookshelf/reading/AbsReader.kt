@@ -24,7 +24,8 @@ import app.tfdn.lirelle.source.audiobookshelf.listening.AbsNextVolume
 import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import java.io.OutputStream
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * An Audiobookshelf profile's reading of its ebooks, on its [server] (spec 2026-11-29-069): the place of an item's
@@ -44,7 +45,7 @@ internal class AbsReader(
     progress: AbsProgress,
     sights: AbsEbookSightStore,
     private val files: AbsApis<AbsEbookFileApi>,
-    now: () -> Instant = Instant::now,
+    now: () -> Instant = Clock.System::now,
 ) : ReaderRepository {
 
     private val versions = AbsEbookVersions(sights, now)

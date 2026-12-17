@@ -6,7 +6,7 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFiles
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsReader
-import java.time.Instant
+import kotlin.time.Instant
 import mockwebserver3.MockWebServer
 
 /** Les Indes noires as recorded on 2.38.0: an EPUB alone, lecteur at 44 %. */

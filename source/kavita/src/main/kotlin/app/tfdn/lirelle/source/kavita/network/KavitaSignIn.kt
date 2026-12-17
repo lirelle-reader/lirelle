@@ -16,10 +16,11 @@ import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.awaitLoaded
 import app.tfdn.lirelle.source.kavita.network.dto.OidcSettingsDto
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -48,8 +49,8 @@ internal class KavitaSignIn(
     private val errors: KavitaErrors,
     deviceLabel: DeviceLabelProvider,
     private val revocation: KavitaRevocation,
-    now: () -> Instant = Instant::now,
-    zone: () -> ZoneId = ZoneId::systemDefault,
+    now: () -> Instant = Clock.System::now,
+    zone: () -> TimeZone = TimeZone::currentSystemDefault,
 ) : SourceSignIn,
     PastedKeySignIn by KavitaPastedKey(api, errors, KavitaProfiles(store, revocation)) {
 

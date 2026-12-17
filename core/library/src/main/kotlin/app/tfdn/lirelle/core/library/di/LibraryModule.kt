@@ -17,9 +17,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import java.time.Clock
 import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlin.time.Clock
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
@@ -48,9 +48,5 @@ internal object LibraryDeviceModule {
 
     /** The time of day, for what is shown as "2 hours ago"; never for measuring how long something took. */
     @Provides
-    fun wallClock(): Clock = Clock.systemUTC()
-
-    /** The multiplatform time of day, for modules already migrated off `java.time.Clock`. */
-    @Provides
-    fun kotlinWallClock(): kotlin.time.Clock = kotlin.time.Clock.System
+    fun wallClock(): Clock = Clock.System
 }

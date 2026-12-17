@@ -6,8 +6,9 @@ import app.tfdn.lirelle.core.history.model.MonthBucket
 import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.history.model.ReadingSummary
-import java.time.Duration
-import java.time.YearMonth
+import kotlin.time.Duration
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 
 /** One month of the log: its totals and its rows. A null [month] groups the reads that have no end date. */
 data class MonthSection(val month: YearMonth?, val totals: MonthBucket, val rows: List<ReadRecord>)
@@ -55,7 +56,7 @@ fun sections(records: List<ReadRecord>, months: List<MonthBucket>?): List<MonthS
     val known = months.orEmpty().associateBy { it.month }
     val runs = mutableListOf<Pair<YearMonth?, MutableList<ReadRecord>>>()
     for (record in records) {
-        val month = record.endedOn?.let(YearMonth::from)
+        val month = record.endedOn?.yearMonth
         val last = runs.lastOrNull()
         if (last != null && last.first == month) {
             last.second += record

@@ -4,7 +4,9 @@ import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.kindAndFrames
-import java.time.Duration
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -15,7 +17,7 @@ import okhttp3.OkHttpClient
  * How long a revocation may take, from its connection to its last byte: the app has let go of the key already,
  * and a server that does not answer is not waited for.
  */
-private val RevocationTimeout: Duration = Duration.ofSeconds(10)
+private val RevocationTimeout: Duration = 10.seconds
 
 /**
  * Revokes the device's keys on a Komga server — whether a profile still holds them or not: a key lasts until it is
@@ -33,7 +35,10 @@ internal class KomgaRevocation(
 ) {
 
     private val api = KomgaApis(
-        komgaSignInClient(publicClient).newBuilder().callTimeout(timeout).build(),
+        komgaSignInClient(publicClient)
+            .newBuilder()
+            .callTimeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+            .build(),
         json,
         KomgaPublicApi::class.java,
     )

@@ -10,7 +10,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsRemote
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsProgressWriteDto
 import app.tfdn.lirelle.source.audiobookshelf.network.answer
-import java.time.Instant
+import kotlin.time.Instant
 
 /** What the server answers for a record the account does not have yet. */
 private const val NotThere = 404
@@ -36,7 +36,7 @@ internal fun AbsMediaProgressDto.playbackState(timeline: AbsTimeline): PlaybackS
         // From the place and the book's length: the stored `progress` is only computed by a play session's sync.
         percentage = (bookMs * Percent / timeline.totalMs.coerceAtLeast(1)).coerceIn(0.0, Percent),
         completed = isFinished,
-        capturedAt = lastUpdate?.let(Instant::ofEpochMilli),
+        capturedAt = lastUpdate?.let(Instant::fromEpochMilliseconds),
         version = stateVersion,
         contentVersion = null,
     )
@@ -104,7 +104,7 @@ internal class AbsPlaybackStates(private val progress: AbsProgress, private val 
             currentTime = bookMs.seconds(),
             duration = totalMs.seconds(),
             progress = (bookMs.toDouble() / totalMs).coerceIn(0.0, 1.0),
-            lastUpdate = write.capturedAt.toEpochMilli(),
+            lastUpdate = write.capturedAt.toEpochMilliseconds(),
         )
         remote.api.saveProgress(itemId, sent)
         val nearEnd = totalMs - bookMs <= FinishedWithinMs

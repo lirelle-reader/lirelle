@@ -55,7 +55,7 @@ import app.tfdn.lirelle.source.komga.testing.pageJson
 import app.tfdn.lirelle.source.komga.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import mockwebserver3.Dispatcher

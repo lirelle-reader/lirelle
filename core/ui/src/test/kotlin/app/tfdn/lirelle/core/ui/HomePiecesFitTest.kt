@@ -29,8 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.annotation.GraphicsMode
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val RowTitle = "Recently added to the whole library"
@@ -73,7 +73,7 @@ class HomePiecesFitTest(screen: String, language: String, fontScale: Float) {
         progressPercent = FullPercent,
     ).copy(
         coverUrl = "${UnfetchedCover}7",
-        lastActivityAt = now.minus(Duration.ofDays(5)),
+        lastActivityAt = now - 5.days,
         // Two digits of hours: about the widest a time left gets.
         timeLeftSeconds = LongTimeLeftHours * 3600L + LongTimeLeftMinutes * 60L,
         hasAudioFiles = true,

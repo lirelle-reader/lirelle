@@ -6,19 +6,16 @@ import app.tfdn.lirelle.core.network.deviceName
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.source.kavita.network.dto.AuthKeyDto
 import app.tfdn.lirelle.source.kavita.network.dto.KavitaUserDto
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import retrofit2.Response
 
-/** When a key was made, as its name says it: to the second, which keeps two keys of one device apart. */
-private val NameTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-
-/** The same to the millisecond: for the name of a key whose name to the second the account already gave. */
-private val PreciseNameTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
+private const val NanosPerMilli = 1_000_000
+private const val MillisDigits = 3
 
 private const val BadRequest = 400
 
@@ -42,7 +39,7 @@ internal class KavitaKeys(
     private val errors: KavitaErrors,
     private val deviceLabel: DeviceLabelProvider,
     private val now: () -> Instant,
-    private val zone: () -> ZoneId,
+    private val zone: () -> TimeZone,
 ) {
 
     /**
@@ -65,7 +62,7 @@ internal class KavitaKeys(
     private suspend fun keyFor(serverUrl: String, proof: KavitaSessionProof, account: KavitaUserDto) =
         withContext(NonCancellable) {
             val device = deviceLabel.deviceName()
-            val madeAt = LocalDateTime.ofInstant(now(), zone())
+            val madeAt = now().toLocalDateTime(zone())
             val first = proof.mint(keyName(device, madeAt))
             val made = if (first.refusesItsName()) proof.mint(preciseKeyName(device, madeAt)) else first
             val key = made.answer()
@@ -96,8 +93,16 @@ internal class KavitaKeys(
  * a name the account already gave a key, and two sign-ins of one device are seldom in the same second.
  */
 internal fun keyName(deviceName: String, madeAt: LocalDateTime): String =
-    "Lirelle — $deviceName — ${madeAt.format(NameTime)}"
+    "Lirelle — $deviceName — ${madeAt.formatSeconds()}"
 
 /** [keyName] to the millisecond: "Lirelle — Galaxy Tab S10+ — 2026-11-22 10:15:30.250". */
 internal fun preciseKeyName(deviceName: String, madeAt: LocalDateTime): String =
-    "Lirelle — $deviceName — ${madeAt.format(PreciseNameTime)}"
+    "Lirelle — $deviceName — ${madeAt.formatMillis()}"
+
+private fun LocalDateTime.formatSeconds(): String =
+    "$date ${hour.pad2()}:${minute.pad2()}:${second.pad2()}"
+
+private fun LocalDateTime.formatMillis(): String =
+    "${formatSeconds()}.${(nanosecond / NanosPerMilli).toString().padStart(MillisDigits, '0')}"
+
+private fun Int.pad2(): String = toString().padStart(2, '0')

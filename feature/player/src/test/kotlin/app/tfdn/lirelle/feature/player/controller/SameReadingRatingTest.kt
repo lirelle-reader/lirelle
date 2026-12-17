@@ -6,8 +6,9 @@ import app.tfdn.lirelle.core.library.model.FinishedReading
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -38,7 +39,7 @@ class SameReadingRatingTest {
 
     /** What the server says of reading [id]: written [ago] (its end or its rating), with [rating]. */
     private fun PlayerHarness.serverHolds(id: String, ago: Duration, rating: Float?) {
-        reader.readingDetails = mapOf(ReadId(id) to FinishedReading(ReadId(id), Instant.now().minus(ago), rating))
+        reader.readingDetails = mapOf(ReadId(id) to FinishedReading(ReadId(id), Clock.System.now() - ago, rating))
     }
 
     /** The last seconds played again, and the end reached again. */
@@ -59,7 +60,7 @@ class SameReadingRatingTest {
             harness.controller.dismissEndPanel()
             advanceTimeBy(1.minutes)
             assertThat(harness.ratings).containsExactly("rate 183 4")
-            harness.serverHolds("183", Duration.ofMinutes(2), rating = 4f)
+            harness.serverHolds("183", 2.minutes, rating = 4f)
 
             replayToTheEnd(harness)
 
@@ -77,7 +78,7 @@ class SameReadingRatingTest {
         harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
-        harness.serverHolds("183", Duration.ofMinutes(2), rating = 4f)
+        harness.serverHolds("183", 2.minutes, rating = 4f)
         replayToTheEnd(harness)
 
         harness.controller.closeEndPanel()
@@ -93,7 +94,7 @@ class SameReadingRatingTest {
         harness.controller.setRating(4f)
         harness.controller.dismissEndPanel()
         advanceTimeBy(1.minutes)
-        harness.serverHolds("183", Duration.ofMinutes(2), rating = 4f)
+        harness.serverHolds("183", 2.minutes, rating = 4f)
 
         // Listened to again from further back: the end closes a new reading, 190.
         harness.show(SessionBooks.at(chapter = 0, positionMs = 5_000))
@@ -113,7 +114,7 @@ class SameReadingRatingTest {
     fun `a reading older than a day never gets the stars, the panel says so and offers to try again`() = runTest {
         val harness = PlayerHarness(this)
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("183"))
-        harness.serverHolds("183", Duration.ofHours(25), rating = 4f)
+        harness.serverHolds("183", 25.hours, rating = 4f)
         harness.watched()
         harness.show(SessionBooks.at())
         advanceTimeBy(1.minutes)
@@ -135,7 +136,7 @@ class SameReadingRatingTest {
         // The app opened only at the end, on reading 9 finished and rated a moment ago.
         val harness = PlayerHarness(this)
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
-        harness.serverHolds("9", Duration.ofMinutes(5), rating = 5f)
+        harness.serverHolds("9", 5.minutes, rating = 5f)
         harness.watched()
 
         harness.show(SessionBooks.finished())

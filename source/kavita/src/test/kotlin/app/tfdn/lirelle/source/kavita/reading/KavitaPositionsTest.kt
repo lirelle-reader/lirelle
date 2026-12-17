@@ -3,7 +3,7 @@ package app.tfdn.lirelle.source.kavita.reading
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 /** Kavita's progress read into the app's place, and the app's place written as Kavita's page. */

@@ -44,8 +44,8 @@ import app.tfdn.lirelle.core.ui.SeeAllTag
 import app.tfdn.lirelle.core.ui.mediumButtonTag
 import app.tfdn.lirelle.core.ui.relativeTime
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -144,11 +144,11 @@ class HomeScreenTest {
     @Test
     fun `the last reading is counted back from the moment the state holds`() {
         val book =
-            sampleBook("1", "Reading", progressPercent = 11).copy(lastActivityAt = Now.minus(Duration.ofHours(2)))
+            sampleBook("1", "Reading", progressPercent = 11).copy(lastActivityAt = Now - 2.hours)
 
         show(state(ready(HomeRowKind.Continue, false, book)))
 
-        val expected = relativeTime(Now.minus(Duration.ofHours(2)), Now)
+        val expected = relativeTime(Now - 2.hours, Now)
         compose.onNodeWithTag("continue-open-1").assert(hasContentDescription(expected, substring = true))
     }
 

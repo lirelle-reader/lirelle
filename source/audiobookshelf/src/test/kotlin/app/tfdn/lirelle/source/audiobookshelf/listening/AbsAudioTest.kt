@@ -18,7 +18,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.libraryServer
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedManifest
 import app.tfdn.lirelle.source.audiobookshelf.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -91,7 +91,7 @@ class AbsAudioTest {
     @Test
     fun `a server kept under a path keeps it in a file's address`() {
         val session = FakeProfileSession(absSession("https://host.example/audiobookshelf"))
-        val progress = AbsProgress({ emptyList() }, Instant::now)
+        val progress = AbsProgress({ emptyList() }, Clock.System::now)
         val audio = AbsAudio(libraryServer(server, session), progress, AbsManifests(), TestDevice)
 
         assertThat(audio.assetUrl(BookId(H2g2Id), FirstIno))

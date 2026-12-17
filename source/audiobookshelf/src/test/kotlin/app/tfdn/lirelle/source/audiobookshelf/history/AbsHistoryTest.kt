@@ -19,13 +19,14 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.routeAnswer
 import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.libraryServer
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -69,9 +70,9 @@ class AbsHistoryTest {
     }
 
     /** The clock of the History under test, which does not move unless the test moves it. */
-    private var instant: Instant = Instant.EPOCH
+    private var instant: Instant = Instant.fromEpochMilliseconds(0)
 
-    private fun history() = AbsHistory(libraryServer(server), cache, { ZoneId.of("Europe/Paris") }, { instant })
+    private fun history() = AbsHistory(libraryServer(server), cache, { TimeZone.of("Europe/Paris") }, { instant })
 
     /** The History under test, as the screen keeps it for its pages. */
     private val shown by lazy { history() }
@@ -124,11 +125,11 @@ class AbsHistoryTest {
         assertThat(row.coverUrl).startsWith("${server.url("/")}api/items/$PetitPrinceId/cover?width=400")
         assertThat(row.detailCoverUrl).startsWith("${server.url("/")}api/items/$PetitPrinceId/cover?width=800")
         // 1794056069090 ms and 1793883269090 ms, on Paris' calendar.
-        assertThat(row.endedOn).isEqualTo(LocalDate.of(2026, 11, 7))
-        assertThat(row.startedOn).isEqualTo(LocalDate.of(2026, 11, 5))
+        assertThat(row.endedOn).isEqualTo(LocalDate(2026, 11, 7))
+        assertThat(row.startedOn).isEqualTo(LocalDate(2026, 11, 5))
         assertThat(row.outcome).isEqualTo(ReadOutcome.Completed)
         assertThat(row.readNumber).isNull()
-        assertThat(row.duration).isEqualTo(Duration.ofSeconds(6522))
+        assertThat(row.duration).isEqualTo(6522.seconds)
         assertThat(row.sessions).isNull()
         assertThat(row.rating).isNull()
     }
@@ -139,7 +140,7 @@ class AbsHistoryTest {
 
         assertThat(row.id).isEqualTo(ReadId(LifeId))
         assertThat(row.series).isEqualTo(SeriesRef("Hitchhiker's Guide to the Galaxy", "3"))
-        assertThat(row.duration).isEqualTo(Duration.ofMillis(18_202_400))
+        assertThat(row.duration).isEqualTo(18_202_400.milliseconds)
     }
 
     @Test
@@ -197,7 +198,7 @@ class AbsHistoryTest {
         assertThat(page(first).total).isEqualTo(2)
         assertThat(titles(second)).containsExactly("Le Petit Prince")
         assertThat(routes.requests("/api/me")).hasSize(1)
-        instant = instant.plusSeconds(6)
+        instant += 6.seconds
         log(offset = 0, limit = 1)
         assertThat(routes.requests("/api/me")).hasSize(2)
     }
@@ -220,11 +221,11 @@ class AbsHistoryTest {
     @Test
     fun `a first page asked within seconds of the summary takes its load, a later one reads again`() {
         runBlocking { shown.summary(HistoryPeriod(2026)) }
-        instant = instant.plusSeconds(5)
+        instant += 5.seconds
         log(period = HistoryPeriod(2026))
         assertThat(routes.requests("/api/me")).hasSize(1)
 
-        instant = instant.plusSeconds(6)
+        instant += 6.seconds
         log(period = HistoryPeriod(2026))
         assertThat(routes.requests("/api/me")).hasSize(2)
         assertThat(routes.requests("/api/me/listening-stats")).hasSize(2)

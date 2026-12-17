@@ -25,6 +25,7 @@ kotlin {
 dependencies {
     api(project(":core:network"))
     api(libs.androidx.paging.runtime)
+    api(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.hilt.android)

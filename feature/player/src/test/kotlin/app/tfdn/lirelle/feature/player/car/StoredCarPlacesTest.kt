@@ -16,8 +16,7 @@ import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import app.tfdn.lirelle.feature.player.service.InMemoryNarrationStore
 import app.tfdn.lirelle.feature.player.service.InMemoryPlaybackStore
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
-import kotlin.time.toKotlinInstant
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -38,7 +37,7 @@ class StoredCarPlacesTest {
     private fun at(time: String) = Instant.parse("2026-11-25T$time:00Z")
 
     private suspend fun listenedOnDevice(time: String) =
-        playback.put(LocalPlayback(Book, "a", 0, 0, at(time).toKotlinInstant(), contentVersion = "v1"))
+        playback.put(LocalPlayback(Book, "a", 0, 0, at(time), contentVersion = "v1"))
 
     private fun listenedOnServer(time: String?, completed: Boolean = false) {
         audio.playbackStateResult =
@@ -81,7 +80,7 @@ class StoredCarPlacesTest {
         assertThat(places.narration(File)).isEqualTo(NarrationStanding(heardAt = null, marker = null))
 
         narrations.put(
-            LocalNarration(File, NarrationPlace(0.0, "text/one.xhtml#s1", 1), 5.0, at("10:00").toKotlinInstant()),
+            LocalNarration(File, NarrationPlace(0.0, "text/one.xhtml#s1", 1), 5.0, at("10:00")),
         )
         assertThat(places.narration(File).heardAt).isEqualTo(at("10:00"))
 
@@ -91,10 +90,10 @@ class StoredCarPlacesTest {
 
     @Test
     fun `the page marker is the newest of the device's, sent or not, and the server's`() = runTest {
-        positions.put(LocalPosition(File, "epubcfi(/6/4!/4/2)", 10.0, at("10:00").toKotlinInstant()))
+        positions.put(LocalPosition(File, "epubcfi(/6/4!/4/2)", 10.0, at("10:00")))
         assertThat(places.narration(File).marker).isEqualTo(PageMarker("epubcfi(/6/4!/4/2)", at("10:00")))
 
-        outbox.enqueuePosition(LocalPosition(File, "epubcfi(/6/4!/4/4)", 11.0, at("11:00").toKotlinInstant()))
+        outbox.enqueuePosition(LocalPosition(File, "epubcfi(/6/4!/4/4)", 11.0, at("11:00")))
         assertThat(places.narration(File).marker).isEqualTo(PageMarker("epubcfi(/6/4!/4/4)", at("11:00")))
 
         server(cfi = "epubcfi(/6/8!/4/2)", readAt = "12:00")

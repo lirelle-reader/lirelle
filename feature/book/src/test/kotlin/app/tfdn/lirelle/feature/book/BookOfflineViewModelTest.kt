@@ -23,7 +23,8 @@ import app.tfdn.lirelle.feature.book.download.FakeKeptPages
 import app.tfdn.lirelle.feature.book.download.KeptBookCheck
 import app.tfdn.lirelle.feature.book.download.KeptPage
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -348,7 +349,7 @@ class BookOfflineViewModelTest {
     fun `a reading newer on the server than the device's stays the server's, on the kept copy too`() =
         runTest(mainRule.dispatcher) {
             val later =
-                BookReading(60, null, totalSeconds = 0, sessionCount = 0, positionAt = readOnDevice.plusSeconds(60))
+                BookReading(60, null, totalSeconds = 0, sessionCount = 0, positionAt = readOnDevice + 60.seconds)
             repository.bookResult = ApiResult.Success(analysed)
             repository.readingResult = ApiResult.Success(later)
             kept.pages[BookId("12")] =

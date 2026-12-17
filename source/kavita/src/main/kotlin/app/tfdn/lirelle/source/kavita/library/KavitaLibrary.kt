@@ -29,7 +29,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
 
 /**
  * The lists of a Kavita profile's library asked of its [server]: its libraries, its series, its reading lists with
@@ -91,7 +91,7 @@ internal class KavitaLibrary(
     titles: KavitaTitles,
     errors: KavitaErrors,
     clock: () -> Long = ::monotonicMillis,
-    zone: () -> ZoneId = ZoneId::systemDefault,
+    zone: () -> TimeZone = TimeZone::currentSystemDefault,
 ) : KavitaLibraryLists(KavitaProfileServer(session, apis, titles, errors)) {
 
     private val bookPages = KavitaBookPages(server, zone)

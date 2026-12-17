@@ -17,9 +17,8 @@ import app.tfdn.lirelle.core.reader.sync.ownPosition
 import app.tfdn.lirelle.feature.player.service.LoadRequest
 import app.tfdn.lirelle.feature.player.service.NarrationStart
 import app.tfdn.lirelle.feature.player.service.isMissing
-import java.time.Instant
-import kotlin.time.toJavaInstant
 import javax.inject.Inject
+import kotlin.time.Instant
 
 /**
  * Where the listening of an audiobook stands.
@@ -90,7 +89,7 @@ class CarStart @Inject constructor(
         LoadRequest.Audiobook(bookId, fromStart = standing.finished)
 
     private fun narration(bookId: BookId, fileId: FileId, standing: NarrationStanding): LoadRequest {
-        val marker = standing.marker?.takeIf { standing.heardAt == null || it.at.isAfter(standing.heardAt) }
+        val marker = standing.marker?.takeIf { standing.heardAt == null || it.at > standing.heardAt }
         return LoadRequest.Narration(bookId, fileId, marker?.let(::startAt) ?: NarrationStart.Resume)
     }
 
@@ -114,18 +113,18 @@ class StoredCarPlaces @Inject constructor(
 ) : CarPlaces {
 
     override suspend fun audiobook(bookId: BookId): AudiobookStanding {
-        val device = playback.get(bookId)?.at?.toJavaInstant()
+        val device = playback.get(bookId)?.at
         val server = (audio.playbackState(bookId) as? ApiResult.Success)?.value
         val serverAt = server?.capturedAt
         // Finished on the server, and this device has no newer place that the server has yet to hear of.
-        val listenedSince = device != null && (serverAt == null || device.isAfter(serverAt))
+        val listenedSince = device != null && (serverAt == null || device > serverAt)
         return AudiobookStanding(finished = server?.completed == true && !listenedSince)
     }
 
     override suspend fun narration(fileId: FileId): NarrationStanding {
         val server = (reader.position(fileId) as? ApiResult.Success)?.value
-        val heardAt = listOfNotNull(narrations.get(fileId)?.at?.toJavaInstant(), server?.narrationUpdatedAt).maxOrNull()
-        val own = ownPosition(fileId, positions, outbox).latest?.let { PageMarker(it.cfi, it.at.toJavaInstant()) }
+        val heardAt = listOfNotNull(narrations.get(fileId)?.at, server?.narrationUpdatedAt).maxOrNull()
+        val own = ownPosition(fileId, positions, outbox).latest?.let { PageMarker(it.cfi, it.at) }
         val served = server?.updatedAt?.let { PageMarker(server.cfi, it) }
         return NarrationStanding(heardAt, listOfNotNull(own, served).maxByOrNull { it.at })
     }

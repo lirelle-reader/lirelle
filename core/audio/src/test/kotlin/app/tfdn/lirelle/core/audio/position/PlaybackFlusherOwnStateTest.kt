@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** After a conflict: our own state told by its place as well as its date, a second reading, the same place. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,7 +43,7 @@ class PlaybackFlusherOwnStateTest : FlusherRig() {
     )
 
     private fun stateAt(version: String, positionMs: Long, capturedAt: Instant? = position.at + (60).seconds) =
-        PlaybackState("aud_one", positionMs, 1.0, false, capturedAt?.toJavaInstant(), version, SampleContent)
+        PlaybackState("aud_one", positionMs, 1.0, false, capturedAt, version, SampleContent)
 
     @Test
     fun `the server moving between the reading and the resend is read once more, and the position saved on it`() =

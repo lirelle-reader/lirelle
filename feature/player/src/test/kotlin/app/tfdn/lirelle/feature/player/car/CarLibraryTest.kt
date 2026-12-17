@@ -27,7 +27,7 @@ import app.tfdn.lirelle.core.testing.sampleSeries
 import app.tfdn.lirelle.feature.player.service.FakeDownloads
 import app.tfdn.lirelle.feature.player.service.FakeKeptBookData
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test

@@ -25,8 +25,8 @@ import app.tfdn.lirelle.core.testing.assertAllTextFits
 import app.tfdn.lirelle.feature.reader.web.testBook
 import app.tfdn.lirelle.core.ui.relativeTime
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -110,7 +110,7 @@ class ReaderTextFitTest(private val screen: String, language: String, private va
 
     @Test
     fun `the banner of a newer position with its age wraps, and its two buttons stay whole`() {
-        val offered = OfferedPosition(percent = 100.0, updatedAt = Now.minus(Duration.ofMinutes(59)))
+        val offered = OfferedPosition(percent = 100.0, updatedAt = Now - 59.minutes)
         val buttons = listOf(R.string.reader_newer_position_ignore, R.string.reader_newer_position_go)
             .map { compose.activity.getString(it) }
         // In the middle of the sentence, as the banner writes it: « il y a 59 minutes », not « Il y a ».

@@ -11,9 +11,7 @@ import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.ui.Loadable
-import java.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 
 /**
@@ -55,7 +53,7 @@ internal fun KeptPage.offlineListening(error: ApiError): Loadable<PlaybackState?
 internal fun KeptPage.ownReadingAsRecentAs(server: BookReading?): BookReading? {
     val at = ownAt ?: return null
     val serverAt = server?.positionAt ?: server?.lastReadAt
-    if (serverAt != null && at.isBefore(serverAt)) return null
+    if (serverAt != null && at < serverAt) return null
     return percent?.let { BookReading(it, lastReadAt = at, totalSeconds = 0, sessionCount = 0, positionAt = at) }
 }
 
@@ -103,13 +101,13 @@ class DownloadedPages(
             complete,
             own?.percent ?: places.progress(book),
             places.listening(book),
-            own?.at?.toJavaInstant(),
+            own?.at,
         )
     }
 
     override suspend fun keep(detail: BookDetail, reading: BookReading?) {
         if (downloads.book(detail.id).first() == null) return
-        kept.keep(detail, reading?.progressPercent, reading?.lastReadAt?.toKotlinInstant())
+        kept.keep(detail, reading?.progressPercent, reading?.lastReadAt)
         places.refresh(detail)
     }
 }

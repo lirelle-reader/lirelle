@@ -18,7 +18,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** What the tests of the [PlaybackFlusher] share: fakes, answers and what the flusher told. */
 abstract class FlusherRig {
@@ -82,7 +81,7 @@ abstract class FlusherRig {
 
     /** The server's state of book 12 at [version], captured at [capturedAt]. */
     protected fun state(version: String, capturedAt: Instant?) =
-        PlaybackState("aud_one", 80_000, 1.0, false, capturedAt?.toJavaInstant(), version, SampleContent)
+        PlaybackState("aud_one", 80_000, 1.0, false, capturedAt, version, SampleContent)
 
     protected val sentWrites: List<PlaybackWrite> get() = repository.writes.map { it.second }
 

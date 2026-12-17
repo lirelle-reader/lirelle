@@ -28,7 +28,7 @@ import app.tfdn.lirelle.core.testing.samplePagedDetail
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.R as UiR
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -6,7 +6,6 @@ import org.junit.Test
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 class ListeningSessionClockTest {
 
@@ -46,7 +45,7 @@ class ListeningSessionClockTest {
         assertThat(report.activeSeconds).isEqualTo(60)
         assertThat(report.progressDelta).isEqualTo(1.0)
         assertThat(report.endPercent).isEqualTo(11.0)
-        assertThat(report.startedAt).isEqualTo(start.toJavaInstant())
+        assertThat(report.startedAt).isEqualTo(start)
     }
 
     @Test

@@ -3,10 +3,12 @@ package app.tfdn.lirelle.source.audiobookshelf.library
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsLibraryDto
-import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -28,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
  * libraries and each library's whole list are read under locks of their own: a whole list being read keeps no one
  * waiting for the libraries, nor for another library's list.
  */
-internal class AbsWholeLibrary(private val now: () -> Instant = Instant::now) {
+internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::now) {
 
     /** The genres' names as each library writes them. */
     val genreNames = AbsGenreNames()
@@ -69,7 +71,7 @@ internal class AbsWholeLibrary(private val now: () -> Instant = Instant::now) {
     private suspend fun readAndKeep(remote: AbsRemote, refresh: Refresh?): List<AbsLibraryDto> =
         remote.bookLibraries().also { libraries = Kept(it, refresh, now()) }
 
-    private fun Kept<*>.isFresh(): Boolean = Duration.between(readAt, now()) <= LibrariesFreshness
+    private fun Kept<*>.isFresh(): Boolean = now() - readAt <= LibrariesFreshness
 
     /** One pull to refresh of a list, which what it reads is read again for, once. */
     class Refresh {
@@ -112,7 +114,7 @@ internal fun shownLibrary(libraries: List<AbsLibraryDto>, library: ServerLibrary
 }
 
 /** How long the book libraries, once read, stand for what the server holds. */
-private val LibrariesFreshness: Duration = Duration.ofSeconds(60)
+private val LibrariesFreshness: Duration = 60.seconds
 
 /** What the server is asked for a whole list: `limit=0` is everything. */
 private const val WholeList = 0

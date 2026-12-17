@@ -17,7 +17,7 @@ import app.tfdn.lirelle.feature.comics.ComicSliderMarkersTag
 import app.tfdn.lirelle.feature.comics.screen.ScreenUnderTest
 import app.tfdn.lirelle.feature.comics.screen.openAlbum
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.library.model.AudioBookmark
 import app.tfdn.lirelle.core.library.model.BookmarkCreateResult
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 
 /**

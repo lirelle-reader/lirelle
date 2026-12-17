@@ -11,9 +11,9 @@ import app.tfdn.lirelle.source.kavita.network.KavitaPublicApi
 import app.tfdn.lirelle.source.kavita.network.KavitaRevocation
 import app.tfdn.lirelle.source.kavita.network.KavitaSignIn
 import app.tfdn.lirelle.source.kavita.network.kavitaSignInClient
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 import okhttp3.OkHttpClient
 
 /** When the tests' keys are made: 10:15:30 and a quarter of a second, in Paris. */
@@ -38,7 +38,7 @@ internal fun kavitaSignIn(
     api = KavitaApis(kavitaSignInClient(OkHttpClient()), KavitaJson, KavitaPublicApi::class.java),
     errors = KavitaErrors(),
     deviceLabel = DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
-    revocation = KavitaRevocation(OkHttpClient(), KavitaJson, timeout = Duration.ofSeconds(1), log = { log }),
+    revocation = KavitaRevocation(OkHttpClient(), KavitaJson, timeout = 1.seconds, log = { log }),
     now = now,
-    zone = { ZoneId.of("Europe/Paris") },
+    zone = { TimeZone.of("Europe/Paris") },
 )

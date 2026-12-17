@@ -23,7 +23,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Clock
-import kotlin.time.toJavaInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AudioBookmarksTest {
@@ -44,7 +43,7 @@ class AudioBookmarksTest {
     )
 
     private fun local(id: String, positionMs: Long, title: String = "At $positionMs") =
-        AudioBookmark(id, Book, positionMs, "ch_1", title, null, Made.toJavaInstant(), null)
+        AudioBookmark(id, Book, positionMs, "ch_1", title, null, Made, null)
 
     @Test
     fun `an add while online is sent at once and answers the server's bookmark`() = runTest {

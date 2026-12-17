@@ -12,7 +12,7 @@ import app.tfdn.lirelle.core.library.model.ServerBookmark
 import app.tfdn.lirelle.core.library.model.ServerHighlight
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 
 private const val TitleMaxLength = 500

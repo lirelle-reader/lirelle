@@ -32,9 +32,10 @@ import app.tfdn.lirelle.core.reader.settings.ReaderSettings
 import app.tfdn.lirelle.core.testing.sampleBookmark
 import app.tfdn.lirelle.core.testing.sampleHighlight
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
-import kotlin.time.toKotlinInstant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -186,12 +187,12 @@ class ReaderPanelTest {
             bookmarks = listOf(
                 sampleBookmark(
                     "b1", "epubcfi(/6/4!/4/2/1:0)", title = "A title",
-                    createdAt = Now.minusSeconds(3_600).toKotlinInstant(),
+                    createdAt = Now - 1.hours,
                 ),
                 sampleBookmark(
-                    "b2", "epubcfi(/6/6!/4/2/1:0)", title = "Another", createdAt = Now.minus(Day).toKotlinInstant(),
+                    "b2", "epubcfi(/6/6!/4/2/1:0)", title = "Another", createdAt = Now - Day,
                 ),
-                sampleBookmark("b3", "epubcfi(/6/8!/4/2/1:0)", title = "Old", createdAt = LongAgo.toKotlinInstant()),
+                sampleBookmark("b3", "epubcfi(/6/8!/4/2/1:0)", title = "Old", createdAt = LongAgo),
             ),
         )
         show(base.copy(panelTab = PanelTab.Bookmarks, marks = marks))
@@ -207,7 +208,7 @@ class ReaderPanelTest {
         val marks = BookMarks(
             bookmarks = listOf(
                 sampleBookmark(
-                    "b1", "epubcfi(/6/4!/4/2/1:0)", title = "Chapter one", createdAt = Now.toKotlinInstant(),
+                    "b1", "epubcfi(/6/4!/4/2/1:0)", title = "Chapter one", createdAt = Now,
                 ),
             ),
         )
@@ -220,9 +221,9 @@ class ReaderPanelTest {
     fun `a bookmark from an e-reader says so, and a Kobo note shows under its title`() {
         val marks = BookMarks(
             bookmarks = listOf(
-                sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", title = "Koreader's", createdAt = Now.toKotlinInstant())
+                sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", title = "Koreader's", createdAt = Now)
                     .copy(origin = MarkOrigin.KoReader),
-                sampleBookmark("b2", "epubcfi(/6/6!/4/2/1:0)", title = "Kobo's", createdAt = Now.toKotlinInstant())
+                sampleBookmark("b2", "epubcfi(/6/6!/4/2/1:0)", title = "Kobo's", createdAt = Now)
                     .copy(origin = MarkOrigin.Kobo, note = "Read this again"),
             ),
         )
@@ -251,7 +252,7 @@ class ReaderPanelTest {
     @Test
     fun `a bookmark not found in this file says so and cannot be tapped, but can be deleted`() {
         val marks = BookMarks(
-            bookmarks = listOf(sampleBookmark("b1", cfi = null, title = "Lost", createdAt = Now.toKotlinInstant())),
+            bookmarks = listOf(sampleBookmark("b1", cfi = null, title = "Lost", createdAt = Now)),
         )
         show(base.copy(panelTab = PanelTab.Bookmarks, marks = marks))
 
@@ -292,9 +293,9 @@ class ReaderPanelTest {
         val marks = BookMarks(
             highlights = listOf(
                 sampleHighlight("h2", "epubcfi(/6/6!/4/2,/1:0,/1:5)", text = "Later words", note = "A thought")
-                    .copy(createdAt = Now.minus(Day).toKotlinInstant()),
+                    .copy(createdAt = Now - Day),
                 sampleHighlight("h1", "epubcfi(/6/4!/4/2,/1:0,/1:5)", text = "Earlier words")
-                    .copy(chapterTitle = "The server's chapter", createdAt = Now.toKotlinInstant()),
+                    .copy(chapterTitle = "The server's chapter", createdAt = Now),
             ),
         )
         show(base.copy(panelTab = PanelTab.Notes, marks = marks))
@@ -310,7 +311,7 @@ class ReaderPanelTest {
         val marks = BookMarks(
             highlights = listOf(
                 sampleHighlight("h1", "epubcfi(/6/4!/4/2,/1:0,/1:5)", text = "Some words")
-                    .copy(origin = MarkOrigin.Kobo, createdAt = Now.toKotlinInstant()),
+                    .copy(origin = MarkOrigin.Kobo, createdAt = Now),
             ),
         )
         show(base.copy(panelTab = PanelTab.Notes, marks = marks))
@@ -326,7 +327,7 @@ class ReaderPanelTest {
         val marks = BookMarks(
             highlights = listOf(
                 sampleHighlight("h1", cfi = null, text = "Words from a device")
-                    .copy(origin = MarkOrigin.KoReader, chapterIndex = 3, createdAt = Now.toKotlinInstant()),
+                    .copy(origin = MarkOrigin.KoReader, chapterIndex = 3, createdAt = Now),
             ),
         )
         show(base.copy(panelTab = PanelTab.Notes, marks = marks))
@@ -341,7 +342,7 @@ class ReaderPanelTest {
     fun `an unplaced highlight without a chapter cannot be tapped`() {
         val marks = BookMarks(
             highlights = listOf(
-                sampleHighlight("h1", cfi = null, text = "Lost words").copy(createdAt = Now.toKotlinInstant()),
+                sampleHighlight("h1", cfi = null, text = "Lost words").copy(createdAt = Now),
             ),
         )
         show(base.copy(panelTab = PanelTab.Notes, marks = marks))
@@ -378,7 +379,7 @@ class ReaderPanelTest {
             highlights = listOf(
                 sampleHighlight("h1", cfi = null, text = "").copy(note = "Comic splash note", page = 5),
                 sampleHighlight("h2", cfi = "epubcfi(/6/4!/4/2,/1:0,/1:5)", text = "EPUB quote")
-                    .copy(createdAt = Now.toKotlinInstant()),
+                    .copy(createdAt = Now),
             ),
         )
         show(base.copy(panelTab = PanelTab.Notes, marks = marks))
@@ -389,7 +390,7 @@ class ReaderPanelTest {
 
     private companion object {
         val Now: Instant = Instant.parse("2026-11-14T10:00:00Z")
-        val Day: Duration = Duration.ofDays(1)
+        val Day: Duration = 1.days
         val LongAgo: Instant = Instant.parse("2026-11-02T10:00:00Z")
     }
 }

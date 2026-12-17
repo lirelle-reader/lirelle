@@ -31,13 +31,14 @@ import app.tfdn.lirelle.source.komga.testing.komgaSession
 import app.tfdn.lirelle.source.komga.testing.pathText
 import app.tfdn.lirelle.source.komga.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
-import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -77,7 +78,7 @@ class KomgaSignInTest {
             deviceLabel = DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
             revocation = KomgaRevocation(OkHttpClient(), KomgaJson),
             now = { Instant.parse("2026-11-22T09:15:30Z") },
-            zone = { ZoneId.of("Europe/Paris") },
+            zone = { TimeZone.of("Europe/Paris") },
         )
     }
 
@@ -145,7 +146,7 @@ class KomgaSignInTest {
             DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
             KomgaRevocation(OkHttpClient(), KomgaJson),
             now = { now },
-            zone = { ZoneId.of("UTC") },
+            zone = { TimeZone.UTC },
         )
         repeat(2) {
             enqueueAccount()
@@ -154,7 +155,7 @@ class KomgaSignInTest {
         }
 
         later.signInWithPassword(url, Email, Password)
-        now = now.plusSeconds(1)
+        now += 1.seconds
         later.signInWithPassword(url, Email, Password)
 
         val comments = (1..6).map { server.takeRequest() }.filter { it.pathText().endsWith("/api-keys") }
@@ -322,7 +323,7 @@ class KomgaSignInTest {
 
     @Test
     fun `a sign-out leaves a profile of another kind, or one that is not current, as it is`() = runBlocking {
-        val tokens = Tokens("a", kotlin.time.Instant.DISTANT_FUTURE, "r", kotlin.time.Instant.DISTANT_FUTURE)
+        val tokens = Tokens("a", Instant.DISTANT_FUTURE, "r", Instant.DISTANT_FUTURE)
         val bookOrbit = bookOrbitSession(url, 1, tokens, ann)
         store.current.value = Profile("p0", ServerKind.BookOrbit, bookOrbit)
         signIn.signOut("p0")

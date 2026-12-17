@@ -66,7 +66,8 @@ import app.tfdn.lirelle.feature.player.bookmarks.rememberPlayerBookmarks
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import app.tfdn.lirelle.feature.player.service.CastErrorKind
 import app.tfdn.lirelle.feature.player.service.CastSessionExtras
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 internal const val PlayerMenuTag = "player-menu"
 internal const val PlayerCastButtonTag = "player-cast-button"
@@ -111,7 +112,7 @@ fun PlayerScreen(
         }
     }
     // The age of a newer position is told from the moment it is offered.
-    val now = remember(state.newerPosition) { state.newerPosition?.let { Instant.now() } }
+    val now = remember(state.newerPosition) { state.newerPosition?.let { Clock.System.now() } }
     PlayerContent(state, viewModel, onMinimise, onOpenBook, onOpenSettings, modifier, now)
 }
 

@@ -20,7 +20,7 @@ import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ui.R as UiR
 import com.google.common.truth.Truth.assertThat
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,7 +135,7 @@ class ReadDetailScreenTest {
     fun `with every capability off, a read shows its day and opens its book, nothing more`() {
         show(
             detailState(
-                record = finishedBook("0BK1", "First Tide", LocalDate.of(2026, 11, 21)),
+                record = finishedBook("0BK1", "First Tide", LocalDate(2026, 11, 21)),
                 rating = RatingUi.Hidden,
                 marks = MarksUi.Hidden,
                 capabilities = FinishedBooksOnly,

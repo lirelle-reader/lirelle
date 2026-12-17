@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * One audio file of a book. [assetId] is the server's public id of the asset, [fileId] the id of the book's file.

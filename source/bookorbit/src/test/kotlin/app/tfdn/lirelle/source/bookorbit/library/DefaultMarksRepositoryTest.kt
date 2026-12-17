@@ -19,7 +19,7 @@ import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -81,7 +81,7 @@ class DefaultMarksRepositoryTest {
 
         assertThat(items).isNotEmpty()
         assertThat(items.first().origin).isEqualTo(MarkOrigin.Web)
-        assertThat(items.first().createdAt).isNotEqualTo(Instant.EPOCH)
+        assertThat(items.first().createdAt).isNotEqualTo(Instant.fromEpochMilliseconds(0))
     }
 
     @Test

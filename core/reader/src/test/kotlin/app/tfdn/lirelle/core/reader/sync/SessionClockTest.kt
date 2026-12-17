@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaInstant
 import org.junit.Test
 
 class SessionClockTest {
@@ -34,8 +33,8 @@ class SessionClockTest {
         val report = clock.close()!!
 
         assertThat(UUID.fromString(report.sessionId).toString()).isEqualTo(report.sessionId)
-        assertThat(report.startedAt).isEqualTo(start.toJavaInstant())
-        assertThat(report.endedAt).isEqualTo((start + 90.seconds).toJavaInstant())
+        assertThat(report.startedAt).isEqualTo(start)
+        assertThat(report.endedAt).isEqualTo((start + 90.seconds))
         assertThat(report.activeSeconds).isEqualTo(90)
         assertThat(report.progressDelta).isEqualTo(1.25)
         assertThat(report.endPercent).isEqualTo(21.25)
@@ -58,7 +57,7 @@ class SessionClockTest {
         val report = clock.close()!!
 
         assertThat(report.activeSeconds).isEqualTo(120)
-        assertThat(report.endedAt).isEqualTo(clocks.now.toJavaInstant())
+        assertThat(report.endedAt).isEqualTo(clocks.now)
     }
 
     @Test
@@ -85,7 +84,7 @@ class SessionClockTest {
         val report = clock.close()!!
 
         assertThat(report.activeSeconds).isEqualTo(60)
-        assertThat(report.endedAt).isEqualTo((start + 60.seconds).toJavaInstant())
+        assertThat(report.endedAt).isEqualTo((start + 60.seconds))
     }
 
     @Test
@@ -176,7 +175,7 @@ class SessionClockTest {
 
         val closed = clock.onForeground()!!
         assertThat(closed.activeSeconds).isEqualTo(60)
-        assertThat(closed.endedAt).isEqualTo((start + 60.seconds).toJavaInstant())
+        assertThat(closed.endedAt).isEqualTo((start + 60.seconds))
         assertThat(clock.checkpoint()).isNull()
 
         val restart = clocks.now
@@ -186,7 +185,7 @@ class SessionClockTest {
         val next = clock.close()!!
 
         assertThat(next.sessionId).isNotEqualTo(closed.sessionId)
-        assertThat(next.startedAt).isEqualTo(restart.toJavaInstant())
+        assertThat(next.startedAt).isEqualTo(restart)
         assertThat(next.activeSeconds).isEqualTo(30)
         assertThat(next.progressDelta).isEqualTo(3.0)
     }

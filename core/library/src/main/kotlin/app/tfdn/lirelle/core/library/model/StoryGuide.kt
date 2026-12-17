@@ -1,6 +1,6 @@
 package app.tfdn.lirelle.core.library.model
 
-import java.time.Instant
+import kotlin.time.Instant
 
 /** A spine section indexed in a Story Guide. */
 data class StorySection(

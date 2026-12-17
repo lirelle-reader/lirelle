@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.ui.relativeTimeInSentence
-import java.time.Instant
+import kotlin.time.Instant
 
 internal const val PositionBannerTag = "reader-position-banner"
 internal const val GoBackTag = "reader-go-back"

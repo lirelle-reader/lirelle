@@ -11,7 +11,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.NotFound
 import app.tfdn.lirelle.source.audiobookshelf.library.absId
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsBookmarkDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsBookmarkWriteDto
-import java.time.Instant
+import kotlin.time.Instant
 
 private const val TitleMaxLength = 500
 private const val MillisPerSecond = 1000L
@@ -109,7 +109,7 @@ internal class AbsBookmarks(
             chapterId = chapters.at(positionMs)?.id,
             title = title,
             note = null,
-            createdAt = createdAt?.let(Instant::ofEpochMilli),
+            createdAt = createdAt?.let(Instant::fromEpochMilliseconds),
             updatedAt = null,
         )
     }

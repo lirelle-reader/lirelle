@@ -15,8 +15,7 @@ import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
-import java.time.Instant
-import java.time.format.DateTimeParseException
+import kotlin.time.Instant
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -116,7 +115,7 @@ internal class DefaultBookJournalRepository(
 
     private fun parseInstant(raw: String): Instant = try {
         Instant.parse(raw)
-    } catch (_: DateTimeParseException) {
-        Instant.EPOCH
+    } catch (_: IllegalArgumentException) {
+        Instant.fromEpochMilliseconds(0)
     }
 }

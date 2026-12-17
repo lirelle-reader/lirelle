@@ -24,8 +24,9 @@ import app.tfdn.lirelle.source.komga.library.historySearch
 import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
-import java.time.Duration
-import java.time.ZoneId
+import kotlin.time.Duration
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * A Komga profile's reading history: the books the account read to the end (`READ`), the most recently read first,
@@ -38,7 +39,7 @@ internal class KomgaHistory(
     private val apis: KomgaApis<KomgaLibraryApi>,
     private val errors: KomgaErrors,
     private val cache: ReadRecordCache,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> TimeZone = TimeZone::currentSystemDefault,
 ) : HistoryRepository {
 
     override val capabilities = HistoryCapabilities(
@@ -89,7 +90,7 @@ internal class KomgaHistory(
         coverUrl = book.coverUrl,
         detailCoverUrl = book.coverUrl,
         startedOn = null,
-        endedOn = book.lastActivityAt?.atZone(zone())?.toLocalDate(),
+        endedOn = book.lastActivityAt?.toLocalDateTime(zone())?.date,
         outcome = ReadOutcome.Completed,
         readNumber = null,
         progressPercent = null,

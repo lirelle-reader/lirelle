@@ -21,7 +21,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PositionWriterTest {
@@ -31,7 +30,7 @@ class PositionWriterTest {
         saveResults = listOf(
             ApiResult.Success(
                 PlaybackWriteResult.Saved(
-                    PlaybackState("aud_one", 0, 1.0, false, start.toJavaInstant(), "v1", SampleContent),
+                    PlaybackState("aud_one", 0, 1.0, false, start, "v1", SampleContent),
                 ),
             ),
         )

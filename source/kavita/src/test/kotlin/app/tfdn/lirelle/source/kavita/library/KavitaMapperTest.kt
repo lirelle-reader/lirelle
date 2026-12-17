@@ -23,7 +23,7 @@ import app.tfdn.lirelle.source.kavita.network.KavitaJson
 import app.tfdn.lirelle.source.kavita.testing.FakeTitles
 import app.tfdn.lirelle.source.kavita.testing.fixtureBody
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 private const val Server = "https://kavita.example/base"

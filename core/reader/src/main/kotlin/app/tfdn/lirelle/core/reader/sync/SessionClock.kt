@@ -6,7 +6,6 @@ import kotlin.uuid.Uuid
 import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 private const val MillisPerSecond = 1000L
 private const val IdleMillis = 5 * 60 * MillisPerSecond
@@ -119,8 +118,8 @@ class SessionClock(
         } else {
             ReadingSessionReport(
                 sessionId = session.id,
-                startedAt = session.startedAt.toJavaInstant(),
-                endedAt = session.endedAt.toJavaInstant(),
+                startedAt = session.startedAt,
+                endedAt = session.endedAt,
                 activeSeconds = (session.activeMillis / MillisPerSecond).toInt(),
                 progressDelta = session.percent - session.startPercent,
                 endPercent = session.percent,

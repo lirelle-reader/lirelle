@@ -22,7 +22,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /**
  * A reader that is leaving writes its last position, its reading session and its last marks in a scope that
@@ -39,7 +38,7 @@ class ClosedProfileReadingTest {
     private val position = LocalPosition(file, "epubcfi(/6/4!/4/2/1:0)", 12.5, at)
     private val narration = LocalNarration(file, NarrationPlace(95.25, "ch1.xhtml#s3", 2), 12.0, at)
     private val session =
-        ReadingSessionReport("s-1", at.toJavaInstant(), (at + 600.seconds).toJavaInstant(), 540, 3.5, 16.0)
+        ReadingSessionReport("s-1", at, (at + 600.seconds), 540, 3.5, 16.0)
 
     private val folders by lazy { ProfileFolders(File(folder.root, "files/p1"), File(folder.root, "cache/p1")) }
     private val life = CoroutineScope(SupervisorJob())

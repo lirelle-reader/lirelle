@@ -20,7 +20,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedItems
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedReadings
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 private const val Server = "https://abs.example/audiobookshelf"
@@ -211,7 +211,7 @@ class AbsBooksTest {
             assertWithMessage(on.name).that(page.language).isEqualTo("en")
             assertWithMessage(on.name).that(page.isbn).isNull()
             assertWithMessage(on.name).that(page.libraryName).isEqualTo("Livres")
-            assertWithMessage(on.name).that(page.addedAt).isEqualTo(Instant.ofEpochMilli(item.addedAt!!))
+            assertWithMessage(on.name).that(page.addedAt).isEqualTo(Instant.fromEpochMilliseconds(item.addedAt!!))
             assertWithMessage(on.name).that(page.narrators).isEmpty()
             assertWithMessage(on.name).that(page.readState).isEqualTo(ReadState.Reading)
             assertWithMessage(on.name).that(page.startedAt).isNotNull()

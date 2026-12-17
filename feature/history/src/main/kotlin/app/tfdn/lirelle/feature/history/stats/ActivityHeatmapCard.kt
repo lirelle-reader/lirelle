@@ -47,15 +47,23 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.history.model.ActivityCalendar
 import app.tfdn.lirelle.core.history.model.ActivityDayPoint
 import app.tfdn.lirelle.feature.history.R
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.Month
-import java.time.Year
+import java.time.Month as JavaMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.number
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 
 private val HeatmapCardCorner = 14.dp
 private val HeatmapLightEmpty = Color(0xFFEFECE3)
@@ -153,7 +161,7 @@ private fun HeatmapGrid(
 ) {
     val byDate = remember(calendar.days) { calendar.days.associateBy { it.day } }
     val weeks = remember(calendar.year) { buildCalendarWeeks(calendar.year) }
-    val today = remember { LocalDate.now() }
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val isDark = MaterialTheme.colorScheme.surface.luminance() < DarkSurfaceThreshold
     val locale = LocalLocale.current.platformLocale
     val scrollState = rememberScrollState()
@@ -237,7 +245,7 @@ private fun HeatmapDayCell(
     }
     val cellDescription = stringResource(
         R.string.stats_day_a11y,
-        date.format(dateFormatter),
+        date.toJavaLocalDate().format(dateFormatter),
         formatStatsDuration(point?.totalSeconds ?: 0L),
     )
     Box(
@@ -260,7 +268,7 @@ private fun findTargetWeekIndex(
         today
     } else {
         calendar.days.lastOrNull { it.totalSeconds > 0L }?.day
-            ?: LocalDate.of(calendar.year, Month.DECEMBER, 1)
+            ?: LocalDate(calendar.year, Month.DECEMBER, 1)
     }
     return weeks.indexOfFirst { week -> targetDate in week }
         .takeIf { it >= 0 } ?: weeks.lastIndex.coerceAtLeast(0)
@@ -272,10 +280,10 @@ private fun buildMonthStarts(
 ): List<Pair<Int, String>> = buildList {
     var lastMonth: Month? = null
     weeks.forEachIndexed { idx, week ->
-        val firstOfMonth = week.filterNotNull().firstOrNull { it.dayOfMonth == 1 }
+        val firstOfMonth = week.filterNotNull().firstOrNull { it.day == 1 }
         val month = firstOfMonth?.month ?: if (idx == 0) week.filterNotNull().firstOrNull()?.month else null
         if (month != null && month != lastMonth) {
-            add(idx to month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.'))
+            add(idx to JavaMonth.of(month.number).getDisplayName(TextStyle.SHORT, locale).trimEnd('.'))
             lastMonth = month
         }
     }
@@ -302,16 +310,18 @@ private fun heatmapColor(point: ActivityDayPoint?, isDark: Boolean): Color {
     }
 }
 
+private const val LastDayOfDecember = 31
+
 private fun buildCalendarWeeks(year: Int): List<List<LocalDate?>> {
-    val start = LocalDate.of(year, Month.JANUARY, 1)
-    val end = Year.of(year).atMonth(Month.DECEMBER).atEndOfMonth()
-    val leadingBlanks = (start.dayOfWeek.value - DayOfWeek.MONDAY.value + DaysInWeek) % DaysInWeek
+    val start = LocalDate(year, Month.JANUARY, 1)
+    val end = LocalDate(year, Month.DECEMBER, LastDayOfDecember)
+    val leadingBlanks = (start.dayOfWeek.isoDayNumber - DayOfWeek.MONDAY.isoDayNumber + DaysInWeek) % DaysInWeek
     val cells = mutableListOf<LocalDate?>()
     repeat(leadingBlanks) { cells.add(null) }
     var cursor = start
-    while (!cursor.isAfter(end)) {
+    while (cursor <= end) {
         cells.add(cursor)
-        cursor = cursor.plusDays(1)
+        cursor = cursor.plus(1, DateTimeUnit.DAY)
     }
     while (cells.size % DaysInWeek != 0) cells.add(null)
     return cells.chunked(DaysInWeek)

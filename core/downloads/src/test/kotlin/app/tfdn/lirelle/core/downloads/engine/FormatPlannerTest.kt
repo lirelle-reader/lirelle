@@ -34,7 +34,6 @@ import mockwebserver3.MockResponse
 import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** Where the source of the tests serves an audiobook's assets: see `FakeAudioRepository.assetUrl`. */
 private const val AudioServer = "https://books.example/audio"
@@ -95,7 +94,7 @@ class FormatPlannerTest {
         serve(Books.book(Books.epub(11)))
         registry.update(TheBook) { DownloadedBook(TheBook, listOf(queued(DownloadFormat.Text, at)), at, null) }
         reader.positionResult =
-            ApiResult.Success(ReadingPosition(FileId("11"), "epubcfi(/6/8)", 2.0, at.toJavaInstant()))
+            ApiResult.Success(ReadingPosition(FileId("11"), "epubcfi(/6/8)", 2.0, at))
 
         planned(DownloadFormat.Text)
 
@@ -107,7 +106,7 @@ class FormatPlannerTest {
         val at = Instant.parse("2026-11-16T10:00:00Z")
         registry.update(TheBook) { DownloadedBook(TheBook, listOf(queued(DownloadFormat.Text, at)), at, null) }
         reader.positionResult =
-            ApiResult.Success(ReadingPosition(FileId("11"), "epubcfi(/6/8)", 2.0, at.toJavaInstant()))
+            ApiResult.Success(ReadingPosition(FileId("11"), "epubcfi(/6/8)", 2.0, at))
         serve(Books.book(Books.audio(21, 1_000)))
 
         assertThat(refused(DownloadFormat.Text)).isEqualTo(ApiError.NotFound)
@@ -281,7 +280,7 @@ class FormatPlannerTest {
         serve(Books.book(Books.epub(11, format = "PDF")))
         registry.update(TheBook) { DownloadedBook(TheBook, listOf(queued(DownloadFormat.Text, at)), at, null) }
         reader.positionResult =
-            ApiResult.Success(ReadingPosition(FileId("11"), cfi = null, percent = 25.0, at.toJavaInstant(), page = 75))
+            ApiResult.Success(ReadingPosition(FileId("11"), cfi = null, percent = 25.0, at, page = 75))
 
         planned(DownloadFormat.Text)
 

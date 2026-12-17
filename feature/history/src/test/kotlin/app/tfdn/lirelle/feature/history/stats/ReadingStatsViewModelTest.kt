@@ -18,7 +18,10 @@ import app.tfdn.lirelle.core.history.model.YearReviewTotals
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.ApiError
 import com.google.common.truth.Truth.assertThat
-import java.time.LocalDate
+import kotlin.time.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -34,7 +37,7 @@ import org.junit.Test
 class ReadingStatsViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
-    private val sampleDay = LocalDate.of(2026, 12, 14)
+    private val sampleDay = LocalDate(2026, 12, 14)
     private val sampleOverview = ActivityOverview(
         today = DurationBreakdown(totalSeconds = 2520, readingSeconds = 1800, listeningSeconds = 720),
         lastSevenDays = DurationBreakdown(totalSeconds = 22500, readingSeconds = 18000, listeningSeconds = 4500),
@@ -174,13 +177,14 @@ class ReadingStatsViewModelTest {
 
     @Test
     fun `selecting year review tab loads review, switches year, and retries on failure`() = runTest(dispatcher) {
-        val currentYear = LocalDate.now().year
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val currentYear = today.year
         val prevYear = currentYear - 1
         val emptyTotals = YearReviewTotals(19, 20, 1, 5200, 36000, 30000, 6000, 114, 700, 25, 10, 4)
         val reviewCurrent = YearReview(
             year = currentYear,
             partial = true,
-            throughDay = LocalDate.now(),
+            throughDay = today,
             totals = emptyTotals,
             previousYear = YearReviewPrevious(prevYear, 12, 24000),
             months = emptyList(),

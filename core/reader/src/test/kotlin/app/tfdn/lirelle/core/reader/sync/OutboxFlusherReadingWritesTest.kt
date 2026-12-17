@@ -17,7 +17,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaInstant
 
 /** What the flusher tells [ReadingWrites], for the listening positions that wait behind the reading. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +33,7 @@ class OutboxFlusherReadingWritesTest {
 
     /** When the server says it stored the writes: its clock is not the device's. */
     private val storedAt = madeAt + (3_600).seconds
-    private val stored = ApiResult.Success(SavedPosition(SaveOutcome.Saved, storedAt.toJavaInstant()))
+    private val stored = ApiResult.Success(SavedPosition(SaveOutcome.Saved, storedAt))
 
     private fun TestScope.flusher() = OutboxFlusher(
         outbox, repository, backgroundScope, clocks.wall, ReadingChanges(), reading = reading,
@@ -84,7 +83,7 @@ class OutboxFlusherReadingWritesTest {
     @Test
     fun `a late write the server set aside is not remembered`() = runTest {
         repository.saveNarrationResult =
-            ApiResult.Success(SavedPosition(SaveOutcome.Superseded, storedAt.toJavaInstant()))
+            ApiResult.Success(SavedPosition(SaveOutcome.Superseded, storedAt))
         outbox.enqueueNarration(narration)
         clocks.advance(10.minutes)
 

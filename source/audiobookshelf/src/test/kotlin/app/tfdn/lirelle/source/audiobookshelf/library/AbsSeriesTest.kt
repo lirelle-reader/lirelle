@@ -78,7 +78,7 @@ class AbsSeriesTest {
             assertThat(thrones.authors).containsExactly("George R.R. Martin")
             assertThat(thrones.coverUrls).hasSize(3)
             assertThat(thrones.coverUrls.first()).contains("/api/items/8cc3b314-")
-            assertThat(thrones.lastAddedAt?.toEpochMilli()).isEqualTo(1795783844249)
+            assertThat(thrones.lastAddedAt?.toEpochMilliseconds()).isEqualTo(1795783844249)
             val asked = routes.requests(seriesPath(LivresId)).single().url
             assertThat(asked.queryParameter("limit")).isEqualTo("100")
             assertThat(asked.queryParameter("page")).isEqualTo("0")

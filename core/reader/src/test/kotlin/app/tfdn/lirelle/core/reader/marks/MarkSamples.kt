@@ -11,7 +11,6 @@ import app.tfdn.lirelle.core.library.model.ServerHighlight
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** Invented marks for the tests of the store and the outbox. */
 internal object MarkSamples {
@@ -65,7 +64,7 @@ internal object MarkSamples {
             chapterIndex = id.toInt(),
             origin = MarkOrigin.KoReader,
             positionStatus = PositionStatus.Repaired,
-            createdAt = (At - id.seconds).toJavaInstant(),
+            createdAt = (At - id.seconds),
             updatedAt = null,
         )
 
@@ -75,6 +74,6 @@ internal object MarkSamples {
         title = title,
         note = null,
         origin = MarkOrigin.Web,
-        createdAt = (At - id.seconds).toJavaInstant(),
+        createdAt = (At - id.seconds),
     )
 }

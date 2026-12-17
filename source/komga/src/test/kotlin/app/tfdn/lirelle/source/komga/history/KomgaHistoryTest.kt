@@ -27,10 +27,9 @@ import app.tfdn.lirelle.source.komga.testing.komgaSession
 import app.tfdn.lirelle.source.komga.testing.pageJson
 import app.tfdn.lirelle.source.komga.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -56,7 +55,7 @@ class KomgaHistoryTest {
     private lateinit var session: FakeProfileSession
     private lateinit var url: String
     private val cache = ReadRecordCache()
-    private var zone: ZoneId = ZoneOffset.UTC
+    private var zone: TimeZone = TimeZone.UTC
     private lateinit var history: KomgaHistory
     private val answers = mutableMapOf<String, (RecordedRequest) -> MockResponse>()
 
@@ -158,20 +157,20 @@ class KomgaHistoryTest {
 
         val records = history.log(All, Finished, newestFirst = true, offset = 0, limit = 30).page().records
 
-        assertThat(records.first()).isEqualTo(volumeRead(LocalDate.of(2026, 10, 31)))
+        assertThat(records.first()).isEqualTo(volumeRead(LocalDate(2026, 10, 31)))
         // A one-shot is no series in the app.
         assertThat(records.last().series).isNull()
-        assertThat(records.last().endedOn).isEqualTo(LocalDate.of(2026, 11, 1))
+        assertThat(records.last().endedOn).isEqualTo(LocalDate(2026, 11, 1))
     }
 
     @Test
     fun `the day a book was finished is the device's day`() = runBlocking<Unit> {
         answerBooks(pageJson(ReadVolumeJson))
-        zone = ZoneId.of("Europe/Paris")
+        zone = TimeZone.of("Europe/Paris")
 
         val record = history.log(All, Finished, newestFirst = true, offset = 0, limit = 30).page().records.single()
 
-        assertThat(record.endedOn).isEqualTo(LocalDate.of(2026, 11, 1))
+        assertThat(record.endedOn).isEqualTo(LocalDate(2026, 11, 1))
     }
 
     @Test
@@ -229,7 +228,7 @@ class KomgaHistoryTest {
 
         history.log(All, Finished, newestFirst = true, offset = 0, limit = 30)
 
-        assertThat(cache.get(ReadId("0BK4D"))).isEqualTo(volumeRead(LocalDate.of(2026, 10, 31)))
+        assertThat(cache.get(ReadId("0BK4D"))).isEqualTo(volumeRead(LocalDate(2026, 10, 31)))
     }
 
     @Test

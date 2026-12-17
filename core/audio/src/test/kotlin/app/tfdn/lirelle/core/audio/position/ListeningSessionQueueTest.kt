@@ -14,7 +14,6 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 class ListeningSessionQueueTest {
 
@@ -90,8 +89,8 @@ class ListeningSessionQueueTest {
 /** A listening sitting of [seconds] active seconds. */
 fun sampleSession(id: String = "s-1", seconds: Int = 20) = ReadingSessionReport(
     sessionId = id,
-    startedAt = Instant.parse("2026-11-15T21:00:00Z").toJavaInstant(),
-    endedAt = (Instant.parse("2026-11-15T21:00:00Z") + seconds.toLong().seconds).toJavaInstant(),
+    startedAt = Instant.parse("2026-11-15T21:00:00Z"),
+    endedAt = (Instant.parse("2026-11-15T21:00:00Z") + seconds.toLong().seconds),
     activeSeconds = seconds,
     progressDelta = 0.5,
     endPercent = 12.5,

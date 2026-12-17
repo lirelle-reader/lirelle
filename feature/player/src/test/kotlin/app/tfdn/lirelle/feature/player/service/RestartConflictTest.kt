@@ -17,11 +17,9 @@ import app.tfdn.lirelle.core.testing.FakeLibraryRepository
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.feature.player.controller.InMemoryPlaybackOutbox
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import kotlin.time.Clock as KotlinClock
-import kotlin.time.toKotlinInstant
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -47,11 +45,11 @@ class RestartConflictTest {
     private val settings = InMemoryPlayerSettingsStore()
 
     /** The other device's state: the second file, 30 s in (2:10 of the book), written 33 s after our last write. */
-    private val elsewhere = PlaybackState("a2", 30_000, 81.0, false, t0.plusSeconds(33), "v2", "rev-1")
+    private val elsewhere = PlaybackState("a2", 30_000, 81.0, false, t0 + 33.seconds, "v2", "rev-1")
 
     /** This device's latest position, listened to offline: 1:10 of the book, 66 s after its last write. */
     private val offline = LocalPlayback(
-        BookId("42"), "a1", 70_000, 70_000, t0.plusSeconds(66).toKotlinInstant(), "op-offline", "v1", "rev-1",
+        BookId("42"), "a1", 70_000, 70_000, t0 + 66.seconds, "op-offline", "v1", "rev-1",
     )
 
     private lateinit var flusher: PlaybackFlusher
@@ -59,7 +57,7 @@ class RestartConflictTest {
     /** What the process before the stop left on the device. */
     private suspend fun beforeTheStop() {
         store.setKnownVersion(BookId("42"), "v1")
-        store.setLastWritten(BookId("42"), t0.toKotlinInstant(), WrittenPlace("a1", 40_000))
+        store.setLastWritten(BookId("42"), t0, WrittenPlace("a1", 40_000))
         store.put(offline)
         outbox.enqueue(offline)
         audio.playbackStateResult = ApiResult.Success(elsewhere)
@@ -69,7 +67,7 @@ class RestartConflictTest {
     private fun TestScope.restart(): ListeningConflicts {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
         val conflicts = ListeningConflicts(
-            store, outbox, object : KotlinClock { override fun now() = t0.plusSeconds(600).toKotlinInstant() },
+            store, outbox, object : Clock { override fun now() = t0 + 600.seconds },
         ) {
             flusher.kick()
         }

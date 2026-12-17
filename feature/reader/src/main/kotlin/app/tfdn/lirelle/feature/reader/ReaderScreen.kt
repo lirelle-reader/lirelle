@@ -71,7 +71,8 @@ import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
 import app.tfdn.lirelle.feature.reader.tts.ControlsTtsDock
 import app.tfdn.lirelle.feature.reader.tts.ReaderTtsSlot
 import app.tfdn.lirelle.feature.reader.web.ReaderWebView
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.roundToInt
 
@@ -186,7 +187,7 @@ private fun deviceReadings(settings: ReaderSettings, offered: OfferedPosition?, 
     return DeviceReadings(
         time = if (RunningSlot.Time in slots) rememberTimeText() else null,
         batteryPercent = if (RunningSlot.Battery in slots) rememberBatteryPercent() else null,
-        now = if (offered == null && !panelOpen) null else remember(offered, panelOpen) { Instant.now() },
+        now = if (offered == null && !panelOpen) null else remember(offered, panelOpen) { Clock.System.now() },
     )
 }
 

@@ -59,7 +59,7 @@ import app.tfdn.lirelle.feature.player.di.MediaClient
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import com.google.common.util.concurrent.Futures
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.Clock
+import kotlin.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

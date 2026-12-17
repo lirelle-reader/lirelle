@@ -30,7 +30,7 @@ import app.tfdn.lirelle.core.testing.KomgaLikeCapabilities
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.core.ui.Loadable
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -31,7 +31,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,7 +122,7 @@ internal class ComicHarness(
 
     /** The server holds the page numbered [page] (from 1), written [secondsFromStart] after the test began. */
     fun serverHas(page: Int?, percent: Double = percentAt(page), secondsFromStart: Long = 0) {
-        val at = (clocks.now + secondsFromStart.seconds).toJavaInstant()
+        val at = clocks.now + secondsFromStart.seconds
         val position = ReadingPosition(AlbumFile, null, percent, updatedAt = at, page = page)
         repository.positionResult = ApiResult.Success(position)
     }

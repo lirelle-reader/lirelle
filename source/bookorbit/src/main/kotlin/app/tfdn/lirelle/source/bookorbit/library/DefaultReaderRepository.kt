@@ -37,14 +37,17 @@ import app.tfdn.lirelle.source.bookorbit.network.readIdOf
 import app.tfdn.lirelle.source.bookorbit.network.wireRating
 import java.io.IOException
 import java.io.OutputStream
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import okhttp3.ResponseBody
 
 private const val CopyBlockBytes = 64 * 1024
@@ -230,7 +233,7 @@ private fun OutputStream.writeBlock(block: ByteArray, count: Int) = try {
 
 /** The end of [day] (an ISO date) in UTC, or null when it does not read so. */
 private fun endOfDay(day: String): Instant? =
-    runCatching { LocalDate.parse(day).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant() }.getOrNull()
+    runCatching { LocalDate.parse(day).plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC) }.getOrNull()
 
 /** One block at a time, so that memory use does not depend on the size of the book. */
 private suspend fun copy(body: ResponseBody, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {

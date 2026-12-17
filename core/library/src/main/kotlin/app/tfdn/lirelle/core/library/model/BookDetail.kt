@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.library.model
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
-import java.time.Instant
+import kotlin.time.Instant
 
 data class AuthorRef(val id: AuthorId, val name: String)
 

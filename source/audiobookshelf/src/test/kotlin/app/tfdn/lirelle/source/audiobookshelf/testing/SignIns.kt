@@ -7,7 +7,7 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsLogout
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsSignIn
 import app.tfdn.lirelle.source.audiobookshelf.network.absOidcApi
 import app.tfdn.lirelle.source.audiobookshelf.network.absPublicApi
-import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import okhttp3.OkHttpClient
 
@@ -30,7 +30,7 @@ internal fun absSignIn(
     oidcApi = absOidcApi(OkHttpClient()),
     pendingOidc = pendingOidc,
     errors = AbsErrors(),
-    logout = AbsLogout(OkHttpClient(), timeout = Duration.ofSeconds(1)),
+    logout = AbsLogout(OkHttpClient(), timeout = 1.seconds),
     now = now,
     newSignInId = newSignInId,
 )

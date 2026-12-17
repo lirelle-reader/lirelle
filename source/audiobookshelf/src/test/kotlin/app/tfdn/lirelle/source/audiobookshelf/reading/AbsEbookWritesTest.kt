@@ -21,12 +21,12 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -46,7 +46,7 @@ private const val Cfi = "epubcfi(/6/30!/4/2/1:0)"
 private const val ElsewhereCfi = "epubcfi(/6/36!/4/2/1:0)"
 
 /** When a place sent late was reached: ten minutes before now. */
-private val Late: Instant = ReadingNow.minus(Duration.ofMinutes(10))
+private val Late: Instant = ReadingNow - 10.minutes
 
 /**
  * The ebook's place is written (`PATCH api/me/progress/:id`, its fields alone) after the record is read. The place
@@ -90,7 +90,8 @@ class AbsEbookWritesTest {
 
     private fun methods(itemId: String = IndesNoiresId) = routes.requests(progressPath(itemId)).map { it.method }
 
-    private fun saved(at: Long) = ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.ofEpochMilli(at)))
+    private fun saved(at: Long) =
+        ApiResult.Success(SavedPosition(SaveOutcome.Saved, Instant.fromEpochMilliseconds(at)))
 
     private fun lastUpdateOf(record: JsonObject?) = record!!.getValue("lastUpdate").jsonPrimitive.long
 
@@ -98,7 +99,7 @@ class AbsEbookWritesTest {
     private fun readElsewhere(progress: ProgressRecord, minutes: Long = 1) {
         progress.record = progress.record!!.with("ebookLocation", JsonPrimitive(ElsewhereCfi))
             .with("ebookProgress", JsonPrimitive(0.6))
-            .with("lastUpdate", JsonPrimitive(ReadingNow.plus(Duration.ofMinutes(minutes)).toEpochMilli()))
+            .with("lastUpdate", JsonPrimitive((ReadingNow + minutes.minutes).toEpochMilliseconds()))
     }
 
     @Test
@@ -113,11 +114,11 @@ class AbsEbookWritesTest {
                 mapOf(
                     "ebookLocation" to JsonPrimitive(Cfi),
                     "ebookProgress" to JsonPrimitive(0.47),
-                    "lastUpdate" to JsonPrimitive(ReadingNow.toEpochMilli()),
+                    "lastUpdate" to JsonPrimitive(ReadingNow.toEpochMilliseconds()),
                 ),
             ),
         )
-        assertThat(answer).isEqualTo(saved(ReadingNow.toEpochMilli()))
+        assertThat(answer).isEqualTo(saved(ReadingNow.toEpochMilliseconds()))
     }
 
     @Test
@@ -154,7 +155,7 @@ class AbsEbookWritesTest {
         val answer = save(editedAt = null)
 
         assertThat(progress.writes).hasSize(1)
-        assertThat(answer).isEqualTo(saved(ReadingNow.toEpochMilli()))
+        assertThat(answer).isEqualTo(saved(ReadingNow.toEpochMilliseconds()))
     }
 
     @Test
@@ -166,7 +167,7 @@ class AbsEbookWritesTest {
         val answer = save(editedAt = Late)
 
         assertThat(progress.writes).isEmpty()
-        val heldAt = Instant.ofEpochMilli(lastUpdateOf(progress.record))
+        val heldAt = Instant.fromEpochMilliseconds(lastUpdateOf(progress.record))
         assertThat(answer).isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Superseded, heldAt)))
     }
 
@@ -174,17 +175,17 @@ class AbsEbookWritesTest {
     fun `a place sent late over a reading elsewhere seen after it was made is set aside, and nothing is written`() {
         val progress = record()
         // Opened before the reading offline began.
-        rig.now = Late.minus(Duration.ofMinutes(5))
+        rig.now = Late - 5.minutes
         read()
         readElsewhere(progress)
         // Back to the front: the reader reads the other app's place before the outbox sends the late one.
-        rig.now = ReadingNow.plus(Duration.ofMinutes(2))
+        rig.now = ReadingNow + 2.minutes
         read()
 
         val answer = save(editedAt = Late)
 
         assertThat(progress.writes).isEmpty()
-        val heldAt = Instant.ofEpochMilli(lastUpdateOf(progress.record))
+        val heldAt = Instant.fromEpochMilliseconds(lastUpdateOf(progress.record))
         assertThat(answer).isEqualTo(ApiResult.Success(SavedPosition(SaveOutcome.Superseded, heldAt)))
     }
 
@@ -210,7 +211,7 @@ class AbsEbookWritesTest {
         val answer = save(cfi = "epubcfi(/6/32!/4/2/1:0)", percent = 49.0, editedAt = Late)
 
         assertThat(progress.writes).hasSize(2)
-        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilliseconds()))
     }
 
     @Test
@@ -220,7 +221,7 @@ class AbsEbookWritesTest {
             val h2g2 = ebookFileId("item-h2g2-expanded", on)
             val progress = record("progress-h2g2-ebook", h2g2Id(on), on)
             // Opened before the reading offline began.
-            rig.now = Late.minus(Duration.ofMinutes(5))
+            rig.now = Late - 5.minutes
             read(h2g2)
             rig.now = ReadingNow
             // Seen on the test server: an audio write moves `lastUpdate` and leaves the ebook's fields as they were.
@@ -229,7 +230,7 @@ class AbsEbookWritesTest {
             val answer = save(editedAt = Late, fileId = h2g2)
 
             assertWithMessage(on.name).that(progress.writes).hasSize(1)
-            assertWithMessage(on.name).that(answer).isEqualTo(saved(Late.toEpochMilli()))
+            assertWithMessage(on.name).that(answer).isEqualTo(saved(Late.toEpochMilliseconds()))
         }
     }
 
@@ -237,7 +238,7 @@ class AbsEbookWritesTest {
     fun `a listening between does not set a late reading aside after a restart either`() {
         val progress = record("progress-h2g2-ebook", H2g2Id)
         val h2g2 = ebookFileId("item-h2g2-expanded")
-        rig.now = Late.minus(Duration.ofMinutes(5))
+        rig.now = Late - 5.minutes
         read(h2g2)
         rig.now = ReadingNow
         // The process dies; the outbox sends its place after a listening elsewhere moved the record's date.
@@ -247,7 +248,7 @@ class AbsEbookWritesTest {
         val answer = runBlocking { restarted.savePosition(h2g2, Cfi, 47.0, Late, page = null) }
 
         assertThat(progress.writes).hasSize(1)
-        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilliseconds()))
     }
 
     @Test
@@ -271,7 +272,7 @@ class AbsEbookWritesTest {
         val answer = save(cfi = held, percent = 44.0, editedAt = Late)
 
         assertThat(progress.writes).hasSize(1)
-        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilliseconds()))
     }
 
     @Test
@@ -279,11 +280,11 @@ class AbsEbookWritesTest {
         val progress = record()
         val lastUpdate = lastUpdateOf(progress.record)
 
-        val before = save(editedAt = Instant.ofEpochMilli(lastUpdate - 60_000))
+        val before = save(editedAt = Instant.fromEpochMilliseconds(lastUpdate - 60_000))
         assertThat((before as ApiResult.Success).value.outcome).isEqualTo(SaveOutcome.Superseded)
         assertThat(progress.writes).isEmpty()
 
-        val after = save(editedAt = Instant.ofEpochMilli(lastUpdate + 60_000))
+        val after = save(editedAt = Instant.fromEpochMilliseconds(lastUpdate + 60_000))
         assertThat(after).isEqualTo(saved(lastUpdate + 60_000))
         assertThat(progress.writes).hasSize(1)
     }
@@ -296,7 +297,7 @@ class AbsEbookWritesTest {
         val answer = save(cfi = "epubcfi(/6/32!/4/2/1:0)", percent = 49.0, editedAt = Late)
 
         assertThat(progress.writes).hasSize(2)
-        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilliseconds()))
     }
 
     @Test
@@ -308,12 +309,12 @@ class AbsEbookWritesTest {
             .with("ebookLocation", JsonNull)
             .with("ebookProgress", JsonPrimitive(0))
             .with("currentTime", JsonPrimitive(120.0))
-            .with("lastUpdate", JsonPrimitive(ReadingNow.toEpochMilli()))
+            .with("lastUpdate", JsonPrimitive(ReadingNow.toEpochMilliseconds()))
 
         val answer = save(editedAt = Late)
 
         assertThat(progress.writes).hasSize(1)
-        assertThat(answer).isEqualTo(saved(Late.toEpochMilli()))
+        assertThat(answer).isEqualTo(saved(Late.toEpochMilliseconds()))
     }
 
     @Test

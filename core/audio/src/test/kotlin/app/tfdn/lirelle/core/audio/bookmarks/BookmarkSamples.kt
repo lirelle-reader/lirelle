@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 val Book = BookId("5")
 val Made: Instant = Instant.parse("2026-11-15T10:00:00Z")
@@ -21,7 +20,7 @@ fun bookmark(
     title: String = "Bookmark $id",
     note: String? = null,
     createdAt: Instant? = Made,
-) = AudioBookmark(id, Book, positionMs, null, title, note, createdAt?.toJavaInstant(), createdAt?.toJavaInstant())
+) = AudioBookmark(id, Book, positionMs, null, title, note, createdAt, createdAt)
 
 /** A preference store in memory: it never leaves the caller's dispatcher, so virtual time drives it. */
 class MemoryDataStore : DataStore<Preferences> {

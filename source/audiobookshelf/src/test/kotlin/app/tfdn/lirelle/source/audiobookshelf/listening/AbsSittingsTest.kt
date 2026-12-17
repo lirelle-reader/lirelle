@@ -15,7 +15,8 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedManifest
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -86,7 +87,7 @@ class AbsSittingsTest {
             """{"id":"$SessionId","libraryItemId":"$H2g2Id","mediaType":"book",
             "displayTitle":"The Hitchhiker's Guide to the Galaxy","displayAuthor":"Douglas Adams",
             "duration":${manifest.timeline.totalMs / 1000.0},"playMethod":3,"mediaPlayer":"Lirelle",
-            "startedAt":${StartedAt.toEpochMilli()},"updatedAt":${EndedAt.toEpochMilli()},
+            "startedAt":${StartedAt.toEpochMilliseconds()},"updatedAt":${EndedAt.toEpochMilliseconds()},
             "timeListening":590.0,"currentTime":1000.0}""",
         ).jsonObject
         assertThat(body.getValue("sessions").jsonArray.single().jsonObject).isEqualTo(expected)
@@ -105,25 +106,25 @@ class AbsSittingsTest {
 
     @Test
     fun `over a record written during the sitting it is dated just before the record so the record stays`() {
-        val written = StartedAt.plusSeconds(200).toEpochMilli()
+        val written = (StartedAt + 200.seconds).toEpochMilliseconds()
         ProgressRecord(routes, H2g2Id, recordedRecord("progress-h2g2").with("lastUpdate", JsonPrimitive(written)))
 
         save()
 
         val sent = sent().getValue("sessions").jsonArray.single().jsonObject
         assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(written - 1)
-        assertThat(sent.getValue("startedAt").jsonPrimitive.long).isEqualTo(StartedAt.toEpochMilli())
+        assertThat(sent.getValue("startedAt").jsonPrimitive.long).isEqualTo(StartedAt.toEpochMilliseconds())
     }
 
     @Test
     fun `over a record written after the sitting it keeps its own end, already older than the record`() {
-        val written = EndedAt.plusSeconds(60).toEpochMilli()
+        val written = (EndedAt + 60.seconds).toEpochMilliseconds()
         ProgressRecord(routes, H2g2Id, recordedRecord("progress-h2g2").with("lastUpdate", JsonPrimitive(written)))
 
         save()
 
         val sent = sent().getValue("sessions").jsonArray.single().jsonObject
-        assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(EndedAt.toEpochMilli())
+        assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(EndedAt.toEpochMilliseconds())
     }
 
     @Test
@@ -131,13 +132,13 @@ class AbsSittingsTest {
         ProgressRecord(
             routes,
             H2g2Id,
-            recordedRecord("progress-h2g2").with("lastUpdate", JsonPrimitive(StartedAt.toEpochMilli())),
+            recordedRecord("progress-h2g2").with("lastUpdate", JsonPrimitive(StartedAt.toEpochMilliseconds())),
         )
 
         save()
 
         val sent = sent().getValue("sessions").jsonArray.single().jsonObject
-        assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(EndedAt.toEpochMilli())
+        assertThat(sent.getValue("updatedAt").jsonPrimitive.long).isEqualTo(EndedAt.toEpochMilliseconds())
     }
 
     @Test
@@ -195,7 +196,7 @@ class AbsSittingsTest {
         ProgressRecord(routes, H2g2Id, record = null)
 
         save()
-        save(session.copy(endedAt = EndedAt.plusSeconds(300), activeSeconds = 890))
+        save(session.copy(endedAt = EndedAt + 300.seconds, activeSeconds = 890))
 
         val ids = routes.requests(LocalAll).map {
             Json.parseToJsonElement(it.bodyText()).jsonObject.getValue("sessions").jsonArray.single().jsonObject

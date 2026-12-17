@@ -9,7 +9,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMetadataDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudioFiles
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifest
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFiles
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Turns Audiobookshelf's items into the app's books, against the profile's server at [serverUrl], so the screens
@@ -75,7 +75,7 @@ internal class AbsBooks(serverUrl: String) {
             language = metadata.language.orNullIfBlank(),
             isbn = metadata.isbn.orNullIfBlank(),
             libraryName = libraryName,
-            addedAt = item.addedAt?.let(Instant::ofEpochMilli),
+            addedAt = item.addedAt?.let(Instant::fromEpochMilliseconds),
             narrators = metadata.narrators.ifEmpty { metadata.narratorName.names() },
             collections = emptyList(),
             files = AbsEbookFiles.of(item) + AbsAudioFiles.of(item, AbsManifest.of(item)),

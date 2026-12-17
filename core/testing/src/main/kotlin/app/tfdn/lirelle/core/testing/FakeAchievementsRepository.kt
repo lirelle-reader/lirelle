@@ -11,7 +11,7 @@ import app.tfdn.lirelle.core.library.model.AchievementItem
 import app.tfdn.lirelle.core.library.model.AchievementRarity
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Instant
+import kotlin.time.Instant
 
 /** In-memory [AchievementsRepository] for unit and Compose UI tests. */
 class FakeAchievementsRepository(

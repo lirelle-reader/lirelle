@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.library.model
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.ReadId
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Where the user is in a file, as the server holds it.

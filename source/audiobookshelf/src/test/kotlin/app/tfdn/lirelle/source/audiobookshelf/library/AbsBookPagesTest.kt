@@ -20,8 +20,8 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.itemsPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.livresId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import java.util.Base64
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
 import org.junit.After
@@ -165,7 +165,7 @@ class AbsBookPagesTest {
 
         // Listened to 92 %, its EPUB never opened: the Read ring starts it.
         assertThat(reading.progressPercent).isNull()
-        assertThat(reading.lastReadAt).isEqualTo(Instant.ofEpochMilli(1795697669090))
+        assertThat(reading.lastReadAt).isEqualTo(Instant.fromEpochMilliseconds(1795697669090))
         // Audiobookshelf keeps no reading sessions that Lirelle reads.
         assertThat(reading.sessionCount).isEqualTo(0)
         assertThat(reading.totalSeconds).isEqualTo(0)

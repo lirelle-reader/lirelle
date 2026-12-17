@@ -15,7 +15,7 @@ import app.tfdn.lirelle.source.kavita.testing.fixtureBody
 import app.tfdn.lirelle.source.kavita.testing.jsonBody
 import app.tfdn.lirelle.source.kavita.testing.route
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

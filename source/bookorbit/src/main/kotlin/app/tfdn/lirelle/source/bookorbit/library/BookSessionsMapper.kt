@@ -9,11 +9,10 @@ import app.tfdn.lirelle.core.library.model.BookSessionsStats
 import app.tfdn.lirelle.core.library.model.BookSourceSlice
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookSessionItemDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookSessionsPageDto
-import java.time.Instant
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 private const val MaxPercent = 100.0
 private val AudioFormats = setOf("m4b", "m4a", "mp3", "ogg", "opus", "flac", "aac", "wav", "audiobook")
@@ -76,12 +75,12 @@ private fun resolveSessionType(sessionType: String?, format: String?): BookSessi
 
 private fun parseSessionDate(raw: String): LocalDate? = try {
     LocalDate.parse(raw)
-} catch (_: DateTimeParseException) {
+} catch (_: IllegalArgumentException) {
     null
 }
 
 private fun parseSessionInstant(raw: String): Instant? = try {
     Instant.parse(raw)
-} catch (_: DateTimeParseException) {
+} catch (_: IllegalArgumentException) {
     null
 }

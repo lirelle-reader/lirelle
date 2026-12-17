@@ -16,7 +16,7 @@ import app.tfdn.lirelle.feature.reader.bridge.TocEntry
 import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationUi
 import app.tfdn.lirelle.feature.reader.text.TextAction
 import app.tfdn.lirelle.feature.reader.tts.ReaderTtsUi
-import java.time.Instant
+import kotlin.time.Instant
 
 private const val Hundred = 100
 

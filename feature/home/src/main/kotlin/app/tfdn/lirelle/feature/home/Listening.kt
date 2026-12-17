@@ -7,8 +7,8 @@ import app.tfdn.lirelle.core.library.model.MediaProfile
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.ui.BookMedium
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
@@ -19,7 +19,7 @@ private const val WholeBook = 100.0
  * The server writes the date of a reading a moment after the device took the listening it may carry:
  * within this, the two are the same moment, and the book was listened to.
  */
-private val SameMoment = Duration.ofMinutes(2)
+private val SameMoment = 2.minutes
 
 /**
  * What Home knows of the listening of a book of the "Continue" row.
@@ -71,7 +71,7 @@ internal fun BookSummary.lastMedium(listening: BookListening?): BookMedium? {
         media == MediaProfile.AudioOnly -> BookMedium.Listen
         listening == null -> null
         listenedAt == null -> BookMedium.Read
-        readAt == null || !listenedAt.plus(SameMoment).isBefore(readAt) -> BookMedium.Listen
+        readAt == null || (listenedAt + SameMoment) >= readAt -> BookMedium.Listen
         else -> BookMedium.Read
     }
 }

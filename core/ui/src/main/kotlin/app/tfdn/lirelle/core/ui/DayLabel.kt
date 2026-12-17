@@ -5,11 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 private const val NoBreakSpace = ' '
 
@@ -26,8 +27,8 @@ class DayLabels(private val locale: Locale, private val zone: ZoneId, private va
     private val otherYear by lazy(LazyThreadSafetyMode.NONE) { formatter("yMMMd") }
 
     fun of(at: Instant, now: Instant): String {
-        val day = at.atZone(zone).toLocalDate()
-        val current = now.atZone(zone).toLocalDate()
+        val day = at.toJavaInstant().atZone(zone).toLocalDate()
+        val current = now.toJavaInstant().atZone(zone).toLocalDate()
         return when (ChronoUnit.DAYS.between(day, current)) {
             0L -> words.today
             1L -> words.yesterday

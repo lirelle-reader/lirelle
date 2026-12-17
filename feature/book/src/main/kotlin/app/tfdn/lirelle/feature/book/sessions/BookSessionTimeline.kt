@@ -43,6 +43,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.time.toJavaInstant
 
 private val LightReadAccent = Color(0xFF1F2A55)
 private val DarkReadAccent = Color(0xFF9EB4EE)
@@ -64,7 +65,7 @@ internal fun BookSessionTimeline(
     val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
 
     val grouped = remember(items, zone) {
-        items.groupBy { it.startedAt?.atZone(zone)?.toLocalDate() }
+        items.groupBy { it.startedAt?.toJavaInstant()?.atZone(zone)?.toLocalDate() }
             .entries
             .toList()
     }
@@ -174,7 +175,7 @@ private fun SessionTimelineRow(
     showConnector: Boolean,
 ) {
     val accent = sessionAccentColor(session.type)
-    val timeText = session.startedAt?.atZone(zone)?.format(timeFormatter).orEmpty()
+    val timeText = session.startedAt?.toJavaInstant()?.atZone(zone)?.format(timeFormatter).orEmpty()
     val title = sessionTitle(session.type, formatSessionDuration(session.durationSeconds))
     val sourceText = session.deviceLabel ?: session.source?.let { sourceLabel(it) }
     val metaLine = listOfNotNull(sourceText, formatProgressRange(session.endProgress, session.progressDelta))

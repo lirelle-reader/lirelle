@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
-import java.time.Instant
+import kotlin.time.Instant
 
 private const val PortraitWidthOverHeight = 2f / 3f
 

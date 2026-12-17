@@ -15,9 +15,9 @@ import app.tfdn.lirelle.source.kavita.testing.KavitaRoutes
 import app.tfdn.lirelle.source.kavita.testing.fixtureBody
 import app.tfdn.lirelle.source.kavita.testing.json
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
@@ -122,13 +122,13 @@ class KavitaHistoryTest {
                 series = SeriesRef("Astérix", "1"),
                 coverUrl = cover,
                 detailCoverUrl = cover,
-                startedOn = LocalDate.of(2026, 11, 20),
-                endedOn = LocalDate.of(2026, 11, 22),
+                startedOn = LocalDate(2026, 11, 20),
+                endedOn = LocalDate(2026, 11, 22),
                 outcome = ReadOutcome.Completed,
                 readNumber = 1,
                 progressPercent = null,
                 sessions = 2,
-                duration = Duration.ofSeconds(900),
+                duration = 900.seconds,
                 rating = null,
                 highlightCount = 0,
                 journalCount = 0,

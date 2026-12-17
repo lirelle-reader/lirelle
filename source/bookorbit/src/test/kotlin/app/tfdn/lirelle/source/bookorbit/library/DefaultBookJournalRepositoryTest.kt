@@ -14,7 +14,7 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.enqueueJson
 import app.tfdn.lirelle.source.bookorbit.network.testing.pathText
 import app.tfdn.lirelle.source.bookorbit.network.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer

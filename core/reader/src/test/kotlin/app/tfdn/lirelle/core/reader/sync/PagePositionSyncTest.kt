@@ -10,7 +10,6 @@ import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaInstant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -46,7 +45,7 @@ class PagePositionSyncTest {
     private fun serverHas(page: Int, secondsFromStart: Long) {
         val at = t0 + (secondsFromStart).seconds
         repository.positionResult = ApiResult.Success(
-            ReadingPosition(Album, null, percentOf(page), updatedAt = at.toJavaInstant(), page = page),
+            ReadingPosition(Album, null, percentOf(page), updatedAt = at, page = page),
         )
     }
 

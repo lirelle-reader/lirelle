@@ -17,7 +17,7 @@ import app.tfdn.lirelle.core.library.model.NotebookOverview
 import app.tfdn.lirelle.core.library.model.NotebookReviewDeck
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Instant
+import kotlin.time.Instant
 
 /** In-memory [NotebookRepository] for unit and Compose UI tests. */
 class FakeNotebookRepository(

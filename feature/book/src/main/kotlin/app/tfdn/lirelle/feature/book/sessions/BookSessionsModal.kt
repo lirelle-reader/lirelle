@@ -42,8 +42,10 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.BookSessionsStats
 import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.feature.book.R
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toLocalDateTime
 
 internal const val BookSessionsModalTag = "book-sessions-modal"
 internal const val ReadingViewSessionsTag = "book-reading-view-sessions"
@@ -217,9 +219,9 @@ private fun BookSessionsScrollContent(
 @Composable
 private fun SessionsSummaryCard(stats: BookSessionsStats) {
     val locale = LocalLocale.current.platformLocale
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TimeZone.currentSystemDefault() }
     val estimate = remember(stats) { estimateBookPace(stats) }
-    val sinceText = stats.firstSessionAt?.atZone(zone)?.toLocalDate()?.let { date ->
+    val sinceText = stats.firstSessionAt?.toLocalDateTime(zone)?.date?.let { date ->
         stringResource(R.string.sessions_summary_since, formatShortDate(date, locale))
     }
 
@@ -308,7 +310,7 @@ private fun SessionsMetricsRow(
             )
             estimate.estimatedFinishDate?.let { eta ->
                 MetricColumn(
-                    value = eta.format(etaFormatter),
+                    value = eta.toJavaLocalDate().format(etaFormatter),
                     label = stringResource(R.string.sessions_metric_eta),
                     highlight = true,
                     modifier = Modifier.weight(1f),

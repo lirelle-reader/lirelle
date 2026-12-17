@@ -24,7 +24,7 @@ import app.tfdn.lirelle.core.library.offline.DownloadMark
 import app.tfdn.lirelle.core.testing.assertAllTextFits
 import app.tfdn.lirelle.core.testing.sampleBook
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test

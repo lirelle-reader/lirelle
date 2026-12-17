@@ -17,11 +17,13 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsRemote
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsItemIdsDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsListeningStatsDto
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 
 /** How many items one request of the History asks for. */
 private const val ItemBatch = 50
@@ -30,7 +32,7 @@ private const val ItemBatch = 50
  * How long a load serves the summary and the first page asked after it: the screen asks both when it opens, or when
  * another year is chosen, and one load is enough for both.
  */
-private val LoadReused: Duration = Duration.ofSeconds(5)
+private val LoadReused: Duration = 5.seconds
 
 /**
  * An Audiobookshelf profile's History: the books the account finished, one row each, newest finish first, built
@@ -50,8 +52,8 @@ private val LoadReused: Duration = Duration.ofSeconds(5)
 internal class AbsHistory(
     private val server: AbsProfileServer,
     private val cache: ReadRecordCache,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
-    private val now: () -> Instant = Instant::now,
+    private val zone: () -> TimeZone = TimeZone::currentSystemDefault,
+    private val now: () -> Instant = Clock.System::now,
 ) : HistoryRepository {
 
     override val capabilities = HistoryCapabilities(
@@ -103,7 +105,7 @@ internal class AbsHistory(
 
     /** The last load when it was made less than [LoadReused] ago, else a new one, kept. */
     private suspend fun freshLoad(remote: AbsRemote): Load = loading.withLock {
-        loaded?.takeIf { Duration.between(it.at, now()) <= LoadReused } ?: load(remote).also { loaded = it }
+        loaded?.takeIf { now() - it.at <= LoadReused } ?: load(remote).also { loaded = it }
     }
 
     /** The finished books of the account with their items, by batches, and the statistics. */

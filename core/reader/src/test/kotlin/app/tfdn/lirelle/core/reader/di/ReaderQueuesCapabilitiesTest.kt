@@ -19,7 +19,6 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** The profile's reading queues follow what its source can do (spec 2c). */
 class ReaderQueuesCapabilitiesTest {
@@ -31,7 +30,7 @@ class ReaderQueuesCapabilitiesTest {
     private val at = Instant.parse("2026-11-22T10:00:00Z")
     private val position = LocalPosition(file, "epubcfi(/6/4!/4/2/1:0)", 12.5, at)
     private val session =
-        ReadingSessionReport("s-1", at.toJavaInstant(), (at + 600.seconds).toJavaInstant(), 540, 3.5, 16.0)
+        ReadingSessionReport("s-1", at, (at + 600.seconds), 540, 3.5, 16.0)
 
     @Test
     fun `without reading sessions no session is queued, and the position still is`() = runBlocking<Unit> {

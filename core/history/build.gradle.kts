@@ -23,6 +23,7 @@ kotlin {
 
 dependencies {
     api(project(":core:network"))
+    api(libs.kotlinx.datetime)
     implementation(project(":core:session"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)

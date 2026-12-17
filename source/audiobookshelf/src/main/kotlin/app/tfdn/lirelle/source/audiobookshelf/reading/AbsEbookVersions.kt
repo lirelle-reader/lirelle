@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.source.audiobookshelf.reading
 
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -39,7 +39,7 @@ internal class AbsEbookVersions(private val store: AbsEbookSightStore, private v
         val version = record.versionText
         known()[itemId]?.takeIf { it.version == version }?.let { return@withLock it }
         val at = now()
-        val dated = record?.lastUpdate?.let(Instant::ofEpochMilli)?.takeIf { it.isBefore(at) } ?: at
+        val dated = record?.lastUpdate?.let(Instant::fromEpochMilliseconds)?.takeIf { it < at } ?: at
         val sight = AbsEbookSight(version, dated, wrote = false)
         if ((writes[itemId] ?: 0) == ticket) keep(itemId, sight)
         sight
@@ -56,7 +56,8 @@ internal class AbsEbookVersions(private val store: AbsEbookSightStore, private v
         known?.let { return it }
         val read = LinkedHashMap<String, AbsEbookSight>()
         for (stored in store.read()) {
-            read[stored.itemId] = AbsEbookSight(stored.version, Instant.ofEpochMilli(stored.since), stored.wrote)
+            read[stored.itemId] =
+                AbsEbookSight(stored.version, Instant.fromEpochMilliseconds(stored.since), stored.wrote)
         }
         return read.also { known = it }
     }
@@ -68,7 +69,9 @@ internal class AbsEbookVersions(private val store: AbsEbookSightStore, private v
         sights[itemId] = sight
         while (sights.size > Kept) sights.remove(sights.keys.first())
         store.write(
-            sights.map { (item, kept) -> StoredEbookSight(item, kept.version, kept.since.toEpochMilli(), kept.wrote) },
+            sights.map { (item, kept) ->
+                StoredEbookSight(item, kept.version, kept.since.toEpochMilliseconds(), kept.wrote)
+            },
         )
     }
 

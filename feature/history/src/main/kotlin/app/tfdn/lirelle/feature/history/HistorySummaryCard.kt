@@ -30,7 +30,7 @@ import app.tfdn.lirelle.core.history.model.ReadingRecord
 import app.tfdn.lirelle.core.history.model.ReadingSummary
 import app.tfdn.lirelle.core.history.model.ReadingTotals
 import app.tfdn.lirelle.core.history.model.RecordKind
-import java.time.Duration
+import kotlin.time.Duration
 
 private val ThreeColumnThreshold = 260.dp
 private val RingSize = 56.dp
@@ -176,10 +176,10 @@ private fun recordValue(record: ReadingRecord): String {
 /** Whole hours, or minutes below the hour. */
 @Composable
 internal fun durationText(duration: Duration): String {
-    val hours = duration.toHours().toInt()
-    return if (hours > 0 || duration.seconds < SecondsPerMinute) {
+    val hours = duration.inWholeHours.toInt()
+    return if (hours > 0 || duration.inWholeSeconds < SecondsPerMinute) {
         stringResource(R.string.history_duration_hours, hours)
     } else {
-        stringResource(R.string.history_duration_minutes, duration.toMinutes().toInt())
+        stringResource(R.string.history_duration_minutes, duration.inWholeMinutes.toInt())
     }
 }

@@ -11,7 +11,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaInstant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -45,7 +44,7 @@ class PositionSyncTest {
     )
 
     private fun serverHas(cfi: String?, percent: Double, secondsFromStart: Long?) {
-        val at = secondsFromStart?.let { (t0 + it.seconds).toJavaInstant() }
+        val at = secondsFromStart?.let { (t0 + it.seconds) }
         repository.positionResult = ApiResult.Success(ReadingPosition(ReadFile, cfi, percent, at))
     }
 
@@ -154,7 +153,7 @@ class PositionSyncTest {
 
         serverHas(there, 40.0, secondsFromStart = 60)
         assertThat(sync.newerOnServer())
-            .isEqualTo(ReadingPosition(ReadFile, there, 40.0, (t0 + 60.seconds).toJavaInstant()))
+            .isEqualTo(ReadingPosition(ReadFile, there, 40.0, (t0 + 60.seconds)))
     }
 
     @Test
@@ -300,7 +299,7 @@ class PositionSyncTest {
 
         serverHas(there, 40.0, secondsFromStart = 60)
         assertThat(sync.newerOnServer())
-            .isEqualTo(ReadingPosition(ReadFile, there, 40.0, (t0 + 60.seconds).toJavaInstant()))
+            .isEqualTo(ReadingPosition(ReadFile, there, 40.0, (t0 + 60.seconds)))
     }
 
     @Test

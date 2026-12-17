@@ -24,7 +24,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /**
  * The real flusher, outbox, store and conflicts together, against a fake server: a state written
@@ -44,10 +43,10 @@ class PlaybackConflictFlowTest {
 
     /** Written elsewhere after our positions: version v5. */
     private val elsewhere =
-        PlaybackState("aud_two", 30_000, 50.0, false, (t0 + 3_600.seconds).toJavaInstant(), "v5", SampleContent)
+        PlaybackState("aud_two", 30_000, 50.0, false, (t0 + 3_600.seconds), "v5", SampleContent)
 
     private fun saved(version: String) = ApiResult.Success(
-        PlaybackWriteResult.Saved(elsewhere.copy(version = version, capturedAt = now.toJavaInstant())),
+        PlaybackWriteResult.Saved(elsewhere.copy(version = version, capturedAt = now)),
     )
 
     private val conflict = ApiResult.Success(PlaybackWriteResult.Overtaken)
@@ -231,7 +230,7 @@ class PlaybackConflictFlowTest {
             // resent over it. While the resend is on its way, the user keeps theirs on S (the offer made at the
             // front): S becomes the known version and a next write waits over S. The resend saved as V
             // necessarily overwrote S: V is the newer, and the next write goes over it at once.
-            val offered = PlaybackState("aud_one", 90_000, 1.0, false, t0.toJavaInstant(), "S", SampleContent)
+            val offered = PlaybackState("aud_one", 90_000, 1.0, false, t0, "S", SampleContent)
             repository.playbackStateResult = ApiResult.Success(offered)
             repository.saveResults = listOf(conflict, saved("V"), saved("W"))
             val answering = object : AudioRepository by repository {

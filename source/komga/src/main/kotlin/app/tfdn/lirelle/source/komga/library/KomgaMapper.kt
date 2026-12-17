@@ -23,10 +23,9 @@ import app.tfdn.lirelle.source.komga.network.dto.KomgaAuthorDto
 import app.tfdn.lirelle.source.komga.network.dto.ReadListDto
 import app.tfdn.lirelle.source.komga.network.dto.ReadProgressDto
 import app.tfdn.lirelle.source.komga.network.dto.SeriesDto
-import java.time.Instant
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 private const val FullPercent = 100
 
@@ -173,7 +172,7 @@ private fun String?.orNullIfBlank(): String? = this?.trim()?.takeIf { it.isNotEm
 private fun instant(text: String?): Instant? = text?.let {
     try {
         Instant.parse(it)
-    } catch (_: DateTimeParseException) {
+    } catch (_: IllegalArgumentException) {
         null
     }
 }
@@ -182,7 +181,7 @@ private fun instant(text: String?): Instant? = text?.let {
 private fun yearOf(date: String?): Int? = date?.let {
     try {
         LocalDate.parse(it).year
-    } catch (_: DateTimeParseException) {
+    } catch (_: IllegalArgumentException) {
         null
     }
 }

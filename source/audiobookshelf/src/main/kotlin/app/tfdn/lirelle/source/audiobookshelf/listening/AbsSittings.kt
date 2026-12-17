@@ -40,8 +40,8 @@ internal class AbsSittings(private val manifests: AbsManifests, private val devi
         val record = remote.progressOrNull(itemId)
         val place = record?.currentTime
             ?: ((session.endPercent ?: 0.0).coerceIn(0.0, Percent) / Percent * totalSeconds)
-        val startedAt = session.startedAt.toEpochMilli()
-        val endedAt = session.endedAt.toEpochMilli()
+        val startedAt = session.startedAt.toEpochMilliseconds()
+        val endedAt = session.endedAt.toEpochMilliseconds()
         val justBeforeRecord = record?.lastUpdate?.minus(1)?.takeIf { it >= startedAt }
         val updatedAt = justBeforeRecord?.coerceAtMost(endedAt) ?: endedAt
         val sent = AbsLocalSessionDto(

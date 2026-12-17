@@ -32,11 +32,8 @@ import app.tfdn.lirelle.feature.player.service.Manifests
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import app.tfdn.lirelle.feature.player.service.PlayerSessionExtras
 import app.tfdn.lirelle.feature.player.service.SessionBook
-import java.time.Clock
-import java.time.Instant
-import kotlin.time.Clock as KotlinClock
-import kotlin.time.toKotlinInstant
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -175,8 +172,8 @@ class PlayerHarness(private val test: TestScope) {
     val settings = InMemoryPlayerSettingsStore()
     val syncEvents = PlaybackSyncEvents()
     var kicks = 0
-    val conflicts = ListeningConflicts(store, outbox, object : KotlinClock {
-        override fun now() = Now.toKotlinInstant()
+    val conflicts = ListeningConflicts(store, outbox, object : Clock {
+        override fun now() = Now
     }) { kicks++ }
     val scope = CoroutineScope(test.backgroundScope.coroutineContext + UnconfinedTestDispatcher(test.testScheduler))
 

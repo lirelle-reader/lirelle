@@ -3,7 +3,7 @@ package app.tfdn.lirelle.feature.player.service
 import app.tfdn.lirelle.core.audio.narration.NarrationPositionWriter
 import app.tfdn.lirelle.core.audio.position.PositionWriter
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.Clock
+import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

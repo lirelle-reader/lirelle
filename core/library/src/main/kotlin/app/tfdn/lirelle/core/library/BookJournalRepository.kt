@@ -6,7 +6,8 @@ import app.tfdn.lirelle.core.library.model.BookJournalEntry
 import app.tfdn.lirelle.core.library.model.BookJournalStatus
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Per-book reading journal backed by the profile's server, when the server supports it. */
 interface BookJournalRepository {
@@ -22,7 +23,7 @@ interface BookJournalRepository {
         bookId: BookId,
         clientId: String,
         draft: BookJournalDraft,
-        createdAt: Instant = Instant.now(),
+        createdAt: Instant = Clock.System.now(),
     ): ApiResult<BookJournalEntry>
 
     /** Updates [body] and [quote] (passing `null` clears the quote) while preserving captured position fields. */

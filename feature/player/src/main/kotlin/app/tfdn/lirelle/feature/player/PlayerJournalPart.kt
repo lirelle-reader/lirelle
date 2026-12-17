@@ -22,7 +22,7 @@ import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
-import java.time.Instant
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -129,7 +129,7 @@ internal class PlayerJournalPart(
                     positionPercent = editor.capturedPercent,
                     positionSeconds = editor.capturedSeconds,
                 ),
-                createdAt = Instant.now(),
+                createdAt = Clock.System.now(),
             )
             when (result) {
                 is ApiResult.Success -> {

@@ -18,7 +18,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.personalizedPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedObject
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -82,7 +82,7 @@ class AbsHomeTest {
         assertThat(h2g2.readState).isEqualTo(ReadState.Reading)
         // Listened to 92 %, its EPUB never opened: the Read button's progress is its ebook's.
         assertThat(h2g2.progressPercent).isNull()
-        assertThat(h2g2.lastActivityAt).isEqualTo(Instant.ofEpochMilli(H2g2LastUpdate))
+        assertThat(h2g2.lastActivityAt).isEqualTo(Instant.fromEpochMilliseconds(H2g2LastUpdate))
         assertThat(routes.requests(InProgressPath).single().url.queryParameter("limit")).isEqualTo("20")
         assertThat(routes.requests(personalizedPath(LivresId))).isEmpty()
         assertThat(routes.requests(personalizedPath(BdId))).isEmpty()
@@ -134,7 +134,7 @@ class AbsHomeTest {
 
             assertThat(h2g2.readState).isEqualTo(ReadState.Reading)
             assertThat(h2g2.progressPercent).isNull()
-            assertThat(h2g2.lastActivityAt).isEqualTo(Instant.ofEpochMilli(H2g2LastUpdate))
+            assertThat(h2g2.lastActivityAt).isEqualTo(Instant.fromEpochMilliseconds(H2g2LastUpdate))
         }
 
     @Test

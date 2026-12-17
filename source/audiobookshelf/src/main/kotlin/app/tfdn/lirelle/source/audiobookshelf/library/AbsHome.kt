@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsShelfDto
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -69,7 +69,8 @@ internal class AbsHome(
                 val book = remote.books.summary(item, readings.await())
                 book.copy(
                     readState = ReadState.Reading,
-                    lastActivityAt = item.progressLastUpdate?.let(Instant::ofEpochMilli) ?: book.lastActivityAt,
+                    lastActivityAt = item.progressLastUpdate?.let(Instant::fromEpochMilliseconds)
+                        ?: book.lastActivityAt,
                 )
             }
             HomeRow(HomeRowKind.Continue, books, hasMore = items.size >= size)

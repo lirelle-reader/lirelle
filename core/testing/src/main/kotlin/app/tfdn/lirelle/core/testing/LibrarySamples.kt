@@ -15,7 +15,7 @@ import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SeriesRef
-import java.time.Instant
+import kotlin.time.Instant
 
 /** A book for tests, named by [id]'s text, as any source's id is. Covers are null so no image is ever requested. */
 @Suppress("LongParameterList") // Every parameter but the id has a default; tests name the ones they set.

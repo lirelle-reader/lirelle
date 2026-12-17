@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.feature.book
 
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.Test

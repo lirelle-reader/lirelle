@@ -9,8 +9,8 @@ import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.model.FinishedReading
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Clock
-import java.time.Duration
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +24,7 @@ private const val FinishedReadingAttempts = 5
 private val FinishedReadingWait = 1.seconds
 
 /** Within this, the newest finished reading is the one this listening continued, not an older one. */
-private val SameReadingWithin = Duration.ofHours(24)
+private val SameReadingWithin = 24.hours
 
 /** How many times the outbox is looked at for the final position to have left it, and how long between two looks. */
 private const val PositionSentAttempts = 20
@@ -67,7 +67,7 @@ internal class ListeningRating(
     private val outbox: PlaybackOutbox,
     private val changes: ReadingChanges,
     private val scope: CoroutineScope,
-    private val clock: Clock = Clock.systemUTC(),
+    private val clock: Clock = Clock.System,
 ) {
     /** The newest finished reading when this listening began, null inside when there was none; null while not known. */
     private var before: ApiResult.Success<ReadId?>? = null
@@ -142,7 +142,7 @@ internal class ListeningRating(
     private suspend fun recentReading(): FinishedReading? {
         val newest = (repository.finishedReading(bookId) as? ApiResult.Success)?.value ?: return null
         val writtenAt = newest.lastChangedAt ?: return null
-        return newest.takeIf { Duration.between(writtenAt, clock.instant()) < SameReadingWithin }
+        return newest.takeIf { (clock.now() - writtenAt) < SameReadingWithin }
     }
 
     private suspend fun send(reading: ReadId, stars: Float?): Boolean {

@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.SeriesId
 import java.text.Collator
-import java.time.Instant
+import kotlin.time.Instant
 
 data class Series(
     val id: SeriesId,
@@ -70,7 +70,7 @@ private fun SeriesSort.comparator(byName: Comparator<Series>): Comparator<Series
     SeriesSort.Name -> byName
     SeriesSort.BookCount -> compareBy { it.bookCount }
     SeriesSort.UnreadCount -> compareBy { it.unreadCount }
-    SeriesSort.RecentlyAdded -> compareBy { it.lastAddedAt ?: Instant.MIN }
+    SeriesSort.RecentlyAdded -> compareBy { it.lastAddedAt ?: Instant.DISTANT_PAST }
     SeriesSort.Progress -> compareBy { it.progress }
 }
 

@@ -3,8 +3,8 @@ package app.tfdn.lirelle.feature.book
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.ui.Loadable
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 // ---------- What the buttons of the reading actions show ----------
 
@@ -120,7 +120,7 @@ internal fun ActionRingUi.waiting(): ActionRingUi = copy(enabled = false)
  * book the server moves the listening each time it stores a reading position. The same five seconds as
  * `SameWrite` in `core/reader`'s `ReadingWrites.kt`, which is private to that module.
  */
-private val SameWrite = Duration.ofSeconds(5)
+private val SameWrite = 5.seconds
 
 /** Whether the status is one of a book that was started or finished. */
 private val RingStatus.begun: Boolean
@@ -151,7 +151,7 @@ internal fun filledKind(
     val listenedLast = when {
         listenAt == null || !readingArrived -> false
         readAt == null -> read?.status?.begun != true
-        else -> Duration.between(readAt, listenAt) > SameWrite
+        else -> (listenAt - readAt) > SameWrite
     }
     val byDate = if (listenedLast) listOf(listen, read) else listOf(read, listen)
     return byDate.firstOrNull { it?.enabled == true }?.kind

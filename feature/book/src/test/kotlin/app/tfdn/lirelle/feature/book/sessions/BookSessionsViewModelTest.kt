@@ -10,7 +10,8 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -39,7 +40,7 @@ class BookSessionsViewModelTest {
 
     private fun session(id: Long, type: BookSessionType, attemptId: Long?) = BookSessionItem(
         id = id,
-        startedAt = Instant.parse("2026-12-15T14:00:00Z").minusSeconds(id * 60),
+        startedAt = Instant.parse("2026-12-15T14:00:00Z") - id.minutes,
         endedAt = null,
         durationSeconds = 900L,
         progressDelta = 4.0,

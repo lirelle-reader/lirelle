@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.feature.player.service.FinishedBook
 import app.tfdn.lirelle.feature.player.service.PlayerSessionExtras
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 class PlayerUiStateTest {

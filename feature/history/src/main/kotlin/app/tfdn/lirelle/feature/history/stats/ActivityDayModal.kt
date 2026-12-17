@@ -37,9 +37,10 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.history.model.DaySessionItem
 import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.feature.history.R
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
 
 internal const val ActivityDayModalTag = "stats-day-modal"
 
@@ -91,7 +92,7 @@ private fun ActivityDayContent(
 ) {
     val dateLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
         .withLocale(LocalLocale.current.platformLocale)
-        .format(state.day)
+        .format(state.day.toJavaLocalDate())
 
     Column(
         modifier = modifier.fillMaxWidth(),

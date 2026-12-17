@@ -18,7 +18,6 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** The book of [Books.book]. */
 private val TheBook = BookId("3")
@@ -126,7 +125,7 @@ class LocalProgressTest {
 
         assertThat(listening.percentage).isWithin(0.001).of(1.4)
         assertThat(listOf(listening.assetId, listening.positionMs, listening.capturedAt, listening.completed))
-            .isEqualTo(listOf("aud_one", 14_000L, at(2).toJavaInstant(), false))
+            .isEqualTo(listOf("aud_one", 14_000L, at(2), false))
     }
 
     @Test

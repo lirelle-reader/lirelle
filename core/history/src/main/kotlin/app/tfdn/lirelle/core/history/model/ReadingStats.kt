@@ -1,8 +1,8 @@
 package app.tfdn.lirelle.core.history.model
 
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.Instant
-import java.time.LocalDate
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 /** Reading vs listening duration breakdown in seconds. */
 data class DurationBreakdown(

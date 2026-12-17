@@ -22,10 +22,9 @@ import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.core.testing.sampleBook
 import app.tfdn.lirelle.core.ui.Loadable
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -45,10 +44,8 @@ class HomeViewModelTest {
         ApiResult.Success(HomeRow(kind, ids.map { sampleBook(it) }, hasMore))
 
     private var wallNow = Instant.parse("2026-11-13T12:00:00Z")
-    private val wallClock = object : Clock() {
-        override fun instant(): Instant = wallNow
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId): Clock = this
+    private val wallClock = object : Clock {
+        override fun now(): Instant = wallNow
     }
 
     private val audio = FakeAudioRepository()
@@ -547,7 +544,7 @@ class HomeViewModelTest {
         assertThat(viewModel.state.value.now).isEqualTo(wallNow)
         val calls = fake.calls.size
 
-        wallNow = wallNow.plusSeconds(60)
+        wallNow += 60.seconds
         viewModel.onShown()
 
         assertThat(viewModel.state.value.now).isEqualTo(wallNow)
@@ -558,11 +555,11 @@ class HomeViewModelTest {
     fun `a load and a refresh count the relative times from now`() = runTest(mainRule.dispatcher) {
         val viewModel = viewModel()
 
-        wallNow = wallNow.plusSeconds(60)
+        wallNow += 60.seconds
         viewModel.refresh()
         assertThat(viewModel.state.value.now).isEqualTo(wallNow)
 
-        wallNow = wallNow.plusSeconds(60)
+        wallNow += 60.seconds
         viewModel.load()
         assertThat(viewModel.state.value.now).isEqualTo(wallNow)
     }

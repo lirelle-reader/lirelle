@@ -3,7 +3,7 @@ package app.tfdn.lirelle.source.audiobookshelf.reading
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
-import java.time.Instant
+import kotlin.time.Instant
 
 // The ebook's place in the account's progress record and the app's place, one into the other, as Audiobookshelf's
 // web readers write it (study §7): an EPUB's CFI, a PDF's page from 1 as text, and the progress from 0 to 1.

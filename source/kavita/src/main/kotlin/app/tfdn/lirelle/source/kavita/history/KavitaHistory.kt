@@ -31,12 +31,12 @@ import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
-import java.time.Duration
-import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.datetime.TimeZone
 
 /**
  * A Kavita profile's reading history: the books the account read to the end, built from every reading session of
@@ -59,7 +59,7 @@ internal class KavitaHistory(
     private val titles: KavitaTitles,
     private val errors: KavitaErrors,
     private val cache: ReadRecordCache,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> TimeZone = TimeZone::currentSystemDefault,
 ) : HistoryRepository {
 
     override val capabilities = HistoryCapabilities(

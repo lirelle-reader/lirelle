@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Whether a journal query lists active entries or entries in the trash. */
 enum class BookJournalStatus { Active, Trashed }

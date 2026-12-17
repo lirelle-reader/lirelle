@@ -5,11 +5,11 @@ import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.network.deviceName
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.source.komga.network.dto.UserDto
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * The device's own key, made with the session of a sign-in — by password or through a provider — and held by the
@@ -25,7 +25,7 @@ internal class KomgaKeys(
     private val errors: KomgaErrors,
     private val deviceLabel: DeviceLabelProvider,
     private val now: () -> Instant,
-    private val zone: () -> ZoneId,
+    private val zone: () -> TimeZone,
 ) {
 
     /**
@@ -49,7 +49,7 @@ internal class KomgaKeys(
      */
     private suspend fun keyFor(serverUrl: String, proof: KomgaSessionProof, account: UserDto) =
         withContext(NonCancellable) {
-            val comment = keyComment(deviceLabel.deviceName(), LocalDateTime.ofInstant(now(), zone()))
+            val comment = keyComment(deviceLabel.deviceName(), now().toLocalDateTime(zone()))
             val key = try {
                 proof.mint(comment)
             } finally {

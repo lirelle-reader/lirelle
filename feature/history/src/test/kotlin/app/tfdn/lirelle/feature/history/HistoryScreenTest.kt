@@ -19,7 +19,7 @@ import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
 import com.google.common.truth.Truth.assertThat
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -165,9 +165,9 @@ class HistoryScreenTest {
     @Test
     fun `with every capability off, the books read are listed by month, without chips or a summary`() {
         val records = listOf(
-            finishedBook("0BK1", "First Tide", LocalDate.of(2026, 11, 21)),
-            finishedBook("0BK2", "Lantern", LocalDate.of(2026, 11, 1)),
-            finishedBook("0BK3", "Old Harbour", LocalDate.of(2026, 10, 5)),
+            finishedBook("0BK1", "First Tide", LocalDate(2026, 11, 21)),
+            finishedBook("0BK2", "Lantern", LocalDate(2026, 11, 1)),
+            finishedBook("0BK3", "Old Harbour", LocalDate(2026, 10, 5)),
         )
         val state = historyState(
             capabilities = FinishedBooksOnly,

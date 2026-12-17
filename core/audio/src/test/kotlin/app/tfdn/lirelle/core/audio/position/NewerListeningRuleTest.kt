@@ -9,7 +9,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 class NewerListeningRuleTest {
 
@@ -20,7 +19,7 @@ class NewerListeningRuleTest {
     private fun server(assetId: String, positionMs: Long, afterSeconds: Long?, version: String = "v2") =
         PlaybackState(
             assetId, positionMs, 0.0, false,
-            afterSeconds?.let { (t0 + it.seconds).toJavaInstant() }, version, SampleContent,
+            afterSeconds?.let { (t0 + it.seconds) }, version, SampleContent,
         )
 
     private fun own(positionMs: Long, afterSeconds: Long) =

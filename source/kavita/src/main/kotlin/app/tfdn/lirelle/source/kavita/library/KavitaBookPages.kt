@@ -9,9 +9,9 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.kavita.library.dto.ChapterDto
 import app.tfdn.lirelle.source.kavita.library.dto.SeriesDto
 import app.tfdn.lirelle.source.kavita.library.dto.VolumeDto
-import java.time.ZoneId
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.datetime.TimeZone
 
 /**
  * A book's page, its reading and the other books of its series, asked of [server] by what its id says it is: a
@@ -22,7 +22,7 @@ import kotlinx.coroutines.coroutineScope
  */
 internal class KavitaBookPages(
     private val server: KavitaProfileServer,
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val zone: () -> TimeZone = TimeZone::currentSystemDefault,
 ) {
 
     /**

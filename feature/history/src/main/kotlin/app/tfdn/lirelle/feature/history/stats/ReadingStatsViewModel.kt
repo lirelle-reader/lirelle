@@ -14,7 +14,10 @@ import app.tfdn.lirelle.core.history.model.YearReview
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.LocalDate
+import kotlin.time.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,8 +51,8 @@ data class ReadingStatsUiState(
     val genres: GenreTimeBreakdown? = null,
     val genresError: Boolean = false,
     val dayModal: DayDetailModalState? = null,
-    val reviewYear: Int = LocalDate.now().year,
-    val reviewAvailableYears: List<Int> = listOf(LocalDate.now().year),
+    val reviewYear: Int = Clock.System.todayIn(TimeZone.currentSystemDefault()).year,
+    val reviewAvailableYears: List<Int> = listOf(Clock.System.todayIn(TimeZone.currentSystemDefault()).year),
     val reviewLoading: Boolean = false,
     val reviewError: Boolean = false,
     val yearReview: YearReview? = null,
@@ -97,7 +100,7 @@ class ReadingStatsViewModel @Inject constructor(
     }
 
     fun selectReviewYear(year: Int) {
-        val currentYear = LocalDate.now().year
+        val currentYear = Clock.System.todayIn(TimeZone.currentSystemDefault()).year
         if (year !in MinReviewYear..currentYear) return
         if (_state.value.reviewYear == year && _state.value.yearReview?.year == year) return
         _state.update { it.copy(reviewYear = year) }

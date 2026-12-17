@@ -7,7 +7,7 @@ import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsBookList
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsWholeLibrary
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import mockwebserver3.MockWebServer
 
@@ -28,7 +28,10 @@ internal const val TestPageSize = 5
  */
 internal fun bookListOn(server: MockWebServer, whole: AbsWholeLibrary = AbsWholeLibrary()): AbsBookList {
     val profileServer = libraryServer(server)
-    val progress = AbsProgress(read = { profileServer.remote().api.me().mediaProgress }, now = { Instant.EPOCH })
+    val progress = AbsProgress(
+        read = { profileServer.remote().api.me().mediaProgress },
+        now = { Instant.fromEpochMilliseconds(0) },
+    )
     return AbsBookList(profileServer, progress, whole, pageSize = TestPageSize)
 }
 

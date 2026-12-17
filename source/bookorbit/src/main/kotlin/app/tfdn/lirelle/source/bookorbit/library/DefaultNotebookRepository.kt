@@ -26,7 +26,7 @@ import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
-import java.time.Instant
+import kotlin.time.Instant
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
@@ -324,4 +324,5 @@ private fun NotebookEntryDto.toModel(): NotebookEntry? {
     }
 }
 
-private fun parseInstant(raw: String): Instant = runCatching { Instant.parse(raw) }.getOrDefault(Instant.EPOCH)
+private fun parseInstant(raw: String): Instant =
+    runCatching { Instant.parse(raw) }.getOrDefault(Instant.fromEpochMilliseconds(0))

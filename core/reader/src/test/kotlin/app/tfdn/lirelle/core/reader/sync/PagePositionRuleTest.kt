@@ -6,7 +6,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** Whether a position of the server is somewhere else, for a file read by pages: an album of 300 pages. */
 class PagePositionRuleTest {
@@ -18,7 +17,7 @@ class PagePositionRuleTest {
     private fun server(page: Int?, percent: Double, afterSeconds: Long = 60) =
         ReadingPosition(
             albumFile, cfi = null, percent = percent,
-            updatedAt = (t0 + afterSeconds.seconds).toJavaInstant(), page = page,
+            updatedAt = (t0 + afterSeconds.seconds), page = page,
         )
 
     private fun local(page: Int?, percent: Double, afterSeconds: Long = 0) =

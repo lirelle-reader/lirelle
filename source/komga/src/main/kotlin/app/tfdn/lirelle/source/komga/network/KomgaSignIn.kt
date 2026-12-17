@@ -16,18 +16,19 @@ import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.awaitLoaded
 import app.tfdn.lirelle.source.komga.network.dto.OAuth2ProviderDto
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import retrofit2.HttpException
 
-/** When a key was made, as its comment says it: to the second, which keeps two keys of one device apart. */
-private val CommentTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+private const val YearDigits = 4
+private const val TwoDigits = 2
 
 /**
  * Signing in to a Komga server, and out of a Komga profile. Komga has no token for an app: by email and password
@@ -47,8 +48,8 @@ internal class KomgaSignIn(
     private val errors: KomgaErrors,
     deviceLabel: DeviceLabelProvider,
     private val revocation: KomgaRevocation,
-    now: () -> Instant = Instant::now,
-    zone: () -> ZoneId = ZoneId::systemDefault,
+    now: () -> Instant = Clock.System::now,
+    zone: () -> TimeZone = TimeZone::currentSystemDefault,
 ) : SourceSignIn,
     PastedKeySignIn by KomgaPastedKey(api, errors, KomgaProfiles(store, revocation)) {
 
@@ -145,4 +146,15 @@ internal class KomgaSignIn(
  * comment the account already gave a key, and two sign-ins of one device are never in the same second.
  */
 internal fun keyComment(deviceName: String, madeAt: LocalDateTime): String =
-    "Lirelle — $deviceName — ${madeAt.format(CommentTime)}"
+    "Lirelle — $deviceName — ${formatCommentTime(madeAt)}"
+
+/** When a key was made, as its comment says it: to the second, which keeps two keys of one device apart. */
+private fun formatCommentTime(at: LocalDateTime): String {
+    val y = at.year.toString().padStart(YearDigits, '0')
+    val mo = at.month.number.toString().padStart(TwoDigits, '0')
+    val d = at.day.toString().padStart(TwoDigits, '0')
+    val h = at.hour.toString().padStart(TwoDigits, '0')
+    val mi = at.minute.toString().padStart(TwoDigits, '0')
+    val s = at.second.toString().padStart(TwoDigits, '0')
+    return "$y-$mo-$d $h:$mi:$s"
+}

@@ -42,11 +42,12 @@ import app.tfdn.lirelle.core.library.model.BookJournalEntry
 import app.tfdn.lirelle.core.library.model.BookJournalStatus
 import app.tfdn.lirelle.core.ui.journal.formatJournalPosition
 import app.tfdn.lirelle.feature.book.R
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 internal const val JournalBlockTag = "book-journal-block"
 internal const val JournalWriteButtonTag = "book-journal-write"
@@ -387,5 +388,5 @@ internal fun JournalQuoteBlock(quote: String, maxLines: Int = Int.MAX_VALUE) {
 
 internal fun formatJournalDate(instant: Instant, locale: Locale = Locale.getDefault()): String {
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    return formatter.format(instant.atZone(ZoneId.systemDefault()).toLocalDate())
+    return formatter.format(instant.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate())
 }

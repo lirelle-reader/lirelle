@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.library.model.BookJournalDraft
 import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
-import java.time.Instant
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -124,7 +124,7 @@ internal class ReaderJournalPart(
                     positionPercent = editor.capturedPercent,
                     cfi = editor.capturedCfi,
                 ),
-                createdAt = Instant.now(),
+                createdAt = Clock.System.now(),
             )
             when (result) {
                 is ApiResult.Success -> {

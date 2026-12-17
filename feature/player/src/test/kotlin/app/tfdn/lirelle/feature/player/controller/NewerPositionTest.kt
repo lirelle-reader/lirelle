@@ -6,9 +6,8 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import app.tfdn.lirelle.feature.player.service.PlayerSessionExtras
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
-import kotlin.time.toKotlinInstant
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -28,7 +27,7 @@ class NewerPositionTest {
     /** A position of this device at 1:10 (or [assetId], [positionMs]), made at [at]. */
     private fun ownWrite(at: Instant, assetId: String = "a1", positionMs: Long = 70_000) = LocalPlayback(
         BookId("42"), assetId, positionMs, if (assetId == "a1") positionMs else 100_000 + positionMs,
-        at.toKotlinInstant(), operationId = "op-$at", contentVersion = "rev-1",
+        at, operationId = "op-$at", contentVersion = "rev-1",
     )
 
     private val closing = OfferedChapter(3, "Closing", 20_000)
@@ -68,7 +67,7 @@ class NewerPositionTest {
         runTest {
             val harness = listening()
             // A tick stored at 10:01 whose write was dropped; the last write the server took was at 8:00.
-            harness.store.put(ownWrite(later.plusSeconds(60)))
+            harness.store.put(ownWrite(later + 60.seconds))
             harness.conflicts.written(ownWrite(earlier), acknowledged = true)
             val state = harness.watched()
 
@@ -80,7 +79,7 @@ class NewerPositionTest {
     @Test
     fun `a state older than the last write the server took is not offered`() = runTest {
         val harness = listening()
-        harness.conflicts.written(ownWrite(later.plusSeconds(60)), acknowledged = true)
+        harness.conflicts.written(ownWrite(later + 60.seconds), acknowledged = true)
         val state = harness.watched()
 
         harness.controller.checkNewerPosition()
@@ -91,7 +90,7 @@ class NewerPositionTest {
     @Test
     fun `a state older than a write that may have been stored is not offered`() = runTest {
         val harness = listening()
-        harness.conflicts.written(ownWrite(later.plusSeconds(60)), acknowledged = false)
+        harness.conflicts.written(ownWrite(later + 60.seconds), acknowledged = false)
         val state = harness.watched()
 
         harness.controller.checkNewerPosition()
@@ -102,7 +101,7 @@ class NewerPositionTest {
     @Test
     fun `a state older than a position still waiting to be sent is not offered`() = runTest {
         val harness = listening()
-        harness.outbox.enqueue(ownWrite(later.plusSeconds(60)))
+        harness.outbox.enqueue(ownWrite(later + 60.seconds))
         val state = harness.watched()
 
         harness.controller.checkNewerPosition()
@@ -179,7 +178,7 @@ class NewerPositionTest {
     @Test
     fun `a conflict is offered, even when the device stored a later position`() = runTest {
         val harness = listening()
-        val dropped = ownWrite(later.plusSeconds(60))
+        val dropped = ownWrite(later + 60.seconds)
         harness.store.put(dropped)
         val state = harness.watched()
 
@@ -191,7 +190,7 @@ class NewerPositionTest {
     @Test
     fun `a conflict met while no screen was open is offered when one opens`() = runTest {
         val harness = listening()
-        val dropped = ownWrite(later.plusSeconds(60))
+        val dropped = ownWrite(later + 60.seconds)
         harness.store.put(dropped)
         harness.conflicts.dropped(dropped, SessionBooks.server(later))
 
@@ -204,7 +203,7 @@ class NewerPositionTest {
     @Test
     fun `a conflict whose state could not be read is read again`() = runTest {
         val harness = listening()
-        val dropped = ownWrite(later.plusSeconds(60))
+        val dropped = ownWrite(later + 60.seconds)
         harness.store.put(dropped)
         val state = harness.watched()
 
@@ -216,7 +215,7 @@ class NewerPositionTest {
     @Test
     fun `a conflict at the same place as the device is followed without a word`() = runTest {
         val harness = listening()
-        val dropped = ownWrite(later.plusSeconds(60), assetId = "a2", positionMs = 21_000)
+        val dropped = ownWrite(later + 60.seconds, assetId = "a2", positionMs = 21_000)
         harness.store.put(dropped)
         val state = harness.watched()
 
@@ -231,7 +230,7 @@ class NewerPositionTest {
     fun `a finished state standing is not offered, and two minutes of listening keep the device's position`() =
         runTest {
             val harness = listening()
-            val dropped = ownWrite(later.plusSeconds(60))
+            val dropped = ownWrite(later + 60.seconds)
             harness.store.put(dropped)
             val state = harness.watched()
 
@@ -264,7 +263,7 @@ class NewerPositionTest {
     @Test
     fun `going there ends the conflict`() = runTest {
         val harness = listening()
-        val dropped = ownWrite(later.plusSeconds(60))
+        val dropped = ownWrite(later + 60.seconds)
         harness.store.put(dropped)
         harness.watched()
         harness.conflicts.dropped(dropped, SessionBooks.server(later))
@@ -278,7 +277,7 @@ class NewerPositionTest {
     @Test
     fun `ignoring writes the device's position at once, over the server's version`() = runTest {
         val harness = listening()
-        val stored = ownWrite(later.plusSeconds(60))
+        val stored = ownWrite(later + 60.seconds)
         harness.store.put(stored)
         val state = harness.watched()
         harness.conflicts.dropped(stored, SessionBooks.server(later))
@@ -289,7 +288,7 @@ class NewerPositionTest {
         val written = harness.outbox.positions.single()
         assertThat(written.baseVersion).isEqualTo("v7")
         assertThat(written.bookTimeMs).isEqualTo(70_000)
-        assertThat(written.at).isEqualTo(Now.toKotlinInstant())
+        assertThat(written.at).isEqualTo(Now)
         assertThat(harness.kicks).isEqualTo(1)
         assertThat(harness.connection.sent).isEmpty()
         assertThat(state.value.newerPosition).isNull()
@@ -307,9 +306,9 @@ class NewerPositionTest {
         assertThat(state.value.newerPosition).isNull()
 
         harness.audio.playbackStateResult =
-            ApiResult.Success(SessionBooks.server(later.plusSeconds(600), version = "v8"))
+            ApiResult.Success(SessionBooks.server(later + 600.seconds, version = "v8"))
         harness.controller.checkNewerPosition()
-        assertThat(state.value.newerPosition).isEqualTo(OfferedListening(120_000, later.plusSeconds(600), closing))
+        assertThat(state.value.newerPosition).isEqualTo(OfferedListening(120_000, later + 600.seconds, closing))
     }
 
     @Test
@@ -318,12 +317,12 @@ class NewerPositionTest {
             val harness = listening()
             val state = harness.watched()
 
-            val dropped = ownWrite(later.plusSeconds(60))
+            val dropped = ownWrite(later + 60.seconds)
             harness.store.put(dropped)
             harness.conflicts.dropped(dropped, SessionBooks.server(later))
             // The player's ticks while the offer waits: two minutes of listening.
             (0L..120L step 5).forEach { seconds ->
-                harness.store.put(ownWrite(later.plusSeconds(60 + seconds), positionMs = 70_000 + seconds * 1_000))
+                harness.store.put(ownWrite(later + (60 + seconds).seconds, positionMs = 70_000 + seconds * 1_000))
                 harness.conflicts.ticked(BookId("42"), seconds * 1_000)
                 if (seconds == 60L) assertThat(state.value.newerPosition).isEqualTo(offered)
             }
@@ -338,7 +337,7 @@ class NewerPositionTest {
     @Test
     fun `an offer of the place playback is at already is followed without a word`() = runTest {
         val harness = listening()
-        val dropped = ownWrite(later.plusSeconds(60))
+        val dropped = ownWrite(later + 60.seconds)
         harness.store.put(dropped)
         val state = harness.watched()
         harness.conflicts.dropped(dropped, SessionBooks.server(later))

@@ -31,10 +31,11 @@ import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
 import app.tfdn.lirelle.core.ui.StarRatingDisplay
-import java.time.Duration
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.time.Duration
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toJavaYearMonth
 
 private val CoverWidth = 56.dp
 private const val Separator = " · "
@@ -64,7 +65,9 @@ internal fun MonthHeader(section: MonthSection, capabilities: HistoryCapabilitie
 }
 
 private fun monthName(month: YearMonth, locale: Locale): String =
-    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
+    month.toJavaYearMonth()
+        .format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+        .replaceFirstChar { it.titlecase(locale) }
 
 @Composable
 internal fun ReadRow(record: ReadRecord, capabilities: HistoryCapabilities, onOpen: (ReadId, BookId?) -> Unit) {

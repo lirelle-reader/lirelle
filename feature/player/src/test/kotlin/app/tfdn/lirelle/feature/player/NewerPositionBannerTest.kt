@@ -6,8 +6,10 @@ import androidx.compose.ui.test.onNodeWithText
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.feature.player.controller.OfferedChapter
 import app.tfdn.lirelle.feature.player.controller.OfferedListening
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,14 +36,14 @@ class NewerPositionBannerTest {
 
     @Test
     fun `written seconds ago, it was written just now`() {
-        show(offered(Duration.ofSeconds(20)))
+        show(offered(20.seconds))
 
         compose.onNodeWithText("Go to 1:23:04 (just now)").assertIsDisplayed()
     }
 
     @Test
     fun `written a little ahead of the device's clock, it was written just now too`() {
-        show(offered(Duration.ofSeconds(-30)))
+        show(offered((-30).seconds))
 
         compose.onNodeWithText("Go to 1:23:04 (just now)").assertIsDisplayed()
     }
@@ -49,7 +51,7 @@ class NewerPositionBannerTest {
     @Test
     @Config(qualifiers = "fr-w411dp-h891dp")
     fun `in French, the time ago starts in lower case inside the sentence`() {
-        show(offered(Duration.ofHours(2)))
+        show(offered(2.hours))
 
         compose.onNodeWithText("Aller à 1:23:04 (il y a 2 heures)").assertIsDisplayed()
     }
@@ -57,7 +59,7 @@ class NewerPositionBannerTest {
     @Test
     @Config(qualifiers = "fr-w411dp-h891dp")
     fun `in French, just now starts in lower case too`() {
-        show(offered(Duration.ofSeconds(5)))
+        show(offered(5.seconds))
 
         compose.onNodeWithText("Aller à 1:23:04 (à l’instant)").assertIsDisplayed()
     }
@@ -65,14 +67,14 @@ class NewerPositionBannerTest {
     @Test
     @Config(qualifiers = "fr-w411dp-h891dp")
     fun `in a book of parts, the part and the time in it are the place`() {
-        show(offered(Duration.ofSeconds(5), OfferedChapter(100, "Partie 100", 120_000)))
+        show(offered(5.seconds, OfferedChapter(100, "Partie 100", 120_000)))
 
         compose.onNodeWithText("Aller à Partie 100 · 2:00 (à l’instant)").assertIsDisplayed()
     }
 
     @Test
     fun `in a book with chapters of its own, the time in the book is the place`() {
-        show(offered(Duration.ofHours(2), OfferedChapter(3, "The Return of the Long Road", 120_000)))
+        show(offered(2.hours, OfferedChapter(3, "The Return of the Long Road", 120_000)))
 
         compose.onNodeWithText("Go to 1:23:04 (2 hours ago)").assertIsDisplayed()
     }

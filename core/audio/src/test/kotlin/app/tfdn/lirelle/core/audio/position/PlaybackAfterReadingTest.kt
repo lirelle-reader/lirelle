@@ -17,7 +17,6 @@ import org.junit.Test
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /**
  * The reading and the listening of a read-along book made without network, sent when it is back to a
@@ -67,7 +66,7 @@ class PlaybackAfterReadingTest : FlusherRig() {
         assertThat(server.calls)
             .containsExactly("reading", "reading", "listening refused", "listening 488000").inOrder()
         assertThat(server.state?.positionMs).isEqualTo(488_000)
-        assertThat(server.state?.capturedAt).isEqualTo(later.toJavaInstant())
+        assertThat(server.state?.capturedAt).isEqualTo(later)
         assertThat(conflicts).isEmpty()
         assertThat(outbox.positions).isEmpty()
         assertThat(readerOutbox.narrations).isEmpty()

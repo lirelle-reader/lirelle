@@ -3,8 +3,9 @@ package app.tfdn.lirelle.source.audiobookshelf.library
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -77,13 +78,13 @@ internal class AbsProgress(
 ) {
     private val lock = Mutex()
     private var known: AbsReadings? = null
-    private var readAt: Instant = Instant.MIN
+    private var readAt: Instant = Instant.DISTANT_PAST
     private var readFor: AbsWholeLibrary.Refresh? = null
 
     /** The account's readings, as read less than [Freshness] ago (and for [refresh], when given), or now. */
     suspend fun readings(refresh: AbsWholeLibrary.Refresh? = null): AbsReadings = lock.withLock {
         val asked = now()
-        known?.takeIf { Duration.between(readAt, asked) <= Freshness && (refresh == null || readFor === refresh) }
+        known?.takeIf { asked - readAt <= Freshness && (refresh == null || readFor === refresh) }
             ?: AbsReadings.of(read()).also {
                 known = it
                 readAt = asked
@@ -100,7 +101,7 @@ internal class AbsProgress(
 }
 
 /** How long the account's progress, once read, stands for what the server holds. */
-private val Freshness: Duration = Duration.ofSeconds(10)
+private val Freshness: Duration = 10.seconds
 
 private const val FullPercent = 100
 
@@ -114,8 +115,8 @@ private fun AbsMediaProgressDto.reading(): AbsReading {
             else -> ReadState.Unread
         },
         percent = furthest.percent(),
-        lastUpdate = lastUpdate?.let(Instant::ofEpochMilli),
-        startedAt = startedAt?.let(Instant::ofEpochMilli),
+        lastUpdate = lastUpdate?.let(Instant::fromEpochMilliseconds),
+        startedAt = startedAt?.let(Instant::fromEpochMilliseconds),
         ebookPercent = (ebookProgress ?: 0.0).percent(),
         listened = (currentTime ?: 0.0) > 0.0 || (progress ?: 0.0) > 0.0,
     )

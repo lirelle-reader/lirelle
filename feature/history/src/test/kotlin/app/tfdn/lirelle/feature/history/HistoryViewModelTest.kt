@@ -19,9 +19,10 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +35,7 @@ private class FakeHistory(override var capabilities: HistoryCapabilities = Histo
     val summaryCalls = mutableListOf<HistoryPeriod>()
     var failLog = false
     var failSummary = false
-    var pages: (Int) -> ReadPage = { offset -> page(offset, listOf(record(1, LocalDate.of(2026, 3, 5))), total = 1) }
+    var pages: (Int) -> ReadPage = { offset -> page(offset, listOf(record(1, LocalDate(2026, 3, 5))), total = 1) }
     var summary = summary(listOf(2026, 2025))
 
     override suspend fun log(
@@ -72,7 +73,7 @@ private fun record(id: Long, endedOn: LocalDate?) = ReadRecord(
     readNumber = null,
     progressPercent = null,
     sessions = null,
-    duration = Duration.ofMinutes(10),
+    duration = 10.minutes,
     rating = null,
     highlightCount = 0,
     journalCount = 0,
@@ -83,7 +84,7 @@ private fun page(offset: Int, records: List<ReadRecord>, total: Int, months: Lis
     ReadPage(records, months, total, offset, 30)
 
 private fun summary(years: List<Int>) =
-    ReadingSummary(years, ReadingTotals(3, 3, 900, 20, Duration.ofHours(30), null), null, emptyList())
+    ReadingSummary(years, ReadingTotals(3, 3, 900, 20, 30.hours, null), null, emptyList())
 
 class HistoryViewModelTest {
 
@@ -100,7 +101,7 @@ class HistoryViewModelTest {
         assertThat(state.years).containsExactly(2026, 2025).inOrder()
         assertThat(state.outcomes).containsExactly(ReadOutcome.Completed)
         val log = state.log as LogUi.Loaded
-        assertThat(log.sections.map { it.month }).containsExactly(YearMonth.of(2026, 3))
+        assertThat(log.sections.map { it.month }).containsExactly(YearMonth(2026, 3))
         assertThat(log.canLoadMore).isFalse()
     }
 
@@ -144,12 +145,12 @@ class HistoryViewModelTest {
 
     @Test
     fun `loading more keeps a month that spans two pages as one section`() = runTest {
-        val march = YearMonth.of(2026, 3)
-        val first = listOf(record(1, LocalDate.of(2026, 4, 2)), record(2, LocalDate.of(2026, 3, 30)))
-        val second = listOf(record(3, LocalDate.of(2026, 3, 1)), record(4, LocalDate.of(2026, 2, 9)))
+        val march = YearMonth(2026, 3)
+        val first = listOf(record(1, LocalDate(2026, 4, 2)), record(2, LocalDate(2026, 3, 30)))
+        val second = listOf(record(3, LocalDate(2026, 3, 1)), record(4, LocalDate(2026, 2, 9)))
         repo.pages = { offset ->
             if (offset == 0) {
-                page(0, first, total = 4, months = listOf(MonthBucket(march, 3, 500, Duration.ofHours(2))))
+                page(0, first, total = 4, months = listOf(MonthBucket(march, 3, 500, 2.hours)))
             } else {
                 page(offset, second, total = 4)
             }
@@ -162,7 +163,7 @@ class HistoryViewModelTest {
         val log = viewModel.state.value.log as LogUi.Loaded
         assertThat(repo.logCalls.last().offset).isEqualTo(2)
         assertThat(log.sections.map { it.month })
-            .containsExactly(YearMonth.of(2026, 4), march, YearMonth.of(2026, 2)).inOrder()
+            .containsExactly(YearMonth(2026, 4), march, YearMonth(2026, 2)).inOrder()
         assertThat(log.sections[1].rows.map { it.id }).containsExactly(ReadId("2"), ReadId("3")).inOrder()
         assertThat(log.sections[1].totals.pages).isEqualTo(500)
         assertThat(log.canLoadMore).isFalse()
@@ -197,7 +198,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `a rating change of a visible read updates its row`() = runTest {
-        val cache = ReadRecordCache().apply { put(listOf(record(1, LocalDate.of(2026, 3, 5)))) }
+        val cache = ReadRecordCache().apply { put(listOf(record(1, LocalDate(2026, 3, 5)))) }
         val viewModel = HistoryViewModel(repo, cache)
 
         cache.updateRating(ReadId("1"), 4.5f)
@@ -219,8 +220,8 @@ class HistoryViewModelTest {
 
     @Test
     fun `a failed load more flags the error, keeps the rows and clears on a success`() = runTest {
-        val first = listOf(record(1, LocalDate.of(2026, 4, 2)))
-        val second = listOf(record(2, LocalDate.of(2026, 3, 1)))
+        val first = listOf(record(1, LocalDate(2026, 4, 2)))
+        val second = listOf(record(2, LocalDate(2026, 3, 1)))
         repo.pages = { offset -> if (offset == 0) page(0, first, total = 2) else page(offset, second, total = 2) }
         val viewModel = HistoryViewModel(repo, ReadRecordCache())
         repo.failLog = true
@@ -246,9 +247,9 @@ class HistoryViewModelTest {
     @Test
     fun `a read shifted onto the next page by a book finished meanwhile is shown once`() = runTest {
         // A book finished elsewhere between two loads pushes the last row of the first page onto the second.
-        val first = listOf(record(1, LocalDate.of(2026, 4, 2)), record(2, LocalDate.of(2026, 3, 30)))
-        val second = listOf(record(2, LocalDate.of(2026, 3, 30)), record(3, LocalDate.of(2026, 3, 1)))
-        val third = listOf(record(4, LocalDate.of(2026, 2, 9)))
+        val first = listOf(record(1, LocalDate(2026, 4, 2)), record(2, LocalDate(2026, 3, 30)))
+        val second = listOf(record(2, LocalDate(2026, 3, 30)), record(3, LocalDate(2026, 3, 1)))
+        val third = listOf(record(4, LocalDate(2026, 2, 9)))
         repo.pages = { offset ->
             when (offset) {
                 0 -> page(0, first, total = 5)
@@ -296,7 +297,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `removing a read from history reloads both the summary and the log`() = runTest {
-        val cache = ReadRecordCache().apply { put(listOf(record(1, LocalDate.of(2026, 3, 5)))) }
+        val cache = ReadRecordCache().apply { put(listOf(record(1, LocalDate(2026, 3, 5)))) }
         val viewModel = HistoryViewModel(repo, cache)
         assertThat(repo.summaryCalls).hasSize(1)
         assertThat(repo.logCalls).hasSize(1)

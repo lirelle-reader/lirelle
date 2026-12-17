@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.SeriesId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 class SeriesArrangedTest {

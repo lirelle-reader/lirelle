@@ -13,7 +13,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.itemPath
 import app.tfdn.lirelle.source.audiobookshelf.testing.routeAnswer
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -70,7 +70,7 @@ class AbsBookmarksTest {
         val chapters = rig.manifests.kept(H2g2Id)!!.audio.chapters
         val expected = chapters.last { it.startMs <= 600_000 }.id
         assertThat(bookmarks.first().chapterId).isEqualTo(expected)
-        assertThat(bookmarks.first().createdAt).isEqualTo(Instant.ofEpochMilli(1795784070492))
+        assertThat(bookmarks.first().createdAt).isEqualTo(Instant.fromEpochMilliseconds(1795784070492))
         assertThat(bookmarks.map { it.updatedAt to it.note }.toSet()).containsExactly(null to null)
         assertThat(bookmarks.all { it.bookId == book }).isTrue()
     }

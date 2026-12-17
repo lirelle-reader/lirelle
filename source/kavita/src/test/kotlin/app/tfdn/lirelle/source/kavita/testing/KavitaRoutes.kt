@@ -11,10 +11,10 @@ import app.tfdn.lirelle.source.kavita.network.KavitaJson
 import app.tfdn.lirelle.source.kavita.network.KavitaKeyAuthorizer
 import app.tfdn.lirelle.source.kavita.reading.KavitaReader
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
-import java.time.Instant
-import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -73,7 +73,7 @@ internal class KavitaRoutes(private val server: MockWebServer) {
     fun library(
         session: FakeProfileSession = FakeProfileSession(kavitaSession(server.serverUrl)),
         clock: () -> Long = { 0L },
-        zone: ZoneId = ZoneId.of("Europe/Paris"),
+        zone: TimeZone = TimeZone.of("Europe/Paris"),
     ): KavitaLibrary = KavitaLibrary(
         session,
         KavitaApis(client(session), KavitaJson, KavitaLibraryApi::class.java),
@@ -96,7 +96,7 @@ internal class KavitaRoutes(private val server: MockWebServer) {
     /** A Kavita profile's reading on this server, asked as the profile's client asks, its time told by [now]. */
     fun reader(
         session: FakeProfileSession = FakeProfileSession(kavitaSession(server.serverUrl)),
-        now: () -> Instant = { Instant.EPOCH },
+        now: () -> Instant = { Instant.fromEpochMilliseconds(0) },
     ): KavitaReader = KavitaReader(
         session,
         readingApi(session),
@@ -113,7 +113,7 @@ internal class KavitaRoutes(private val server: MockWebServer) {
     fun history(
         session: FakeProfileSession = FakeProfileSession(kavitaSession(server.serverUrl)),
         cache: ReadRecordCache = ReadRecordCache(),
-        zone: ZoneId = ZoneId.of("Europe/Paris"),
+        zone: TimeZone = TimeZone.of("Europe/Paris"),
     ): KavitaHistory = KavitaHistory(
         session,
         readingApi(session),

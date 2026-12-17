@@ -1,10 +1,16 @@
 package app.tfdn.lirelle.feature.book.sessions
 
 import app.tfdn.lirelle.core.library.model.BookSessionsStats
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
 import kotlin.math.roundToLong
+import kotlin.time.Clock
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
 
 private const val MinProgressForEstimate = 1.0
 private const val MaxProgressForEstimate = 99.5
@@ -28,7 +34,7 @@ internal data class BookPaceEstimate(
  */
 internal fun estimateBookPace(
     stats: BookSessionsStats,
-    today: LocalDate = LocalDate.now(),
+    today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
 ): BookPaceEstimate? {
     val progress = stats.latestEndProgress
     val valid = progress != null &&
@@ -42,19 +48,19 @@ internal fun estimateBookPace(
         .roundToLong()
         .coerceAtLeast(MinRemainingSeconds)
 
-    val windowStart = today.minusDays(PaceWindowDays - 1)
-    val recentEntries = stats.dailySummary.filter { !it.day.isBefore(windowStart) && !it.day.isAfter(today) }
-    val activeEntries = recentEntries.ifEmpty { stats.dailySummary.filter { !it.day.isAfter(today) } }
+    val windowStart = today.minus((PaceWindowDays - 1).toInt(), DateTimeUnit.DAY)
+    val recentEntries = stats.dailySummary.filter { it.day in windowStart..today }
+    val activeEntries = recentEntries.ifEmpty { stats.dailySummary.filter { it.day <= today } }
     if (activeEntries.isEmpty()) return BookPaceEstimate(remainingSeconds, estimatedFinishDate = null)
 
     val firstDay = activeEntries.minOf { it.day }
-    val rawSpanDays = (ChronoUnit.DAYS.between(firstDay, today) + 1L).coerceAtLeast(1L)
+    val rawSpanDays = (firstDay.daysUntil(today).toLong() + 1L).coerceAtLeast(1L)
     val spanDays = if (recentEntries.isNotEmpty()) rawSpanDays.coerceAtMost(PaceWindowDays) else rawSpanDays
     val totalWindowSeconds = activeEntries.sumOf { it.totalMinutes }.toDouble() * SecondsPerMinute
     val avgDailySeconds = totalWindowSeconds / spanDays.toDouble()
     val finishDate = if (avgDailySeconds >= MinDailySecondsForEta) {
         val daysLeft = ceil(remainingSeconds.toDouble() / avgDailySeconds).toLong().coerceIn(1L, MaxEtaDays)
-        today.plusDays(daysLeft)
+        today.plus(daysLeft.toInt(), DateTimeUnit.DAY)
     } else {
         null
     }

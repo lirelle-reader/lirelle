@@ -29,8 +29,8 @@ import app.tfdn.lirelle.feature.player.controller.FinishedState
 import app.tfdn.lirelle.feature.player.controller.OfferedListening
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -258,7 +258,7 @@ class PlayerScreenTest {
     @Test
     fun `a newer position is offered with its age, to follow or to ignore`() {
         val now = Instant.parse("2026-11-15T12:00:00Z")
-        val offered = OfferedListening(bookTimeMs = (60 * 60 + 23 * 60 + 4) * 1_000L, now - Duration.ofHours(2))
+        val offered = OfferedListening(bookTimeMs = (60 * 60 + 23 * 60 + 4) * 1_000L, now - 2.hours)
         show(PlayerSamples.playing.copy(newerPosition = offered), now = now)
 
         compose.onNodeWithText("Go to 1:23:04 (2 hours ago)").assertIsDisplayed()

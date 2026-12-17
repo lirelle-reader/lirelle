@@ -21,8 +21,7 @@ import app.tfdn.lirelle.core.testing.sampleHighlight
 import app.tfdn.lirelle.feature.reader.bridge.TocEntry
 import app.tfdn.lirelle.feature.reader.web.testBook
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
-import kotlin.time.toKotlinInstant
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -68,10 +67,10 @@ class PanelTextFitTest(screen: String, language: String, fontScale: Float) {
 
     private val bookmarks = BookMarks(
         bookmarks = listOf(
-            sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", title = LongTitle, createdAt = Now.toKotlinInstant()),
-            sampleBookmark("b2", "epubcfi(/6/6!/4/2/1:0)", title = LongTitle, createdAt = OtherYear.toKotlinInstant())
+            sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", title = LongTitle, createdAt = Now),
+            sampleBookmark("b2", "epubcfi(/6/6!/4/2/1:0)", title = LongTitle, createdAt = OtherYear)
                 .copy(origin = MarkOrigin.Kobo, note = LongNote),
-            sampleBookmark("b3", "epubcfi(/6/8!/4/2/1:0)", title = "Short", createdAt = Now.toKotlinInstant())
+            sampleBookmark("b3", "epubcfi(/6/8!/4/2/1:0)", title = "Short", createdAt = Now)
                 .copy(origin = MarkOrigin.KoReader),
         ),
     )
@@ -79,7 +78,7 @@ class PanelTextFitTest(screen: String, language: String, fontScale: Float) {
     private val highlights = BookMarks(
         highlights = listOf(
             sampleHighlight("h1", "epubcfi(/6/4!/4/2,/1:0,/1:5)", text = LongPassage, note = LongNote)
-                .copy(createdAt = OtherYear.toKotlinInstant(), origin = MarkOrigin.KoReader),
+                .copy(createdAt = OtherYear, origin = MarkOrigin.KoReader),
             sampleHighlight("h2", "epubcfi(/6/6!/4/2,/1:0,/1:5)", text = "Short").copy(chapterTitle = LongChapter),
             sampleHighlight("h3", cfi = null, text = LongPassage).copy(chapterIndex = 2, origin = MarkOrigin.Kobo),
         ),

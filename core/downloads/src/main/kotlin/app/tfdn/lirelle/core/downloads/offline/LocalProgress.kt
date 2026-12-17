@@ -13,8 +13,6 @@ import app.tfdn.lirelle.core.reader.sync.ownPosition
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
 
 private const val FullPercent = 100
 
@@ -67,7 +65,7 @@ class LocalProgress @Inject constructor(
     }
 
     private suspend fun audio(book: DownloadedBook): Place? =
-        listeningOf(book)?.let { state -> state.capturedAt?.toKotlinInstant()?.let { Place(state.percentage, it) } }
+        listeningOf(book)?.let { state -> state.capturedAt?.let { Place(state.percentage, it) } }
 
     /**
      * Where the listening of the book is, as the device knows it: what the server would say, for a page built
@@ -83,7 +81,7 @@ class LocalProgress @Inject constructor(
             positionMs = latest.positionMs,
             percentage = (latest.bookTimeMs * FullPercent.toDouble() / length).coerceIn(0.0, FullPercent.toDouble()),
             completed = false,
-            capturedAt = latest.at.toJavaInstant(),
+            capturedAt = latest.at,
             // The version it was made over: none, when the device never knew one.
             version = latest.baseVersion.orEmpty(),
             contentVersion = latest.contentVersion,

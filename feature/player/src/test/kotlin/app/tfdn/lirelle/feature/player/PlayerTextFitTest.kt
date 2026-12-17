@@ -27,7 +27,8 @@ import app.tfdn.lirelle.feature.player.controller.OfferedChapter
 import app.tfdn.lirelle.feature.player.controller.OfferedListening
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,7 +89,7 @@ class PlayerTextFitTest(private val screen: String, private val language: String
         // In French, the part and the time in it; in English, the time in the book (the part is "Part 100").
         newerPosition = OfferedListening(
             25 * 60 * 60_000L,
-            now.minusSeconds(2 * 60 * 60L),
+            now - 2.hours,
             OfferedChapter(100, "Partie 100", 59 * 60_000L + 59_000L),
         ),
         offline = true,

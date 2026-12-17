@@ -20,9 +20,9 @@ import app.tfdn.lirelle.source.komga.testing.enqueueNoContent
 import app.tfdn.lirelle.source.komga.testing.pathText
 import app.tfdn.lirelle.source.komga.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
-import java.time.ZoneId
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -58,7 +58,7 @@ class KomgaProviderSignInTest {
             deviceLabel = DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
             revocation = KomgaRevocation(OkHttpClient(), KomgaJson),
             now = { Instant.parse("2026-11-22T09:15:30Z") },
-            zone = { ZoneId.of("Europe/Paris") },
+            zone = { TimeZone.of("Europe/Paris") },
         )
     }
 

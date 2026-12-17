@@ -13,7 +13,8 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -78,8 +79,8 @@ class AbsProgressTest {
 
         assertThat(ebook.state).isEqualTo(ReadState.Reading)
         assertThat(ebook.percent).isEqualTo(44)
-        assertThat(ebook.lastUpdate).isEqualTo(Instant.ofEpochMilli(1_795_438_469_090))
-        assertThat(ebook.startedAt).isEqualTo(Instant.ofEpochMilli(1_795_438_469_090))
+        assertThat(ebook.lastUpdate).isEqualTo(Instant.fromEpochMilliseconds(1_795_438_469_090))
+        assertThat(ebook.startedAt).isEqualTo(Instant.fromEpochMilliseconds(1_795_438_469_090))
 
         val both = AbsReadings.of(listOf(record("b", progress = 0.3, ebookProgress = 0.555)))
         assertThat(both.of("b")!!.percent).isEqualTo(55)
@@ -135,11 +136,11 @@ class AbsProgressTest {
         val progress = AbsProgress(read = { reads++; listOf(record("a", progress = 0.1 * reads)) }, now = { now })
 
         assertThat(progress.readings().of("a")!!.percent).isEqualTo(10)
-        now = Start.plusSeconds(10)
+        now = Start + 10.seconds
         assertThat(progress.readings().of("a")!!.percent).isEqualTo(10)
         assertThat(reads).isEqualTo(1)
 
-        now = Start.plusSeconds(11)
+        now = Start + 11.seconds
         assertThat(progress.readings().of("a")!!.percent).isEqualTo(20)
         assertThat(reads).isEqualTo(2)
     }

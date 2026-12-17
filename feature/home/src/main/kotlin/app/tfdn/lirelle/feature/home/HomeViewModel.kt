@@ -18,9 +18,9 @@ import app.tfdn.lirelle.core.session.profile.ProfileSignIn
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.toLoadable
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.Clock
-import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,7 +47,7 @@ data class HomeUiState(
     val rows: Map<HomeRowKind, Loadable<HomeRow>> = HomeRowKind.entries.loading(),
     val refreshing: Boolean = false,
     val refreshError: ApiError? = null,
-    val now: Instant = Instant.EPOCH,
+    val now: Instant = Instant.fromEpochMilliseconds(0),
     val listening: Map<BookId, BookListening> = emptyMap(),
     val expired: ExpiredSession? = null,
 ) {
@@ -78,7 +78,7 @@ class HomeViewModel @Inject constructor(
     private val kinds = HomeRowKind.entries.filter { it in capabilities.homeRows }
 
     private val mutableState = MutableStateFlow(
-        HomeUiState(rows = kinds.loading(), now = wallClock.instant(), expired = signIn.expired()),
+        HomeUiState(rows = kinds.loading(), now = wallClock.now(), expired = signIn.expired()),
     )
     val state: StateFlow<HomeUiState> = mutableState.asStateFlow()
     private val freshness = Freshness(clock)
@@ -135,7 +135,7 @@ class HomeViewModel @Inject constructor(
         val shown = state.value
         mutableState.value = HomeUiState(
             rows = kinds.loading(),
-            now = wallClock.instant(),
+            now = wallClock.now(),
             listening = shown.listening,
             expired = shown.expired,
         )
@@ -152,7 +152,7 @@ class HomeViewModel @Inject constructor(
             return
         }
         job?.cancel()
-        mutableState.update { it.copy(refreshing = true, refreshError = null, now = wallClock.instant()) }
+        mutableState.update { it.copy(refreshing = true, refreshError = null, now = wallClock.now()) }
         job = viewModelScope.launch {
             val error = fetch(::replaceIfLoaded)
             mutableState.update { it.copy(refreshing = false, refreshError = error) }
@@ -164,7 +164,7 @@ class HomeViewModel @Inject constructor(
      * if the reading changed meanwhile, or if it is old and nothing is being loaded.
      */
     fun onShown() {
-        mutableState.update { it.copy(now = wallClock.instant()) }
+        mutableState.update { it.copy(now = wallClock.now()) }
         if (follower.shown() || job?.isActive == true || !freshness.isStale()) return
         reloadQuietly()
     }

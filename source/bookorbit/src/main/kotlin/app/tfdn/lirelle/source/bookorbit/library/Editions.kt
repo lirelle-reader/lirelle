@@ -10,9 +10,8 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.BookDetailDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.EditionProgressDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.LinkedBookDto
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
-import java.time.Instant
-import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
+import kotlin.time.Instant
 
 private const val Present = "present"
 /** The dot stays with what comes before it: it never starts a line. */
@@ -85,8 +84,8 @@ private fun readRank(edition: LinkedBookDto): Int = when {
 
 /** Only compared between editions that were read: the others share the lowest value. */
 private fun readAt(edition: LinkedBookDto): Long = try {
-    edition.lastReadAt?.let { Instant.parse(it).toEpochMilli() } ?: Long.MIN_VALUE
-} catch (_: DateTimeParseException) {
+    edition.lastReadAt?.let { Instant.parse(it).toEpochMilliseconds() } ?: Long.MIN_VALUE
+} catch (_: IllegalArgumentException) {
     Long.MIN_VALUE
 }
 

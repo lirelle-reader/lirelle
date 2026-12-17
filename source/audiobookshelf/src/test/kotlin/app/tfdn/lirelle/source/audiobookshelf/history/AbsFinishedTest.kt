@@ -8,9 +8,9 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.LibraryRoutes
 import app.tfdn.lirelle.source.audiobookshelf.testing.fixtureBody
 import app.tfdn.lirelle.source.audiobookshelf.testing.libraryServer
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.ZoneId
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Before
@@ -37,7 +37,7 @@ class AbsFinishedTest {
     }
 
     private fun summary(period: HistoryPeriod): ReadingSummary {
-        val history = AbsHistory(libraryServer(server), ReadRecordCache(), zone = { ZoneId.of("Europe/Paris") })
+        val history = AbsHistory(libraryServer(server), ReadRecordCache(), zone = { TimeZone.of("Europe/Paris") })
         return (runBlocking { history.summary(period) } as ApiResult.Success).value
     }
 
@@ -50,7 +50,7 @@ class AbsFinishedTest {
         assertThat(summary.totals.books).isEqualTo(2)
         assertThat(summary.totals.pages).isEqualTo(0)
         assertThat(summary.totals.daysRead).isEqualTo(11)
-        assertThat(summary.totals.duration).isEqualTo(Duration.ofMillis(43_447_200))
+        assertThat(summary.totals.duration).isEqualTo(43_447_200.milliseconds)
         assertThat(summary.totals.averageRating).isNull()
         assertThat(summary.goal).isNull()
         assertThat(summary.records).isEmpty()

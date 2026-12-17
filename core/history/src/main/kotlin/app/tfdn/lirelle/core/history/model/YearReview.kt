@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.history.model
 
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** Annual reading totals in a [YearReview]. */
 data class YearReviewTotals(

@@ -29,7 +29,7 @@ import app.tfdn.lirelle.feature.book.download.KeptBookCheck
 import app.tfdn.lirelle.feature.book.download.complete
 import app.tfdn.lirelle.feature.book.download.downloaded
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule

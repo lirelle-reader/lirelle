@@ -3,8 +3,9 @@ package app.tfdn.lirelle.source.kavita.history
 import app.tfdn.lirelle.source.kavita.library.dto.HistoryChapterDto
 import app.tfdn.lirelle.source.kavita.library.dto.HistoryItemDto
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.LocalDate
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.datetime.LocalDate
 import org.junit.Test
 
 /** The reads of a book built from Kavita's reading sessions: one per completion, the real sessions' time in it. */
@@ -133,7 +134,7 @@ class KavitaReadsTest {
                 startedOn = LocalDate.parse("2026-11-10"),
                 endedOn = LocalDate.parse("2026-11-11"),
                 readNumber = 1,
-                duration = Duration.ofSeconds(300),
+                duration = 300.seconds,
                 sessions = 2,
             ),
             ChapterRead(
@@ -143,7 +144,7 @@ class KavitaReadsTest {
                 startedOn = LocalDate.parse("2026-11-10"),
                 endedOn = LocalDate.parse("2026-11-10"),
                 readNumber = 1,
-                duration = Duration.ofSeconds(300),
+                duration = 300.seconds,
                 sessions = 1,
             ),
         ).inOrder()
@@ -287,7 +288,7 @@ class KavitaReadsTest {
         startedOn = LocalDate.parse(started),
         endedOn = LocalDate.parse(ended),
         readNumber = readNumber,
-        duration = seconds?.let(Duration::ofSeconds),
+        duration = seconds?.seconds,
         sessions = sessions,
     )
 }

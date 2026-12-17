@@ -13,10 +13,12 @@ import app.tfdn.lirelle.source.audiobookshelf.library.asReadId
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsListeningStatsDto
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 private const val MillisPerSecond = 1000.0
 
@@ -31,7 +33,7 @@ internal fun List<AbsMediaProgressDto>.finishedBooks(): List<AbsMediaProgressDto
  * Turns finished records into the History's rows and sums (spec §6), naming each book as the app names it, against
  * the server at [serverUrl]; the days are told in [zone], the device's calendar.
  */
-internal class AbsFinished(serverUrl: String, private val zone: ZoneId) {
+internal class AbsFinished(serverUrl: String, private val zone: TimeZone) {
 
     private val books = AbsBooks(serverUrl)
     private val covers = AbsCovers(serverUrl)
@@ -99,7 +101,7 @@ internal class AbsFinished(serverUrl: String, private val zone: ZoneId) {
         )
     }
 
-    private fun dayOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+    private fun dayOf(millis: Long): LocalDate = Instant.fromEpochMilliseconds(millis).toLocalDateTime(zone).date
 
-    private fun seconds(value: Double): Duration = Duration.ofMillis((value * MillisPerSecond).toLong())
+    private fun seconds(value: Double): Duration = (value * MillisPerSecond).toLong().milliseconds
 }

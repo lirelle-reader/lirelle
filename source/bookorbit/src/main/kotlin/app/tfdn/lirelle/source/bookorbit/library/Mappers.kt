@@ -39,12 +39,8 @@ import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.seriesIdOf
 import app.tfdn.lirelle.source.bookorbit.network.shelfIdOf
 import java.net.URLEncoder
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeFormatterBuilder
-import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
+import kotlin.time.Instant
 
 private const val SeriesTileCovers = 3
 private const val FullPercent = 100
@@ -274,24 +270,23 @@ private fun versionQuery(version: String?): String =
  * "2017-08-20 10:05:17.785287+00": what the series list sends instead of an ISO instant. The
  * offset is read in the three forms a database writes it: `+05:30`, `+0530` and `+05`.
  */
-private val DatabaseTimestamp: DateTimeFormatter = DateTimeFormatterBuilder()
-    .append(DateTimeFormatter.ISO_LOCAL_DATE)
-    .appendLiteral(' ')
-    .append(DateTimeFormatter.ISO_LOCAL_TIME)
-    .appendPattern("[xxx][xx][x]")
-    .toFormatter()
+private val DatabaseTimestamp = Regex(
+    """^(?<date>\d{4}-\d{2}-\d{2}) (?<time>\d{2}:\d{2}:\d{2}(?:\.\d+)?)(?<off>[+-]\d{2})(?::?(?<min>\d{2}))?$""",
+)
 
 /** A time sent by the server, in either of its two forms; null when absent or unreadable. */
 internal fun instant(text: String?): Instant? = text?.let { isoInstant(it) ?: databaseInstant(it) }
 
 private fun isoInstant(text: String): Instant? = try {
     Instant.parse(text)
-} catch (_: DateTimeParseException) {
+} catch (_: IllegalArgumentException) {
     null
 }
 
-private fun databaseInstant(text: String): Instant? = try {
-    OffsetDateTime.parse(text, DatabaseTimestamp).toInstant()
-} catch (_: DateTimeParseException) {
-    null
+private fun databaseInstant(text: String): Instant? = DatabaseTimestamp.matchEntire(text)?.let { match ->
+    val date = match.groups["date"]?.value
+    val time = match.groups["time"]?.value
+    val offset = match.groups["off"]?.value
+    val minutes = match.groups["min"]?.value.orEmpty().ifEmpty { "00" }
+    if (date != null && time != null && offset != null) isoInstant("${date}T$time$offset:$minutes") else null
 }

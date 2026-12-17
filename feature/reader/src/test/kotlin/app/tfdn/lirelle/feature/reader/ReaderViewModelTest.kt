@@ -21,7 +21,7 @@ import app.tfdn.lirelle.feature.reader.bridge.PageDirection
 import app.tfdn.lirelle.feature.reader.bridge.PageErrorCode
 import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred

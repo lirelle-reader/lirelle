@@ -10,8 +10,8 @@ import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsSeriesDto
-import java.time.Instant
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 /**
  * The series of the library the Library shows, and a series' page, asked of [server] (spec §4 and §5). The list is
@@ -93,7 +93,8 @@ internal fun AbsRemote.series(
     bookCount = books.size,
     readCount = books.count { readings.state(it.id) == ReadState.Read },
     coverUrls = books.mapNotNull { this.books.cover(it) }.take(TileCovers),
-    lastAddedAt = (books.mapNotNull { it.addedAt }.maxOrNull() ?: series.addedAt)?.let(Instant::ofEpochMilli),
+    lastAddedAt = (books.mapNotNull { it.addedAt }.maxOrNull() ?: series.addedAt)
+        ?.let(Instant::fromEpochMilliseconds),
 )
 
 /** The order a series' books are asked in: their places in it. */

@@ -17,8 +17,7 @@ import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.time.Instant
-import kotlin.time.toKotlinInstant
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,7 +102,7 @@ class NarrationLoaderKeptTest {
             fileId = FileId("1"),
             place = NarrationPlace(0.0, "text/three.xhtml#s5", 3),
             percent = 10.0,
-            at = Instant.parse("2026-11-15T09:00:00Z").toKotlinInstant(),
+            at = Instant.parse("2026-11-15T09:00:00Z"),
         )
 
         val book = loader.load(BookId("42"), FileId("1"), NarrationStart.Resume)!!

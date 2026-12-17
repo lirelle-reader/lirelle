@@ -49,8 +49,8 @@ import app.tfdn.lirelle.core.ui.sheetListHeight
 import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.storyguide.StoryGuideModal
 import app.tfdn.lirelle.feature.reader.tts.TtsSettingsSheet
-import java.time.Instant
-import kotlin.time.toJavaInstant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 internal const val ReaderPanelTag = "reader-panel"
 
@@ -119,7 +119,7 @@ internal val ReaderUiState.panelWindowOpen: Boolean
 internal fun PanelWindows(state: ReaderUiState, actions: ReaderActions, now: Instant?) {
     when (state.openSheet) {
         ReaderSheet.Contents -> {
-            val opened = remember { Instant.now() }
+            val opened = remember { Clock.System.now() }
             ReaderPanel(state, actions, now = now ?: opened)
         }
         ReaderSheet.Search -> state.search?.let { SearchPanel(it, actions, state.undo) }
@@ -244,7 +244,7 @@ private fun BookmarkList(state: ReaderUiState, actions: ReaderActions, day: (Ins
             BookmarkRow(
                 bookmark = bookmark,
                 chapter = sectionLabel(bookmark.cfi, state.sectionLabels),
-                day = day(bookmark.createdAt.toJavaInstant()),
+                day = day(bookmark.createdAt),
                 onOpen = actions::goToMark,
                 onDelete = { actions.deleteBookmark(bookmark.id) },
             )
@@ -274,7 +274,7 @@ private fun NoteList(state: ReaderUiState, actions: ReaderActions, day: (Instant
             NoteRow(
                 highlight = highlight,
                 chapter = highlight.chapter(state.sectionLabels),
-                day = day(highlight.createdAt.toJavaInstant()),
+                day = day(highlight.createdAt),
                 onOpen = { open(highlight, actions) },
             )
         }

@@ -6,8 +6,9 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.ui.Loadable
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import org.junit.Test
 
 /** What each reading action's ring shows: the rows of the design's table, and which button is filled. */
@@ -175,7 +176,7 @@ class ActionRingsTest {
 
     @Test
     fun `a listening dated within the window after the reading comes from that reading, Read is filled`() {
-        listOf(Duration.ofMillis(1), Duration.ofSeconds(4), Duration.ofSeconds(5)).forEach { after ->
+        listOf(1.milliseconds, 4.seconds, 5.seconds).forEach { after ->
             assertWithMessage("the listening dated $after after the reading")
                 .that(filledKind(read(), listen(), readAt = earlier, listenAt = earlier + after))
                 .isEqualTo(ActionKind.Read)
@@ -184,7 +185,7 @@ class ActionRingsTest {
 
     @Test
     fun `a listening dated beyond the window after the reading, Listen is filled`() {
-        val justOver = earlier + Duration.ofSeconds(5) + Duration.ofMillis(1)
+        val justOver = earlier + 5.seconds + 1.milliseconds
 
         assertThat(filledKind(read(), listen(), readAt = earlier, listenAt = justOver)).isEqualTo(ActionKind.Listen)
     }

@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.testing.assertAllTextFits
 import app.tfdn.lirelle.feature.comics.screen.ScreenUnderTest
 import app.tfdn.lirelle.feature.comics.screen.deviceCases
 import app.tfdn.lirelle.feature.comics.screen.openAlbum
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -36,7 +36,6 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 private val TheBook = BookId("3")
 private val AlongFile = FileId("32")
@@ -83,9 +82,9 @@ class KeptPositionsTest {
                 fileId = AlongFile,
                 cfi = Cfi,
                 percent = percent,
-                updatedAt = minute?.let(::at)?.toJavaInstant(),
+                updatedAt = minute?.let(::at),
                 narration = place.takeIf { narrationMinute != null },
-                narrationUpdatedAt = narrationMinute?.let(::at)?.toJavaInstant(),
+                narrationUpdatedAt = narrationMinute?.let(::at),
             ),
         )
     }
@@ -94,7 +93,7 @@ class KeptPositionsTest {
         audio.playbackStateResult = ApiResult.Success(
             PlaybackState(
                 second.assetId, positionMs, 1.5, completed = false,
-                at(minute).toJavaInstant(), version, manifest.contentVersion,
+                at(minute), version, manifest.contentVersion,
             ),
         )
     }
@@ -129,7 +128,7 @@ class KeptPositionsTest {
     @Test
     fun `the page of a comic the server knows is kept with its position`() = runBlocking<Unit> {
         reader.positionResult = ApiResult.Success(
-            ReadingPosition(AlongFile, cfi = null, percent = 25.0, updatedAt = at(5).toJavaInstant(), page = 75),
+            ReadingPosition(AlongFile, cfi = null, percent = 25.0, updatedAt = at(5), page = 75),
         )
 
         keptPositions().refresh(detail)
@@ -144,7 +143,7 @@ class KeptPositionsTest {
             reader.positionResult =
                 ApiResult.Success(
                     ReadingPosition(
-                        FileId("41"), cfi = null, percent = 10.0, updatedAt = at(5).toJavaInstant(), page = 12,
+                        FileId("41"), cfi = null, percent = 10.0, updatedAt = at(5), page = 12,
                     ),
                 )
 
@@ -354,7 +353,7 @@ class KeptPositionsTest {
         audio.playbackStateResult = ApiResult.Success(
             PlaybackState(
                 "aud_unknown", 5_000, 1.5, completed = false,
-                at(5).toJavaInstant(), version = "v4", contentVersion = "x",
+                at(5), version = "v4", contentVersion = "x",
             ),
         )
 

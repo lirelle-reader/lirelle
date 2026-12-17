@@ -36,11 +36,13 @@ import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
-import java.time.Instant
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 @Suppress("TooManyFunctions")
 internal class DefaultReadingStatsRepository(
@@ -128,7 +130,7 @@ internal class DefaultReadingStatsRepository(
     )
 
     private fun toDayDetail(dto: ActivityDayDetailDto): ActivityDayDetail = ActivityDayDetail(
-        day = parseDate(dto.day) ?: LocalDate.now(),
+        day = parseDate(dto.day) ?: Clock.System.todayIn(TimeZone.currentSystemDefault()),
         totalSeconds = dto.totals.totalSeconds.roundToLong().coerceAtLeast(0L),
         readingSeconds = dto.totals.readingSeconds.roundToLong().coerceAtLeast(0L),
         listeningSeconds = dto.totals.listeningSeconds.roundToLong().coerceAtLeast(0L),
@@ -232,12 +234,12 @@ internal class DefaultReadingStatsRepository(
 
 private fun parseDate(raw: String): LocalDate? = try {
     LocalDate.parse(raw)
-} catch (_: DateTimeParseException) {
+} catch (_: IllegalArgumentException) {
     null
 }
 
 private fun parseInstant(raw: String): Instant? = try {
     Instant.parse(raw)
-} catch (_: DateTimeParseException) {
+} catch (_: IllegalArgumentException) {
     null
 }

@@ -2,7 +2,7 @@ package app.tfdn.lirelle.feature.comics.notes
 
 import app.tfdn.lirelle.core.reader.marks.HighlightColour
 import app.tfdn.lirelle.core.reader.marks.MarkId
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Maximum length of a comic page note, matching the EPUB reader's note limit. */
 internal const val ComicNoteMaxLength = 4_000

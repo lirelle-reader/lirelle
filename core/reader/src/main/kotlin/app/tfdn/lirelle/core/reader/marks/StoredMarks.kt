@@ -10,7 +10,6 @@ import app.tfdn.lirelle.core.library.model.ServerHighlight
 import app.tfdn.lirelle.core.reader.sync.InstantAsText
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
-import kotlin.time.toKotlinInstant
 
 /** How many books the store keeps the marks of, besides those with a change waiting. */
 private const val KeptBooks = 30
@@ -132,9 +131,9 @@ private fun StoredHighlight.highlight() = Highlight(
 )
 
 internal fun ServerBookmark.stored(id: String) =
-    StoredBookmark(id, this.id, cfi, title, note, origin, createdAt.toKotlinInstant())
+    StoredBookmark(id, this.id, cfi, title, note, origin, createdAt)
 
 internal fun ServerHighlight.stored(id: String) = StoredHighlight(
     id, this.id, cfi, text, color, style, note, chapterTitle, chapterIndex, origin, positionStatus,
-    createdAt.toKotlinInstant(), page = page,
+    createdAt, page = page,
 )

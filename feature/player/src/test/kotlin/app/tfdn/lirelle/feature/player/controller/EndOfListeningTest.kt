@@ -14,9 +14,9 @@ import app.tfdn.lirelle.feature.player.service.FinishedBook
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import app.tfdn.lirelle.feature.player.service.PlayerSessionExtras
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
-import kotlin.time.toKotlinInstant
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -137,7 +137,7 @@ class EndOfListeningTest {
         val harness = finished()
         harness.outbox.enqueue(
             LocalPlayback(
-                BookId("42"), "a2", 60_000, 160_000, Instant.EPOCH.toKotlinInstant(), contentVersion = "rev-1",
+                BookId("42"), "a2", 60_000, 160_000, Instant.fromEpochMilliseconds(0), contentVersion = "rev-1",
             ),
         )
         harness.controller.setRating(4f)
@@ -171,14 +171,14 @@ class EndOfListeningTest {
         harness.audio.saveResults = listOf(ApiResult.Success(PlaybackWriteResult.Saved(SessionBooks.server(Now))))
         val flusher = harness.flusher()
         harness.outbox.enqueue(
-            LocalPlayback(BookId("42"), "a1", 70_000, 70_000, Now.toKotlinInstant(), contentVersion = "rev-1"),
+            LocalPlayback(BookId("42"), "a1", 70_000, 70_000, Now, contentVersion = "rev-1"),
         )
         flusher.kick()
         assertThat(harness.baselines.of(BookId("42"))).isEqualTo(ReadingBaseline(ReadId("3")))
         // The end, in the car: the final position closes reading 9.
         harness.reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
         val end = LocalPlayback(
-            BookId("42"), "a2", 60_000, 160_000, Now.plusSeconds(90).toKotlinInstant(), contentVersion = "rev-1",
+            BookId("42"), "a2", 60_000, 160_000, Now + 90.seconds, contentVersion = "rev-1",
         )
         harness.outbox.enqueue(end)
         flusher.kick()

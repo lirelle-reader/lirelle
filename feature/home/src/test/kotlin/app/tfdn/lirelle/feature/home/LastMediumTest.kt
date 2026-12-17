@@ -4,8 +4,9 @@ import app.tfdn.lirelle.core.library.model.MediaProfile
 import app.tfdn.lirelle.core.testing.sampleBook
 import app.tfdn.lirelle.core.ui.BookMedium
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import org.junit.Test
 
 class LastMediumTest {
@@ -40,13 +41,13 @@ class LastMediumTest {
 
     @Test
     fun `the more recent of the reading and the listening wins`() {
-        assertThat(both.lastMedium(heard(readAt.plus(Duration.ofHours(1))))).isEqualTo(BookMedium.Listen)
-        assertThat(both.lastMedium(heard(readAt.minus(Duration.ofHours(1))))).isEqualTo(BookMedium.Read)
+        assertThat(both.lastMedium(heard(readAt + 1.hours))).isEqualTo(BookMedium.Listen)
+        assertThat(both.lastMedium(heard(readAt - 1.hours))).isEqualTo(BookMedium.Read)
     }
 
     @Test
     fun `a reading dated a moment after the listening is that listening, written by the server`() {
-        assertThat(both.lastMedium(heard(readAt.minus(Duration.ofSeconds(30))))).isEqualTo(BookMedium.Listen)
+        assertThat(both.lastMedium(heard(readAt - 30.seconds))).isEqualTo(BookMedium.Listen)
     }
 
     @Test

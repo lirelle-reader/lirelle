@@ -21,9 +21,7 @@ import app.tfdn.lirelle.core.testing.sampleComicDetail
 import app.tfdn.lirelle.feature.book.Openings
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.time.Instant as JavaInstant
 import kotlin.time.Instant
-import kotlin.time.toKotlinInstant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -74,11 +72,11 @@ class DownloadedPagesTest {
 
     @Test
     fun `the page of a downloaded book says when the device made the progress it shows`() = runTest {
-        val readOnDevice = JavaInstant.parse("2026-11-23T09:00:00Z")
+        val readOnDevice = Instant.parse("2026-11-23T09:00:00Z")
         val own = DownloadedPages(
             downloads,
             kept,
-            KeptPlaces(progress = { 11 }, own = { OwnProgress(35, readOnDevice.toKotlinInstant()) }),
+            KeptPlaces(progress = { 11 }, own = { OwnProgress(35, readOnDevice) }),
         )
         kept.details[BookId("12")] = detail
         downloads.kept.value = downloaded(complete(Text))
@@ -123,7 +121,7 @@ class DownloadedPagesTest {
     @Test
     fun `the page of a downloaded book is kept again, with where the server says the reading is`() = runTest {
         downloads.kept.value = downloaded(complete(Text))
-        val readAt = JavaInstant.parse("2026-03-01T20:00:00Z")
+        val readAt = Instant.parse("2026-03-01T20:00:00Z")
 
         pages.keep(detail, BookReading(42, readAt, totalSeconds = 7_200, sessionCount = 5))
         pages.keep(detail, reading = null)

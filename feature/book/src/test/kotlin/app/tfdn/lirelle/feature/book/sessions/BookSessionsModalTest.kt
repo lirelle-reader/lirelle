@@ -18,8 +18,12 @@ import app.tfdn.lirelle.core.library.model.BookSessionItem
 import app.tfdn.lirelle.core.library.model.BookSessionType
 import app.tfdn.lirelle.core.library.model.BookSessionsStats
 import app.tfdn.lirelle.core.library.model.BookSourceSlice
-import java.time.Instant
-import java.time.LocalDate
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.todayIn
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,31 +39,31 @@ class BookSessionsModalTest {
     @Test
     @Config(qualifiers = "fr-rFR-w360dp-h640dp")
     fun `french sessions modal renders cleanly at 2x font scale on narrow phone`() {
-        val today = LocalDate.now()
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         val stats = BookSessionsStats(
             totalSessions = 15,
             totalSeconds = 11820L,
             avgDurationSeconds = 788L,
             longestSessionSeconds = 3240L,
-            firstSessionAt = Instant.now().minusSeconds(86400L * 5),
+            firstSessionAt = Clock.System.now() - 5.days,
             latestEndProgress = 64.0,
             paceProgressDelta = 40.0,
             paceDurationSeconds = 7200L,
             dailySummary = listOf(
-                BookDailyMinutes(today.minusDays(2), 35),
-                BookDailyMinutes(today.minusDays(1), 45),
+                BookDailyMinutes(today.minus(2, DateTimeUnit.DAY), 35),
+                BookDailyMinutes(today.minus(1, DateTimeUnit.DAY), 45),
                 BookDailyMinutes(today, 25),
             ),
             progressPoints = listOf(
-                BookProgressPoint(today.minusDays(2), 20.0),
-                BookProgressPoint(today.minusDays(1), 45.0),
+                BookProgressPoint(today.minus(2, DateTimeUnit.DAY), 20.0),
+                BookProgressPoint(today.minus(1, DateTimeUnit.DAY), 45.0),
                 BookProgressPoint(today, 64.0),
             ),
             bySource = listOf(BookSourceSlice("kobo", 10860L, 12)),
         )
         val item = BookSessionItem(
             id = 1L,
-            startedAt = Instant.now(),
+            startedAt = Clock.System.now(),
             endedAt = null,
             durationSeconds = 900L,
             progressDelta = 4.0,

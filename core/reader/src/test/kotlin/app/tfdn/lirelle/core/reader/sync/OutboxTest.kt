@@ -17,7 +17,6 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 class OutboxTest {
 
@@ -27,7 +26,7 @@ class OutboxTest {
     private val at = Instant.parse("2026-11-14T10:00:00.5Z")
     private val position = LocalPosition(File12, "epubcfi(/6/4!/4/2/1:0)", 12.5, at)
     private val session =
-        ReadingSessionReport("s-1", at.toJavaInstant(), (at + 600.seconds).toJavaInstant(), 540, 3.5, 16.0)
+        ReadingSessionReport("s-1", at, (at + 600.seconds), 540, 3.5, 16.0)
     private val narration = LocalNarration(File12, NarrationPlace(95.25, "ch1.xhtml#s3", 2), 12.0, at)
 
     private fun outbox(dataStore: DataStore<Preferences>) = DataStoreOutbox(dataStore)
@@ -55,7 +54,7 @@ class OutboxTest {
     @Test
     fun `a session with a known id replaces the stored one`() = runBlocking<Unit> {
         val outbox = outbox(dataStores.create())
-        val longer = session.copy(endedAt = (at + 900.seconds).toJavaInstant(), activeSeconds = 800)
+        val longer = session.copy(endedAt = (at + 900.seconds), activeSeconds = 800)
         val other = session.copy(sessionId = "s-2")
 
         outbox.enqueueSession(File12, session)
@@ -176,7 +175,7 @@ class OutboxTest {
             PendingSession(
                 File12,
                 ReadingSessionReport(
-                    "s-0", start.toJavaInstant(), (start + 600.seconds).toJavaInstant(), 540, null, null,
+                    "s-0", start, (start + 600.seconds), 540, null, null,
                 ),
             ),
         )

@@ -19,7 +19,6 @@ import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock as JavaClock
 import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -87,9 +86,9 @@ class BookFollowersTest {
     fun `an audiobook's positions go to the playback writer, a narration's to the narration writer`() = runTest {
         val (playback, narrations) = writers()
 
-        assertThat(sinkOf(audiobook, playback, narrations, JavaClock.systemUTC()))
+        assertThat(sinkOf(audiobook, playback, narrations, Clock.System))
             .isInstanceOf(PlaybackSink::class.java)
-        assertThat(sinkOf(narration, playback, narrations, JavaClock.systemUTC()))
+        assertThat(sinkOf(narration, playback, narrations, Clock.System))
             .isInstanceOf(NarrationSink::class.java)
     }
 

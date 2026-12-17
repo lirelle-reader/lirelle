@@ -31,7 +31,7 @@ import app.tfdn.lirelle.core.history.model.YearReviewMonth
 import app.tfdn.lirelle.core.history.model.YearReviewPrevious
 import app.tfdn.lirelle.core.history.model.YearReviewStreak
 import app.tfdn.lirelle.core.history.model.YearReviewTotals
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,7 +65,7 @@ class ReadingStatsTabTest {
             calendar = ActivityCalendar(
                 year = 2026,
                 availableYears = listOf(2026, 2025),
-                days = listOf(ActivityDayPoint(LocalDate.of(2026, 12, 14), 1800, 1800, 0, 2)),
+                days = listOf(ActivityDayPoint(LocalDate(2026, 12, 14), 1800, 1800, 0, 2)),
             ),
             goal = ActivityGoal(
                 year = 2026,
@@ -83,7 +83,7 @@ class ReadingStatsTabTest {
         calendar = ActivityCalendar(
             year = 2026,
             availableYears = listOf(2026, 2025),
-            days = listOf(ActivityDayPoint(LocalDate.of(2026, 12, 14), 1800, 1800, 0, 2)),
+            days = listOf(ActivityDayPoint(LocalDate(2026, 12, 14), 1800, 1800, 0, 2)),
         ),
         genres = GenreTimeBreakdown(3600, listOf(GenreTimeItem("Science-fiction", 3600))),
     )
@@ -116,14 +116,14 @@ class ReadingStatsTabTest {
             yearReview = YearReview(
                 year = 2026,
                 partial = true,
-                throughDay = LocalDate.of(2026, 12, 15),
+                throughDay = LocalDate(2026, 12, 15),
                 totals = YearReviewTotals(19, 20, 1, 6420, 500000, 400000, 100000, 114, 773, 28, 12, 4),
                 previousYear = YearReviewPrevious(2025, 12, 300000),
                 months = listOf(YearReviewMonth(11, 72000, 60000, 12000, 4)),
                 busiestMonth = 11,
                 busiestWeekday = 0,
                 busiestHour = 22,
-                longestStreak = YearReviewStreak(114, LocalDate.of(2026, 8, 24), LocalDate.of(2026, 12, 15)),
+                longestStreak = YearReviewStreak(114, LocalDate(2026, 8, 24), LocalDate(2026, 12, 15)),
                 topBooks = listOf(YearReviewBookEntry(null, "Dune", listOf("Frank Herbert"), 36000)),
                 topGenres = listOf(YearReviewGenreEntry("Science-fiction", 180000, 9)),
                 topAuthors = listOf(YearReviewAuthorEntry("Frank Herbert", 72000, 2)),

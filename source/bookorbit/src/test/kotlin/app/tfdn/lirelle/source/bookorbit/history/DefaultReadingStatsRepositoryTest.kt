@@ -13,8 +13,8 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.enqueueJson
 import app.tfdn.lirelle.source.bookorbit.network.testing.pathText
 import app.tfdn.lirelle.source.bookorbit.network.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -121,7 +121,7 @@ class DefaultReadingStatsRepositoryTest {
         server.enqueueJson("""{"totalSeconds":3600,"genres":[{"genre":"Sci-Fi","totalSeconds":3600}]}""")
 
         val cal = repository.activityCalendar(2025) as ApiResult.Success
-        val day = repository.activityDay(LocalDate.of(2026, 12, 14)) as ApiResult.Success
+        val day = repository.activityDay(LocalDate(2026, 12, 14)) as ApiResult.Success
         val genres = repository.genreTime() as ApiResult.Success
 
         assertThat(cal.value.year).isEqualTo(2025)

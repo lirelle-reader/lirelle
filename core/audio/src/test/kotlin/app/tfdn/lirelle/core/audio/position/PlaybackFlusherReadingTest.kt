@@ -18,7 +18,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** The listening positions wait behind the reading, and go over what the server made of an older reading. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,7 +36,7 @@ class PlaybackFlusherReadingTest : FlusherRig() {
     }
 
     private fun readingStored(madeAt: Instant) =
-        reading.landedLate(madeAt, ApiResult.Success(SavedPosition(SaveOutcome.Saved, storedAt.toJavaInstant())))
+        reading.landedLate(madeAt, ApiResult.Success(SavedPosition(SaveOutcome.Saved, storedAt)))
 
     @Test
     fun `a listening position waits while a narration does, and goes once it has left`() = runTest {

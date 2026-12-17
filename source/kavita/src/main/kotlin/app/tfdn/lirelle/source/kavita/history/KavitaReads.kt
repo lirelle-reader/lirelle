@@ -3,12 +3,13 @@ package app.tfdn.lirelle.source.kavita.history
 import app.tfdn.lirelle.source.kavita.library.dto.HistoryChapterDto
 import app.tfdn.lirelle.source.kavita.library.dto.HistoryItemDto
 import app.tfdn.lirelle.source.kavita.library.utcInstant
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeParseException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 // The reads of Kavita's chapters, built from its reading sessions: the heart of a Kavita profile's History.
 
@@ -63,7 +64,7 @@ private class Entry(val item: HistoryItemDto, val chapter: HistoryChapterDto, va
 private fun entryOf(item: HistoryItemDto, chapter: HistoryChapterDto): Entry? {
     if (chapter.chapterId <= 0) return null
     val start = utcInstant(chapter.startTimeUtc) ?: utcInstant(item.startTimeUtc)
-    val day = localDay(item.localDate) ?: start?.atOffset(ZoneOffset.UTC)?.toLocalDate() ?: return null
+    val day = localDay(item.localDate) ?: start?.toLocalDateTime(TimeZone.UTC)?.date ?: return null
     return Entry(item, chapter, start, day)
 }
 
@@ -93,7 +94,7 @@ private fun readOf(span: List<Entry>, readNumber: Int): ChapterRead {
         endedOn = end.day,
         readNumber = readNumber,
         duration = real?.let { entries ->
-            Duration.ofSeconds(entries.sumOf { it.chapter.durationSeconds.coerceAtLeast(0) })
+            entries.sumOf { it.chapter.durationSeconds.coerceAtLeast(0) }.seconds
         },
         sessions = real?.map { it.item.sessionId }?.distinct()?.size,
     )
@@ -103,8 +104,8 @@ private fun readOf(span: List<Entry>, readNumber: Int): ChapterRead {
 private fun localDay(text: String?): LocalDate? {
     val date = text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     return try {
-        LocalDateTime.parse(date).toLocalDate()
-    } catch (_: DateTimeParseException) {
+        LocalDateTime.parse(date).date
+    } catch (_: IllegalArgumentException) {
         null
     }
 }

@@ -4,7 +4,6 @@ import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.network.ApiResult
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.toKotlinInstant
 
 /**
  * How far before the stamp of an add a highlight the server holds may have been made and still be
@@ -49,7 +48,7 @@ internal suspend fun MarksRepository.duplicateOf(
                     it.page == add.highlight.page &&
                     it.text == add.highlight.text &&
                     (add.highlight.page == null || it.note == add.highlight.note) &&
-                    it.createdAt.toKotlinInstant() >= since && it.id !in bound
+                    it.createdAt >= since && it.id !in bound
             }?.id,
         )
     }

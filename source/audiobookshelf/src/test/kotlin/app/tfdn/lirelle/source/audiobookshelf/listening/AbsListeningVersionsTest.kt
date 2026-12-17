@@ -19,7 +19,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedManifest
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedObject
 import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
@@ -84,7 +84,7 @@ class AbsListeningVersionsTest {
 
             val lastUpdate = recorded.getValue("lastUpdate").jsonPrimitive.long
             assertThat(state.version).isEqualTo(lastUpdate.toString())
-            assertThat(state.capturedAt).isEqualTo(Instant.ofEpochMilli(lastUpdate))
+            assertThat(state.capturedAt).isEqualTo(Instant.fromEpochMilliseconds(lastUpdate))
             assertThat(state.completed).isEqualTo(recorded.getValue("isFinished").jsonPrimitive.boolean)
             val manifest = rig.manifests.kept(itemId)!!
             assertThat(manifest.audio.assets.map { it.assetId }).contains(state.assetId)

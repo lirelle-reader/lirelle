@@ -21,8 +21,6 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
 
 /**
  * How the flusher insists.
@@ -74,7 +72,7 @@ private class Stamps(private val wall: Clock) {
     /** Only a write of ours that landed: the time of one the server kept is somebody else's. */
     fun remember(fileId: FileId, result: ApiResult<SavedPosition>) {
         val saved = (result as? ApiResult.Success)?.value?.takeIf { it.outcome == SaveOutcome.Saved }
-        saved?.storedAt?.toKotlinInstant()?.let { stored[fileId] = it }
+        saved?.storedAt?.let { stored[fileId] = it }
     }
 }
 
@@ -206,7 +204,7 @@ class OutboxFlusher(
             position.fileId,
             position.cfi,
             position.percent,
-            editedAt?.toJavaInstant(),
+            editedAt,
             position.page,
         )
         positionStamps.remember(position.fileId, result)
@@ -225,7 +223,7 @@ class OutboxFlusher(
             narration.fileId,
             narration.place,
             narration.percent,
-            editedAt?.toJavaInstant(),
+            editedAt,
         )
         narrationStamps.remember(narration.fileId, result)
         if (editedAt != null) reading?.landedLate(narration.at, result)

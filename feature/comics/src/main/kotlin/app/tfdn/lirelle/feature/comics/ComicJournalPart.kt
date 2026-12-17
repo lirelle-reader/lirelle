@@ -21,7 +21,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
-import java.time.Instant
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -115,7 +115,7 @@ internal class ComicJournalPart(
                     quote = editor.quote.takeIf { it.isNotBlank() },
                     positionPercent = editor.capturedPercent,
                 ),
-                createdAt = Instant.now(),
+                createdAt = Clock.System.now(),
             )
             when (result) {
                 is ApiResult.Success -> {

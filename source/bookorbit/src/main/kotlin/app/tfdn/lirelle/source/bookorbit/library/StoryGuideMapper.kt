@@ -17,7 +17,7 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.StoryJoinDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StorySpotDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StoryThroughDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StoryTieDto
-import java.time.Instant
+import kotlin.time.Instant
 
 internal object StoryGuideMapper {
 

@@ -21,8 +21,8 @@ import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
-import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -147,7 +147,7 @@ class AbsEbookFileTest {
         val session = FakeProfileSession(absSession("https://host.example/audiobookshelf"))
         val reader = AbsReader(
             libraryServer(server, session),
-            AbsProgress({ emptyList() }, Instant::now),
+            AbsProgress({ emptyList() }, Clock.System::now),
             MemoryEbookSights(),
             rig.files,
         )

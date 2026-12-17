@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.library.model.BookSessionType
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookSessionsPageDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import com.google.common.truth.Truth.assertThat
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import org.junit.Test
 
 class BookSessionsMapperTest {
@@ -37,7 +37,7 @@ class BookSessionsMapperTest {
         assertThat(page.stats.latestEndProgress).isEqualTo(66.2)
         assertThat(page.stats.paceProgressDelta).isEqualTo(42.5)
         assertThat(page.stats.paceDurationSeconds).isEqualTo(9000L)
-        assertThat(page.stats.dailySummary.single().day).isEqualTo(LocalDate.of(2026, 12, 15))
+        assertThat(page.stats.dailySummary.single().day).isEqualTo(LocalDate(2026, 12, 15))
         assertThat(page.stats.dailySummary.single().totalMinutes).isEqualTo(24)
         assertThat(page.stats.progressPoints.single().endProgress).isEqualTo(66.2)
         assertThat(page.stats.bySource.single().bucket).isEqualTo("kobo")

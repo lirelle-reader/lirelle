@@ -15,6 +15,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedShelfEntities
 import app.tfdn.lirelle.source.audiobookshelf.testing.title
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -63,7 +64,7 @@ class AbsHomeChangesTest {
     /** Time goes by: Home's shelves are no longer shared, and the libraries are read again. */
     private fun aMinuteLater() {
         rig.now += 61_000
-        rig.browse.instant = rig.browse.instant.plusSeconds(61)
+        rig.browse.instant += 61.seconds
     }
 
     private val livresTitles = recordedShelfEntities("personalized-livres", "recently-added").map { it.title }

@@ -24,9 +24,9 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.RecordDto
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.markIdOf
 import app.tfdn.lirelle.source.bookorbit.network.readIdOf
-import java.time.Duration
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 /** Maps the history wire types to the server-neutral models. */
 internal class HistoryMapper(serverUrl: String) {
@@ -48,7 +48,7 @@ internal class HistoryMapper(serverUrl: String) {
             books = dto.books,
             pages = dto.pages,
             daysRead = dto.daysRead,
-            duration = Duration.ofSeconds(dto.seconds),
+            duration = dto.seconds.seconds,
             averageRating = dto.averageRating,
         ),
         goal = dto.goal?.let(::goal),
@@ -79,7 +79,7 @@ internal class HistoryMapper(serverUrl: String) {
             readNumber = dto.readNumber.takeIf { outcome == ReadOutcome.Completed },
             progressPercent = dto.progressPercent,
             sessions = dto.sessions,
-            duration = Duration.ofSeconds(dto.seconds),
+            duration = dto.seconds.seconds,
             rating = normalizeRating(dto.ratingExact ?: dto.rating?.toDouble()),
             highlightCount = dto.highlightCount,
             journalCount = dto.journalCount,
@@ -91,7 +91,7 @@ internal class HistoryMapper(serverUrl: String) {
         month = runCatching { YearMonth.parse(dto.month) }.getOrNull(),
         reads = dto.reads,
         pages = dto.pages,
-        duration = Duration.ofSeconds(dto.seconds),
+        duration = dto.seconds.seconds,
     )
 
     private fun goal(dto: GoalDto) = ReadingGoal(dto.target, dto.reached, date(dto.metOn))

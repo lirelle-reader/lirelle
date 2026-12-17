@@ -11,8 +11,6 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
 
 /** An instant as ISO-8601 text, so that it comes back exactly as it was written. */
 internal object InstantAsText : KSerializer<Instant> {
@@ -93,8 +91,8 @@ internal fun StoredPosition.position() = LocalPosition(fileId, cfi, percent, at,
 internal fun PendingSession.stored() = StoredSession(
     fileId = fileId,
     sessionId = session.sessionId,
-    startedAt = session.startedAt.toKotlinInstant(),
-    endedAt = session.endedAt.toKotlinInstant(),
+    startedAt = session.startedAt,
+    endedAt = session.endedAt,
     activeSeconds = session.activeSeconds,
     progressDelta = session.progressDelta,
     endPercent = session.endPercent,
@@ -104,8 +102,8 @@ internal fun StoredSession.pending() = PendingSession(
     fileId,
     ReadingSessionReport(
         sessionId,
-        startedAt.toJavaInstant(),
-        endedAt.toJavaInstant(),
+        startedAt,
+        endedAt,
         activeSeconds,
         progressDelta,
         endPercent,

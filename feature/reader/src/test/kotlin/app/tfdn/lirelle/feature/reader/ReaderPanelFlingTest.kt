@@ -13,7 +13,7 @@ import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.ui.SheetGripTag
 import app.tfdn.lirelle.feature.reader.bridge.TocEntry
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

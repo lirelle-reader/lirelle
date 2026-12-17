@@ -9,7 +9,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsRemote
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
 import app.tfdn.lirelle.source.audiobookshelf.reading.dto.AbsEbookWriteDto
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * The ebook's places written to Audiobookshelf (spec 2026-11-29-069, §3). Audiobookshelf compares nothing on a
@@ -49,7 +49,7 @@ internal class AbsEbookWrites(
         val sent = AbsEbookWriteDto(
             ebookLocation = place.location,
             ebookProgress = place.progress,
-            lastUpdate = (editedAt ?: now()).toEpochMilli(),
+            lastUpdate = (editedAt ?: now()).toEpochMilliseconds(),
             isFinished = finishedMark(standing, place),
         )
         remote.api.saveEbookProgress(itemId, sent)
@@ -60,7 +60,7 @@ internal class AbsEbookWrites(
         } else {
             standing.with(sent)
         }
-        val storedAt = written.lastUpdate?.let(Instant::ofEpochMilli)
+        val storedAt = written.lastUpdate?.let(Instant::fromEpochMilliseconds)
         versions.wrote(itemId, place.version, storedAt ?: now())
         progress.remember(written)
         return SavedPosition(SaveOutcome.Saved, storedAt)
@@ -78,14 +78,14 @@ internal class AbsEbookWrites(
         place: AbsEbookPlace,
         editedAt: Instant,
     ): SavedPosition? {
-        val heldAt = standing?.lastUpdate?.let(Instant::ofEpochMilli)
+        val heldAt = standing?.lastUpdate?.let(Instant::fromEpochMilliseconds)
         val sight = versions.saw(itemId, standing, ticket)
         if (standing == null || !standing.hasEbookPlace) return null
         // The very place sent, its location and its progress: a write of this device whose answer was lost. Not the
         // end of a book the record does not hold finished: the write marks it.
         val held = standing.ebookVersion == place.version && finishedMark(standing, place) == null
         if (held) return SavedPosition(SaveOutcome.Saved, heldAt)
-        val elsewhere = !sight.wrote && sight.since.isAfter(editedAt)
+        val elsewhere = !sight.wrote && sight.since > editedAt
         return if (elsewhere) SavedPosition(SaveOutcome.Superseded, heldAt) else null
     }
 }

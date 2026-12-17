@@ -18,8 +18,6 @@ import app.tfdn.lirelle.core.library.model.SeriesRef
 import app.tfdn.lirelle.core.library.model.SeriesUnit
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
-import kotlin.time.toKotlinInstant
 
 /**
  * A book's page as kept with its first download: all the page shows, and where the server said the user was.
@@ -113,12 +111,12 @@ internal fun BookDetail.stored() = StoredDetail(
     language = language,
     isbn = isbn,
     libraryName = libraryName,
-    addedAt = addedAt?.toKotlinInstant(),
+    addedAt = addedAt,
     narrators = narrators,
     collections = collections,
     files = files.map { it.stored() },
     readState = readState?.name,
-    startedAt = startedAt?.toKotlinInstant(),
+    startedAt = startedAt,
     audioCoverUrl = audioCover?.url,
     audioCoverThumbnailUrl = audioCover?.thumbnailUrl,
     readerFileWithoutDownload = readerFileWithoutDownload?.id,
@@ -156,12 +154,12 @@ internal fun StoredDetail.detail() = BookDetail(
     language = language,
     isbn = isbn,
     libraryName = libraryName,
-    addedAt = addedAt?.toJavaInstant(),
+    addedAt = addedAt,
     narrators = narrators,
     collections = collections,
     files = files.mapNotNull { it.file() },
     readState = ReadState.entries.firstOrNull { it.name == readState },
-    startedAt = startedAt?.toJavaInstant(),
+    startedAt = startedAt,
     audioCover = audioCoverUrl?.let { url -> audioCoverThumbnailUrl?.let { MediumCover(url, it) } },
     pageDirection = PageDirection.entries.firstOrNull { it.name == pageDirection },
 ).let { read -> read.copy(readerFileWithoutDownload = read.files.firstOrNull { it.id == readerFileWithoutDownload }) }

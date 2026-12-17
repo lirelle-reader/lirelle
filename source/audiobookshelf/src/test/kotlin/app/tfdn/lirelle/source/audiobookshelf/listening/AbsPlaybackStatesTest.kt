@@ -21,7 +21,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.routeAnswer
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -107,7 +107,7 @@ class AbsPlaybackStatesTest {
         assertThat(state.percentage).isWithin(1e-6).of(16_432_300 * 100.0 / manifest.timeline.totalMs)
         assertThat(state.completed).isFalse()
         assertThat(state.version).isEqualTo(H2g2Version)
-        assertThat(state.capturedAt).isEqualTo(Instant.ofEpochMilli(1_795_697_669_090))
+        assertThat(state.capturedAt).isEqualTo(Instant.fromEpochMilliseconds(1_795_697_669_090))
         assertThat(state.contentVersion).isNull()
     }
 
@@ -212,13 +212,13 @@ class AbsPlaybackStatesTest {
                     "currentTime" to JsonPrimitive(bookMs / 1000.0),
                     "duration" to JsonPrimitive(totalMs / 1000.0),
                     "progress" to JsonPrimitive(bookMs.toDouble() / totalMs),
-                    "lastUpdate" to JsonPrimitive(Captured.toEpochMilli()),
+                    "lastUpdate" to JsonPrimitive(Captured.toEpochMilliseconds()),
                 ),
             ),
         )
         val saved = ((answer as ApiResult.Success).value as PlaybackWriteResult.Saved).state
-        assertThat(saved.version).isEqualTo(Captured.toEpochMilli().toString())
-        assertThat(saved.capturedAt).isEqualTo(Instant.ofEpochMilli(Captured.toEpochMilli()))
+        assertThat(saved.version).isEqualTo(Captured.toEpochMilliseconds().toString())
+        assertThat(saved.capturedAt).isEqualTo(Instant.fromEpochMilliseconds(Captured.toEpochMilliseconds()))
         assertThat(saved.assetId).isEqualTo(track5.ino)
         assertThat(saved.positionMs).isEqualTo(1_000)
         assertThat(saved.percentage).isWithin(1e-6).of(bookMs * 100.0 / totalMs)
@@ -228,12 +228,12 @@ class AbsPlaybackStatesTest {
     @Test
     fun `another app writing just after this write cannot pass for it`() {
         val progress = record()
-        progress.afterWrite = { it.with("lastUpdate", JsonPrimitive(Captured.toEpochMilli() + 40)) }
+        progress.afterWrite = { it.with("lastUpdate", JsonPrimitive(Captured.toEpochMilliseconds() + 40)) }
 
         val answer = save(write(baseVersion = H2g2Version))
 
         val saved = ((answer as ApiResult.Success).value as PlaybackWriteResult.Saved).state
-        assertThat(saved.version).isEqualTo(Captured.toEpochMilli().toString())
+        assertThat(saved.version).isEqualTo(Captured.toEpochMilliseconds().toString())
     }
 
     @Test
@@ -248,7 +248,7 @@ class AbsPlaybackStatesTest {
         assertThat(progressRequests()).containsExactly("GET", "PATCH", "GET").inOrder()
         val saved = ((answer as ApiResult.Success).value as PlaybackWriteResult.Saved).state
         assertThat(saved.completed).isTrue()
-        assertThat(saved.version).isEqualTo(Captured.toEpochMilli().toString())
+        assertThat(saved.version).isEqualTo(Captured.toEpochMilliseconds().toString())
     }
 
     @Test
@@ -364,7 +364,8 @@ class AbsPlaybackStatesTest {
         val after = runBlocking { rig.progress.readings() }
         val expected = ((track5.startMs + 1_000) * 100.0 / manifest.timeline.totalMs).toInt()
         assertThat(after.of(H2g2Id)!!.percent).isEqualTo(expected)
-        assertThat(after.of(H2g2Id)!!.lastUpdate).isEqualTo(Instant.ofEpochMilli(Captured.toEpochMilli()))
+        assertThat(after.of(H2g2Id)!!.lastUpdate)
+            .isEqualTo(Instant.fromEpochMilliseconds(Captured.toEpochMilliseconds()))
         assertThat(routes.requests("/api/me")).hasSize(1)
     }
 

@@ -30,8 +30,9 @@ import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import java.io.OutputStream
-import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import retrofit2.HttpException
@@ -52,7 +53,7 @@ internal class KavitaReader(
     private val library: KavitaApis<KavitaLibraryApi>,
     private val titles: KavitaTitles,
     private val errors: KavitaErrors,
-    now: () -> Instant = Instant::now,
+    now: () -> Instant = Clock.System::now,
 ) : ReaderRepository {
 
     private val server = KavitaReadingServer(session, reading, library)
@@ -195,7 +196,7 @@ private class KavitaPlaces(private val server: KavitaReadingServer, private val 
             editedAt == null -> null
             held.pageNum == place.pageNum && held.bookScrollId == place.bookScrollId ->
                 SavedPosition(SaveOutcome.Saved, heldAt)
-            heldAt.isAfter(editedAt) -> SavedPosition(SaveOutcome.Superseded, heldAt)
+            heldAt > editedAt -> SavedPosition(SaveOutcome.Superseded, heldAt)
             else -> null
         }
     }

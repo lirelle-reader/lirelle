@@ -15,7 +15,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.Instant
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -218,7 +218,7 @@ class BookJournalViewModel @AssistedInject constructor(
                             positionPercent = editor.capturedPercent,
                             positionSeconds = editor.capturedSeconds,
                         ),
-                        createdAt = Instant.now(),
+                        createdAt = Clock.System.now(),
                     )
                 }
                 when (result) {
@@ -258,7 +258,7 @@ class BookJournalViewModel @AssistedInject constructor(
                 when (repository.trash(bookId, clientId)) {
                     is ApiResult.Success -> _state.update { state ->
                         val moved = state.activeEntries.firstOrNull { it.clientId == clientId }
-                            ?.copy(deletedAt = Instant.now())
+                            ?.copy(deletedAt = Clock.System.now())
                         state.copy(
                             busyClientIds = state.busyClientIds - clientId,
                             activeEntries = state.activeEntries.filterNot { it.clientId == clientId },

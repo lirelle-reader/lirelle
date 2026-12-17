@@ -3,21 +3,24 @@ package app.tfdn.lirelle.feature.book.sessions
 import app.tfdn.lirelle.core.library.model.BookDailyMinutes
 import app.tfdn.lirelle.core.library.model.BookSessionsStats
 import com.google.common.truth.Truth.assertThat
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Test
 
 class BookSessionsPaceTest {
 
-    private val today = LocalDate.of(2026, 12, 15)
+    private val today = LocalDate(2026, 12, 15)
 
     private fun baseStats(
         latestEndProgress: Double? = 60.0,
         paceProgressDelta: Double = 40.0,
         paceDurationSeconds: Long = 7200L,
         dailySummary: List<BookDailyMinutes> = listOf(
-            BookDailyMinutes(today.minusDays(3), 30),
-            BookDailyMinutes(today.minusDays(2), 30),
-            BookDailyMinutes(today.minusDays(1), 30),
+            BookDailyMinutes(today.minus(3, DateTimeUnit.DAY), 30),
+            BookDailyMinutes(today.minus(2, DateTimeUnit.DAY), 30),
+            BookDailyMinutes(today.minus(1, DateTimeUnit.DAY), 30),
             BookDailyMinutes(today, 30),
         ),
     ) = BookSessionsStats(
@@ -41,7 +44,7 @@ class BookSessionsPaceTest {
         assertThat(estimate).isNotNull()
         // 40% left at 7200s / 40% = 7200s remaining; 30 min/day (1800s/day) => 4 days left
         assertThat(estimate!!.remainingSeconds).isEqualTo(7200L)
-        assertThat(estimate.estimatedFinishDate).isEqualTo(today.plusDays(4))
+        assertThat(estimate.estimatedFinishDate).isEqualTo(today.plus(4, DateTimeUnit.DAY))
     }
 
     @Test
@@ -56,9 +59,9 @@ class BookSessionsPaceTest {
     fun `fallback window without recent sessions uses full span denominator`() {
         // 28 entries of 30 min from today-34 .. today-7 (840 min over 35 days = 24 min/day = 1440 s/day).
         // 7200 s remaining / 1440 s/day = 5 days left.
-        val older = (7L..34L).map { BookDailyMinutes(today.minusDays(it), 30) }
+        val older = (7..34).map { BookDailyMinutes(today.minus(it, DateTimeUnit.DAY), 30) }
         val estimate = estimateBookPace(baseStats(dailySummary = older), today)
 
-        assertThat(estimate?.estimatedFinishDate).isEqualTo(today.plusDays(5))
+        assertThat(estimate?.estimatedFinishDate).isEqualTo(today.plus(5, DateTimeUnit.DAY))
     }
 }

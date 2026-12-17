@@ -6,7 +6,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 class NewerPositionRuleTest {
 
@@ -16,7 +15,7 @@ class NewerPositionRuleTest {
     private val rule = NewerPositionRule()
 
     private fun server(cfi: String?, percent: Double, afterSeconds: Long?) =
-        ReadingPosition(FileId("12"), cfi, percent, afterSeconds?.let { (t0 + it.seconds).toJavaInstant() })
+        ReadingPosition(FileId("12"), cfi, percent, afterSeconds?.let { (t0 + it.seconds) })
 
     private fun local(cfi: String?, percent: Double, afterSeconds: Long = 0) =
         LocalPosition(FileId("12"), cfi, percent, t0 + (afterSeconds).seconds)

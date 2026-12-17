@@ -9,9 +9,8 @@ import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.feature.reader.bridge.HostMessage
 import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toKotlinInstant
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -42,7 +41,7 @@ class ReaderReadAgainTest {
             val harness = harness()
             harness.repository.positionResult = ApiResult.Success(finished)
             harness.positions.put(
-                LocalPosition(FileId("1"), ThirdCfi, 100.0, checkNotNull(finished.updatedAt).toKotlinInstant()),
+                LocalPosition(FileId("1"), ThirdCfi, 100.0, checkNotNull(finished.updatedAt)),
             )
 
             harness.readingAgain()

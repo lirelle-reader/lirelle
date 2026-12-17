@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.source.kavita.library
 
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 class KavitaValuesTest {

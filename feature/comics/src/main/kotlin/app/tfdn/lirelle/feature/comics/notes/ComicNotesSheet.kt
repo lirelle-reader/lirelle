@@ -69,7 +69,8 @@ import app.tfdn.lirelle.feature.comics.ComicNotesActions
 import app.tfdn.lirelle.feature.comics.ComicReaderUiState
 import app.tfdn.lirelle.feature.comics.MinTarget
 import app.tfdn.lirelle.feature.comics.R
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 
 const val ComicNotesSheetTag = "comic-notes-sheet"
@@ -92,7 +93,7 @@ private val UndoMaxWidth = 560.dp
 internal fun ComicNotesSheet(
     state: ComicReaderUiState,
     actions: ComicNotesActions,
-    now: Instant = remember { Instant.now() },
+    now: Instant = remember { Clock.System.now() },
 ) {
     val days = rememberDayLabels()
     val currentPages = state.spread?.pages.orEmpty()

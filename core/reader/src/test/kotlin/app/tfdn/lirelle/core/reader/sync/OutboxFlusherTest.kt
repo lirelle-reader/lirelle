@@ -25,7 +25,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutboxFlusherTest {
@@ -36,7 +35,7 @@ class OutboxFlusherTest {
     private val file13 = FileId("13")
     private val position = LocalPosition(file12,"epubcfi(/6/4!/4/2/1:0)", 12.5, at)
     private val session =
-        ReadingSessionReport("s-1", at.toJavaInstant(), (at + 600.seconds).toJavaInstant(), 540, 3.5, 16.0)
+        ReadingSessionReport("s-1", at, (at + 600.seconds), 540, 3.5, 16.0)
     private val repository = FakeReaderRepository()
     private val outbox = InMemoryOutbox()
     private val changes = ReadingChanges()
@@ -106,7 +105,7 @@ class OutboxFlusherTest {
         runCurrent()
 
         assertThat(repository.calls).containsExactly("savePosition 12")
-        assertThat(repository.savedEditedAts).containsExactly(at.toJavaInstant())
+        assertThat(repository.savedEditedAts).containsExactly(at)
         assertThat(outbox.positions).isEmpty()
     }
 
@@ -129,7 +128,7 @@ class OutboxFlusherTest {
         flusher().kick()
         runCurrent()
 
-        assertThat(repository.savedEditedAts).containsExactly(at.toJavaInstant())
+        assertThat(repository.savedEditedAts).containsExactly(at)
     }
 
     @Test
@@ -143,14 +142,14 @@ class OutboxFlusherTest {
         advanceTimeBy(5.seconds)
         runCurrent()
 
-        assertThat(repository.savedEditedAts).containsExactly(null, at.toJavaInstant()).inOrder()
+        assertThat(repository.savedEditedAts).containsExactly(null, at).inOrder()
     }
 
     @Test
     fun `a late position is never dated before this device's last write as the server stamped it`() = runTest {
         // The server's clock is ten minutes ahead of the device's.
         val stamped = at + (600).seconds
-        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped.toJavaInstant()))
+        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped))
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()
@@ -164,14 +163,14 @@ class OutboxFlusherTest {
         runCurrent()
 
         assertThat(repository.savedEditedAts)
-            .containsExactly(null, (stamped + 1.milliseconds).toJavaInstant()).inOrder()
+            .containsExactly(null, (stamped + 1.milliseconds)).inOrder()
         assertThat(outbox.positions).isEmpty()
     }
 
     @Test
     fun `a late position made after the server's stamp keeps its own time`() = runTest {
         repository.savePositionResult =
-            ApiResult.Success(SavedPosition(SaveOutcome.Saved, (at - 600.seconds).toJavaInstant()))
+            ApiResult.Success(SavedPosition(SaveOutcome.Saved, (at - 600.seconds)))
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()
@@ -184,19 +183,19 @@ class OutboxFlusherTest {
         flusher.kick()
         runCurrent()
 
-        assertThat(repository.savedEditedAts).containsExactly(null, next.at.toJavaInstant()).inOrder()
+        assertThat(repository.savedEditedAts).containsExactly(null, next.at).inOrder()
     }
 
     @Test
     fun `the time of a position the server kept from elsewhere, or of another file, dates nothing`() = runTest {
         val stamped = at + (600).seconds
         repository.savePositionResult =
-            ApiResult.Success(SavedPosition(SaveOutcome.Superseded, stamped.toJavaInstant()))
+            ApiResult.Success(SavedPosition(SaveOutcome.Superseded, stamped))
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()
         runCurrent()
-        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped.toJavaInstant()))
+        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped))
         outbox.enqueuePosition(position.copy(fileId = file13))
         flusher.kick()
         runCurrent()
@@ -208,7 +207,7 @@ class OutboxFlusherTest {
         flusher.kick()
         runCurrent()
 
-        assertThat(repository.savedEditedAts.last()).isEqualTo(next.at.toJavaInstant())
+        assertThat(repository.savedEditedAts.last()).isEqualTo(next.at)
     }
 
     @Test

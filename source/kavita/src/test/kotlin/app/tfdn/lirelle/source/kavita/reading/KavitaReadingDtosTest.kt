@@ -13,7 +13,7 @@ import app.tfdn.lirelle.source.kavita.testing.enqueueJson
 import app.tfdn.lirelle.source.kavita.testing.fixtureBody
 import app.tfdn.lirelle.source.kavita.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import mockwebserver3.MockWebServer

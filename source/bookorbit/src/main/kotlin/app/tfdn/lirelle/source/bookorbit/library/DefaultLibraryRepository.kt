@@ -51,8 +51,8 @@ import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.libraryIdOf
 import java.io.IOException
-import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -291,7 +291,11 @@ internal class DefaultLibraryRepository(
         }
         val books = dated.books
         // One server row is already in order; a merge is ordered by last activity.
-        val ordered = if (parts.size > 1) books.sortedByDescending { it.lastActivityAt ?: Instant.MIN } else books
+        val ordered = if (parts.size > 1) {
+            books.sortedByDescending { it.lastActivityAt ?: Instant.DISTANT_PAST }
+        } else {
+            books
+        }
         // A merge of several server rows can hold more books than were asked for.
         val kept = ordered.take(limit)
         val keptIds = kept.mapTo(mutableSetOf()) { it.id }

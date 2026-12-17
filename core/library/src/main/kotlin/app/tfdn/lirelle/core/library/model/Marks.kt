@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.MarkId
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Where a mark was made. An origin the app does not know is [Web]. */
 enum class MarkOrigin { Web, KoReader, Kobo }

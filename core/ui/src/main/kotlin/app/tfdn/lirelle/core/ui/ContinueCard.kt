@@ -31,7 +31,8 @@ import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.CoverShape
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 const val ContinueWhenTag = "continue-when"
 
@@ -71,7 +72,7 @@ fun ContinueCard(
     onRead: () -> Unit,
     onListen: () -> Unit,
     modifier: Modifier = Modifier,
-    now: Instant = Instant.now(),
+    now: Instant = Clock.System.now(),
     lastMedium: BookMedium? = null,
 ) {
     val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded

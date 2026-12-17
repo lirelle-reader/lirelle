@@ -9,7 +9,7 @@ import app.tfdn.lirelle.source.kavita.library.dto.ChapterDto
 import app.tfdn.lirelle.source.kavita.library.dto.RecentlyUpdatedDto
 import app.tfdn.lirelle.source.kavita.library.dto.SeriesDto
 import app.tfdn.lirelle.source.kavita.network.answer
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -110,7 +110,8 @@ internal class KavitaHome(private val server: KavitaProfileServer, clock: () -> 
      */
     private suspend fun newest(remote: KavitaRemote, group: RecentlyUpdatedDto): BookSummary? {
         val detail = calls.orGone { remote.api.detail(group.seriesId) } ?: return null
-        val book = detail.books().maxByOrNull { utcInstant(it.chapter.createdUtc) ?: Instant.MIN } ?: return null
+        val book = detail.books().maxByOrNull { utcInstant(it.chapter.createdUtc) ?: Instant.DISTANT_PAST }
+            ?: return null
         val series = SeriesRefInfo(group.seriesId, group.seriesName.orEmpty()).takeUnless { detail.isLoneBook }
         return remote.mapper.summary(book, series, group.format)
     }

@@ -40,11 +40,15 @@ import app.tfdn.lirelle.core.library.model.BookDailyMinutes
 import app.tfdn.lirelle.core.library.model.BookProgressPoint
 import app.tfdn.lirelle.core.library.model.BookSessionsStats
 import app.tfdn.lirelle.feature.book.R
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 
 private val ChartHeight = 104.dp
 private val LightBarColor = Color(0xFF8FA2D6)
@@ -101,7 +105,7 @@ internal fun BookProgressChart(
     if (daily.isEmpty() && progress.size < 2) return
 
     val locale = LocalLocale.current.platformLocale
-    val today = remember { LocalDate.now() }
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val isDark = MaterialTheme.colorScheme.surface.luminance() < DarkSurfaceThreshold
     val palette = ChartPalette(
         barColor = if (isDark) DarkBarColor else LightBarColor,
@@ -114,7 +118,7 @@ internal fun BookProgressChart(
 
     val firstDay = listOfNotNull(daily.firstOrNull()?.day, progress.firstOrNull()?.day).minOrNull() ?: return
     val lastRealDay = listOfNotNull(daily.lastOrNull()?.day, progress.lastOrNull()?.day).maxOrNull() ?: return
-    val projectionDate = estimate?.estimatedFinishDate?.takeIf { progress.isNotEmpty() && it.isAfter(lastRealDay) }
+    val projectionDate = estimate?.estimatedFinishDate?.takeIf { progress.isNotEmpty() && it > lastRealDay }
     val lastPercent = (stats.latestEndProgress ?: progress.lastOrNull()?.endProgress ?: 0.0).roundToInt()
 
     val a11yText = if (projectionDate != null) {
@@ -162,8 +166,8 @@ private fun computeProjectionFraction(
     projectionDate: LocalDate?,
 ): Float {
     val proj = projectionDate ?: return 0f
-    val realDays = (ChronoUnit.DAYS.between(firstDay, lastRealDay) + 1L).coerceAtLeast(1L)
-    val projDays = ChronoUnit.DAYS.between(lastRealDay, proj).coerceAtLeast(1L)
+    val realDays = (firstDay.daysUntil(lastRealDay).toLong() + 1L).coerceAtLeast(1L)
+    val projDays = lastRealDay.daysUntil(proj).toLong().coerceAtLeast(1L)
     return (projDays.toFloat() / (realDays + projDays).toFloat())
         .coerceIn(MinProjectionWidthFraction, MaxProjectionWidthFraction)
 }
@@ -173,7 +177,7 @@ private fun DrawScope.drawCombinedChart(series: ChartSeries, palette: ChartPalet
     val chartBottom = size.height - 6.dp.toPx()
     val chartHeight = (chartBottom - chartTop).coerceAtLeast(1f)
 
-    val realDays = (ChronoUnit.DAYS.between(series.firstDay, series.lastRealDay) + 1L).coerceAtLeast(1L)
+    val realDays = (series.firstDay.daysUntil(series.lastRealDay).toLong() + 1L).coerceAtLeast(1L)
     val projFraction = computeProjectionFraction(series.firstDay, series.lastRealDay, series.projectionDate)
     val realWidth = size.width * (1f - projFraction)
 
@@ -202,7 +206,7 @@ private fun DrawScope.drawCombinedChart(series: ChartSeries, palette: ChartPalet
 }
 
 private fun dayToX(day: LocalDate, layout: ChartLayout): Float {
-    val dayIdx = ChronoUnit.DAYS.between(layout.firstDay, day).coerceIn(0L, layout.realDays - 1L)
+    val dayIdx = layout.firstDay.daysUntil(day).toLong().coerceIn(0L, layout.realDays - 1L)
     return if (layout.realDays == 1L) {
         layout.realWidth * MidGridFraction
     } else {
@@ -391,4 +395,4 @@ private fun LegendItem(indicator: @Composable () -> Unit, label: String) {
 }
 
 internal fun formatShortDate(date: LocalDate, locale: Locale): String =
-    date.format(DateTimeFormatter.ofPattern("d MMM", locale))
+    date.toJavaLocalDate().format(DateTimeFormatter.ofPattern("d MMM", locale))

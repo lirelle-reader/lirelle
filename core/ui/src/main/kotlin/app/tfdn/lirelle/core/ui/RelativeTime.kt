@@ -4,10 +4,11 @@ import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
-private val JustNowWithin: Duration = Duration.ofMinutes(1)
+private val JustNowWithin: Duration = 1.minutes
 
 /**
  * "2 hours ago", "yesterday": [at] as seen from [now], in the device's language. A date a little ahead
@@ -15,9 +16,12 @@ private val JustNowWithin: Duration = Duration.ofMinutes(1)
  */
 fun relativeTime(at: Instant, now: Instant, justNow: String? = null): String {
     val then = minOf(at, now)
-    if (justNow != null && Duration.between(then, now) < JustNowWithin) return justNow
-    return DateUtils.getRelativeTimeSpanString(then.toEpochMilli(), now.toEpochMilli(), DateUtils.MINUTE_IN_MILLIS)
-        .toString()
+    if (justNow != null && (now - then) < JustNowWithin) return justNow
+    return DateUtils.getRelativeTimeSpanString(
+        then.toEpochMilliseconds(),
+        now.toEpochMilliseconds(),
+        DateUtils.MINUTE_IN_MILLIS,
+    ).toString()
 }
 
 /**

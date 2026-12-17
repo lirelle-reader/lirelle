@@ -18,7 +18,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /**
  * The duplicate guard: an add is stamped before it is sent, and one whose answer was lost is
@@ -36,7 +35,7 @@ class MarksFlusherAddTest {
 
     /** What the server holds when an add landed but its answer was lost. */
     private fun landed(id: Long, createdAt: Instant) = serverHighlight(id).copy(
-        cfi = NewOne.cfi, text = NewOne.text, color = NewOne.color, createdAt = createdAt.toJavaInstant(),
+        cfi = NewOne.cfi, text = NewOne.text, color = NewOne.color, createdAt = createdAt,
     )
 
     /** Kicks a send of the add that fails without network: its answer, for all we know, was lost. */

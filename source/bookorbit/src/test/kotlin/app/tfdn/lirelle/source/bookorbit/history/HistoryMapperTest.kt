@@ -18,10 +18,10 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.RecordItemDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.RecordsDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.YearCountDto
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import org.junit.Test
-import java.time.Duration
-import java.time.LocalDate
-import java.time.YearMonth
 
 class HistoryMapperTest {
 
@@ -54,11 +54,11 @@ class HistoryMapperTest {
         assertThat(r.series?.index).isEqualTo("1")
         assertThat(r.coverUrl).isEqualTo("https://srv/api/v1/books/7/thumbnail?t=v+1")
         assertThat(r.detailCoverUrl).isEqualTo("https://srv/api/v1/books/7/cover?t=v+1")
-        assertThat(r.startedOn).isEqualTo(LocalDate.of(2026, 1, 2))
-        assertThat(r.endedOn).isEqualTo(LocalDate.of(2026, 1, 20))
+        assertThat(r.startedOn).isEqualTo(LocalDate(2026, 1, 2))
+        assertThat(r.endedOn).isEqualTo(LocalDate(2026, 1, 20))
         assertThat(r.outcome).isEqualTo(ReadOutcome.Completed)
         assertThat(r.readNumber).isEqualTo(2)
-        assertThat(r.duration).isEqualTo(Duration.ofSeconds(3600))
+        assertThat(r.duration).isEqualTo(3600.seconds)
         assertThat(r.sessions).isEqualTo(5)
         assertThat(r.rating).isEqualTo(4)
         assertThat(r.highlightCount).isEqualTo(3)
@@ -89,8 +89,8 @@ class HistoryMapperTest {
             ReadingHistoryMonthDto("undated", reads = 1),
         )
         val mapped = mapper.page(page(item(), months = months)).months!!
-        assertThat(mapped[0].month).isEqualTo(YearMonth.of(2026, 1))
-        assertThat(mapped[0].duration).isEqualTo(Duration.ofSeconds(60))
+        assertThat(mapped[0].month).isEqualTo(YearMonth(2026, 1))
+        assertThat(mapped[0].duration).isEqualTo(60.seconds)
         assertThat(mapped[1].month).isNull()
         assertThat(mapped[1].reads).isEqualTo(1)
     }
@@ -113,9 +113,9 @@ class HistoryMapperTest {
         assertThat(s.years).containsExactly(2026, 2025).inOrder()
         assertThat(s.totals.reads).isEqualTo(8)
         assertThat(s.totals.books).isEqualTo(7)
-        assertThat(s.totals.duration).isEqualTo(Duration.ofSeconds(7200))
+        assertThat(s.totals.duration).isEqualTo(7200.seconds)
         assertThat(s.totals.averageRating).isEqualTo(4.5)
-        assertThat(s.goal?.metOn).isEqualTo(LocalDate.of(2026, 6, 1))
+        assertThat(s.goal?.metOn).isEqualTo(LocalDate(2026, 6, 1))
         assertThat(s.goal?.target).isEqualTo(10)
         assertThat(s.records.map { it.kind }).containsExactly(RecordKind.LongestBook, RecordKind.Fastest).inOrder()
         assertThat(s.records[0].value).isEqualTo(900.0)

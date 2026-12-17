@@ -13,7 +13,7 @@ import app.tfdn.lirelle.feature.player.service.FakeKeptBookData
 import app.tfdn.lirelle.feature.player.service.LoadRequest
 import app.tfdn.lirelle.feature.player.service.NarrationStart
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 

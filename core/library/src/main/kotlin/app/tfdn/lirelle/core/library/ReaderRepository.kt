@@ -16,7 +16,7 @@ import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import java.io.OutputStream
-import java.time.Instant
+import kotlin.time.Instant
 
 /** What the reader asks the server and tells it. Percentages go from 0 to 100, as on the server. */
 interface ReaderRepository {

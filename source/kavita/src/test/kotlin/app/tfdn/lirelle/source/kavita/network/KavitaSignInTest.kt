@@ -43,9 +43,10 @@ import app.tfdn.lirelle.source.kavita.testing.oidcOnJson
 import app.tfdn.lirelle.source.kavita.testing.pathText
 import app.tfdn.lirelle.source.kavita.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -318,7 +319,7 @@ class KavitaSignInTest {
         }
 
         later.signInWithPassword(url, Username, Password)
-        now = now.plusSeconds(1)
+        now += 1.seconds
         later.signInWithPassword(url, Username, Password)
 
         val names = (1..4).map { server.takeRequest() }.filter { it.pathText().endsWith("/create-auth-key") }
@@ -486,7 +487,7 @@ class KavitaSignInTest {
 
     @Test
     fun `a sign-out leaves a profile of another kind, or one that is not current, as it is`() = runBlocking {
-        val tokens = Tokens("a", kotlin.time.Instant.DISTANT_FUTURE, "r", kotlin.time.Instant.DISTANT_FUTURE)
+        val tokens = Tokens("a", Instant.DISTANT_FUTURE, "r", Instant.DISTANT_FUTURE)
         val bookOrbit = bookOrbitSession(url, 1, tokens, Ann)
         store.current.value = Profile("p0", ServerKind.BookOrbit, bookOrbit)
         signIn.signOut("p0")

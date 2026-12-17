@@ -16,13 +16,10 @@ import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
-import kotlin.time.Clock as KotlinClock
-import kotlin.time.toKotlinInstant
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -60,16 +57,8 @@ class CountingPlaybackStore(private val inner: InMemoryPlaybackStore = InMemoryP
 }
 
 /** A wall clock that follows the test's virtual time. */
-class VirtualClock(private val now: () -> Long) : Clock() {
-    val kotlin: KotlinClock = object : KotlinClock {
-        override fun now() = instant().toKotlinInstant()
-    }
-
-    override fun instant(): Instant = Instant.parse("2026-11-15T21:00:00Z").plusMillis(now())
-
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId?): Clock = this
+class VirtualClock(private val nowMillis: () -> Long) : Clock {
+    override fun now(): Instant = Instant.parse("2026-11-15T21:00:00Z") + nowMillis().milliseconds
 }
 
 class FakeExactPause : ExactPause {
@@ -112,7 +101,7 @@ class PlaybackSessionLoopTest {
         timer = SleepTimer(monotonic)
         val sleep = SleepDriver(engine, navigator, timer, exactPause)
         val wall = VirtualClock { currentTime }
-        val sessions = ListeningSessions({ ListeningSessionClock(monotonic, wall.kotlin) }) { _, file, report ->
+        val sessions = ListeningSessions({ ListeningSessionClock(monotonic, wall) }) { _, file, report ->
             sent += file to report
         }
         val events = object : PlaybackSessionLoop.Events {

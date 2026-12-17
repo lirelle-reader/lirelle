@@ -29,7 +29,7 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.SmartScopeDto
 import app.tfdn.lirelle.source.bookorbit.library.testing.Fixtures
 import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 class MappersTest {

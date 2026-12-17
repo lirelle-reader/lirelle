@@ -10,7 +10,6 @@ import app.tfdn.lirelle.core.reader.sync.TestClocks
 import app.tfdn.lirelle.core.testing.FakeMarksRepository
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaInstant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -24,7 +23,7 @@ import kotlinx.coroutines.test.runCurrent
 internal class FlusherRig {
     val clocks = TestClocks()
     val marks = DataStoreMarks(MemoryDataStore(), clocks.wall)
-    val repository = FakeMarksRepository().apply { now = clocks.now.toJavaInstant() }
+    val repository = FakeMarksRepository().apply { now = clocks.now }
     val policy = RetryPolicy(firstWait = 5.seconds, longestWait = 40.seconds, unclearAttempts = 3)
 
     /** The books the flusher said it sent changes of, in order. */

@@ -14,7 +14,7 @@ import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.feature.player.controller.NarrationFailure
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi

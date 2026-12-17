@@ -11,6 +11,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.pagedItems
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -62,10 +63,10 @@ class AbsWholeLibraryTest {
         assertThat(libraries()).containsExactly("Livres", "BD").inOrder()
         routes.answer("/api/libraries", LivresAlone)
 
-        rig.instant = rig.instant.plusSeconds(60)
+        rig.instant += 60.seconds
         assertThat(libraries()).containsExactly("Livres", "BD").inOrder()
 
-        rig.instant = rig.instant.plusSeconds(1)
+        rig.instant += 1.seconds
         assertThat(libraries()).containsExactly("Livres")
         assertThat(routes.requests("/api/libraries")).hasSize(2)
     }

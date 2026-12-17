@@ -7,7 +7,8 @@ import app.tfdn.lirelle.core.library.model.BookJournalEntry
 import app.tfdn.lirelle.core.library.model.BookJournalStatus
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** In-memory [BookJournalRepository] for unit and Compose UI tests. */
 class FakeBookJournalRepository(
@@ -68,7 +69,7 @@ class FakeBookJournalRepository(
         val updated = entries[idx].copy(
             body = body.trim(),
             quote = quote?.trim()?.takeIf { it.isNotEmpty() },
-            updatedAt = Instant.now(),
+            updatedAt = Clock.System.now(),
         )
         entries[idx] = updated
         return ApiResult.Success(updated)
@@ -79,7 +80,7 @@ class FakeBookJournalRepository(
         val idx = entries.indexOfFirst { it.bookId == bookId && it.clientId == clientId }
         if (idx < 0) return ApiResult.Failure(ApiError.NotFound)
         if (entries[idx].deletedAt == null) {
-            entries[idx] = entries[idx].copy(deletedAt = Instant.now())
+            entries[idx] = entries[idx].copy(deletedAt = Clock.System.now())
         }
         return ApiResult.Success(Unit)
     }
@@ -88,7 +89,7 @@ class FakeBookJournalRepository(
         nextError?.let { return ApiResult.Failure(it) }
         val idx = entries.indexOfFirst { it.bookId == bookId && it.clientId == clientId && it.deletedAt != null }
         if (idx < 0) return ApiResult.Failure(ApiError.NotFound)
-        val restored = entries[idx].copy(deletedAt = null, updatedAt = Instant.now())
+        val restored = entries[idx].copy(deletedAt = null, updatedAt = Clock.System.now())
         entries[idx] = restored
         return ApiResult.Success(restored)
     }

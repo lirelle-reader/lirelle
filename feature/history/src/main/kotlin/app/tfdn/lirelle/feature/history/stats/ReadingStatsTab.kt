@@ -46,7 +46,7 @@ import app.tfdn.lirelle.core.history.model.GoalPaceStatus
 import app.tfdn.lirelle.core.history.model.WeekdayRhythm
 import app.tfdn.lirelle.feature.history.R
 import app.tfdn.lirelle.feature.history.achievements.AchievementSummaryCard
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import kotlin.math.roundToInt
 
 internal const val HistoryTabBarTag = "history-tab-bar"

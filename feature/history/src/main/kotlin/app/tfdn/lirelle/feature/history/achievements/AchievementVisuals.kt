@@ -31,11 +31,12 @@ import app.tfdn.lirelle.core.library.model.AchievementItem
 import app.tfdn.lirelle.core.library.model.AchievementRarity
 import app.tfdn.lirelle.feature.history.R
 import java.text.NumberFormat
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 private val CommonLight = Color(0xFF64748B)
 private val CommonDark = Color(0xFF94A3B8)
@@ -138,6 +139,6 @@ internal fun formatAwardDate(instant: Instant): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(Locale.getDefault())
         .withZone(ZoneId.systemDefault())
-        .format(instant)
+        .format(instant.toJavaInstant())
 
 internal fun formatCount(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)

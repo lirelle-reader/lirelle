@@ -7,7 +7,7 @@ import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.YearReview
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** Detailed reading activity statistics backed by the profile's server, when supported. */
 interface ReadingStatsRepository {

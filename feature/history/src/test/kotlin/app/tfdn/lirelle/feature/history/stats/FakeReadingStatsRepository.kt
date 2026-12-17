@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.YearReview
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** In-memory [ReadingStatsRepository] for unit tests in `feature:history`. */
 internal class FakeReadingStatsRepository(

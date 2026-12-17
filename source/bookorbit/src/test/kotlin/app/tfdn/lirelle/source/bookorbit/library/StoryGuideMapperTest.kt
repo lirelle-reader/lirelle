@@ -12,7 +12,7 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.StoryTextEntryDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StoryThroughDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.StoryTieDto
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import org.junit.Test
 
 class StoryGuideMapperTest {

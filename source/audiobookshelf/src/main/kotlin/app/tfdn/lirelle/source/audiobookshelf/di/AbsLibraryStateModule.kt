@@ -21,7 +21,7 @@ import app.tfdn.lirelle.source.audiobookshelf.reading.DataStoreAbsEbookSights
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import java.time.Instant
+import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 
 /** What the device's id begins with, as Komga's: the rest is the profile's id, drawn at random when it was made. */
@@ -47,12 +47,12 @@ internal object AbsLibraryStateModule {
     @Provides
     @ProfileScoped
     fun progress(server: AbsProfileServer): AbsProgress =
-        AbsProgress(read = { server.remote().api.me().mediaProgress }, now = Instant::now)
+        AbsProgress(read = { server.remote().api.me().mediaProgress }, now = Clock.System::now)
 
     /** The libraries and the whole lists the profile keeps of its server, the libraries for a minute. */
     @Provides
     @ProfileScoped
-    fun wholeLibrary(): AbsWholeLibrary = AbsWholeLibrary(now = Instant::now)
+    fun wholeLibrary(): AbsWholeLibrary = AbsWholeLibrary(now = Clock.System::now)
 
     /**
      * What the profile knows of its ebooks' places, in a file of its own folder, so that it outlives the process:

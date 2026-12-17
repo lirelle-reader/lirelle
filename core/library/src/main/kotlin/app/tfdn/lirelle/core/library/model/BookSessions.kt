@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.library.model
 
-import java.time.Instant
-import java.time.LocalDate
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 /** How a per-book session was spent. */
 enum class BookSessionType { Read, Listen, Tts }
