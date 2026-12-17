@@ -16,8 +16,7 @@ permissions:
 
 jobs:
   ios-build:
-    # Switch to xcode-27 once queue capacity improves / before Apple's April 2027 SDK deadline.
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
