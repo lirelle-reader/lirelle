@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -101,9 +102,19 @@ internal fun NotebookColorEditorContent(
     onSave: (Map<String, String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val draft = remember(hexes, initialNames) {
+    val draft = remember {
         mutableStateMapOf<String, String>().apply {
             hexes.forEach { hex -> put(hex, initialNames[hex].orEmpty()) }
+        }
+    }
+    val editedKeys = remember { mutableSetOf<String>() }
+    LaunchedEffect(hexes, initialNames) {
+        hexes.forEach { hex ->
+            if (hex !in editedKeys) {
+                draft[hex] = initialNames[hex].orEmpty()
+            } else if (hex !in draft) {
+                draft[hex] = ""
+            }
         }
     }
     Column(
@@ -139,6 +150,7 @@ internal fun NotebookColorEditorContent(
                 OutlinedTextField(
                     value = draft[hex].orEmpty(),
                     onValueChange = { value ->
+                        editedKeys.add(hex)
                         draft[hex] = value.take(NotebookRepository.MaxColorNameLength)
                     },
                     modifier = Modifier.weight(1f),
@@ -162,7 +174,12 @@ internal fun NotebookColorEditorContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedButton(
-                onClick = { hexes.forEach { draft[it] = "" } },
+                onClick = {
+                    hexes.forEach {
+                        editedKeys.add(it)
+                        draft[it] = ""
+                    }
+                },
                 enabled = !saving,
             ) {
                 WrappingLabel(stringResource(R.string.notebook_color_editor_reset))

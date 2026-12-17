@@ -108,6 +108,9 @@ fun RootNavHost(
                 historyOffered = { hiltViewModel<MoreViewModel>().history },
                 notebookOffered = {
                     val moreVm: MoreViewModel = hiltViewModel()
+                    LaunchedEffect(isOnline) {
+                        if (isOnline) moreVm.refreshNotebook()
+                    }
                     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                         moreVm.refreshNotebook()
                     }

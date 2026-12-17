@@ -171,6 +171,7 @@ internal class Reader(
         // told the sentence again, to go there at once.
         core.onFront = {
             if (core.current.narration.following == Following.On) narration.following.follow()
+            refreshAnnotationColorNames(services.notebook)
         }
         appearance.start()
         marks.start()
@@ -178,12 +179,15 @@ internal class Reader(
         tts.start()
         narration.start()
         opening.start()
-        if (services.notebook.supported) {
-            scope.launch {
-                val names = (services.notebook.annotationColorNames() as? ApiResult.Success)?.value.orEmpty()
-                if (names.isNotEmpty()) {
-                    core.update { it.copy(annotationColorNames = names) }
-                }
+        refreshAnnotationColorNames(services.notebook)
+    }
+
+    private fun refreshAnnotationColorNames(notebook: NotebookRepository) {
+        if (!notebook.supported) return
+        scope.launch {
+            val result = notebook.annotationColorNames()
+            if (result is ApiResult.Success) {
+                core.update { it.copy(annotationColorNames = result.value) }
             }
         }
     }

@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
@@ -91,8 +93,11 @@ fun NotebookRoute(
     viewModel: NotebookViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.supported, state.entriesLoading) {
-        if (!state.supported && !state.entriesLoading) onBack()
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(state.supported, state.entriesLoading, lifecycleState) {
+        if (!state.supported && !state.entriesLoading && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
+            onBack()
+        }
     }
     NotebookScreen(
         state = state,

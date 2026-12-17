@@ -216,7 +216,9 @@ internal class DefaultNotebookRepository(
             val response = remote.saveAnnotationColorNames(payload)
             if (!response.isSuccessful) {
                 val handled = checkSilentError(response) { colorsRouteMissing = true }
-                if (handled) throw HttpException(response)
+                if (handled) {
+                    throw HttpException(Response.error<ResponseBody>(HttpNotFound, "".toResponseBody()))
+                }
             }
         }
     }

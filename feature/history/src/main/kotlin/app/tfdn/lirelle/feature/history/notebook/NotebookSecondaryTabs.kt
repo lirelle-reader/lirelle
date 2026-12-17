@@ -192,7 +192,25 @@ internal fun NotebookReviewTab(
                 CircularProgressIndicator()
             }
             state.reviewError && deck == null -> NotebookErrorBlock(onRetry)
-            deck == null || deck.items.isEmpty() -> NotebookEmptyBlock(stringResource(R.string.notebook_review_empty))
+            deck == null || deck.items.isEmpty() -> Box(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.notebook_review_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = onShuffle, enabled = !state.reviewLoading) {
+                        Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                        WrappingLabel(stringResource(R.string.notebook_review_shuffle))
+                    }
+                }
+            }
             else -> {
                 val index = state.reviewIndex.coerceIn(0, deck.items.lastIndex)
                 val current = deck.items[index]

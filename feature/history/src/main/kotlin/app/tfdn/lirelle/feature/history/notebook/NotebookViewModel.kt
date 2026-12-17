@@ -78,8 +78,9 @@ class NotebookViewModel @Inject constructor(
 
     private var entriesGeneration = 0L
     private var booksLoaded = false
-    private var reviewLoaded = false
-    private var onThisDayLoaded = false
+    private var reviewLoadedDate: LocalDate? = null
+    private var onThisDayLoadedDate: LocalDate? = null
+    private var colorNamesSaved = false
 
     init {
         if (repository.supported) {
@@ -93,29 +94,32 @@ class NotebookViewModel @Inject constructor(
             val colorsDeferred = async { repository.annotationColorNames() }
             reloadEntriesAndOverview()
             val colors = (colorsDeferred.await() as? ApiResult.Success)?.value.orEmpty()
-            _state.update { it.copy(colorNames = colors) }
+            if (!colorNamesSaved) {
+                _state.update { it.copy(colorNames = colors) }
+            }
         }
     }
 
     fun selectTab(tab: NotebookTab) {
         _state.update { it.copy(activeTab = tab) }
+        val today = LocalDate.now()
         when (tab) {
             NotebookTab.Entries -> Unit
             NotebookTab.Books -> if (!booksLoaded) loadBooks()
-            NotebookTab.Review -> if (!reviewLoaded) loadDailyReview()
-            NotebookTab.OnThisDay -> if (!onThisDayLoaded) loadOnThisDay()
+            NotebookTab.Review -> if (reviewLoadedDate != today) loadDailyReview()
+            NotebookTab.OnThisDay -> if (onThisDayLoadedDate != today) loadOnThisDay()
         }
     }
 
     fun updateQuery(query: String) {
         _state.update { it.copy(filter = it.filter.copy(query = query)) }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun selectKind(kind: NotebookEntryKind?) {
         val kinds = if (kind == null) emptySet() else setOf(kind)
         _state.update { it.copy(filter = it.filter.copy(kinds = kinds)) }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun toggleColor(hex: String) {
@@ -124,23 +128,23 @@ class NotebookViewModel @Inject constructor(
             val next = if (upper in cur.filter.colors) cur.filter.colors - upper else cur.filter.colors + upper
             cur.copy(filter = cur.filter.copy(colors = next))
         }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun toggleStarred() {
         _state.update { cur -> cur.copy(filter = cur.filter.copy(starredOnly = !cur.filter.starredOnly)) }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun toggleHasNote() {
         _state.update { cur -> cur.copy(filter = cur.filter.copy(hasNoteOnly = !cur.filter.hasNoteOnly)) }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun selectSort(sort: NotebookSort) {
         if (_state.value.filter.sort == sort) return
         _state.update { cur -> cur.copy(filter = cur.filter.copy(sort = sort)) }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun filterByBook(book: NotebookBookLabel) {
@@ -151,14 +155,14 @@ class NotebookViewModel @Inject constructor(
                 filter = cur.filter.copy(bookId = book.id),
             )
         }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun clearBookFilter() {
         _state.update { cur ->
             cur.copy(activeBookTitle = null, filter = cur.filter.copy(bookId = null))
         }
-        reloadEntriesAndOverview()
+        reloadEntriesAndOverview(clearExisting = true)
     }
 
     fun loadMoreEntries() {
@@ -224,12 +228,19 @@ class NotebookViewModel @Inject constructor(
     }
 
     fun loadDailyReview() {
-        reviewLoaded = true
-        _state.update { it.copy(reviewLoading = true, reviewError = false, reviewShuffled = false) }
+        val today = LocalDate.now()
+        reviewLoadedDate = today
+        _state.update { it.copy(reviewLoading = true, reviewError = false) }
         viewModelScope.launch {
-            when (val res = repository.dailyReview(LocalDate.now().toString())) {
+            when (val res = repository.dailyReview(today.toString())) {
                 is ApiResult.Success -> _state.update {
-                    it.copy(reviewDeck = res.value, reviewIndex = 0, reviewLoading = false, reviewError = false)
+                    it.copy(
+                        reviewDeck = res.value,
+                        reviewIndex = 0,
+                        reviewShuffled = false,
+                        reviewLoading = false,
+                        reviewError = false,
+                    )
                 }
                 is ApiResult.Failure -> _state.update { it.copy(reviewLoading = false, reviewError = true) }
             }
@@ -237,13 +248,19 @@ class NotebookViewModel @Inject constructor(
     }
 
     fun shuffleReview() {
-        reviewLoaded = true
-        _state.update { it.copy(reviewLoading = true, reviewError = false, reviewShuffled = true) }
+        reviewLoadedDate = LocalDate.now()
+        _state.update { it.copy(reviewLoading = true, reviewError = false) }
         viewModelScope.launch {
             val seed = Random.nextInt(1, Int.MAX_VALUE)
             when (val res = repository.shuffleReview(seed, _state.value.filter)) {
                 is ApiResult.Success -> _state.update {
-                    it.copy(reviewDeck = res.value, reviewIndex = 0, reviewLoading = false, reviewError = false)
+                    it.copy(
+                        reviewDeck = res.value,
+                        reviewIndex = 0,
+                        reviewShuffled = true,
+                        reviewLoading = false,
+                        reviewError = false,
+                    )
                 }
                 is ApiResult.Failure -> _state.update { it.copy(reviewLoading = false, reviewError = true) }
             }
@@ -258,12 +275,12 @@ class NotebookViewModel @Inject constructor(
     }
 
     fun loadOnThisDay() {
-        onThisDayLoaded = true
+        val today = LocalDate.now()
+        onThisDayLoadedDate = today
         _state.update { it.copy(onThisDayLoading = true, onThisDayError = false) }
         viewModelScope.launch {
-            val today = LocalDate.now().toString()
             val tz = ZoneId.systemDefault().id
-            when (val res = repository.onThisDay(today, tz)) {
+            when (val res = repository.onThisDay(today.toString(), tz)) {
                 is ApiResult.Success -> _state.update {
                     it.copy(onThisDay = res.value, onThisDayLoading = false, onThisDayError = false)
                 }
@@ -283,8 +300,9 @@ class NotebookViewModel @Inject constructor(
     fun saveColorNames(draft: Map<String, String>) {
         _state.update { it.copy(colorEditorSaving = true, colorEditorError = false) }
         viewModelScope.launch {
-            when (repository.saveAnnotationColorNames(draft)) {
+            when (val res = repository.saveAnnotationColorNames(draft)) {
                 is ApiResult.Success -> {
+                    colorNamesSaved = true
                     val normalized = draft.entries
                         .mapNotNull { (k, v) ->
                             val t = v.trim().take(NotebookRepository.MaxColorNameLength)
@@ -300,17 +318,32 @@ class NotebookViewModel @Inject constructor(
                         )
                     }
                 }
-                is ApiResult.Failure -> _state.update {
-                    it.copy(colorEditorSaving = false, colorEditorError = true)
+                is ApiResult.Failure -> {
+                    val lockedOrMissing = res.error == ApiError.NotFound
+                    _state.update {
+                        it.copy(
+                            colorEditorSaving = false,
+                            colorEditorOpen = !lockedOrMissing,
+                            colorEditorError = !lockedOrMissing,
+                        )
+                    }
                 }
             }
         }
     }
 
-    fun reloadEntriesAndOverview() {
+    fun reloadEntriesAndOverview(clearExisting: Boolean = false) {
         val gen = ++entriesGeneration
         val filter = _state.value.filter
-        _state.update { it.copy(entriesLoading = true, entriesError = false) }
+        _state.update { cur ->
+            cur.copy(
+                entriesLoading = true,
+                entriesLoadingMore = false,
+                entriesError = false,
+                entries = if (clearExisting) emptyList() else cur.entries,
+                entriesNextCursor = if (clearExisting) null else cur.entriesNextCursor,
+            )
+        }
         viewModelScope.launch {
             val overviewDeferred = async { repository.overview(filter) }
             val entriesDeferred = async { repository.entries(filter) }
@@ -337,6 +370,8 @@ class NotebookViewModel @Inject constructor(
                     _state.update { cur ->
                         cur.copy(
                             supported = !unsupported,
+                            entries = emptyList(),
+                            entriesNextCursor = null,
                             entriesLoading = false,
                             entriesError = !unsupported,
                         )

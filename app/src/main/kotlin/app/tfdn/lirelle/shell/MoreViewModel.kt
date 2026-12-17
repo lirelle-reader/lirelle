@@ -55,6 +55,8 @@ class MoreViewModel @Inject constructor(
     )
     val notebook: StateFlow<NotebookMoreState> = _notebook.asStateFlow()
 
+    private var notebookRefreshGen = 0L
+
     init {
         refreshAchievements()
         refreshNotebook()
@@ -86,23 +88,22 @@ class MoreViewModel @Inject constructor(
 
     /** Refreshes the Notebook entry count shown on the More row (hidden silently when locked or 404). */
     fun refreshNotebook() {
+        val gen = ++notebookRefreshGen
         if (!notebookRepository.supported) {
             _notebook.value = NotebookMoreState(supported = false)
             return
         }
         viewModelScope.launch {
             when (val result = notebookRepository.overview()) {
-                is ApiResult.Success -> {
+                is ApiResult.Success -> if (gen == notebookRefreshGen && notebookRepository.supported) {
                     _notebook.value = NotebookMoreState(
                         supported = true,
                         entries = result.value.total,
                         books = result.value.books,
                     )
                 }
-                is ApiResult.Failure -> {
-                    if (result.error == ApiError.NotFound) {
-                        _notebook.value = NotebookMoreState(supported = false)
-                    }
+                is ApiResult.Failure -> if (gen == notebookRefreshGen && result.error == ApiError.NotFound) {
+                    _notebook.value = NotebookMoreState(supported = false)
                 }
             }
         }
