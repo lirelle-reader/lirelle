@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   ios-build:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -33,5 +33,6 @@ jobs:
             -scheme Lirelle \
             -configuration Debug \
             -destination "generic/platform=iOS Simulator" \
+            -arch arm64 \
             CODE_SIGNING_ALLOWED=NO \
             build
