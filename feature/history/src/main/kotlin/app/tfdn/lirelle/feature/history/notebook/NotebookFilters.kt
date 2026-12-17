@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.NotebookEntryKind
@@ -59,7 +60,13 @@ internal fun NotebookFiltersSection(
             onValueChange = callbacks.onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.notebook_search_placeholder)) },
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.notebook_search_placeholder),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = if (state.filter.query.isNotEmpty()) {
                 {

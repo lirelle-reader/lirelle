@@ -114,6 +114,11 @@ internal data class NotebookOnThisDayResponseDto(
 )
 
 @Serializable
-internal data class AnnotationColorNamesDto(
+internal data class AnnotationColorNamesPayloadDto(
     val names: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+internal data class AnnotationColorNamesDto(
+    val settings: AnnotationColorNamesPayloadDto = AnnotationColorNamesPayloadDto(),
 )

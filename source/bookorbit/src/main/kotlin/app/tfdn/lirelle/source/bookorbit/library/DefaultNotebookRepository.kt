@@ -17,6 +17,7 @@ import app.tfdn.lirelle.core.library.model.NotebookReviewDeck
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.library.dto.AnnotationColorNamesDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.AnnotationColorNamesPayloadDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookBookLabelDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookEntryDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
@@ -192,7 +193,7 @@ internal class DefaultNotebookRepository(
                 val handled = checkSilentError(response) { colorsRouteMissing = true }
                 if (handled) return@call emptyMap()
             }
-            response.body()?.names
+            response.body()?.settings?.names
                 ?.entries
                 ?.associate { (k, v) -> k.uppercase() to v }
                 .orEmpty()
@@ -211,7 +212,8 @@ internal class DefaultNotebookRepository(
             .take(NotebookRepository.MaxNamedColors)
             .toMap()
         return errors.call(CallKind.Authenticated) {
-            val response = remote.saveAnnotationColorNames(AnnotationColorNamesDto(names = sanitized))
+            val payload = AnnotationColorNamesDto(settings = AnnotationColorNamesPayloadDto(names = sanitized))
+            val response = remote.saveAnnotationColorNames(payload)
             if (!response.isSuccessful) {
                 val handled = checkSilentError(response) { colorsRouteMissing = true }
                 if (handled) throw HttpException(response)

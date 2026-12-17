@@ -9,7 +9,7 @@
     <string name="notebook_tab_review">Révision</string>
     <string name="notebook_tab_on_this_day">Ce jour-là</string>
 
-    <string name="notebook_search_placeholder">Rechercher notes, citations, livres…</string>
+    <string name="notebook_search_placeholder">Rechercher…</string>
     <string name="notebook_search_clear">Effacer la recherche</string>
     <string name="notebook_filter_section_kinds">Types</string>
     <string name="notebook_filter_section_colors">Couleurs</string>

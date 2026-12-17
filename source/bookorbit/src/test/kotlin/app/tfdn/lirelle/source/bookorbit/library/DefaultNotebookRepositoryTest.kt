@@ -117,7 +117,7 @@ class DefaultNotebookRepositoryTest {
     @Test
     fun `reads and saves custom annotation color names`() = runTest {
         enqueueVersion()
-        server.enqueue(MockResponse(body = """{"names":{"#facc15":"Quotes","#38bdf8":"Ideas"}}"""))
+        server.enqueue(MockResponse(body = """{"settings":{"names":{"#facc15":"Quotes","#38bdf8":"Ideas"}}}"""))
         val names = (repository.annotationColorNames() as ApiResult.Success).value
         assertEquals(mapOf("#FACC15" to "Quotes", "#38BDF8" to "Ideas"), names)
 
@@ -128,8 +128,9 @@ class DefaultNotebookRepositoryTest {
         server.takeRequest() // GET
         val putReq = server.takeRequest()
         assertEquals("PUT", putReq.method)
-        assertTrue(putReq.body?.utf8().orEmpty().contains(""""#FACC15":"Key quotes""""))
-        assertFalse(putReq.body?.utf8().orEmpty().contains("#4ADE80"))
+        val putBody = putReq.body?.utf8().orEmpty()
+        assertTrue(putBody.contains(""""settings":{"names":{"#FACC15":"Key quotes"}}"""))
+        assertFalse(putBody.contains("#4ADE80"))
     }
 
     @Test
