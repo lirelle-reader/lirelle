@@ -17,11 +17,11 @@ import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlin.time.Instant
 
 private val Book = BookId("7")
 private val OtherBook = BookId("8")
@@ -47,14 +47,14 @@ class RegistryKeptPagesTest {
             files = pageFiles(AlbumFile, PagedKind.Comic, pages, version),
             fileId = AlbumFile,
             version = version,
-            askedAt = Instant.EPOCH,
+            askedAt = Instant.fromEpochSeconds(0),
             removing = removing,
             keptPages = pages,
         )
 
     /** Records [record] for the book, its files in their places but those of [missing]. */
     private suspend fun keep(record: FormatRecord, missing: Set<String> = emptySet()) {
-        registry.update(Book) { DownloadedBook(Book, listOf(record), Instant.EPOCH, lastOpenedAt = null) }
+        registry.update(Book) { DownloadedBook(Book, listOf(record), Instant.fromEpochSeconds(0), lastOpenedAt = null) }
         files.bookDir(Book).deleteRecursively()
         record.files.filterNot { it.name in missing }.forEach { planned ->
             val file = files.file(Book, record.format, planned.name)

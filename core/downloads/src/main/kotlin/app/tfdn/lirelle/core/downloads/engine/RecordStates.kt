@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Where a run writes how far it is. A record is only changed while it is the one the run was given and still to

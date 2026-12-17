@@ -3,8 +3,10 @@ package app.tfdn.lirelle.core.reader.sync
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 /** Whether a position of the server is somewhere else, for a file read by pages: an album of 300 pages. */
 class PagePositionRuleTest {
@@ -14,10 +16,13 @@ class PagePositionRuleTest {
     private val albumFile = FileId("31")
 
     private fun server(page: Int?, percent: Double, afterSeconds: Long = 60) =
-        ReadingPosition(albumFile, cfi = null, percent = percent, updatedAt = t0.plusSeconds(afterSeconds), page = page)
+        ReadingPosition(
+            albumFile, cfi = null, percent = percent,
+            updatedAt = (t0 + afterSeconds.seconds).toJavaInstant(), page = page,
+        )
 
     private fun local(page: Int?, percent: Double, afterSeconds: Long = 0) =
-        LocalPosition(albumFile, cfi = null, percent = percent, at = t0.plusSeconds(afterSeconds), page = page)
+        LocalPosition(albumFile, cfi = null, percent = percent, at = t0 + (afterSeconds).seconds, page = page)
 
     @Test
     fun `another page is another place, however close the percentages`() {

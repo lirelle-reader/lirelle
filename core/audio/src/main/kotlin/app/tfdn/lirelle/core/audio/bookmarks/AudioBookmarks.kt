@@ -3,12 +3,13 @@ package app.tfdn.lirelle.core.audio.bookmarks
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.AudioBookmark
 import app.tfdn.lirelle.core.library.model.BookmarkCreateResult
-import java.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
+import kotlin.time.toJavaInstant
 
 sealed interface AddOutcome {
     data class Added(val bookmark: AudioBookmark) : AddOutcome
@@ -64,7 +65,7 @@ class DefaultAudioBookmarks(
         require(title.isNotBlank()) { "A bookmark needs a title" }
         val at = positionMs.coerceAtLeast(0)
         shownAt(bookId, at)?.let { return AddOutcome.Existing(it) }
-        val bookmark = AudioBookmark(id, bookId, at, chapterId, title, null, clock.instant(), null)
+        val bookmark = AudioBookmark(id, bookId, at, chapterId, title, null, clock.now().toJavaInstant(), null)
         val add = BookmarkChange.Add(bookmark)
         queue.record(add)
         return when (val answer = flusher.sendNow(add)) {

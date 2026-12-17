@@ -19,6 +19,7 @@ import app.tfdn.lirelle.core.library.model.MediumCover
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.time.Instant
+import kotlin.time.toKotlinInstant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,8 +52,9 @@ class BookLoaderKeptTest {
 
     private fun keptAt(bookTimeMs: Long) {
         val at = Instant.parse("2026-11-15T09:00:00Z")
-        store.positions[BookId("42")] =
-            LocalPlayback(BookId("42"), "a1", bookTimeMs, bookTimeMs, at, contentVersion = "rev-kept")
+        store.positions[BookId("42")] = LocalPlayback(
+            BookId("42"), "a1", bookTimeMs, bookTimeMs, at.toKotlinInstant(), contentVersion = "rev-kept",
+        )
     }
 
     @Test

@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.audio.position
 
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.Instant
+import kotlin.time.Instant
 
 /** The content version of the samples' audiobook: 64 hex digits, as BookOrbit gives them. */
 val SampleContent = "a".repeat(64)
@@ -67,7 +67,8 @@ class InMemoryPlaybackStore : PlaybackStore {
     override suspend fun lastWritten(bookId: BookId): Instant? = written[bookId]
 
     override suspend fun setLastWritten(bookId: BookId, at: Instant, place: WrittenPlace?) {
-        if (written[bookId]?.isBefore(at) != false) written[bookId] = at
+        val previous = written[bookId]
+        if (previous == null || previous < at) written[bookId] = at
         if (place != null) places[bookId] = (places[bookId].orEmpty() - place + place).takeLast(WrittenPlacesKept)
     }
 

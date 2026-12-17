@@ -15,7 +15,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.library.net.NetworkState
-import java.time.Instant
+import kotlin.time.Instant
 
 internal const val Mb = 1_000_000L
 internal const val Gb = 1_000_000_000L

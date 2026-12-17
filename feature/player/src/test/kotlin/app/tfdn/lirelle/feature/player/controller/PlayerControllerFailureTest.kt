@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import kotlin.time.toKotlinInstant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +32,9 @@ class PlayerControllerFailureTest {
         harness.audio.playbackStateResult = ApiResult.Success(SessionBooks.server(later))
         harness.show(SessionBooks.at())
         val state = harness.watched()
-        val tick = LocalPlayback(BookId("42"), "a1", 70_000, 70_000, later.plusSeconds(60), contentVersion = "rev-1")
+        val tick = LocalPlayback(
+            BookId("42"), "a1", 70_000, 70_000, later.plusSeconds(60).toKotlinInstant(), contentVersion = "rev-1",
+        )
         harness.store.put(tick)
 
         harness.conflicts.dropped(tick, SessionBooks.server(later))

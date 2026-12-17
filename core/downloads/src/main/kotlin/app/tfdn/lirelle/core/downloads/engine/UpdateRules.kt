@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.FormatUpdate
 import app.tfdn.lirelle.core.downloads.model.WaitReason
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * The update of a complete format, once the user asked for it: its state then says where it is. Null while it

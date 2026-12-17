@@ -16,16 +16,16 @@ import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.model.WaitReason
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
+import kotlin.time.Instant
 
 private val OnWifi = Conditions(Wifi, allowMetered = false)
 private val OnMobile = Conditions(Mobile, allowMetered = false)
 private val WithoutNetwork = Conditions(NoNetwork, allowMetered = false)
 
-private fun at(second: Long): Instant = Instant.ofEpochSecond(second)
+private fun at(second: Long): Instant = Instant.fromEpochSeconds(second)
 
 private fun record(
     format: DownloadFormat,

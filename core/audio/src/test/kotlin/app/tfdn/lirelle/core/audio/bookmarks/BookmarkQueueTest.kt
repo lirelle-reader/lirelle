@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 class BookmarkQueueTest {
 
@@ -104,7 +105,7 @@ class BookmarkQueueTest {
     @Test
     fun `waiting changes are laid over the server's list, in position then creation order`() = runBlocking<Unit> {
         val queue = queue()
-        val sameTime = bookmark("c", positionMs = 120_000, createdAt = Made.minusSeconds(60))
+        val sameTime = bookmark("c", positionMs = 120_000, createdAt = Made - (60).seconds)
         queue.keepServer(Book, listOf(a, b, bookmark("gone")), version = 0)
         queue.record(Add(sameTime))
         queue.record(Edit(Book, "b", "Renamed", "Typed"))

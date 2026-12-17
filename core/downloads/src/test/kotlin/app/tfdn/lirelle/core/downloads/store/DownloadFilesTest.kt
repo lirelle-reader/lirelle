@@ -10,10 +10,10 @@ import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlin.time.Instant
 
 private val TheBook = BookId("7")
 private val OtherBook = BookId("8")
@@ -37,7 +37,7 @@ class DownloadFilesTest {
         files = names.map { PlannedFile(it, FileSource.AudioAsset(it), null, null, true, kindOf(it)) },
         fileId = null,
         version = null,
-        askedAt = Instant.EPOCH,
+        askedAt = Instant.fromEpochSeconds(0),
     )
 
     private fun kindOf(name: String) = if (name.endsWith(".epub")) FileKind.Epub else FileKind.Audio

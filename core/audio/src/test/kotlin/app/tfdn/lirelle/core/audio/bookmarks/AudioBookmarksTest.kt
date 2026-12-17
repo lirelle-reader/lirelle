@@ -12,8 +12,6 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.RetryPolicy
 import app.tfdn.lirelle.core.testing.FakeAudioBookmarkRepository
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +22,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Clock
+import kotlin.time.toJavaInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AudioBookmarksTest {
@@ -31,7 +31,7 @@ class AudioBookmarksTest {
     private val dataStore = MemoryDataStore()
     private val repository = FakeAudioBookmarkRepository()
     private val policy = RetryPolicy(firstWait = 5.seconds, longestWait = 40.seconds, unclearAttempts = 3)
-    private val clock = Clock.fixed(Made, ZoneOffset.UTC)
+    private val clock = object : Clock { override fun now() = Made }
     private var ids = 0
 
     private fun queue(store: DataStore<Preferences> = dataStore) = DataStoreBookmarkQueue(store)
@@ -44,7 +44,7 @@ class AudioBookmarksTest {
     )
 
     private fun local(id: String, positionMs: Long, title: String = "At $positionMs") =
-        AudioBookmark(id, Book, positionMs, "ch_1", title, null, Made, null)
+        AudioBookmark(id, Book, positionMs, "ch_1", title, null, Made.toJavaInstant(), null)
 
     @Test
     fun `an add while online is sent at once and answers the server's bookmark`() = runTest {

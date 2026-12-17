@@ -27,21 +27,22 @@ import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 private val TheBook = BookId("3")
 private val AlongFile = FileId("32")
 private const val Cfi = "epubcfi(/6/8!/4/2)"
 
-private fun at(minute: Int): Instant = Instant.parse("2026-11-16T10:00:00Z").plusSeconds(minute * 60L)
+private fun at(minute: Int): Instant = Instant.parse("2026-11-16T10:00:00Z") + (minute * 60L).seconds
 
 /** The positions of the server kept on the device with a download, each by its rule. */
 @RunWith(RobolectricTestRunner::class)
@@ -82,9 +83,9 @@ class KeptPositionsTest {
                 fileId = AlongFile,
                 cfi = Cfi,
                 percent = percent,
-                updatedAt = minute?.let(::at),
+                updatedAt = minute?.let(::at)?.toJavaInstant(),
                 narration = place.takeIf { narrationMinute != null },
-                narrationUpdatedAt = narrationMinute?.let(::at),
+                narrationUpdatedAt = narrationMinute?.let(::at)?.toJavaInstant(),
             ),
         )
     }
@@ -92,7 +93,8 @@ class KeptPositionsTest {
     private fun serverAudio(positionMs: Long, minute: Int, version: String = "v4") {
         audio.playbackStateResult = ApiResult.Success(
             PlaybackState(
-                second.assetId, positionMs, 1.5, completed = false, at(minute), version, manifest.contentVersion,
+                second.assetId, positionMs, 1.5, completed = false,
+                at(minute).toJavaInstant(), version, manifest.contentVersion,
             ),
         )
     }
@@ -126,8 +128,9 @@ class KeptPositionsTest {
 
     @Test
     fun `the page of a comic the server knows is kept with its position`() = runBlocking<Unit> {
-        reader.positionResult =
-            ApiResult.Success(ReadingPosition(AlongFile, cfi = null, percent = 25.0, updatedAt = at(5), page = 75))
+        reader.positionResult = ApiResult.Success(
+            ReadingPosition(AlongFile, cfi = null, percent = 25.0, updatedAt = at(5).toJavaInstant(), page = 75),
+        )
 
         keptPositions().refresh(detail)
 
@@ -140,7 +143,9 @@ class KeptPositionsTest {
             val pdf = Books.book(Books.epub(41, format = "PDF"), id = TheBook.value)
             reader.positionResult =
                 ApiResult.Success(
-                    ReadingPosition(FileId("41"), cfi = null, percent = 10.0, updatedAt = at(5), page = 12),
+                    ReadingPosition(
+                        FileId("41"), cfi = null, percent = 10.0, updatedAt = at(5).toJavaInstant(), page = 12,
+                    ),
                 )
 
             keptPositions().refresh(pdf)
@@ -347,7 +352,10 @@ class KeptPositionsTest {
     @Test
     fun `a listening in a file the kept manifest does not have keeps nothing`() = runBlocking<Unit> {
         audio.playbackStateResult = ApiResult.Success(
-            PlaybackState("aud_unknown", 5_000, 1.5, completed = false, at(5), version = "v4", contentVersion = "x"),
+            PlaybackState(
+                "aud_unknown", 5_000, 1.5, completed = false,
+                at(5).toJavaInstant(), version = "v4", contentVersion = "x",
+            ),
         )
 
         keptPositions().refresh(detail)
@@ -374,7 +382,7 @@ class KeptPositionsTest {
         serverText(2.0, minute = 5)
         keptPositions().refresh(detail)
         reader.positionResult = ApiResult.Failure(ApiError.ServerUnreachable)
-        val wall = Clock.fixed(at(30), ZoneOffset.UTC)
+        val wall = object : Clock { override fun now() = at(30) }
 
         val restored = PositionSync(AlongFile, this, reader, positions, outbox, kick = {}, wall = wall).restore()
 

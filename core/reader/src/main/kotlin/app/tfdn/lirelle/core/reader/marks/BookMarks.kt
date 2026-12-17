@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.library.model.HighlightStyle
 import app.tfdn.lirelle.core.library.model.MarkOrigin
 import app.tfdn.lirelle.core.library.model.NewHighlight
 import app.tfdn.lirelle.core.library.model.PositionStatus
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * The id the server gives an item, apart from [MarkId], the app's own id of it here: named so in this

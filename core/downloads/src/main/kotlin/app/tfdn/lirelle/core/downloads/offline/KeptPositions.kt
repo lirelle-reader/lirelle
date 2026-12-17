@@ -22,8 +22,9 @@ import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.PositionStore
 import app.tfdn.lirelle.core.reader.sync.ownPosition
 import java.io.IOException
-import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
 
 /** Where the device keeps the positions it knows, and those it still has to send. */
 data class DevicePlaces @Inject constructor(
@@ -68,9 +69,9 @@ class KeptPositions @Inject constructor(
     /** As a reader does when it follows the server's position at opening: where in the text, or which page. */
     private suspend fun text(bookId: BookId, file: BookFile) {
         val server = (reader.position(file.id) as? ApiResult.Success)?.value ?: return
-        val at = server.updatedAt
+        val at = server.updatedAt?.toKotlinInstant()
         val own = ownPosition(file.id, places.positions, places.outbox).latest
-        if (at != null && (own == null || own.at.isBefore(at))) {
+        if (at != null && (own == null || own.at < at)) {
             places.positions.put(LocalPosition(file.id, server.cfi, server.percent, at, server.page))
         }
         if (file.hasReadAlong) server.narration?.let { narration(bookId, file.id, it, server) }
@@ -80,11 +81,11 @@ class KeptPositions @Inject constructor(
     private suspend fun narration(bookId: BookId, fileId: FileId, place: NarrationPlace, server: ReadingPosition) {
         val queued = places.outbox.pending().narrations.lastOrNull { it.fileId == fileId }
         val own = listOfNotNull(places.narrations.get(fileId), queued).maxByOrNull { it.at }
-        val at = server.narrationUpdatedAt
-        if (own != null && (at == null || !own.at.isBefore(at))) return
+        val at = server.narrationUpdatedAt?.toKotlinInstant()
+        if (own != null && (at == null || own.at >= at)) return
         // How far the narration is, by its own clock; the file's progress when its map is not kept.
         val percent = kept.map(bookId, fileId)?.let { it.percentAt(it.timeOfClock(place.seconds)) } ?: server.percent
-        places.narrations.put(LocalNarration(fileId, place, percent, at ?: Instant.EPOCH))
+        places.narrations.put(LocalNarration(fileId, place, percent, at ?: Instant.fromEpochSeconds(0)))
     }
 
     /**
@@ -98,15 +99,15 @@ class KeptPositions @Inject constructor(
         val bookTime = BookTimeline(manifest).bookTimeOf(server.assetId, server.positionMs) ?: return
         val queued = places.playbackOutbox.pending().lastOrNull { it.bookId == bookId }
         val own = listOfNotNull(places.playback.get(bookId), queued).maxByOrNull { it.at }
-        val at = server.capturedAt
-        if (own != null && (at == null || !own.at.isBefore(at))) return
+        val at = server.capturedAt?.toKotlinInstant()
+        if (own != null && (at == null || own.at >= at)) return
         places.playback.put(
             LocalPlayback(
                 bookId = bookId,
                 assetId = server.assetId,
                 positionMs = server.positionMs,
                 bookTimeMs = bookTime,
-                at = at ?: Instant.EPOCH,
+                at = at ?: Instant.fromEpochSeconds(0),
                 baseVersion = server.version,
                 contentVersion = manifest.contentVersion,
             ),

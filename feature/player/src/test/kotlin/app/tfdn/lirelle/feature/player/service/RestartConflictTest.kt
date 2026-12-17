@@ -19,6 +19,8 @@ import app.tfdn.lirelle.feature.player.controller.InMemoryPlaybackOutbox
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
+import kotlin.time.Clock as KotlinClock
+import kotlin.time.toKotlinInstant
 import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,15 +50,16 @@ class RestartConflictTest {
     private val elsewhere = PlaybackState("a2", 30_000, 81.0, false, t0.plusSeconds(33), "v2", "rev-1")
 
     /** This device's latest position, listened to offline: 1:10 of the book, 66 s after its last write. */
-    private val offline =
-        LocalPlayback(BookId("42"), "a1", 70_000, 70_000, t0.plusSeconds(66), "op-offline", "v1", "rev-1")
+    private val offline = LocalPlayback(
+        BookId("42"), "a1", 70_000, 70_000, t0.plusSeconds(66).toKotlinInstant(), "op-offline", "v1", "rev-1",
+    )
 
     private lateinit var flusher: PlaybackFlusher
 
     /** What the process before the stop left on the device. */
     private suspend fun beforeTheStop() {
         store.setKnownVersion(BookId("42"), "v1")
-        store.setLastWritten(BookId("42"), t0, WrittenPlace("a1", 40_000))
+        store.setLastWritten(BookId("42"), t0.toKotlinInstant(), WrittenPlace("a1", 40_000))
         store.put(offline)
         outbox.enqueue(offline)
         audio.playbackStateResult = ApiResult.Success(elsewhere)
@@ -65,7 +68,9 @@ class RestartConflictTest {
     /** The app starts again: a new flusher and conflicts over what was kept, the queued position sent at once. */
     private fun TestScope.restart(): ListeningConflicts {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        val conflicts = ListeningConflicts(store, outbox, Clock.fixed(t0.plusSeconds(600), ZoneOffset.UTC)) {
+        val conflicts = ListeningConflicts(
+            store, outbox, object : KotlinClock { override fun now() = t0.plusSeconds(600).toKotlinInstant() },
+        ) {
             flusher.kick()
         }
         flusher = PlaybackFlusher(outbox, store, audio, scope, ReadingChanges())

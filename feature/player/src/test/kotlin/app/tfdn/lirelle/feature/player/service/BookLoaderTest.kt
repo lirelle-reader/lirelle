@@ -15,6 +15,7 @@ import app.tfdn.lirelle.core.testing.FakeLibraryRepository
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import kotlin.time.toKotlinInstant
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,8 +51,9 @@ class BookLoaderTest {
     }
 
     private fun keptAt(bookTimeMs: Long, at: String) {
-        store.positions[BookId("42")] =
-            LocalPlayback(BookId("42"), "a1", bookTimeMs, bookTimeMs, Instant.parse(at), contentVersion = "rev-1")
+        store.positions[BookId("42")] = LocalPlayback(
+            BookId("42"), "a1", bookTimeMs, bookTimeMs, Instant.parse(at).toKotlinInstant(), contentVersion = "rev-1",
+        )
     }
 
     @Test
@@ -92,7 +94,7 @@ class BookLoaderTest {
     fun `a state from elsewhere the user chose (go there) opens there, a newer kept position notwithstanding`() =
         runTest {
             // The last write taken was at 7:00, the other device wrote at 8:00 and was followed, the kept tick is 9:00.
-            store.written[BookId("42")] = Instant.parse("2026-11-15T07:00:00Z")
+            store.written[BookId("42")] = Instant.parse("2026-11-15T07:00:00Z").toKotlinInstant()
             store.versions[BookId("42")] = "v7"
             serverAt("a2", 30_000, at = "2026-11-15T08:00:00Z")
             keptAt(45_000, "2026-11-15T09:00:00Z")
@@ -105,7 +107,7 @@ class BookLoaderTest {
     @Test
     fun `a newer kept position opens while the state from elsewhere was not chosen, and its version is not taken`() =
         runTest {
-            store.written[BookId("42")] = Instant.parse("2026-11-15T07:00:00Z")
+            store.written[BookId("42")] = Instant.parse("2026-11-15T07:00:00Z").toKotlinInstant()
             store.versions[BookId("42")] = "v5"
             serverAt("a2", 30_000, at = "2026-11-15T08:00:00Z")
             keptAt(45_000, "2026-11-15T09:00:00Z")
@@ -126,7 +128,7 @@ class BookLoaderTest {
     @Test
     fun `a kept position still waiting to be sent opens there, whoever wrote the server's`() = runTest {
         waiting += BookId("42")
-        store.written[BookId("42")] = Instant.parse("2026-11-15T07:00:00Z")
+        store.written[BookId("42")] = Instant.parse("2026-11-15T07:00:00Z").toKotlinInstant()
         serverAt("a2", 30_000, at = "2026-11-15T08:00:00Z")
         keptAt(45_000, "2026-11-15T09:00:00Z")
 
@@ -135,7 +137,7 @@ class BookLoaderTest {
 
     @Test
     fun `a kept position newer than the device's own last write on the server opens there`() = runTest {
-        store.written[BookId("42")] = Instant.parse("2026-11-15T08:00:00Z")
+        store.written[BookId("42")] = Instant.parse("2026-11-15T08:00:00Z").toKotlinInstant()
         serverAt("a2", 30_000, at = "2026-11-15T08:00:00Z")
         keptAt(45_000, "2026-11-15T09:00:00Z")
 

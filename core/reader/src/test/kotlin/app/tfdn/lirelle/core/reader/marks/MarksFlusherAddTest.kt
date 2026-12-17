@@ -10,7 +10,6 @@ import app.tfdn.lirelle.core.reader.marks.MarkSamples.restore
 import app.tfdn.lirelle.core.reader.marks.MarkSamples.serverHighlight
 import app.tfdn.lirelle.core.reader.marks.MarkSamples.sid
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +17,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 /**
  * The duplicate guard: an add is stamped before it is sent, and one whose answer was lost is
@@ -35,7 +36,7 @@ class MarksFlusherAddTest {
 
     /** What the server holds when an add landed but its answer was lost. */
     private fun landed(id: Long, createdAt: Instant) = serverHighlight(id).copy(
-        cfi = NewOne.cfi, text = NewOne.text, color = NewOne.color, createdAt = createdAt,
+        cfi = NewOne.cfi, text = NewOne.text, color = NewOne.color, createdAt = createdAt.toJavaInstant(),
     )
 
     /** Kicks a send of the add that fails without network: its answer, for all we know, was lost. */
@@ -119,7 +120,7 @@ class MarksFlusherAddTest {
         marks.record(addHighlight())
         lostAnswer()
         // It landed after all, by a server clock a minute behind.
-        repository.highlightList += landed(9, rig.clocks.now.minusSeconds(60))
+        repository.highlightList += landed(9, rig.clocks.now - (60).seconds)
 
         pass(rig, 5.seconds)
 
@@ -131,7 +132,7 @@ class MarksFlusherAddTest {
 
     @Test
     fun `the same text highlighted well before the send is not taken for it`() = runTest {
-        repository.highlightList += landed(9, rig.clocks.now.minusSeconds(121))
+        repository.highlightList += landed(9, rig.clocks.now - (121).seconds)
         marks.record(addHighlight())
         lostAnswer()
 

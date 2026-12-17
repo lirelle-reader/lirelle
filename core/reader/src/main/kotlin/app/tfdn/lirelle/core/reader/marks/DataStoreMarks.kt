@@ -7,13 +7,13 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ServerBookmark
 import app.tfdn.lirelle.core.library.model.ServerHighlight
 import app.tfdn.lirelle.core.reader.store.JsonValue
-import java.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
 
 /**
  * The marks store and the outbox in one value, under one key: a change is shown and queued in one
@@ -54,7 +54,7 @@ class DataStoreMarks private constructor(
     override suspend fun held(bookId: BookId): HeldBook = state.read().book(bookId).held()
 
     override suspend fun apply(change: MarkChange) {
-        val now = wall.instant()
+        val now = wall.now()
         state.change { it.applied(change, now) }
     }
 

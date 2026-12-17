@@ -6,11 +6,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class PositionStoreTest {
 
@@ -32,7 +33,7 @@ class PositionStoreTest {
     @Test
     fun `the last position of each file is kept`() = runBlocking<Unit> {
         val store = store(dataStores.create())
-        val later = first.copy(cfi = null, percent = 40.0, at = at.plusSeconds(60))
+        val later = first.copy(cfi = null, percent = 40.0, at = at + (60).seconds)
         val other = LocalPosition(file13,"epubcfi(/6/8!/4/2/1:0)", 80.0, at)
 
         store.put(first)

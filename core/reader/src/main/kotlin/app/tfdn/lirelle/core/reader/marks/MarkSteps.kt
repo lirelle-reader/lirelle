@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.reader.marks
 import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Clock
+import kotlin.time.Clock
 
 /** What one step of a flush came to. */
 internal enum class FlushStep {
@@ -52,7 +52,7 @@ internal class MarkSteps(
 
     /** Stamped before its first send; sent once the outbox gives it back stamped. */
     private suspend fun stamp(add: MarkChange.AddHighlight): FlushStep {
-        val stamped = add.copy(attemptedAt = wall.instant())
+        val stamped = add.copy(attemptedAt = wall.now())
         memory.stamped(stamped)
         outbox.replace(add, stamped)
         return FlushStep.Next

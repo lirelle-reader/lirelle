@@ -50,6 +50,7 @@ import app.tfdn.lirelle.feature.reader.web.testBook
 import com.google.common.truth.Truth.assertThat
 import java.time.Duration
 import java.time.Instant
+import kotlin.time.toKotlinInstant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -434,7 +435,9 @@ class ReaderScreenTest {
 
     @Test
     fun `the panel tells the dates of the marks from the moment given`() {
-        val marks = BookMarks(bookmarks = listOf(sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", createdAt = Now)))
+        val marks = BookMarks(
+            bookmarks = listOf(sampleBookmark("b1", "epubcfi(/6/4!/4/2/1:0)", createdAt = Now.toKotlinInstant())),
+        )
         val state = reading.copy(openSheet = ReaderSheet.Contents, panelTab = PanelTab.Bookmarks, marks = marks)
         show(state, device = DeviceReadings(now = Now.plus(Duration.ofDays(1))))
 

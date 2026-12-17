@@ -7,11 +7,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.NarrationPlace
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class NarrationStoreTest {
 
@@ -34,7 +35,7 @@ class NarrationStoreTest {
     fun `the last narration of each file is kept`() = runBlocking<Unit> {
         val store = store(dataStores.create())
         val place = NarrationPlace(130.0, "ch2.xhtml#s1", 3)
-        val later = first.copy(place = place, percent = 40.0, at = at.plusSeconds(60))
+        val later = first.copy(place = place, percent = 40.0, at = at + (60).seconds)
         val other = LocalNarration(file13, NarrationPlace(1.5, "a.xhtml#p1", 0), 80.0, at)
 
         store.put(first)

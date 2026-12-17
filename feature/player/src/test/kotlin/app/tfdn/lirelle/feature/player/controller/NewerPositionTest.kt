@@ -7,6 +7,7 @@ import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import app.tfdn.lirelle.feature.player.service.PlayerSessionExtras
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import kotlin.time.toKotlinInstant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -25,9 +26,10 @@ class NewerPositionTest {
     }
 
     /** A position of this device at 1:10 (or [assetId], [positionMs]), made at [at]. */
-    private fun ownWrite(at: Instant, assetId: String = "a1", positionMs: Long = 70_000) =
-        LocalPlayback(BookId("42"), assetId, positionMs, if (assetId == "a1") positionMs else 100_000 + positionMs, at,
-            operationId = "op-$at", contentVersion = "rev-1")
+    private fun ownWrite(at: Instant, assetId: String = "a1", positionMs: Long = 70_000) = LocalPlayback(
+        BookId("42"), assetId, positionMs, if (assetId == "a1") positionMs else 100_000 + positionMs,
+        at.toKotlinInstant(), operationId = "op-$at", contentVersion = "rev-1",
+    )
 
     private val closing = OfferedChapter(3, "Closing", 20_000)
     private val offered = OfferedListening(120_000, later, closing)
@@ -287,7 +289,7 @@ class NewerPositionTest {
         val written = harness.outbox.positions.single()
         assertThat(written.baseVersion).isEqualTo("v7")
         assertThat(written.bookTimeMs).isEqualTo(70_000)
-        assertThat(written.at).isEqualTo(Now)
+        assertThat(written.at).isEqualTo(Now.toKotlinInstant())
         assertThat(harness.kicks).isEqualTo(1)
         assertThat(harness.connection.sent).isEmpty()
         assertThat(state.value.newerPosition).isNull()

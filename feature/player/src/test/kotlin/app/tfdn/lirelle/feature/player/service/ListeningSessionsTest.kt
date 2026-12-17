@@ -6,10 +6,9 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import org.junit.Test
 
 private val Book = BookId("12")
@@ -18,10 +17,8 @@ class ListeningSessionsTest {
 
     private var elapsed = 0L
     private val start = Instant.parse("2026-11-15T10:00:00Z")
-    private val wall = object : Clock() {
-        override fun instant(): Instant = start.plusMillis(elapsed)
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId?): Clock = this
+    private val wall = object : Clock {
+        override fun now(): Instant = start + elapsed.milliseconds
     }
     private val sent = mutableListOf<ReadingSessionReport>()
     private val books = mutableListOf<BookId>()

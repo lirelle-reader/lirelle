@@ -9,8 +9,6 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatUpdate
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.model.TextName
-import java.time.Instant
-import java.time.format.DateTimeParseException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -18,6 +16,7 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlin.time.Instant
 
 /** An instant as ISO-8601 text, so that it comes back exactly as it was written. */
 internal object InstantAsText : KSerializer<Instant> {
@@ -27,7 +26,7 @@ internal object InstantAsText : KSerializer<Instant> {
 
     override fun deserialize(decoder: Decoder): Instant = try {
         Instant.parse(decoder.decodeString())
-    } catch (failure: DateTimeParseException) {
+    } catch (failure: IllegalArgumentException) {
         throw SerializationException("Not an instant", failure)
     }
 }

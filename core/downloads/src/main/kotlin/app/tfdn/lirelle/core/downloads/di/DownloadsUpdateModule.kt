@@ -27,8 +27,9 @@ import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** How a profile's kept books follow the server: the check, its clock, and the update fetched beside the copy. */
 @Module
@@ -57,7 +58,7 @@ internal object DownloadsUpdateModule {
         check = UpdateCheck(registry, planner),
         clock = clock,
         inputs = UpdateInputs({ network.isOnline }, inputs.canDownload),
-        now = Instant::now,
+        now = Clock.System::now,
     )
 
     /**

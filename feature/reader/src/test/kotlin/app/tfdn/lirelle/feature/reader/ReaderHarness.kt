@@ -36,11 +36,10 @@ import app.tfdn.lirelle.feature.reader.narration.NarrationServices
 import app.tfdn.lirelle.feature.reader.text.FakeTextActions
 import app.tfdn.lirelle.feature.reader.web.testArchive
 import java.io.File
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,7 +118,7 @@ class FakeReaderCache : ReaderCache {
 }
 
 /** A monotonic clock and a wall clock moved by hand, together. */
-class HandClock(private val start: Instant = Instant.parse("2026-11-14T10:00:00Z")) : Clock() {
+class HandClock(private val start: Instant = Instant.parse("2026-11-14T10:00:00Z")) : Clock {
     private var elapsedMillis = 0L
 
     val monotonic = MonotonicClock { elapsedMillis }
@@ -128,11 +127,7 @@ class HandClock(private val start: Instant = Instant.parse("2026-11-14T10:00:00Z
         elapsedMillis += by.inWholeMilliseconds
     }
 
-    override fun instant(): Instant = start.plusMillis(elapsedMillis)
-
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId?): Clock = this
+    override fun now(): Instant = start + elapsedMillis.milliseconds
 }
 
 /** Everything a reader needs, faked: the test sets the fields, makes the view model, then plays the page. */

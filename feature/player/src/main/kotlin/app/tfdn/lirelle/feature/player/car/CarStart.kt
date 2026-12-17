@@ -18,6 +18,7 @@ import app.tfdn.lirelle.feature.player.service.LoadRequest
 import app.tfdn.lirelle.feature.player.service.NarrationStart
 import app.tfdn.lirelle.feature.player.service.isMissing
 import java.time.Instant
+import kotlin.time.toJavaInstant
 import javax.inject.Inject
 
 /**
@@ -113,7 +114,7 @@ class StoredCarPlaces @Inject constructor(
 ) : CarPlaces {
 
     override suspend fun audiobook(bookId: BookId): AudiobookStanding {
-        val device = playback.get(bookId)?.at
+        val device = playback.get(bookId)?.at?.toJavaInstant()
         val server = (audio.playbackState(bookId) as? ApiResult.Success)?.value
         val serverAt = server?.capturedAt
         // Finished on the server, and this device has no newer place that the server has yet to hear of.
@@ -123,8 +124,8 @@ class StoredCarPlaces @Inject constructor(
 
     override suspend fun narration(fileId: FileId): NarrationStanding {
         val server = (reader.position(fileId) as? ApiResult.Success)?.value
-        val heardAt = listOfNotNull(narrations.get(fileId)?.at, server?.narrationUpdatedAt).maxOrNull()
-        val own = ownPosition(fileId, positions, outbox).latest?.let { PageMarker(it.cfi, it.at) }
+        val heardAt = listOfNotNull(narrations.get(fileId)?.at?.toJavaInstant(), server?.narrationUpdatedAt).maxOrNull()
+        val own = ownPosition(fileId, positions, outbox).latest?.let { PageMarker(it.cfi, it.at.toJavaInstant()) }
         val served = server?.updatedAt?.let { PageMarker(server.cfi, it) }
         return NarrationStanding(heardAt, listOfNotNull(own, served).maxByOrNull { it.at })
     }

@@ -10,9 +10,6 @@ import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -24,6 +21,8 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NarrationPositionWriterTest {
@@ -35,7 +34,7 @@ class NarrationPositionWriterTest {
     private val changes = ReadingChanges()
 
     private fun TestScope.writer(narrations: NarrationStore = store): NarrationPositionWriter {
-        val wall = Clock.fixed(start, ZoneOffset.UTC)
+        val wall = object : Clock { override fun now() = start }
         val flusher = OutboxFlusher(outbox, repository, backgroundScope, wall, changes)
         return NarrationPositionWriter(narrations, outbox, flusher, MonotonicClock { currentTime })
     }
@@ -45,7 +44,7 @@ class NarrationPositionWriterTest {
         fileId = fileId,
         place = NarrationPlace(millis / 1_000.0, "ch1.xhtml#s${millis / 1_000}", 2),
         percent = millis / 1_000.0,
-        at = start.plusMillis(currentTime),
+        at = start + (currentTime).milliseconds,
     )
 
     private val sentSeconds: List<Double> get() = repository.savedNarrations.map { it.second.seconds }

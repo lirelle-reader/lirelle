@@ -14,7 +14,7 @@ import app.tfdn.lirelle.di.AppProfileEntry
 import app.tfdn.lirelle.di.ProfileDataOnDevice
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 
 /** What an account leaves on the device by using the app, written and read through the profile's real stores. */
@@ -56,7 +56,8 @@ internal class ReadingTraces(private val device: ProfileView) : Traces {
     private fun coversKept() = device.filesIn("covers").filterNot { it.name.startsWith("journal") }
 
     override suspend fun leave() {
-        reading().readingPositionStore().put(LocalPosition(TracedFile, Place, Percent, Instant.EPOCH))
+        reading().readingPositionStore()
+            .put(LocalPosition(TracedFile, Place, Percent, Instant.fromEpochMilliseconds(0)))
         // Refused by the server of the test: the bookmark shows, and waits in the profile to be sent.
         reading().readerMarks().addBookmark(TracedBook, TracedFile, Place, "Chapter 2")
         searches().record("mars")

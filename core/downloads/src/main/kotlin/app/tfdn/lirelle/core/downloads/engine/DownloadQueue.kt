@@ -12,12 +12,12 @@ import app.tfdn.lirelle.core.downloads.model.TextName
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.downloads.update.UpdateCancel
 import app.tfdn.lirelle.core.library.net.NetworkState
-import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlin.time.Instant
 
 /**
  * What the queue and its runner look at besides the registry.

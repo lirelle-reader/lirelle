@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -32,7 +33,7 @@ class PlaybackFlusherManifestTest : FlusherRig() {
         assertThat(moved.assetId).isEqualTo("aud_new2")
         assertThat(moved.positionMs).isEqualTo(30_000)
         assertThat(moved.contentVersion).isEqualTo(NewContent)
-        assertThat(moved.capturedAt).isEqualTo(position.at)
+        assertThat(moved.capturedAt).isEqualTo(position.at.toJavaInstant())
         assertThat(moved.operationId).isNotEqualTo(position.operationId)
         assertThat(manifestChanges).containsExactly(SampleBook)
         assertThat(outbox.positions).isEmpty()
@@ -157,7 +158,7 @@ class PlaybackFlusherManifestTest : FlusherRig() {
 
         repository.saveResults = listOf(manifestChanged, manifestChanged, manifestChanged, manifestChanged, saved("v2"))
         repository.writes.clear()
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000))
+        outbox.enqueue(samplePlayback(at = position.at + (5).seconds, positionMs = 95_000))
         flusher.kick()
         advanceTimeBy(600.seconds)
         runCurrent()

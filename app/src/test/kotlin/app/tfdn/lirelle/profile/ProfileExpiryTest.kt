@@ -132,7 +132,7 @@ class ProfileExpiryTest {
     private suspend fun ProfileGraph.reads() {
         val reading = GraphView(this).profile<ReaderCoreProfileEntry>()
         reading.readingOutbox()
-            .enqueuePosition(LocalPosition(ReadFile, "epubcfi(/6/8)", Halfway, java.time.Instant.now()))
+            .enqueuePosition(LocalPosition(ReadFile, "epubcfi(/6/8)", Halfway, kotlin.time.Clock.System.now()))
         reading.readingOutboxFlusher().kick()
     }
 

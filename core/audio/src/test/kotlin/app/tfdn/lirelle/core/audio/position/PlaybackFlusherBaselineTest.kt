@@ -33,7 +33,7 @@ class PlaybackFlusherBaselineTest : FlusherRig() {
         runCurrent()
 
         reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000))
+        outbox.enqueue(samplePlayback(at = position.at + (5).seconds, positionMs = 95_000))
         flusher.kick()
         runCurrent()
 
@@ -121,7 +121,7 @@ class PlaybackFlusherBaselineTest : FlusherRig() {
         flusher.kick()
         runCurrent()
 
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000))
+        outbox.enqueue(samplePlayback(at = position.at + (5).seconds, positionMs = 95_000))
         flusher.kick()
         runCurrent()
 
@@ -159,7 +159,7 @@ class PlaybackFlusherBaselineTest : FlusherRig() {
 
         baselines.clear(SampleBook)
         reader.finishedReadingResult = ApiResult.Success(ReadId("9"))
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000))
+        outbox.enqueue(samplePlayback(at = position.at + (5).seconds, positionMs = 95_000))
         flusher.kick()
         runCurrent()
 

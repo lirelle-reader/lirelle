@@ -13,7 +13,7 @@ import app.tfdn.lirelle.core.downloads.store.updateFile
 import app.tfdn.lirelle.core.ids.fileName
 import app.tfdn.lirelle.di.ProfileDataOnDevice
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 
 private const val AudioBytes = 300
@@ -44,10 +44,12 @@ internal class DownloadTraces(private val device: ProfileView) : Traces {
             files = listOf(audio("v1", AudioBytes)),
             fileId = null,
             version = "v1",
-            askedAt = Instant.EPOCH,
+            askedAt = Instant.fromEpochMilliseconds(0),
             update = update,
         )
-        return DownloadedBook(TracedBook, listOf(record), Instant.EPOCH, null, gone = true, deleteAtClose = true)
+        return DownloadedBook(
+            TracedBook, listOf(record), Instant.fromEpochMilliseconds(0), null, gone = true, deleteAtClose = true,
+        )
     }
 
     override suspend fun leave() {
@@ -62,7 +64,7 @@ internal class DownloadTraces(private val device: ProfileView) : Traces {
             .writeBytes(ByteArray(UpdateBytes / 2))
         files.kept(TracedBook, "detail.json").writeText("{}")
         files.kept(TracedBook, "cover").writeText("cover")
-        kept().downloadCheckClock().mark(Instant.EPOCH)
+        kept().downloadCheckClock().mark(Instant.fromEpochMilliseconds(0))
     }
 
     override suspend fun assertLeft() {
@@ -72,7 +74,8 @@ internal class DownloadTraces(private val device: ProfileView) : Traces {
         assertWithMessage("files").that(device.filesIn("downloads")).hasSize(FilesKept)
         val updates = device.filesIn("downloads").filter { "/${TracedBook.fileName}/update/" in it.path }
         assertWithMessage("update").that(updates).hasSize(1)
-        assertWithMessage("check hour").that(kept().downloadCheckClock().last()).isEqualTo(Instant.EPOCH)
+        assertWithMessage("check hour").that(kept().downloadCheckClock().last())
+            .isEqualTo(Instant.fromEpochMilliseconds(0))
     }
 
     override suspend fun assertNone() {

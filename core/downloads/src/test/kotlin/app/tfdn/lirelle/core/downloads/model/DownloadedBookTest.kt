@@ -2,8 +2,8 @@ package app.tfdn.lirelle.core.downloads.model
 
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import org.junit.Test
+import kotlin.time.Instant
 
 class DownloadedBookTest {
     private val asked = Instant.parse("2026-11-01T10:00:00Z")

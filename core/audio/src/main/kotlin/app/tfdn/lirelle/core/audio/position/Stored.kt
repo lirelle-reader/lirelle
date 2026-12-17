@@ -3,8 +3,6 @@ package app.tfdn.lirelle.core.audio.position
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
-import java.time.Instant
-import java.time.format.DateTimeParseException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -16,6 +14,9 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 
 /** An instant as ISO-8601 text, so that it comes back exactly as it was written. */
 internal object InstantAsText : KSerializer<Instant> {
@@ -25,7 +26,7 @@ internal object InstantAsText : KSerializer<Instant> {
 
     override fun deserialize(decoder: Decoder): Instant = try {
         Instant.parse(decoder.decodeString())
-    } catch (failure: DateTimeParseException) {
+    } catch (failure: IllegalArgumentException) {
         throw SerializationException("Not an instant", failure)
     }
 }
@@ -95,7 +96,14 @@ internal data class StoredSession(
 ) {
     fun queued() = QueuedSession(
         fileId,
-        ReadingSessionReport(sessionId, startedAt, endedAt, activeSeconds, progressDelta, endPercent),
+        ReadingSessionReport(
+            sessionId,
+            startedAt.toJavaInstant(),
+            endedAt.toJavaInstant(),
+            activeSeconds,
+            progressDelta,
+            endPercent,
+        ),
         bookId,
     )
 
@@ -104,8 +112,8 @@ internal data class StoredSession(
             StoredSession(
                 session.fileId,
                 sessionId,
-                startedAt,
-                endedAt,
+                startedAt.toKotlinInstant(),
+                endedAt.toKotlinInstant(),
                 activeSeconds,
                 progressDelta,
                 endPercent,

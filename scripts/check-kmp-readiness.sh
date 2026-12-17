@@ -33,7 +33,11 @@ done < <(find app core source feature -type d -path '*/src/main' -not -path 'cor
 
 check_absent "java.util.UUID -> use kotlin.uuid.Uuid" '^import java\.util\.UUID\b' "${main_dirs[@]}"
 check_absent "java.util.Base64 -> use kotlin.io.encoding.Base64" '^import java\.util\.Base64\b' "${main_dirs[@]}"
-check_absent "java.time.* in core:session -> use kotlin.time" '^import java\.time\.' core/session/src/main
+check_absent "java.time.* in migrated core modules -> use kotlin.time" '^import java\.time\.' \
+  core/session/src/main \
+  core/downloads/src/main \
+  core/reader/src/main \
+  core/audio/src/main
 
 if [ "$failed" -ne 0 ]; then
   exit 1

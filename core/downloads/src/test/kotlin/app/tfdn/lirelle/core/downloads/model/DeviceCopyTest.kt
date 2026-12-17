@@ -2,17 +2,20 @@ package app.tfdn.lirelle.core.downloads.model
 
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import org.junit.Test
+import kotlin.time.Instant
 
 /** What the end panels say the device keeps of a book. */
 class DeviceCopyTest {
 
     private fun record(format: DownloadFormat, state: FormatState, removing: Boolean = false) =
-        FormatRecord(format, state, emptyList(), null, null, Instant.EPOCH, removing = removing)
+        FormatRecord(format, state, emptyList(), null, null, Instant.fromEpochSeconds(0), removing = removing)
 
     private fun book(vararg formats: FormatRecord, deleteAtClose: Boolean = false) =
-        DownloadedBook(BookId("7"), formats.toList(), Instant.EPOCH, lastOpenedAt = null, deleteAtClose = deleteAtClose)
+        DownloadedBook(
+            BookId("7"), formats.toList(), Instant.fromEpochSeconds(0),
+            lastOpenedAt = null, deleteAtClose = deleteAtClose,
+        )
 
     @Test
     fun `a book with nothing whole has no copy`() {

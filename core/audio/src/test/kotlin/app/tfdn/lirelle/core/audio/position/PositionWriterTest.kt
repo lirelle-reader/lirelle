@@ -8,7 +8,6 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -21,6 +20,8 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PositionWriterTest {
@@ -29,7 +30,9 @@ class PositionWriterTest {
     private val repository = FakeAudioRepository().apply {
         saveResults = listOf(
             ApiResult.Success(
-                PlaybackWriteResult.Saved(PlaybackState("aud_one", 0, 1.0, false, start, "v1", SampleContent)),
+                PlaybackWriteResult.Saved(
+                    PlaybackState("aud_one", 0, 1.0, false, start.toJavaInstant(), "v1", SampleContent),
+                ),
             ),
         )
     }
@@ -53,7 +56,7 @@ class PositionWriterTest {
         assetId = "aud_one",
         positionMs = millis,
         bookTimeMs = millis,
-        at = start.plusMillis(currentTime),
+        at = start + (currentTime).milliseconds,
         operationId = "from-the-player",
         contentVersion = SampleContent,
     )

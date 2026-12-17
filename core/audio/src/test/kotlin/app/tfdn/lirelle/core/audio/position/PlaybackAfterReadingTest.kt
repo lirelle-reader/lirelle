@@ -9,14 +9,15 @@ import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
 import app.tfdn.lirelle.core.reader.sync.ReadingWrites
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 /**
  * The reading and the listening of a read-along book made without network, sent when it is back to a
@@ -30,7 +31,7 @@ class PlaybackAfterReadingTest : FlusherRig() {
 
     /** When the network is back, by the device's clock; the server's is 7 s ahead. */
     private val back = Instant.parse("2026-11-15T10:20:00Z")
-    private val server = InStepServer(now = back.plusSeconds(7))
+    private val server = InStepServer(now = back + (7).seconds)
     private val readerOutbox = InMemoryOutbox()
     private val reading = ReadingWrites(readerOutbox)
 
@@ -45,7 +46,7 @@ class PlaybackAfterReadingTest : FlusherRig() {
         reading.onSent = { listening.kick() }
         val reader = OutboxFlusher(
             readerOutbox, server.reader, backgroundScope,
-            Clock.fixed(back, ZoneOffset.UTC), ReadingChanges(), reading = reading,
+            object : Clock { override fun now() = back }, ReadingChanges(), reading = reading,
         )
         listening.kick()
         reader.kick()
@@ -55,7 +56,7 @@ class PlaybackAfterReadingTest : FlusherRig() {
     @Test
     fun `a narration, then the audiobook further on - the listening the user stopped at stands`() = runTest {
         readerOutbox.enqueuePosition(
-            LocalPosition(FileId("41"), "epubcfi(/6/4!/4/2/1:0)", 0.24, earlier.minusSeconds(60)),
+            LocalPosition(FileId("41"), "epubcfi(/6/4!/4/2/1:0)", 0.24, earlier - (60).seconds),
         )
         readerOutbox.enqueueNarration(narration(earlier))
         store.put(listening(later))
@@ -66,7 +67,7 @@ class PlaybackAfterReadingTest : FlusherRig() {
         assertThat(server.calls)
             .containsExactly("reading", "reading", "listening refused", "listening 488000").inOrder()
         assertThat(server.state?.positionMs).isEqualTo(488_000)
-        assertThat(server.state?.capturedAt).isEqualTo(later)
+        assertThat(server.state?.capturedAt).isEqualTo(later.toJavaInstant())
         assertThat(conflicts).isEmpty()
         assertThat(outbox.positions).isEmpty()
         assertThat(readerOutbox.narrations).isEmpty()
@@ -114,7 +115,7 @@ class PlaybackAfterReadingTest : FlusherRig() {
 
     @Test
     fun `with a network, a reading sent as it is made still stands against the player's next write`() = runTest {
-        readerOutbox.enqueueNarration(narration(back.minusSeconds(2)))
+        readerOutbox.enqueueNarration(narration(back - (2).seconds))
         outbox.enqueue(listening(back))
 
         networkBack()

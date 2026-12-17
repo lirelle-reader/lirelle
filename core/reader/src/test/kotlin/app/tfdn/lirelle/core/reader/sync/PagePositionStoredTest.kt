@@ -4,11 +4,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Instant
 
 /** The page of a position, written on the device and read back; and what was written before pages were. */
 class PagePositionStoredTest {

@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.ReadingWrites
+import kotlin.time.toKotlinInstant
 
 /**
  * What the [PlaybackFlusher] makes of the server's state after a conflict. Only touched by the one flush
@@ -33,9 +34,9 @@ internal class StateJudge(
     suspend fun isOurs(position: LocalPlayback, state: PlaybackState): Boolean {
         val id = position.bookId
         if (WrittenPlace(state.assetId, state.positionMs) in store.writtenPlaces(id)) return true
-        val at = state.capturedAt ?: return false
+        val at = state.capturedAt?.toKotlinInstant() ?: return false
         val ourLast = listOfNotNull(own.lastWritten(id), store.lastWritten(id)).maxOrNull() ?: position.at
-        return !at.isAfter(ourLast) || reading()?.movedListeningBefore(at, position.at) == true
+        return at <= ourLast || reading()?.movedListeningBefore(at, position.at) == true
     }
 
     suspend fun isSamePlace(position: LocalPlayback, state: PlaybackState): Boolean {

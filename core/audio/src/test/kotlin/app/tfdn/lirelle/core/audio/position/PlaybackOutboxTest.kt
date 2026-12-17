@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 class PlaybackOutboxTest {
 
@@ -20,7 +21,7 @@ class PlaybackOutboxTest {
     val dataStores = DataStores()
 
     private val position = samplePlayback()
-    private val later = samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000)
+    private val later = samplePlayback(at = position.at + (5).seconds, positionMs = 95_000)
 
     private fun outbox(dataStore: DataStore<Preferences>) = DataStorePlaybackOutbox(dataStore)
 

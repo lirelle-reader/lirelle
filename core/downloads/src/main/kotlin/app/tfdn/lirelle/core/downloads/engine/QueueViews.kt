@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.TextName
-import java.time.Instant
+import kotlin.time.Instant
 
 /** Without the formats being deleted, and without the books that have nothing else. */
 internal fun List<DownloadedBook>.visible(): List<DownloadedBook> = mapNotNull { it.visible() }

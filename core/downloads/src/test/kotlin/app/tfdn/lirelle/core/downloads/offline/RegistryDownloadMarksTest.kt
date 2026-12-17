@@ -12,7 +12,6 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.offline.DownloadMark
 import app.tfdn.lirelle.core.library.offline.DownloadMarks
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -20,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RegistryDownloadMarksTest {
@@ -35,9 +35,12 @@ class RegistryDownloadMarksTest {
         format: DownloadFormat = DownloadFormat.Text,
         update: FormatUpdate? = null,
         removing: Boolean = false,
-    ) = FormatRecord(format, state, emptyList(), null, "v1", Instant.EPOCH, removing = removing, update = update)
+    ) = FormatRecord(
+        format, state, emptyList(), null, "v1", Instant.fromEpochSeconds(0), removing = removing, update = update,
+    )
 
-    private fun book(vararg formats: FormatRecord) = DownloadedBook(BookId("1"), formats.toList(), Instant.EPOCH, null)
+    private fun book(vararg formats: FormatRecord) =
+        DownloadedBook(BookId("1"), formats.toList(), Instant.fromEpochSeconds(0), null)
 
     private suspend fun markOf(book: DownloadedBook): DownloadMark? {
         registry.update(book.bookId) { book }

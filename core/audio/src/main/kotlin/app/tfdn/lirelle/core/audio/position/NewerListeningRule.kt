@@ -2,8 +2,9 @@ package app.tfdn.lirelle.core.audio.position
 
 import app.tfdn.lirelle.core.audio.timeline.BookTimeline
 import app.tfdn.lirelle.core.library.model.PlaybackState
-import java.time.Instant
 import kotlin.math.abs
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
 
 /** Two places in a book this close are the same place. */
 private const val SamePlaceMs = 5_000L
@@ -25,7 +26,7 @@ class NewerListeningRule {
 
     /** [server] was read and followed, or need not be offered again: at opening, after "Go there". */
     fun onRead(server: PlaybackState) {
-        server.capturedAt?.let(::stampAt)
+        server.capturedAt?.toKotlinInstant()?.let(::stampAt)
     }
 
     /** The user dismissed [server]: only a still newer one will be offered. */
@@ -46,7 +47,7 @@ class NewerListeningRule {
      */
     fun isOffered(server: PlaybackState, timeline: BookTimeline, currentBookTimeMs: Long?): Boolean {
         val serverTime = timeline.bookTimeOf(server.assetId, server.positionMs) ?: return false
-        val newer = server.capturedAt?.let { at -> stamp?.let(at::isAfter) ?: true } ?: true
+        val newer = server.capturedAt?.toKotlinInstant()?.let { at -> stamp?.let { at > it } ?: true } ?: true
         val elsewhere = abs(serverTime - (currentBookTimeMs ?: 0)) > SamePlaceMs
         val own = (server.assetId to server.positionMs) in ownPlaces
         return newer && elsewhere && !own
@@ -63,6 +64,7 @@ class NewerListeningRule {
     }
 
     private fun stampAt(at: Instant) {
-        if (stamp?.isBefore(at) != false) stamp = at
+        val current = stamp
+        if (current == null || current < at) stamp = at
     }
 }

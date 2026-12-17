@@ -7,12 +7,13 @@ import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
-import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 /** Keeping what is downloaded in step with the server: finding what changed or vanished, and fetching it. */
 interface DownloadUpdates {
@@ -77,12 +78,13 @@ internal class RegistryDownloadUpdates(
 
     /** A pass dated after now (the device's clock was moved back) does not count. */
     private suspend fun checkedLately(): Boolean {
-        val age = Duration.between(clock.last() ?: return false, now())
-        return !age.isNegative && age <= BetweenPasses
+        val last = clock.last() ?: return false
+        val age = now() - last
+        return !age.isNegative() && age <= BetweenPasses
     }
 
     private companion object {
-        val BetweenPasses: Duration = Duration.ofHours(1)
+        val BetweenPasses: Duration = 1.hours
     }
 }
 

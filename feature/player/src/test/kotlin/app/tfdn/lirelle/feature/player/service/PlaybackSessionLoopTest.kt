@@ -20,6 +20,8 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.time.Clock as KotlinClock
+import kotlin.time.toKotlinInstant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -59,6 +61,10 @@ class CountingPlaybackStore(private val inner: InMemoryPlaybackStore = InMemoryP
 
 /** A wall clock that follows the test's virtual time. */
 class VirtualClock(private val now: () -> Long) : Clock() {
+    val kotlin: KotlinClock = object : KotlinClock {
+        override fun now() = instant().toKotlinInstant()
+    }
+
     override fun instant(): Instant = Instant.parse("2026-11-15T21:00:00Z").plusMillis(now())
 
     override fun getZone(): ZoneId = ZoneOffset.UTC
@@ -106,8 +112,9 @@ class PlaybackSessionLoopTest {
         timer = SleepTimer(monotonic)
         val sleep = SleepDriver(engine, navigator, timer, exactPause)
         val wall = VirtualClock { currentTime }
-        val sessions =
-            ListeningSessions({ ListeningSessionClock(monotonic, wall) }) { _, file, report -> sent += file to report }
+        val sessions = ListeningSessions({ ListeningSessionClock(monotonic, wall.kotlin) }) { _, file, report ->
+            sent += file to report
+        }
         val events = object : PlaybackSessionLoop.Events {
             override fun onTick() = Unit
 

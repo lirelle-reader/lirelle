@@ -2,11 +2,12 @@ package app.tfdn.lirelle.core.audio.position
 
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 class ListeningConflictsTest {
 
@@ -15,15 +16,15 @@ class ListeningConflictsTest {
     private val store = InMemoryPlaybackStore()
     private val outbox = InMemoryPlaybackOutbox()
     private var kicks = 0
-    private val conflicts = ListeningConflicts(store, outbox, Clock.fixed(now, ZoneOffset.UTC)) { kicks++ }
+    private val conflicts = ListeningConflicts(store, outbox, object : Clock { override fun now() = now }) { kicks++ }
 
     /** Someone else's state of book 12, in [version]. */
     private fun elsewhere(version: String = "v5") =
-        PlaybackState("aud_two", 30_000, 50.0, false, start.minusSeconds(600), version, SampleContent)
+        PlaybackState("aud_two", 30_000, 50.0, false, (start - (600).seconds).toJavaInstant(), version, SampleContent)
 
     /** This device's write made [seconds] after [start], dropped on [server]. */
     private suspend fun droppedAt(seconds: Long, server: PlaybackState? = elsewhere()) {
-        val position = samplePlayback(at = start.plusSeconds(seconds), positionMs = 90_000 + seconds * 1_000)
+        val position = samplePlayback(at = start + (seconds).seconds, positionMs = 90_000 + seconds * 1_000)
         store.put(position)
         conflicts.dropped(position, server)
     }
@@ -39,7 +40,7 @@ class ListeningConflictsTest {
     fun `a write of ours the server took ends the conflict`() = runTest {
         droppedAt(0)
 
-        conflicts.written(samplePlayback(at = start.plusSeconds(5)), acknowledged = true)
+        conflicts.written(samplePlayback(at = start + (5).seconds), acknowledged = true)
 
         assertThat(conflicts.standing.value).isEmpty()
     }
@@ -47,7 +48,7 @@ class ListeningConflictsTest {
     @Test
     fun `a write whose answer was lost does not end it, but counts as written`() = runTest {
         droppedAt(0)
-        val lost = samplePlayback(at = start.plusSeconds(5))
+        val lost = samplePlayback(at = start + (5).seconds)
 
         conflicts.written(lost, acknowledged = false)
 
@@ -58,7 +59,7 @@ class ListeningConflictsTest {
     @Test
     fun `the last write is the latest the server took or may have taken`() = runTest {
         val first = samplePlayback(at = start)
-        val second = samplePlayback(at = start.plusSeconds(5), positionMs = 95_000)
+        val second = samplePlayback(at = start + (5).seconds, positionMs = 95_000)
 
         conflicts.written(second, acknowledged = true)
         conflicts.written(first, acknowledged = false)
@@ -112,7 +113,7 @@ class ListeningConflictsTest {
     /** The player ticks every 5 s while playing, from [fromSeconds] to [toSeconds], storing its position. */
     private suspend fun playing(fromSeconds: Long, toSeconds: Long, every: Long = 5) {
         (fromSeconds..toSeconds step every).forEach { seconds ->
-            store.put(samplePlayback(at = start.plusSeconds(seconds), positionMs = 90_000 + seconds * 1_000))
+            store.put(samplePlayback(at = start + (seconds).seconds, positionMs = 90_000 + seconds * 1_000))
             conflicts.ticked(SampleBook, seconds * 1_000)
         }
     }
@@ -291,7 +292,7 @@ class ListeningConflictsTest {
     @Test
     fun `forgetting a book drops what stands for it`() = runTest {
         droppedAt(0)
-        conflicts.written(samplePlayback(at = start.minusSeconds(60)), acknowledged = false)
+        conflicts.written(samplePlayback(at = start - (60).seconds), acknowledged = false)
 
         conflicts.forget(SampleBook)
 

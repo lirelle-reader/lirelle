@@ -14,6 +14,7 @@ import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiResult
+import kotlin.time.toKotlinInstant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
@@ -143,13 +144,13 @@ class BookLoader(
     private suspend fun keepsOwn(bookId: BookId, kept: LocalPlayback, server: PlaybackState): Boolean {
         if (standing(bookId)) return true
         val chosen = server.version == store.knownVersion(bookId) && !waiting(bookId) && !isOurs(bookId, server)
-        return !chosen && (server.capturedAt?.let(kept.at::isAfter) ?: true)
+        return !chosen && (server.capturedAt?.toKotlinInstant()?.let { kept.at > it } ?: true)
     }
 
     /** Whether [server] is this device's own write: at one of its places, or captured no later than its last. */
     private suspend fun isOurs(bookId: BookId, server: PlaybackState): Boolean {
         if (WrittenPlace(server.assetId, server.positionMs) in store.writtenPlaces(bookId)) return true
         val written = store.lastWritten(bookId) ?: return false
-        return server.capturedAt?.isAfter(written) == false
+        return server.capturedAt?.toKotlinInstant()?.let { it <= written } == true
     }
 }

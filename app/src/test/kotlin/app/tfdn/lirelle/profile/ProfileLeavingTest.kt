@@ -31,7 +31,7 @@ import app.tfdn.lirelle.signout.removeFakeAndroidKeystore
 import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Clock
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +71,7 @@ private const val BrowserAction = "android.media.browse.MediaBrowserService"
  */
 private fun GraphView.readingOf(fileId: FileId, screen: CoroutineScope): ReadingSession {
     val reading = profile<ReaderCoreProfileEntry>()
-    val wall = Clock.systemUTC()
+    val wall = Clock.System
     val positions = PositionSyncFactory(
         profile<LibraryProfileEntry>().libraryReaderRepository(),
         reading.readingPositionStore(),

@@ -8,7 +8,6 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +15,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 class OutboxTest {
 
@@ -24,7 +26,8 @@ class OutboxTest {
 
     private val at = Instant.parse("2026-11-14T10:00:00.5Z")
     private val position = LocalPosition(File12, "epubcfi(/6/4!/4/2/1:0)", 12.5, at)
-    private val session = ReadingSessionReport("s-1", at, at.plusSeconds(600), 540, 3.5, 16.0)
+    private val session =
+        ReadingSessionReport("s-1", at.toJavaInstant(), (at + 600.seconds).toJavaInstant(), 540, 3.5, 16.0)
     private val narration = LocalNarration(File12, NarrationPlace(95.25, "ch1.xhtml#s3", 2), 12.0, at)
 
     private fun outbox(dataStore: DataStore<Preferences>) = DataStoreOutbox(dataStore)
@@ -39,7 +42,7 @@ class OutboxTest {
     @Test
     fun `only the latest position of a file is kept`() = runBlocking<Unit> {
         val outbox = outbox(dataStores.create())
-        val later = position.copy(cfi = null, percent = 14.0, at = at.plusSeconds(5))
+        val later = position.copy(cfi = null, percent = 14.0, at = at + (5).seconds)
         val other = position.copy(fileId = File13)
 
         outbox.enqueuePosition(position)
@@ -52,7 +55,7 @@ class OutboxTest {
     @Test
     fun `a session with a known id replaces the stored one`() = runBlocking<Unit> {
         val outbox = outbox(dataStores.create())
-        val longer = session.copy(endedAt = at.plusSeconds(900), activeSeconds = 800)
+        val longer = session.copy(endedAt = (at + 900.seconds).toJavaInstant(), activeSeconds = 800)
         val other = session.copy(sessionId = "s-2")
 
         outbox.enqueueSession(File12, session)
@@ -96,7 +99,7 @@ class OutboxTest {
     @Test
     fun `a position enqueued while an older one was being sent stays`() = runBlocking<Unit> {
         val outbox = outbox(dataStores.create())
-        val later = position.copy(percent = 14.0, at = at.plusSeconds(5))
+        val later = position.copy(percent = 14.0, at = at + (5).seconds)
         outbox.enqueuePosition(position)
         outbox.enqueuePosition(later)
 
@@ -170,7 +173,12 @@ class OutboxTest {
         val content = outbox.pending()
         assertThat(content.positions).containsExactly(LocalPosition(File12, null, 3.0, start))
         assertThat(content.sessions).containsExactly(
-            PendingSession(File12, ReadingSessionReport("s-0", start, start.plusSeconds(600), 540, null, null)),
+            PendingSession(
+                File12,
+                ReadingSessionReport(
+                    "s-0", start.toJavaInstant(), (start + 600.seconds).toJavaInstant(), 540, null, null,
+                ),
+            ),
         )
         assertThat(content.narrations).containsExactly(narration)
 
@@ -182,7 +190,7 @@ class OutboxTest {
     @Test
     fun `only the latest narration of a file is kept`() = runBlocking<Unit> {
         val outbox = outbox(dataStores.create())
-        val later = narration.copy(place = NarrationPlace(99.5, "ch1.xhtml#s4", 2), at = at.plusSeconds(5))
+        val later = narration.copy(place = NarrationPlace(99.5, "ch1.xhtml#s4", 2), at = at + (5).seconds)
         val other = narration.copy(fileId = File13)
 
         outbox.enqueueNarration(narration)
@@ -233,7 +241,7 @@ class OutboxTest {
     @Test
     fun `a narration enqueued while an older one was being sent stays`() = runBlocking<Unit> {
         val outbox = outbox(dataStores.create())
-        val later = narration.copy(percent = 14.0, at = at.plusSeconds(5))
+        val later = narration.copy(percent = 14.0, at = at + (5).seconds)
         outbox.enqueueNarration(narration)
         outbox.enqueueNarration(later)
 

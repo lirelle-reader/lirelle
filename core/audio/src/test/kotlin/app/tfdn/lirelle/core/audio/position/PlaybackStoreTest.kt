@@ -6,11 +6,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class PlaybackStoreTest {
 
@@ -32,7 +33,7 @@ class PlaybackStoreTest {
     @Test
     fun `the latest position of each book is kept`() = runBlocking<Unit> {
         val store = store(dataStores.create())
-        val later = samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000)
+        val later = samplePlayback(at = position.at + (5).seconds, positionMs = 95_000)
         val other = position.copy(bookId = OtherBook)
 
         store.put(position)
@@ -49,11 +50,11 @@ class PlaybackStoreTest {
             val dataStore = dataStores.create()
             val store = store(dataStore)
 
-            store.setLastWritten(SampleBook, position.at.plusSeconds(10))
+            store.setLastWritten(SampleBook, position.at + (10).seconds)
             store.setLastWritten(SampleBook, position.at)
             store.setLastWritten(OtherBook, position.at)
 
-            assertThat(store(dataStore).lastWritten(SampleBook)).isEqualTo(position.at.plusSeconds(10))
+            assertThat(store(dataStore).lastWritten(SampleBook)).isEqualTo(position.at + (10).seconds)
             assertThat(store(dataStore).lastWritten(OtherBook)).isEqualTo(position.at)
             assertThat(store(dataStore).lastWritten(BookId("14"))).isNull()
         }

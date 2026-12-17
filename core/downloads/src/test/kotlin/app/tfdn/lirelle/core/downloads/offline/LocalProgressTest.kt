@@ -12,11 +12,13 @@ import app.tfdn.lirelle.core.reader.sync.LocalPosition
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 /** The book of [Books.book]. */
 private val TheBook = BookId("3")
@@ -25,7 +27,7 @@ private val TextFile = FileId("31")
 private val AlongFile = FileId("32")
 private const val BookLengthMs = 1_000_000L
 
-private fun at(minute: Int): Instant = Instant.parse("2026-11-16T10:00:00Z").plusSeconds(minute * 60L)
+private fun at(minute: Int): Instant = Instant.parse("2026-11-16T10:00:00Z") + (minute * 60L).seconds
 
 private fun text(percent: Double, minute: Int, fileId: FileId = TextFile) =
     LocalPosition(fileId, "epubcfi(/6/4)", percent, at(minute))
@@ -124,7 +126,7 @@ class LocalProgressTest {
 
         assertThat(listening.percentage).isWithin(0.001).of(1.4)
         assertThat(listOf(listening.assetId, listening.positionMs, listening.capturedAt, listening.completed))
-            .isEqualTo(listOf("aud_one", 14_000L, at(2), false))
+            .isEqualTo(listOf("aud_one", 14_000L, at(2).toJavaInstant(), false))
     }
 
     @Test

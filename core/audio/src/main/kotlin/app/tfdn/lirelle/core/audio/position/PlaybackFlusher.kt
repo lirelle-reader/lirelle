@@ -14,6 +14,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.ReadingWrites
 import app.tfdn.lirelle.core.reader.sync.RetryPolicy
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -43,7 +44,7 @@ private val Quiet = CoroutineExceptionHandler { _, _ -> }
 private fun LocalPlayback.write(base: String?) = PlaybackWrite(
     assetId = assetId,
     positionMs = positionMs,
-    capturedAt = at,
+    capturedAt = at.toJavaInstant(),
     operationId = operationId,
     baseVersion = base,
     contentVersion = contentVersion,

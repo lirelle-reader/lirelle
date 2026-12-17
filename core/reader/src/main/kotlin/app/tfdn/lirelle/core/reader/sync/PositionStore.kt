@@ -4,7 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.reader.store.JsonValue
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Where the user is in a file, as this device knows it.

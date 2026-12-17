@@ -12,7 +12,7 @@ import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.store.DownloadSettings
 import app.tfdn.lirelle.core.downloads.store.DownloadSettingsStore
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -21,8 +21,10 @@ import kotlinx.coroutines.flow.update
 /** A book with one format in [state]. */
 internal fun downloaded(bookId: BookId, state: FormatState) = DownloadedBook(
     bookId = bookId,
-    formats = listOf(FormatRecord(DownloadFormat.Audiobook, state, emptyList(), null, null, Instant.EPOCH)),
-    downloadedAt = Instant.EPOCH,
+    formats = listOf(
+        FormatRecord(DownloadFormat.Audiobook, state, emptyList(), null, null, Instant.fromEpochMilliseconds(0)),
+    ),
+    downloadedAt = Instant.fromEpochMilliseconds(0),
     lastOpenedAt = null,
 )
 

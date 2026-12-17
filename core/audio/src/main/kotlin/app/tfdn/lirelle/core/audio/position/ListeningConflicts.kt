@@ -2,13 +2,13 @@ package app.tfdn.lirelle.core.audio.position
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.PlaybackState
-import java.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Clock
 
 /** Listening this long against the same state written elsewhere, without an answer, keeps this device's position. */
 private const val KeepOursAfterMs = 120_000L
@@ -116,7 +116,7 @@ class ListeningConflicts(
 
     override suspend fun written(position: LocalPlayback, acknowledged: Boolean) = lock.withLock {
         val last = written[position.bookId]
-        if (last == null || position.at.isAfter(last.at)) written[position.bookId] = position
+        if (last == null || position.at > last.at) written[position.bookId] = position
         if (acknowledged) {
             counts -= position.bookId
             mutableStanding.update { it - position.bookId }
@@ -187,7 +187,7 @@ class ListeningConflicts(
         settled[bookId] = Settled(version, keptOurs)
         val latest = store.get(bookId)?.takeIf { keptOurs }
         latest?.let {
-            outbox.enqueue(it.copy(operationId = newOperationId(), baseVersion = version, at = clock.instant()))
+            outbox.enqueue(it.copy(operationId = newOperationId(), baseVersion = version, at = clock.now()))
         }
         kick()
     }

@@ -10,6 +10,7 @@ import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -43,13 +44,14 @@ class PagePositionSyncTest {
 
     /** The server holds [page] of an album of [Pages] pages. */
     private fun serverHas(page: Int, secondsFromStart: Long) {
-        val at = t0.plusSeconds(secondsFromStart)
-        repository.positionResult =
-            ApiResult.Success(ReadingPosition(Album, null, percentOf(page), updatedAt = at, page = page))
+        val at = t0 + (secondsFromStart).seconds
+        repository.positionResult = ApiResult.Success(
+            ReadingPosition(Album, null, percentOf(page), updatedAt = at.toJavaInstant(), page = page),
+        )
     }
 
     private fun local(page: Int, secondsFromStart: Long = 0) =
-        LocalPosition(Album, cfi = null, percent = percentOf(page), at = t0.plusSeconds(secondsFromStart), page = page)
+        LocalPosition(Album, cfi = null, percent = percentOf(page), at = t0 + (secondsFromStart).seconds, page = page)
 
     @Test
     fun `a page turned is kept at once and queued once the page stayed still`() = runTest {

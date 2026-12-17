@@ -19,9 +19,9 @@ import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlin.time.Clock
 
 /** Whom the marks flusher tells what it sent, and the life of the profile it sends for. */
 internal class MarksListeners @Inject constructor(

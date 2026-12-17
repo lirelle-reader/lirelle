@@ -8,6 +8,7 @@ import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import app.tfdn.lirelle.feature.player.service.PlayerSessionExtras
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import kotlin.time.toKotlinInstant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -152,6 +153,7 @@ class NarrationNotAudiobookTest {
         assertThat(state.value.newerPosition).isEqualTo(offered)
     }
 
-    private fun ownWrite(at: Instant) =
-        LocalPlayback(BookId("42"), "a1", 70_000, 70_000, at, operationId = "op-$at", contentVersion = "rev-1")
+    private fun ownWrite(at: Instant) = LocalPlayback(
+        BookId("42"), "a1", 70_000, 70_000, at.toKotlinInstant(), operationId = "op-$at", contentVersion = "rev-1",
+    )
 }

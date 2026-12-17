@@ -12,6 +12,8 @@ import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.ui.Loadable
 import java.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 import kotlinx.coroutines.flow.first
 
 /**
@@ -96,12 +98,18 @@ class DownloadedPages(
         val detail = kept.detail(bookId) ?: return null
         val complete = book.formats.filter { !it.removing && it.isComplete }.mapTo(mutableSetOf()) { it.format }
         val own = places.own(book)
-        return KeptPage(detail, complete, own?.percent ?: places.progress(book), places.listening(book), own?.at)
+        return KeptPage(
+            detail,
+            complete,
+            own?.percent ?: places.progress(book),
+            places.listening(book),
+            own?.at?.toJavaInstant(),
+        )
     }
 
     override suspend fun keep(detail: BookDetail, reading: BookReading?) {
         if (downloads.book(detail.id).first() == null) return
-        kept.keep(detail, reading?.progressPercent, reading?.lastReadAt)
+        kept.keep(detail, reading?.progressPercent, reading?.lastReadAt?.toKotlinInstant())
         places.refresh(detail)
     }
 }

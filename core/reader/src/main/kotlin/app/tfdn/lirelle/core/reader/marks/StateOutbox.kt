@@ -3,13 +3,13 @@ package app.tfdn.lirelle.core.reader.marks
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.NewHighlight
 import app.tfdn.lirelle.core.reader.store.JsonValue
-import java.time.Clock
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** The [MarkOutbox] side of [DataStoreMarks], over the one value it shares with the store. */
 internal class StateOutbox(private val state: JsonValue<StoredMarksState>, private val wall: Clock) : MarkOutbox {
     override suspend fun record(change: MarkChange) {
-        val now = wall.instant()
+        val now = wall.now()
         state.change { it.applied(change, now).enqueued(change) }
     }
 
@@ -23,7 +23,7 @@ internal class StateOutbox(private val state: JsonValue<StoredMarksState>, priva
     override suspend fun markSent(change: MarkChange) = state.change { it.withQueue(it.queue().sent(change)) }
 
     override suspend fun remake(bookId: BookId, id: MarkId, noteTyped: Boolean, restored: Boolean) {
-        val now = wall.instant()
+        val now = wall.now()
         state.change { it.remade(bookId, id, noteTyped, restored, now) }
     }
 }

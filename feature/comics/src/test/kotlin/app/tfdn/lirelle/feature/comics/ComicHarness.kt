@@ -26,11 +26,12 @@ import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import app.tfdn.lirelle.core.testing.sampleComicDetail
 import app.tfdn.lirelle.feature.comics.end.EndOfAlbumServices
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,15 +51,11 @@ internal class TestClocks(private val start: Instant = Instant.parse("2026-11-17
 
     val monotonic = MonotonicClock { BootMillis + elapsedMillis }
 
-    val wall: Clock = object : Clock() {
-        override fun instant(): Instant = start.plusMillis(elapsedMillis)
-
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-
-        override fun withZone(zone: ZoneId?): Clock = this
+    val wall: Clock = object : Clock {
+        override fun now(): Instant = start + elapsedMillis.milliseconds
     }
 
-    val now: Instant get() = wall.instant()
+    val now: Instant get() = wall.now()
 
     fun advance(by: Duration) {
         elapsedMillis += by.inWholeMilliseconds
@@ -126,14 +123,14 @@ internal class ComicHarness(
 
     /** The server holds the page numbered [page] (from 1), written [secondsFromStart] after the test began. */
     fun serverHas(page: Int?, percent: Double = percentAt(page), secondsFromStart: Long = 0) {
-        val at = clocks.now.plusSeconds(secondsFromStart)
+        val at = (clocks.now + secondsFromStart.seconds).toJavaInstant()
         val position = ReadingPosition(AlbumFile, null, percent, updatedAt = at, page = page)
         repository.positionResult = ApiResult.Success(position)
     }
 
     /** The device holds the page numbered [page], never sent, written [secondsFromStart] after the test began. */
     suspend fun deviceHas(page: Int, secondsFromStart: Long) {
-        val position = LocalPosition(AlbumFile, null, percentAt(page), clocks.now.plusSeconds(secondsFromStart), page)
+        val position = LocalPosition(AlbumFile, null, percentAt(page), clocks.now + secondsFromStart.seconds, page)
         store.put(position)
         outbox.enqueuePosition(position)
     }

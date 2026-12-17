@@ -14,11 +14,11 @@ import app.tfdn.lirelle.core.downloads.model.WaitReason
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Instant
 
 /**
  * The records as the app wrote them before it kept pages, each file's address now in the shape that names

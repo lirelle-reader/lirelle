@@ -6,8 +6,10 @@ import app.tfdn.lirelle.core.library.model.AudioAsset
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 class NewerListeningRuleTest {
 
@@ -16,10 +18,13 @@ class NewerListeningRuleTest {
 
     /** The server's state: [positionMs] into [assetId], captured [afterSeconds] after t0. */
     private fun server(assetId: String, positionMs: Long, afterSeconds: Long?, version: String = "v2") =
-        PlaybackState(assetId, positionMs, 0.0, false, afterSeconds?.let(t0::plusSeconds), version, SampleContent)
+        PlaybackState(
+            assetId, positionMs, 0.0, false,
+            afterSeconds?.let { (t0 + it.seconds).toJavaInstant() }, version, SampleContent,
+        )
 
     private fun own(positionMs: Long, afterSeconds: Long) =
-        samplePlayback(at = t0.plusSeconds(afterSeconds), positionMs = positionMs)
+        samplePlayback(at = t0 + (afterSeconds).seconds, positionMs = positionMs)
 
     @Test
     fun `a newer state far enough from the player is offered`() {
@@ -112,7 +117,7 @@ class NewerListeningRuleTest {
         rule.onOwnWrite(own(positionMs = 10_000, afterSeconds = 120))
 
         assertThat(rule.isOffered(server("aud_two", 600_000, afterSeconds = null), Timeline, 10_000)).isTrue()
-        rule.onOwnWrite(samplePlayback(at = t0.plusSeconds(130)).copy(assetId = "aud_two", positionMs = 600_000))
+        rule.onOwnWrite(samplePlayback(at = t0 + (130).seconds).copy(assetId = "aud_two", positionMs = 600_000))
         assertThat(rule.isOffered(server("aud_two", 600_000, afterSeconds = null), Timeline, 10_000)).isFalse()
     }
 

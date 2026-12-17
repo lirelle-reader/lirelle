@@ -15,12 +15,12 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlin.time.Instant
 
 private val TheBook = BookId("3")
 private val OtherBook = BookId("4")

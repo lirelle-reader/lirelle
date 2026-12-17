@@ -11,6 +11,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -44,12 +45,12 @@ class PositionSyncTest {
     )
 
     private fun serverHas(cfi: String?, percent: Double, secondsFromStart: Long?) {
-        val at = secondsFromStart?.let(t0::plusSeconds)
+        val at = secondsFromStart?.let { (t0 + it.seconds).toJavaInstant() }
         repository.positionResult = ApiResult.Success(ReadingPosition(ReadFile, cfi, percent, at))
     }
 
     private fun local(cfi: String?, percent: Double, secondsFromStart: Long) =
-        LocalPosition(ReadFile, cfi, percent, t0.plusSeconds(secondsFromStart))
+        LocalPosition(ReadFile, cfi, percent, t0 + (secondsFromStart).seconds)
 
     @Test
     fun `restore gives the server's position and keeps it on the device`() = runTest {
@@ -152,7 +153,8 @@ class PositionSyncTest {
         assertThat(sync.newerOnServer()).isNull()
 
         serverHas(there, 40.0, secondsFromStart = 60)
-        assertThat(sync.newerOnServer()).isEqualTo(ReadingPosition(ReadFile, there, 40.0, t0.plusSeconds(60)))
+        assertThat(sync.newerOnServer())
+            .isEqualTo(ReadingPosition(ReadFile, there, 40.0, (t0 + 60.seconds).toJavaInstant()))
     }
 
     @Test
@@ -297,7 +299,8 @@ class PositionSyncTest {
         assertThat(sync.newerOnServer()).isNull()
 
         serverHas(there, 40.0, secondsFromStart = 60)
-        assertThat(sync.newerOnServer()).isEqualTo(ReadingPosition(ReadFile, there, 40.0, t0.plusSeconds(60)))
+        assertThat(sync.newerOnServer())
+            .isEqualTo(ReadingPosition(ReadFile, there, 40.0, (t0 + 60.seconds).toJavaInstant()))
     }
 
     @Test

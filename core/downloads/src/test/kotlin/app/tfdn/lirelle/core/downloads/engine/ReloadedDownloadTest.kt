@@ -13,7 +13,6 @@ import app.tfdn.lirelle.core.downloads.store.DataStoreDownloadRegistry
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.ApiError
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlin.time.Instant
 
 /**
  * A download planned in one process goes on in the next: the registry, read again from its file, says what each

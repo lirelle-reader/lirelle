@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.reader.store.JsonValue
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Where the narration of a read-along book is, as this device knows it. It is kept apart from the

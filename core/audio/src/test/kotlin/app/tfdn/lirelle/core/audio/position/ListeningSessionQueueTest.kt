@@ -8,11 +8,13 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 class ListeningSessionQueueTest {
 
@@ -88,8 +90,8 @@ class ListeningSessionQueueTest {
 /** A listening sitting of [seconds] active seconds. */
 fun sampleSession(id: String = "s-1", seconds: Int = 20) = ReadingSessionReport(
     sessionId = id,
-    startedAt = Instant.parse("2026-11-15T21:00:00Z"),
-    endedAt = Instant.parse("2026-11-15T21:00:00Z").plusSeconds(seconds.toLong()),
+    startedAt = Instant.parse("2026-11-15T21:00:00Z").toJavaInstant(),
+    endedAt = (Instant.parse("2026-11-15T21:00:00Z") + seconds.toLong().seconds).toJavaInstant(),
     activeSeconds = seconds,
     progressDelta = 0.5,
     endPercent = 12.5,

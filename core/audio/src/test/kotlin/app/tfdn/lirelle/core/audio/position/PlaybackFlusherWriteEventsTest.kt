@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 /** What the flusher tells of this device's writes: taken, maybe taken, dropped on someone else's state. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,7 +38,7 @@ class PlaybackFlusherWriteEventsTest : FlusherRig() {
     @Test
     fun `a dropped write is told with the state that stands`() = runTest {
         repository.saveResults = listOf(conflict)
-        repository.playbackStateResult = ApiResult.Success(state("v4", capturedAt = position.at.plusSeconds(1)))
+        repository.playbackStateResult = ApiResult.Success(state("v4", capturedAt = position.at + (1).seconds))
         outbox.enqueue(position)
 
         flusher().kick()

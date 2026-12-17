@@ -20,6 +20,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.LocalNarration
 import app.tfdn.lirelle.core.reader.sync.NarrationStore
 import java.time.Instant
+import kotlin.time.toJavaInstant
 import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
@@ -110,7 +111,7 @@ private data class DatedPlace(val place: NarrationPlace, val at: Instant?)
 /** The newer of the device's place and the server's; the device's when the server's has no date. */
 private fun newer(device: LocalNarration?, server: DatedPlace?): NarrationPlace? {
     val serverAt = server?.at
-    val deviceWins = device != null && (serverAt == null || !device.at.isBefore(serverAt))
+    val deviceWins = device != null && (serverAt == null || !device.at.toJavaInstant().isBefore(serverAt))
     return if (deviceWins) device?.place else server?.place
 }
 

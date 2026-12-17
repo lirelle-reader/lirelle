@@ -38,7 +38,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.multibindings.IntoSet
 import dagger.multibindings.Multibinds
-import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +46,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** The queue of one profile, what runs it and what deletes from it: one of each for as long as it is open. */
 @Module
@@ -78,7 +79,8 @@ internal object DownloadsQueueModule {
         disposal: Disposal,
         inputs: QueueInputs,
         swap: UpdateSwap,
-    ): DownloadQueue = DownloadQueue(registry, disposal, UpdateCancel(registry, swap), inputs.canDownload, Instant::now)
+    ): DownloadQueue =
+        DownloadQueue(registry, disposal, UpdateCancel(registry, swap), inputs.canDownload, Clock.System::now)
 
     /**
      * A deletion waits for its undo window whatever screen asked for it, in a scope nothing can fail. Not
@@ -119,7 +121,7 @@ internal object DownloadsQueueModule {
         downloader: Downloader,
         caches: Set<@JvmSuppressWildcards CachedFiles>,
     ): FormatRun = FormatRun(
-        states = RecordStates(registry, Instant::now),
+        states = RecordStates(registry, Clock.System::now),
         files = files,
         sources = FormatSources(planner, downloader, caches),
         io = Dispatchers.IO,

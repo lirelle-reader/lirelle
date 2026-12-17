@@ -3,8 +3,8 @@ package app.tfdn.lirelle.core.audio.session
 import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.reader.sync.SessionClock
-import java.time.Clock
 import javax.inject.Inject
+import kotlin.time.Clock
 
 /** A pause this long closes the session, as [SessionClock] does. */
 private const val IdleMillis = 5 * 60_000L

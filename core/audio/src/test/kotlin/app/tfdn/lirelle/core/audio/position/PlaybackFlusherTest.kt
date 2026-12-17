@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -37,7 +38,8 @@ class PlaybackFlusherTest : FlusherRig() {
         runCurrent()
 
         assertThat(repository.writes).containsExactly(
-            SampleBook to PlaybackWrite("aud_one", 90_000, position.at, "op-90000", "v3", SampleContent),
+            SampleBook to
+                PlaybackWrite("aud_one", 90_000, position.at.toJavaInstant(), "op-90000", "v3", SampleContent),
         )
         assertThat(outbox.positions).isEmpty()
         assertThat(store.knownVersion(SampleBook)).isEqualTo("v4")
@@ -68,7 +70,7 @@ class PlaybackFlusherTest : FlusherRig() {
         advanceTimeBy(5.seconds)
         runCurrent()
 
-        val later = samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000)
+        val later = samplePlayback(at = position.at + (5).seconds, positionMs = 95_000)
         outbox.enqueue(later)
         advanceTimeBy(10.seconds)
         runCurrent()
@@ -88,7 +90,7 @@ class PlaybackFlusherTest : FlusherRig() {
         runCurrent()
 
         // Made before the server answered: it only knew of no version at all.
-        val later = samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000)
+        val later = samplePlayback(at = position.at + (5).seconds, positionMs = 95_000)
         outbox.enqueue(later)
         repository.gate = null
         gate.complete(Unit)
@@ -105,14 +107,14 @@ class PlaybackFlusherTest : FlusherRig() {
     fun `a version written elsewhere is not skipped over`() = runTest {
         repository.saveResults = listOf(saved("v4"), conflict)
         // Another device wrote version v5 after our own write, later than it.
-        repository.playbackStateResult = ApiResult.Success(state("v5", capturedAt = position.at.plusSeconds(2)))
+        repository.playbackStateResult = ApiResult.Success(state("v5", capturedAt = position.at + (2).seconds))
         outbox.enqueue(position.copy(baseVersion = "v3"))
         val flusher = flusher()
         flusher.kick()
         runCurrent()
 
         // Made over v3 too, before our write was answered.
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(10), positionMs = 95_000).copy(baseVersion = "v3"))
+        outbox.enqueue(samplePlayback(at = position.at + (10).seconds, positionMs = 95_000).copy(baseVersion = "v3"))
         flusher.kick()
         runCurrent()
 

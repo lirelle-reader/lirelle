@@ -50,6 +50,7 @@ import app.tfdn.lirelle.core.ui.journal.JournalEditorModal
 import app.tfdn.lirelle.core.ui.storyguide.StoryGuideModal
 import app.tfdn.lirelle.feature.reader.tts.TtsSettingsSheet
 import java.time.Instant
+import kotlin.time.toJavaInstant
 
 internal const val ReaderPanelTag = "reader-panel"
 
@@ -243,7 +244,7 @@ private fun BookmarkList(state: ReaderUiState, actions: ReaderActions, day: (Ins
             BookmarkRow(
                 bookmark = bookmark,
                 chapter = sectionLabel(bookmark.cfi, state.sectionLabels),
-                day = day(bookmark.createdAt),
+                day = day(bookmark.createdAt.toJavaInstant()),
                 onOpen = actions::goToMark,
                 onDelete = { actions.deleteBookmark(bookmark.id) },
             )
@@ -273,7 +274,7 @@ private fun NoteList(state: ReaderUiState, actions: ReaderActions, day: (Instant
             NoteRow(
                 highlight = highlight,
                 chapter = highlight.chapter(state.sectionLabels),
-                day = day(highlight.createdAt),
+                day = day(highlight.createdAt.toJavaInstant()),
                 onOpen = { open(highlight, actions) },
             )
         }

@@ -3,8 +3,10 @@ package app.tfdn.lirelle.core.reader.sync
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 class NewerPositionRuleTest {
 
@@ -14,10 +16,10 @@ class NewerPositionRuleTest {
     private val rule = NewerPositionRule()
 
     private fun server(cfi: String?, percent: Double, afterSeconds: Long?) =
-        ReadingPosition(FileId("12"), cfi, percent, afterSeconds?.let(t0::plusSeconds))
+        ReadingPosition(FileId("12"), cfi, percent, afterSeconds?.let { (t0 + it.seconds).toJavaInstant() })
 
     private fun local(cfi: String?, percent: Double, afterSeconds: Long = 0) =
-        LocalPosition(FileId("12"), cfi, percent, t0.plusSeconds(afterSeconds))
+        LocalPosition(FileId("12"), cfi, percent, t0 + (afterSeconds).seconds)
 
     @Test
     fun `a later position at another place is offered`() {

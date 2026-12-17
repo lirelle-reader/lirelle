@@ -18,10 +18,10 @@ import app.tfdn.lirelle.core.downloads.model.WaitReason
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Instant
 
 private val TheBook = BookId("3")
 private val OtherBook = BookId("4")

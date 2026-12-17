@@ -22,7 +22,7 @@ class ChangeSignalTest : FlusherRig() {
     /** A tick's position goes out, as one does every 5 s while playing. */
     private suspend fun TestScope.tick(flusher: PlaybackFlusher) {
         ticks++
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(ticks * 5L), positionMs = 90_000L + ticks * 5_000))
+        outbox.enqueue(samplePlayback(at = position.at + (ticks * 5L).seconds, positionMs = 90_000L + ticks * 5_000))
         flusher.kick()
         runCurrent()
         advanceTimeBy(5.seconds)
@@ -56,7 +56,7 @@ class ChangeSignalTest : FlusherRig() {
         val flusher = flusher()
         tick(flusher)
 
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(7), positionMs = 97_000))
+        outbox.enqueue(samplePlayback(at = position.at + (7).seconds, positionMs = 97_000))
         flusher.settle()
         runCurrent()
 
@@ -119,7 +119,7 @@ class ChangeSignalTest : FlusherRig() {
 
         // Another book plays for two minutes and a half.
         repeat(times = 30) {
-            val other = samplePlayback(at = position.at.plusSeconds(it * 5L), positionMs = 1_000L * it)
+            val other = samplePlayback(at = position.at + (it * 5L).seconds, positionMs = 1_000L * it)
             outbox.enqueue(other.copy(bookId = OtherBook))
             flusher.kick()
             runCurrent()

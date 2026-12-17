@@ -199,14 +199,14 @@ class ProfileRestartTest {
                 // Its objects are there and work on the device; its server is asked nothing, a renewal least of all.
                 val reading = open.profile<ReaderCoreProfileEntry>()
                 reading.readingPositionStore()
-                    .put(LocalPosition(ReadFile, Place, Halfway, java.time.Instant.EPOCH))
+                    .put(LocalPosition(ReadFile, Place, Halfway, kotlin.time.Instant.fromEpochMilliseconds(0)))
                 assertThat(reading.readingPositionStore().get(ReadFile)?.cfi).isEqualTo(Place)
                 assertThat(open.online()).isFalse()
                 repeat(AsksWhileMarked) {
                     assertThat(open.asks(server).exceptionOrNull()).isInstanceOf(IOException::class.java)
                 }
                 reading.readingOutbox()
-                    .enqueuePosition(LocalPosition(ReadFile, Place, Halfway, java.time.Instant.now()))
+                    .enqueuePosition(LocalPosition(ReadFile, Place, Halfway, kotlin.time.Clock.System.now()))
                 reading.readingOutboxFlusher().kick()
                 assertThat(reading.readingOutbox().pending().positions.map { it.fileId }).containsExactly(ReadFile)
                 assertWithMessage("requests heard from a profile that waits for a sign-in")

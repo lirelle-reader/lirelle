@@ -3,8 +3,8 @@ package app.tfdn.lirelle.core.downloads.update
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.tfdn.lirelle.core.downloads.store.JsonValue
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /** When every kept book was last checked against the server. */
 interface CheckClock {
@@ -22,7 +22,7 @@ internal data class StoredCheck(val atMillis: Long? = null)
 class DataStoreCheckClock(dataStore: DataStore<Preferences>) : CheckClock {
     private val value = JsonValue(dataStore, "update_check", StoredCheck.serializer(), StoredCheck())
 
-    override suspend fun last(): Instant? = value.read().atMillis?.let(Instant::ofEpochMilli)
+    override suspend fun last(): Instant? = value.read().atMillis?.let(Instant::fromEpochMilliseconds)
 
-    override suspend fun mark(at: Instant) = value.change { StoredCheck(at.toEpochMilli()) }
+    override suspend fun mark(at: Instant) = value.change { StoredCheck(at.toEpochMilliseconds()) }
 }

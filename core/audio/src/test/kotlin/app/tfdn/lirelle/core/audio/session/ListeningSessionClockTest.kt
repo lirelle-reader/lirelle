@@ -2,21 +2,19 @@ package app.tfdn.lirelle.core.audio.session
 
 import app.tfdn.lirelle.core.library.MonotonicClock
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Test
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 class ListeningSessionClockTest {
 
     private var elapsed = 0L
     private val start = Instant.parse("2026-11-14T10:00:00Z")
     private val monotonic = MonotonicClock { 5_000_000L + elapsed }
-    private val wall = object : Clock() {
-        override fun instant(): Instant = start.plusMillis(elapsed)
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId?): Clock = this
+    private val wall = object : Clock {
+        override fun now(): Instant = start + (elapsed).milliseconds
     }
     private val clock = ListeningSessionClock(monotonic, wall)
 
@@ -48,7 +46,7 @@ class ListeningSessionClockTest {
         assertThat(report.activeSeconds).isEqualTo(60)
         assertThat(report.progressDelta).isEqualTo(1.0)
         assertThat(report.endPercent).isEqualTo(11.0)
-        assertThat(report.startedAt).isEqualTo(start)
+        assertThat(report.startedAt).isEqualTo(start.toJavaInstant())
     }
 
     @Test

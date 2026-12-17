@@ -8,7 +8,6 @@ import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
-import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +21,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Instant
 
 /** The books of the device, and the deletions asked: a held book is flagged, another goes at once. */
 private class Device : Downloads, ClosingDeletions {
@@ -35,8 +35,10 @@ private class Device : Downloads, ClosingDeletions {
 
     fun keep(bookId: BookId, vararg formats: DownloadFormat) {
         val whole = FormatState.Complete(500)
-        val records = formats.map { FormatRecord(it, whole, emptyList(), null, null, Instant.EPOCH) }
-        kept.update { it + (bookId to DownloadedBook(bookId, records, Instant.EPOCH, lastOpenedAt = null)) }
+        val records = formats.map { FormatRecord(it, whole, emptyList(), null, null, Instant.fromEpochSeconds(0)) }
+        kept.update {
+            it + (bookId to DownloadedBook(bookId, records, Instant.fromEpochSeconds(0), lastOpenedAt = null))
+        }
     }
 
     override val books: Flow<List<DownloadedBook>> = kept.map { it.values.toList() }

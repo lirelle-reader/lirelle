@@ -4,15 +4,17 @@ import app.tfdn.lirelle.core.library.model.SaveOutcome
 import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import java.time.Duration
-import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
 
 /** How many late writes are remembered. */
 private const val Remembered = 16
 
 /** A listening state captured this close to the time the server stored a reading write was made by that write. */
-private val SameWrite = Duration.ofSeconds(5)
+private val SameWrite = 5.seconds
 
 /**
  * What the reading of this device means for its listening. For a read-along book the server keeps text and
@@ -45,7 +47,7 @@ class ReadingWrites @Inject constructor(private val outbox: Outbox) {
     /** A position or narration made at [madeAt], by the device's clock, was sent after it waited: [result]. */
     fun landedLate(madeAt: Instant, result: ApiResult<SavedPosition>) {
         val saved = (result as? ApiResult.Success)?.value?.takeIf { it.outcome == SaveOutcome.Saved }
-        val storedAt = saved?.storedAt ?: return
+        val storedAt = saved?.storedAt?.toKotlinInstant() ?: return
         synchronized(late) {
             late.addLast(Late(madeAt, storedAt))
             if (late.size > Remembered) late.removeFirst()
@@ -61,7 +63,7 @@ class ReadingWrites @Inject constructor(private val outbox: Outbox) {
      * position made at [madeAt] is the user's later word.
      */
     fun movedListeningBefore(capturedAt: Instant, madeAt: Instant): Boolean = synchronized(late) {
-        val near = late.filter { Duration.between(it.storedAt, capturedAt).abs() <= SameWrite }
-        near.isNotEmpty() && near.all { it.madeAt.isBefore(madeAt) }
+        val near = late.filter { (capturedAt - it.storedAt).absoluteValue <= SameWrite }
+        near.isNotEmpty() && near.all { it.madeAt < madeAt }
     }
 }

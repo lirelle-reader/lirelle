@@ -10,7 +10,6 @@ import app.tfdn.lirelle.core.reader.sync.LocalPosition
 import app.tfdn.lirelle.core.reader.sync.ReadingWrites
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -18,6 +17,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 /** The listening positions wait behind the reading, and go over what the server made of an older reading. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -28,7 +29,7 @@ class PlaybackFlusherReadingTest : FlusherRig() {
     private val narration = LocalNarration(FileId("40"), NarrationPlace(310.0, "ch1.xhtml#s24", 2), 0.3, position.at)
 
     /** When the server stored the reading that waited, by its clock: after everything this device wrote. */
-    private val storedAt = position.at.plusSeconds(900)
+    private val storedAt = position.at + (900).seconds
 
     private fun TestScope.readingFlusher() = flusher().also { flusher ->
         flusher.reading = reading
@@ -36,7 +37,7 @@ class PlaybackFlusherReadingTest : FlusherRig() {
     }
 
     private fun readingStored(madeAt: Instant) =
-        reading.landedLate(madeAt, ApiResult.Success(SavedPosition(SaveOutcome.Saved, storedAt)))
+        reading.landedLate(madeAt, ApiResult.Success(SavedPosition(SaveOutcome.Saved, storedAt.toJavaInstant())))
 
     @Test
     fun `a listening position waits while a narration does, and goes once it has left`() = runTest {
@@ -89,7 +90,7 @@ class PlaybackFlusherReadingTest : FlusherRig() {
     fun `the state the server made of an older reading that waited is not someone else's`() = runTest {
         repository.saveResults = listOf(conflict, saved("v3"))
         repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = storedAt))
-        readingStored(madeAt = position.at.minusSeconds(300))
+        readingStored(madeAt = position.at - (300).seconds)
         outbox.enqueue(position)
 
         readingFlusher().kick()
@@ -106,7 +107,7 @@ class PlaybackFlusherReadingTest : FlusherRig() {
     fun `the state the server made of a reading made after the position stands, and is offered`() = runTest {
         repository.saveResults = listOf(conflict)
         repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = storedAt))
-        readingStored(madeAt = position.at.plusSeconds(300))
+        readingStored(madeAt = position.at + (300).seconds)
         outbox.enqueue(position)
 
         readingFlusher().kick()
@@ -119,8 +120,8 @@ class PlaybackFlusherReadingTest : FlusherRig() {
     @Test
     fun `a state captured at another time than the reading was stored is someone else's`() = runTest {
         repository.saveResults = listOf(conflict)
-        repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = storedAt.plusSeconds(60)))
-        readingStored(madeAt = position.at.minusSeconds(300))
+        repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = storedAt + (60).seconds))
+        readingStored(madeAt = position.at - (300).seconds)
         outbox.enqueue(position)
 
         readingFlusher().kick()

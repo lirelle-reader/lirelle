@@ -9,8 +9,6 @@ import app.tfdn.lirelle.core.library.model.SaveOutcome
 import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Clock
-import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.milliseconds
@@ -21,6 +19,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 
 /**
  * How the flusher insists.
@@ -62,16 +64,17 @@ private class Stamps(private val wall: Clock) {
      * device's last write for the file when the device's clock puts it before.
      */
     fun editedAt(fileId: FileId, at: Instant): Instant? {
-        val late = (wall.instant().toEpochMilli() - at.toEpochMilli()).milliseconds > LateAfter
+        val late = (wall.now().toEpochMilliseconds() - at.toEpochMilliseconds()).milliseconds > LateAfter
         if (!late) return null
-        val floor = stored[fileId]?.plusMillis(1) ?: return at
+        val previous = stored[fileId] ?: return at
+        val floor = previous + 1.milliseconds
         return maxOf(at, floor)
     }
 
     /** Only a write of ours that landed: the time of one the server kept is somebody else's. */
     fun remember(fileId: FileId, result: ApiResult<SavedPosition>) {
         val saved = (result as? ApiResult.Success)?.value?.takeIf { it.outcome == SaveOutcome.Saved }
-        saved?.storedAt?.let { stored[fileId] = it }
+        saved?.storedAt?.toKotlinInstant()?.let { stored[fileId] = it }
     }
 }
 
@@ -199,8 +202,13 @@ class OutboxFlusher(
 
     private suspend fun send(position: LocalPosition): Verdict {
         val editedAt = positionStamps.editedAt(position.fileId, position.at)
-        val result =
-            repository.savePosition(position.fileId, position.cfi, position.percent, editedAt, position.page)
+        val result = repository.savePosition(
+            position.fileId,
+            position.cfi,
+            position.percent,
+            editedAt?.toJavaInstant(),
+            position.page,
+        )
         positionStamps.remember(position.fileId, result)
         if (editedAt != null) reading?.landedLate(position.at, result)
         return verdict(position, result).also {
@@ -213,7 +221,12 @@ class OutboxFlusher(
 
     private suspend fun send(narration: LocalNarration): Verdict {
         val editedAt = narrationStamps.editedAt(narration.fileId, narration.at)
-        val result = repository.saveNarration(narration.fileId, narration.place, narration.percent, editedAt)
+        val result = repository.saveNarration(
+            narration.fileId,
+            narration.place,
+            narration.percent,
+            editedAt?.toJavaInstant(),
+        )
         narrationStamps.remember(narration.fileId, result)
         if (editedAt != null) reading?.landedLate(narration.at, result)
         return verdict(narration, result).also {

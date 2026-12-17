@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.reader.sync.LocalNarration
 import app.tfdn.lirelle.core.reader.sync.NarrationStore
-import java.time.Instant
+import kotlin.time.Instant
 
 /** [NarrationStore] kept in memory. */
 internal class InMemoryNarrations : NarrationStore {

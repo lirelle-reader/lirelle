@@ -16,7 +16,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -71,9 +71,13 @@ class FakeDownloads : Downloads {
         state: FormatState = FormatState.Complete(1_000),
         removing: Boolean = false,
     ) {
-        val record = FormatRecord(format, state, emptyList(), null, null, Instant.EPOCH, removing = removing)
+        val record = FormatRecord(
+            format, state, emptyList(), null, null, Instant.fromEpochMilliseconds(0), removing = removing,
+        )
         val formats = kept.value[bookId]?.formats.orEmpty().filter { it.format != format } + record
-        kept.update { it + (bookId to DownloadedBook(bookId, formats, Instant.EPOCH, lastOpenedAt = null)) }
+        kept.update {
+            it + (bookId to DownloadedBook(bookId, formats, Instant.fromEpochMilliseconds(0), lastOpenedAt = null))
+        }
     }
 
     /** The book goes when it closes ([deleteAtClose]), or stays after all; null takes it off the device. */

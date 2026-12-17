@@ -30,7 +30,6 @@ import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import java.io.File
-import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -40,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlin.time.Instant
 
 internal val Wifi = NetworkState(online = true, unmetered = true)
 internal val Mobile = NetworkState(online = true, unmetered = false)
@@ -216,7 +216,7 @@ internal class QueueFixture(
     val runner = DownloadRunner(registry, inputs, formatRun, updateRun, queue, start, disposal)
         .also { runner -> remover.haltWith { block -> runner.halted(block) } }
 
-    fun now(): Instant = Instant.ofEpochMilli(scope.testScheduler.currentTime)
+    fun now(): Instant = Instant.fromEpochMilliseconds(scope.testScheduler.currentTime)
 
     /** As the application does: the runner goes on for as long as the test. */
     fun keepRunning(): Job = scope.backgroundScope.launch { runner.run() }

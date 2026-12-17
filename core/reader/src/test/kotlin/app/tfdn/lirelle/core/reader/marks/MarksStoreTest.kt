@@ -24,12 +24,11 @@ import app.tfdn.lirelle.core.reader.marks.MarkSamples.sid
 import app.tfdn.lirelle.core.reader.sync.BrokenDataStore
 import app.tfdn.lirelle.core.reader.sync.DataStores
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
-import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Clock
 
 /** Local changes, server ids and persistence of the marks store. */
 class MarksStoreTest {
@@ -40,7 +39,7 @@ class MarksStoreTest {
     private val dataStore by lazy { dataStores.create() }
 
     private fun store(dataStore: DataStore<Preferences> = this.dataStore): MarksStore =
-        DataStoreMarks(dataStore, Clock.fixed(At, ZoneOffset.UTC))
+        DataStoreMarks(dataStore, object : Clock { override fun now() = At })
 
     private suspend fun MarksStore.shown(bookId: BookId = Book) = book(bookId).first()
 
@@ -126,7 +125,7 @@ class MarksStoreTest {
 
     @Test
     fun `binding drops the copy a refresh already brought`() = runBlocking<Unit> {
-        val marks = DataStoreMarks(dataStore, Clock.fixed(At, ZoneOffset.UTC))
+        val marks = DataStoreMarks(dataStore, object : Clock { override fun now() = At })
         val store: MarksStore = marks
         marks.record(addHighlight())
         store.replaceFromServer(Book, emptyList(), listOf(serverHighlight(31)))

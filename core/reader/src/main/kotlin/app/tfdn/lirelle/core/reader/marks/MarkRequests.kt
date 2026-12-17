@@ -2,13 +2,15 @@ package app.tfdn.lirelle.core.reader.marks
 
 import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Duration
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toKotlinInstant
 
 /**
  * How far before the stamp of an add a highlight the server holds may have been made and still be
  * that add: the server dates it by its own clock, which may be behind the device's.
  */
-private val ClockTolerance = Duration.ofMinutes(2)
+private val ClockTolerance = 2.minutes
 
 /** Sends a change of an item the server knows as [serverId]. Adds have routes of their own. */
 internal suspend fun MarksRepository.send(change: MarkChange, serverId: ServerMarkId): ApiResult<*> = when (change) {
@@ -47,7 +49,7 @@ internal suspend fun MarksRepository.duplicateOf(
                     it.page == add.highlight.page &&
                     it.text == add.highlight.text &&
                     (add.highlight.page == null || it.note == add.highlight.note) &&
-                    !it.createdAt.isBefore(since) && it.id !in bound
+                    it.createdAt.toKotlinInstant() >= since && it.id !in bound
             }?.id,
         )
     }

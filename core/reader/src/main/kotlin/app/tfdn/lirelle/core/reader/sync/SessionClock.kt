@@ -2,10 +2,11 @@ package app.tfdn.lirelle.core.reader.sync
 
 import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
-import java.time.Clock
-import java.time.Instant
 import kotlin.uuid.Uuid
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 private const val MillisPerSecond = 1000L
 private const val IdleMillis = 5 * 60 * MillisPerSecond
@@ -55,7 +56,7 @@ class SessionClock(
         val now = monotonic.nowMillis()
         val session = running
         if (session == null) {
-            running = Running(newId(), wall.instant(), percent, now)
+            running = Running(newId(), wall.now(), percent, now)
             return
         }
         session.percent = percent
@@ -107,7 +108,7 @@ class SessionClock(
     private fun count(session: Running, now: Long) {
         if (session.backgroundSince == null && now - session.lastSignal < IdleMillis) {
             session.activeMillis += now - session.countedTo
-            session.endedAt = wall.instant()
+            session.endedAt = wall.now()
         }
         session.countedTo = now
     }
@@ -118,8 +119,8 @@ class SessionClock(
         } else {
             ReadingSessionReport(
                 sessionId = session.id,
-                startedAt = session.startedAt,
-                endedAt = session.endedAt,
+                startedAt = session.startedAt.toJavaInstant(),
+                endedAt = session.endedAt.toJavaInstant(),
                 activeSeconds = (session.activeMillis / MillisPerSecond).toInt(),
                 progressDelta = session.percent - session.startPercent,
                 endPercent = session.percent,

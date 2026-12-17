@@ -7,7 +7,7 @@ import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import app.tfdn.lirelle.feature.player.service.LastBook
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 
 /** The speed the account chose for its book: the device keeps it as the speed of the next new book. */
@@ -32,8 +32,9 @@ internal class ListeningTraces(private val device: ProfileView) : Traces {
     private fun audioKept(): List<File> = device.stores().filter { it.name.startsWith("audio") }
 
     override suspend fun leave() {
-        listening().audioPlaybackStore()
-            .put(LocalPlayback(TracedBook, "a1", HeardMs, HeardMs, Instant.EPOCH, contentVersion = "m1"))
+        listening().audioPlaybackStore().put(
+            LocalPlayback(TracedBook, "a1", HeardMs, HeardMs, Instant.fromEpochMilliseconds(0), contentVersion = "m1"),
+        )
         // Refused by the server of the test: the bookmark shows, and waits in the profile to be sent.
         listening().audioBookmarks().add(TracedBook, HeardMs, chapterId = null, title = "A place")
         kept().playerSettingsStore().setSpeed(TracedBook, BookSpeed)

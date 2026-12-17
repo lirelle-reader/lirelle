@@ -13,12 +13,13 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 /** A 409: the server's state is read again, and decides whether our position is resent or dropped. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaybackFlusherConflictTest : FlusherRig() {
 
-    private val later = samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000)
+    private val later = samplePlayback(at = position.at + (5).seconds, positionMs = 95_000)
 
     @Test
     fun `a write that landed though its answer was lost does not make the next one a conflict`() = runTest {
@@ -45,7 +46,7 @@ class PlaybackFlusherConflictTest : FlusherRig() {
     fun `a write whose answer was lost after an acknowledged one counts as ours`() = runTest {
         // The server stored the second write as version v2, but the answer never came back.
         repository.saveResults = listOf(saved("v1"), failed(ApiError.ServerFailed), conflict, saved("v3"))
-        val lost = samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000)
+        val lost = samplePlayback(at = position.at + (5).seconds, positionMs = 95_000)
         repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = lost.at))
         outbox.enqueue(position)
         val flusher = flusher()
@@ -55,7 +56,7 @@ class PlaybackFlusherConflictTest : FlusherRig() {
         flusher.kick()
         runCurrent()
 
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(10), positionMs = 100_000))
+        outbox.enqueue(samplePlayback(at = position.at + (10).seconds, positionMs = 100_000))
         advanceTimeBy(5.seconds)
         runCurrent()
 
@@ -111,7 +112,7 @@ class PlaybackFlusherConflictTest : FlusherRig() {
     fun `a state newer than our last acknowledged write is someone else's, and is offered`() = runTest {
         repository.saveResults = listOf(saved("v1"), conflict)
         // Written elsewhere after our first write, though before the queued position was made.
-        repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = position.at.plusSeconds(2)))
+        repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = position.at + (2).seconds))
         outbox.enqueue(position)
         val flusher = flusher()
         flusher.kick()
@@ -131,7 +132,7 @@ class PlaybackFlusherConflictTest : FlusherRig() {
     @Test
     fun `without a write acknowledged since the start, the queued position's own time decides`() = runTest {
         repository.saveResults = listOf(conflict)
-        repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = position.at.plusMillis(1)))
+        repository.playbackStateResult = ApiResult.Success(state("v2", capturedAt = position.at + (1).milliseconds))
         outbox.enqueue(position)
 
         flusher().kick()
@@ -222,12 +223,12 @@ class PlaybackFlusherConflictTest : FlusherRig() {
             outbox.enqueue(position)
             flusher().kick()
             runCurrent()
-            val queued = samplePlayback(at = position.at.plusSeconds(3_000), positionMs = 120_000)
+            val queued = samplePlayback(at = position.at + (3_000).seconds, positionMs = 120_000)
             outbox.enqueue(queued)
 
             // The app is killed and started again: a new flusher, only what was kept on the device.
             repository.playbackStateResult =
-                ApiResult.Success(state("v2", capturedAt = position.at.plusSeconds(1_800)))
+                ApiResult.Success(state("v2", capturedAt = position.at + (1_800).seconds))
             val restarted = PlaybackFlusher(outbox, store, repository, backgroundScope, changes)
                 .also { it.writes = writes }
             restarted.kick()
@@ -254,12 +255,12 @@ class PlaybackFlusherConflictTest : FlusherRig() {
         // 10:00 taken; offline from then on, the attempts never leave; another device writes at 10:30.
         repository.saveResults = listOf(saved("v1"), ApiResult.Failure.neverSent(ApiError.ServerUnreachable), conflict)
         repository.playbackStateResult =
-            ApiResult.Success(state("v2", capturedAt = position.at.plusSeconds(1_800)))
+            ApiResult.Success(state("v2", capturedAt = position.at + (1_800).seconds))
         outbox.enqueue(position)
         val flusher = flusher()
         flusher.kick()
         runCurrent()
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(2_700), positionMs = 120_000))
+        outbox.enqueue(samplePlayback(at = position.at + (2_700).seconds, positionMs = 120_000))
         flusher.kick()
         runCurrent()
         assertThat(store.lastWritten(SampleBook)).isEqualTo(position.at)
@@ -279,12 +280,12 @@ class PlaybackFlusherConflictTest : FlusherRig() {
             repository.saveResults =
                 listOf(saved("v1"), ApiResult.Failure.neverSent(ApiError.ServerUnreachable), conflict)
             repository.playbackStateResult =
-                ApiResult.Success(state("v2", capturedAt = position.at.plusSeconds(1_800)))
+                ApiResult.Success(state("v2", capturedAt = position.at + (1_800).seconds))
             outbox.enqueue(position)
             val flusher = flusher()
             flusher.kick()
             runCurrent()
-            outbox.enqueue(samplePlayback(at = position.at.plusSeconds(2_700), positionMs = 120_000))
+            outbox.enqueue(samplePlayback(at = position.at + (2_700).seconds, positionMs = 120_000))
             flusher.kick()
             runCurrent()
 

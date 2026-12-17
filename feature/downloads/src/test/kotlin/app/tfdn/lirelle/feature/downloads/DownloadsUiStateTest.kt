@@ -10,7 +10,8 @@ import app.tfdn.lirelle.core.downloads.model.WaitReason
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.ApiError
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
 
 class DownloadsUiStateTest {
@@ -25,9 +26,9 @@ class DownloadsUiStateTest {
     fun `the downloaded books are in the order of their last activity, the most recent first`() {
         val books = listOf(
             downloaded("1", downloadedAt = Day),
-            downloaded("2", downloadedAt = Day.plus(Duration.ofDays(2))),
+            downloaded("2", downloadedAt = Day + 2.days),
             // Downloaded first, opened last.
-            downloaded("3", downloadedAt = Day.minus(Duration.ofDays(5)), lastOpenedAt = Day.plus(Duration.ofDays(3))),
+            downloaded("3", downloadedAt = Day - 5.days, lastOpenedAt = Day + 3.days),
         )
 
         val state = downloadsUiState(books, IdleQueue, kept, Storage)
@@ -39,7 +40,7 @@ class DownloadsUiStateTest {
     fun `a row says what is kept of the book, its size and its progress when it has one`() {
         val books = listOf(
             downloaded("1", DownloadFormat.Text to 4 * Mb, DownloadFormat.Audiobook to 900 * Mb),
-            downloaded("2", downloadedAt = Day.minusSeconds(1)),
+            downloaded("2", downloadedAt = Day - 1.seconds),
         )
 
         val state = downloadsUiState(books, IdleQueue, kept, Storage)

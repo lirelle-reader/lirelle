@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.downloads.model
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.network.ApiError
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * What can be kept of a book. The text is what is read of it: its file to read when that is a single file, an

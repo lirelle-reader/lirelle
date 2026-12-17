@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.reader.marks
 
 import app.tfdn.lirelle.core.library.model.HighlightStyle
 import app.tfdn.lirelle.core.library.model.MarkOrigin
-import java.time.Instant
+import kotlin.time.Instant
 
 /** The book with a change made here shown. */
 internal fun StoredBook.applied(change: MarkChange, now: Instant): StoredBook {

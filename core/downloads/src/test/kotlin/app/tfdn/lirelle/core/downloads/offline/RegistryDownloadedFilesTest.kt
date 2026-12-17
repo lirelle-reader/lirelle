@@ -16,7 +16,6 @@ import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeReadAlongRepository
 import com.google.common.truth.Truth.assertThat
 import java.io.File
-import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -24,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlin.time.Instant
 
 private const val TrackUrl = "https://books.example/api/v1/epub/7/media-overlay/file/audio/one.mp3?fileId=12"
 
@@ -68,12 +68,15 @@ class RegistryDownloadedFilesTest {
         vararg planned: PlannedFile,
         removing: Boolean = false,
     ) = FormatRecord(
-        format, state, planned.toList(), fileId = FileId("12"), version = "v1", Instant.EPOCH, removing = removing,
+        format, state, planned.toList(), fileId = FileId("12"),
+        version = "v1", Instant.fromEpochSeconds(0), removing = removing,
     )
 
     /** Records [formats] for the book, each of their files in its place unless [onDisk] is false. */
     private suspend fun keep(bookId: BookId, vararg formats: FormatRecord, onDisk: Boolean = true) {
-        registry.update(bookId) { DownloadedBook(bookId, formats.toList(), Instant.EPOCH, lastOpenedAt = null) }
+        registry.update(bookId) {
+            DownloadedBook(bookId, formats.toList(), Instant.fromEpochSeconds(0), lastOpenedAt = null)
+        }
         if (!onDisk) return
         formats.forEach { format ->
             format.files.forEach { planned ->

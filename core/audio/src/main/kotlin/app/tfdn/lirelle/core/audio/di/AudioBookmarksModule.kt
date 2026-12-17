@@ -16,8 +16,8 @@ import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
+import kotlin.time.Clock
 
 /** The audiobook bookmarks of one profile: as its listening ([AudioCoreModule]), its own for its whole life. */
 @Module

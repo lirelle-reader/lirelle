@@ -11,6 +11,7 @@ import app.tfdn.lirelle.feature.comics.ComicCore
 import app.tfdn.lirelle.feature.comics.ComicNotesListActions
 import app.tfdn.lirelle.feature.comics.Turning
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -181,7 +182,7 @@ private class ComicNoteWrites(private val scope: CoroutineScope, private val mar
 private fun Highlight.toComicPageNote(): ComicPageNote? {
     val pageIndex = page ?: return null
     val body = note?.takeIf { it.isNotBlank() } ?: return null
-    return ComicPageNote(id = id, page = pageIndex, note = body, color = color, createdAt = createdAt)
+    return ComicPageNote(id = id, page = pageIndex, note = body, color = color, createdAt = createdAt.toJavaInstant())
 }
 
 /** Pages of a spread in visual left-to-right order so the left button matches the left page on screen. */

@@ -30,7 +30,8 @@ import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -92,14 +93,16 @@ private class Own(private val view: GraphView, private val tag: String, private 
             files = listOf(audio),
             fileId = null,
             version = "v1",
-            askedAt = Instant.EPOCH,
+            askedAt = Instant.fromEpochMilliseconds(0),
         )
         // Gone from its server: kept as it is, and nothing asks the server about it again.
-        return DownloadedBook(bookId, listOf(format), Instant.EPOCH, lastOpenedAt = null, gone = true)
+        return DownloadedBook(
+            bookId, listOf(format), Instant.fromEpochMilliseconds(0), lastOpenedAt = null, gone = true,
+        )
     }
 
     suspend fun leave() {
-        positions().put(LocalPosition(SameFile, place, Halfway, Instant.EPOCH))
+        positions().put(LocalPosition(SameFile, place, Halfway, Instant.fromEpochMilliseconds(0)))
         searches().record(tag)
         records().update(bookId) { record() }
         view.profile<DownloadsProfileEntry>().downloadFiles().file(bookId, DownloadFormat.Audiobook, "a1")
@@ -156,7 +159,9 @@ class ProfileSwitchingTest {
     /** A page turned in the reader: kept to be sent, and the sending asked for. */
     private suspend fun GraphView.reads() {
         val reading = profile<ReaderCoreProfileEntry>()
-        reading.readingOutbox().enqueuePosition(LocalPosition(SameFile, "epubcfi(/6/8)", Halfway, Instant.now()))
+        reading.readingOutbox().enqueuePosition(
+            LocalPosition(SameFile, "epubcfi(/6/8)", Halfway, Clock.System.now()),
+        )
         reading.readingOutboxFlusher().kick()
     }
 

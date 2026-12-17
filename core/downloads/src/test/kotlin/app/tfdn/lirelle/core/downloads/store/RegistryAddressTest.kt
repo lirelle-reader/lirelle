@@ -15,10 +15,10 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Instant
 
 /**
  * The registry keeps what each file is, and not where a server serves it: the address is asked when the

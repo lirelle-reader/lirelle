@@ -3,9 +3,11 @@ package app.tfdn.lirelle.core.audio.bookmarks
 import app.tfdn.lirelle.core.audio.position.InstantAsText
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.AudioBookmark
-import java.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 
 // How a [BookmarkState] is kept as JSON.
 
@@ -20,11 +22,28 @@ internal data class StoredBookmark(
     @Serializable(InstantAsText::class) val createdAt: Instant? = null,
     @Serializable(InstantAsText::class) val updatedAt: Instant? = null,
 ) {
-    fun model() = AudioBookmark(id, bookId, positionMs, chapterId, title, note, createdAt, updatedAt)
+    fun model() = AudioBookmark(
+        id,
+        bookId,
+        positionMs,
+        chapterId,
+        title,
+        note,
+        createdAt?.toJavaInstant(),
+        updatedAt?.toJavaInstant(),
+    )
 
     companion object {
-        fun of(b: AudioBookmark) =
-            StoredBookmark(b.id, b.bookId, b.positionMs, b.chapterId, b.title, b.note, b.createdAt, b.updatedAt)
+        fun of(b: AudioBookmark) = StoredBookmark(
+            b.id,
+            b.bookId,
+            b.positionMs,
+            b.chapterId,
+            b.title,
+            b.note,
+            b.createdAt?.toKotlinInstant(),
+            b.updatedAt?.toKotlinInstant(),
+        )
     }
 }
 

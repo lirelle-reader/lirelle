@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.WaitReason
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.time.Duration
+import kotlin.time.Duration.Companion.days
 import org.junit.Test
 
 class DownloadsUpdatesStateTest {
@@ -35,7 +35,7 @@ class DownloadsUpdatesStateTest {
 
     @Test
     fun `the updates are in the order of the downloaded books`() {
-        val books = listOf(updatable("1"), updatable("3").copy(lastOpenedAt = Day.plus(Duration.ofDays(1))))
+        val books = listOf(updatable("1"), updatable("3").copy(lastOpenedAt = Day + 1.days))
 
         val state = downloadsUiState(books, IdleQueue, kept, Storage)
 
@@ -101,8 +101,8 @@ class DownloadsUpdatesStateTest {
 
     @Test
     fun `a book the server no longer has stays at its place, and says so`() {
-        val gone = downloaded("2", downloadedAt = Day.plus(Duration.ofDays(1))).copy(gone = true)
-        val books = listOf(downloaded("1"), gone, downloaded("3", downloadedAt = Day.plus(Duration.ofDays(2))))
+        val gone = downloaded("2", downloadedAt = Day + 1.days).copy(gone = true)
+        val books = listOf(downloaded("1"), gone, downloaded("3", downloadedAt = Day + 2.days))
 
         val state = downloadsUiState(books, IdleQueue, kept, Storage)
 

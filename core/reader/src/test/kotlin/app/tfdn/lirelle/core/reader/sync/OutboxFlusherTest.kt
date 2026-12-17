@@ -10,7 +10,6 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -24,6 +23,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutboxFlusherTest {
@@ -33,7 +35,8 @@ class OutboxFlusherTest {
     private val file12 = FileId("12")
     private val file13 = FileId("13")
     private val position = LocalPosition(file12,"epubcfi(/6/4!/4/2/1:0)", 12.5, at)
-    private val session = ReadingSessionReport("s-1", at, at.plusSeconds(600), 540, 3.5, 16.0)
+    private val session =
+        ReadingSessionReport("s-1", at.toJavaInstant(), (at + 600.seconds).toJavaInstant(), 540, 3.5, 16.0)
     private val repository = FakeReaderRepository()
     private val outbox = InMemoryOutbox()
     private val changes = ReadingChanges()
@@ -103,7 +106,7 @@ class OutboxFlusherTest {
         runCurrent()
 
         assertThat(repository.calls).containsExactly("savePosition 12")
-        assertThat(repository.savedEditedAts).containsExactly(at)
+        assertThat(repository.savedEditedAts).containsExactly(at.toJavaInstant())
         assertThat(outbox.positions).isEmpty()
     }
 
@@ -126,7 +129,7 @@ class OutboxFlusherTest {
         flusher().kick()
         runCurrent()
 
-        assertThat(repository.savedEditedAts).containsExactly(at)
+        assertThat(repository.savedEditedAts).containsExactly(at.toJavaInstant())
     }
 
     @Test
@@ -140,14 +143,14 @@ class OutboxFlusherTest {
         advanceTimeBy(5.seconds)
         runCurrent()
 
-        assertThat(repository.savedEditedAts).containsExactly(null, at).inOrder()
+        assertThat(repository.savedEditedAts).containsExactly(null, at.toJavaInstant()).inOrder()
     }
 
     @Test
     fun `a late position is never dated before this device's last write as the server stamped it`() = runTest {
         // The server's clock is ten minutes ahead of the device's.
-        val stamped = at.plusSeconds(600)
-        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped))
+        val stamped = at + (600).seconds
+        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped.toJavaInstant()))
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()
@@ -160,13 +163,15 @@ class OutboxFlusherTest {
         flusher.kick()
         runCurrent()
 
-        assertThat(repository.savedEditedAts).containsExactly(null, stamped.plusMillis(1)).inOrder()
+        assertThat(repository.savedEditedAts)
+            .containsExactly(null, (stamped + 1.milliseconds).toJavaInstant()).inOrder()
         assertThat(outbox.positions).isEmpty()
     }
 
     @Test
     fun `a late position made after the server's stamp keeps its own time`() = runTest {
-        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, at.minusSeconds(600)))
+        repository.savePositionResult =
+            ApiResult.Success(SavedPosition(SaveOutcome.Saved, (at - 600.seconds).toJavaInstant()))
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()
@@ -179,18 +184,19 @@ class OutboxFlusherTest {
         flusher.kick()
         runCurrent()
 
-        assertThat(repository.savedEditedAts).containsExactly(null, next.at).inOrder()
+        assertThat(repository.savedEditedAts).containsExactly(null, next.at.toJavaInstant()).inOrder()
     }
 
     @Test
     fun `the time of a position the server kept from elsewhere, or of another file, dates nothing`() = runTest {
-        val stamped = at.plusSeconds(600)
-        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Superseded, stamped))
+        val stamped = at + (600).seconds
+        repository.savePositionResult =
+            ApiResult.Success(SavedPosition(SaveOutcome.Superseded, stamped.toJavaInstant()))
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()
         runCurrent()
-        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped))
+        repository.savePositionResult = ApiResult.Success(SavedPosition(SaveOutcome.Saved, stamped.toJavaInstant()))
         outbox.enqueuePosition(position.copy(fileId = file13))
         flusher.kick()
         runCurrent()
@@ -202,7 +208,7 @@ class OutboxFlusherTest {
         flusher.kick()
         runCurrent()
 
-        assertThat(repository.savedEditedAts.last()).isEqualTo(next.at)
+        assertThat(repository.savedEditedAts.last()).isEqualTo(next.at.toJavaInstant())
     }
 
     @Test
@@ -397,7 +403,7 @@ class OutboxFlusherTest {
     fun `a position enqueued while the older one is being sent is neither lost nor marked sent`() = runTest {
         val gate = CompletableDeferred<Unit>()
         repository.gate = gate
-        val later = position.copy(cfi = "epubcfi(/6/6!/4/2/1:0)", percent = 14.0, at = at.plusSeconds(5))
+        val later = position.copy(cfi = "epubcfi(/6/6!/4/2/1:0)", percent = 14.0, at = at + (5).seconds)
         outbox.enqueuePosition(position)
         val flusher = flusher()
         flusher.kick()

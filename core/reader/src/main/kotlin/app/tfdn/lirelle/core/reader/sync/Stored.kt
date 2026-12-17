@@ -3,8 +3,6 @@ package app.tfdn.lirelle.core.reader.sync
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
-import java.time.Instant
-import java.time.format.DateTimeParseException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -12,6 +10,9 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 
 /** An instant as ISO-8601 text, so that it comes back exactly as it was written. */
 internal object InstantAsText : KSerializer<Instant> {
@@ -21,7 +22,7 @@ internal object InstantAsText : KSerializer<Instant> {
 
     override fun deserialize(decoder: Decoder): Instant = try {
         Instant.parse(decoder.decodeString())
-    } catch (failure: DateTimeParseException) {
+    } catch (failure: IllegalArgumentException) {
         throw SerializationException("Not an instant", failure)
     }
 }
@@ -92,8 +93,8 @@ internal fun StoredPosition.position() = LocalPosition(fileId, cfi, percent, at,
 internal fun PendingSession.stored() = StoredSession(
     fileId = fileId,
     sessionId = session.sessionId,
-    startedAt = session.startedAt,
-    endedAt = session.endedAt,
+    startedAt = session.startedAt.toKotlinInstant(),
+    endedAt = session.endedAt.toKotlinInstant(),
     activeSeconds = session.activeSeconds,
     progressDelta = session.progressDelta,
     endPercent = session.endPercent,
@@ -101,5 +102,12 @@ internal fun PendingSession.stored() = StoredSession(
 
 internal fun StoredSession.pending() = PendingSession(
     fileId,
-    ReadingSessionReport(sessionId, startedAt, endedAt, activeSeconds, progressDelta, endPercent),
+    ReadingSessionReport(
+        sessionId,
+        startedAt.toJavaInstant(),
+        endedAt.toJavaInstant(),
+        activeSeconds,
+        progressDelta,
+        endPercent,
+    ),
 )

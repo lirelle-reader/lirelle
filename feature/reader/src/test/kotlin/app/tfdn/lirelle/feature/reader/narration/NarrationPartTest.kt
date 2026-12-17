@@ -21,7 +21,7 @@ import app.tfdn.lirelle.feature.reader.bridge.PageDirection
 import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -471,14 +471,14 @@ class NarrationPartTest {
             val harness = harness()
             val viewModel = harness.reading()
             val heard = NarrationPlace(12.0, "OEBPS/a.xhtml#a3", 0)
-            harness.places.put(LocalNarration(TextFile, heard, 10.0, Instant.EPOCH))
+            harness.places.put(LocalNarration(TextFile, heard, 10.0, Instant.fromEpochMilliseconds(0)))
 
             viewModel.startHere()
 
             assertThat(harness.finds().single().prefer).isEqualTo("a3")
 
             val elsewhere = NarrationPlace(99.0, "OEBPS/c.xhtml#c1", 2)
-            harness.places.put(LocalNarration(TextFile, elsewhere, 50.0, Instant.EPOCH))
+            harness.places.put(LocalNarration(TextFile, elsewhere, 50.0, Instant.fromEpochMilliseconds(0)))
             viewModel.startHere()
 
             assertThat(harness.finds().last().prefer).isNull()

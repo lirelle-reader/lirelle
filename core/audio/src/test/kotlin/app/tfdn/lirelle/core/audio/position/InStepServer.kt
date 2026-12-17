@@ -13,7 +13,10 @@ import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
-import java.time.Instant
+import java.time.Instant as JavaInstant
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 
 /** Where the server puts the listening of book 12 when a reading is stored: the sentence read. */
 const val SentenceMs = 311_000L
@@ -33,12 +36,12 @@ class InStepServer(private val now: Instant) {
     private var stores = 0
 
     private fun stored(positionMs: Long, capturedAt: Instant) =
-        PlaybackState("aud_one", positionMs, 1.0, false, capturedAt, "s${++stores}", SampleContent)
+        PlaybackState("aud_one", positionMs, 1.0, false, capturedAt.toJavaInstant(), "s${++stores}", SampleContent)
 
     private fun readingStored(): ApiResult<SavedPosition> {
         calls += "reading"
         state = stored(SentenceMs, now)
-        return ApiResult.Success(SavedPosition(SaveOutcome.Saved, now))
+        return ApiResult.Success(SavedPosition(SaveOutcome.Saved, now.toJavaInstant()))
     }
 
     val reader: ReaderRepository = object : ReaderRepository by FakeReaderRepository() {
@@ -46,12 +49,16 @@ class InStepServer(private val now: Instant) {
             fileId: FileId,
             cfi: String?,
             percent: Double,
-            editedAt: Instant?,
+            editedAt: JavaInstant?,
             page: Int?,
         ) = readingStored()
 
-        override suspend fun saveNarration(fileId: FileId, place: NarrationPlace, percent: Double, editedAt: Instant?) =
-            readingStored()
+        override suspend fun saveNarration(
+            fileId: FileId,
+            place: NarrationPlace,
+            percent: Double,
+            editedAt: JavaInstant?,
+        ) = readingStored()
     }
 
     val audio: AudioRepository = object : AudioRepository by FakeAudioRepository() {
@@ -63,7 +70,7 @@ class InStepServer(private val now: Instant) {
                 return ApiResult.Success(PlaybackWriteResult.Overtaken)
             }
             calls += "listening ${write.positionMs}"
-            val written = stored(write.positionMs, write.capturedAt)
+            val written = stored(write.positionMs, write.capturedAt.toKotlinInstant())
             state = written
             return ApiResult.Success(PlaybackWriteResult.Saved(written))
         }

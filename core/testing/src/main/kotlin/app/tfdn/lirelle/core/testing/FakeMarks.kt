@@ -12,7 +12,7 @@ import app.tfdn.lirelle.core.reader.marks.CfiOrder
 import app.tfdn.lirelle.core.reader.marks.Highlight
 import app.tfdn.lirelle.core.reader.marks.MarkId
 import app.tfdn.lirelle.core.reader.marks.Marks
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

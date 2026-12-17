@@ -8,11 +8,13 @@ import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 /** After a conflict: our own state told by its place as well as its date, a second reading, the same place. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,8 +43,8 @@ class PlaybackFlusherOwnStateTest : FlusherRig() {
         totalDurationMs = 1_800_000,
     )
 
-    private fun stateAt(version: String, positionMs: Long, capturedAt: Instant? = position.at.plusSeconds(60)) =
-        PlaybackState("aud_one", positionMs, 1.0, false, capturedAt, version, SampleContent)
+    private fun stateAt(version: String, positionMs: Long, capturedAt: Instant? = position.at + (60).seconds) =
+        PlaybackState("aud_one", positionMs, 1.0, false, capturedAt?.toJavaInstant(), version, SampleContent)
 
     @Test
     fun `the server moving between the reading and the resend is read once more, and the position saved on it`() =
@@ -63,7 +65,7 @@ class PlaybackFlusherOwnStateTest : FlusherRig() {
 
     @Test
     fun `a state at one of our places is ours, whatever its date says`() = runTest {
-        store.setLastWritten(SampleBook, position.at.minusSeconds(600), WrittenPlace("aud_one", 600_000))
+        store.setLastWritten(SampleBook, position.at - (600).seconds, WrittenPlace("aud_one", 600_000))
         repository.saveResults = listOf(conflict, saved("v5"))
         // Dated long after our position: its time was rewritten, or the clocks are apart.
         repository.playbackStateResult = ApiResult.Success(stateAt("v4", positionMs = 600_000))
@@ -78,7 +80,7 @@ class PlaybackFlusherOwnStateTest : FlusherRig() {
 
     @Test
     fun `a state without a date at one of our places is ours, at another place it is not`() = runTest {
-        store.setLastWritten(SampleBook, position.at.minusSeconds(600), WrittenPlace("aud_one", 600_000))
+        store.setLastWritten(SampleBook, position.at - (600).seconds, WrittenPlace("aud_one", 600_000))
         repository.saveResults = listOf(conflict, saved("v5"), conflict)
         repository.playbackStateResult =
             ApiResult.Success(stateAt("v4", positionMs = 600_000, capturedAt = null))
@@ -90,7 +92,7 @@ class PlaybackFlusherOwnStateTest : FlusherRig() {
 
         repository.playbackStateResult =
             ApiResult.Success(stateAt("v6", positionMs = 900_000, capturedAt = null))
-        outbox.enqueue(samplePlayback(at = position.at.plusSeconds(5), positionMs = 95_000))
+        outbox.enqueue(samplePlayback(at = position.at + (5).seconds, positionMs = 95_000))
         flusher.kick()
         runCurrent()
 

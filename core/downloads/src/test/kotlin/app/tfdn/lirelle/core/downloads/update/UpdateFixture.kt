@@ -16,9 +16,10 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** The check over a fake server, the registry and the hour on a real store, and a clock the test moves. */
 internal class UpdateFixture(dataStores: DataStores) {
@@ -39,7 +40,7 @@ internal class UpdateFixture(dataStores: DataStores) {
     )
 
     fun later(minutes: Long) {
-        now += Duration.ofMinutes(minutes)
+        now += (minutes).minutes
     }
 
     /** A text's EPUB, of the file whose id its [name] is made of, as the planner names a text. */

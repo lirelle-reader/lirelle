@@ -124,7 +124,8 @@ class DownloadUpdatesTest {
     fun `an hour stored with an owner field still reads, and is written again without it`() = updatesTest {
         val key = stringPreferencesKey("update_check")
         dataStore.edit {
-            it[key] = """{"owner":{"serverUrl":"https://books.example","userId":7},"atMillis":${now.toEpochMilli()}}"""
+            it[key] =
+                """{"owner":{"serverUrl":"https://books.example","userId":7},"atMillis":${now.toEpochMilliseconds()}}"""
         }
 
         assertThat(clock.last()).isEqualTo(now)

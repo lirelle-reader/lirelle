@@ -4,9 +4,9 @@ import androidx.datastore.core.DataStore
 import app.tfdn.lirelle.core.ids.BookId
 import androidx.datastore.preferences.core.Preferences
 import app.tfdn.lirelle.core.audio.store.JsonValue
-import java.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /**
  * Where the user is in a book, as this device knows it.
@@ -103,7 +103,7 @@ class DataStorePlaybackStore(dataStore: DataStore<Preferences>) : PlaybackStore 
 
     override suspend fun setLastWritten(bookId: BookId, at: Instant, place: WrittenPlace?) = value.change { stored ->
         val last = stored.written[bookId]
-        val written = if (last != null && !at.isAfter(last)) stored.written else stored.written + (bookId to at)
+        val written = if (last != null && at <= last) stored.written else stored.written + (bookId to at)
         val places = place?.let { (stored.places[bookId].orEmpty() - it + it).takeLast(WrittenPlacesKept) }
         stored.copy(written = written, places = places?.let { stored.places + (bookId to it) } ?: stored.places)
     }

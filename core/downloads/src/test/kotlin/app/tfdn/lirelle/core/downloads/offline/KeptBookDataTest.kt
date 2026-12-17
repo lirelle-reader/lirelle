@@ -22,12 +22,12 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.core.testing.sampleComicDetail
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import okio.Buffer
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Instant
 
 private val TheBook = BookId("3")
 private val OtherBook = BookId("4")
@@ -182,9 +182,9 @@ class KeptBookDataTest {
             files = emptyList(),
             fileId = file,
             version = "v1",
-            askedAt = Instant.EPOCH,
+            askedAt = Instant.fromEpochSeconds(0),
         )
-        fixture.registry.update(TheBook) { DownloadedBook(TheBook, listOf(record), Instant.EPOCH, null) }
+        fixture.registry.update(TheBook) { DownloadedBook(TheBook, listOf(record), Instant.fromEpochSeconds(0), null) }
     }
 
     @Test

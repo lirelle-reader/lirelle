@@ -8,14 +8,15 @@ import app.tfdn.lirelle.core.library.model.NewHighlight
 import app.tfdn.lirelle.core.library.model.PositionStatus
 import app.tfdn.lirelle.core.library.model.ServerBookmark
 import app.tfdn.lirelle.core.library.model.ServerHighlight
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 /** Invented marks for the tests of the store and the outbox. */
 internal object MarkSamples {
     val At: Instant = Instant.parse("2026-11-14T10:00:00.5Z")
-    val Wall: Clock = Clock.fixed(At, ZoneOffset.UTC)
+    val Wall: Clock = object : Clock { override fun now() = At }
     val Book = BookId("42")
 
     /** Another book than [Book]. */
@@ -64,7 +65,7 @@ internal object MarkSamples {
             chapterIndex = id.toInt(),
             origin = MarkOrigin.KoReader,
             positionStatus = PositionStatus.Repaired,
-            createdAt = At.minusSeconds(id),
+            createdAt = (At - id.seconds).toJavaInstant(),
             updatedAt = null,
         )
 
@@ -74,6 +75,6 @@ internal object MarkSamples {
         title = title,
         note = null,
         origin = MarkOrigin.Web,
-        createdAt = At.minusSeconds(id),
+        createdAt = (At - id.seconds).toJavaInstant(),
     )
 }

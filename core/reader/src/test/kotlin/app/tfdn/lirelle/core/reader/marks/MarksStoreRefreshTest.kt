@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.toKotlinInstant
 
 /** The server's lists replace what the store holds, except for items with changes still waiting. */
 class MarksStoreRefreshTest {
@@ -50,14 +51,15 @@ class MarksStoreRefreshTest {
             BookMarks(
                 bookmarks = listOf(
                     Bookmark(
-                        MarkId("b4"), sid(4), bookmark.cfi, bookmark.title, null, bookmark.origin, bookmark.createdAt,
+                        MarkId("b4"), sid(4), bookmark.cfi, bookmark.title, null, bookmark.origin,
+                        bookmark.createdAt.toKotlinInstant(),
                     ),
                 ),
                 highlights = listOf(
                     Highlight(
                         MarkId("h3"), sid(3), server.cfi, server.text, server.color, server.style, "kept",
                         server.chapterTitle, server.chapterIndex, server.origin, server.positionStatus,
-                        server.createdAt,
+                        server.createdAt.toKotlinInstant(),
                     ),
                 ),
             ),

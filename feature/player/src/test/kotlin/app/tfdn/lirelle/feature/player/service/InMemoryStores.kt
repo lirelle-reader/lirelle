@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.audio.settings.PlayerSettingsStore
 import app.tfdn.lirelle.core.audio.settings.toValidSpeed
 import app.tfdn.lirelle.core.reader.sync.LocalNarration
 import app.tfdn.lirelle.core.reader.sync.NarrationStore
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class InMemoryPlaybackStore : PlaybackStore {
@@ -33,7 +33,8 @@ class InMemoryPlaybackStore : PlaybackStore {
     override suspend fun lastWritten(bookId: BookId): Instant? = written[bookId]
 
     override suspend fun setLastWritten(bookId: BookId, at: Instant, place: WrittenPlace?) {
-        if (written[bookId]?.isBefore(at) != false) written[bookId] = at
+        val previous = written[bookId]
+        if (previous == null || previous < at) written[bookId] = at
         if (place != null) places[bookId] = (places[bookId].orEmpty() - place + place).takeLast(8)
     }
 

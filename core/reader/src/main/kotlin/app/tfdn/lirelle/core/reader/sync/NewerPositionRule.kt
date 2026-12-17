@@ -1,8 +1,9 @@
 package app.tfdn.lirelle.core.reader.sync
 
 import app.tfdn.lirelle.core.library.model.ReadingPosition
-import java.time.Instant
 import kotlin.math.abs
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
 
 /** Two percentages this close are the same place, when a precise place is missing on one side. */
 private const val SamePlacePercent = 0.5
@@ -52,7 +53,7 @@ class NewerPositionRule {
 
     /** [server] was read and followed, or need not be offered again: at opening, after "Go there". */
     fun onRead(server: ReadingPosition) {
-        server.updatedAt?.let(::stampAt)
+        server.updatedAt?.toKotlinInstant()?.let(::stampAt)
     }
 
     /** The user dismissed [server]: only a still newer one will be offered. */
@@ -67,14 +68,15 @@ class NewerPositionRule {
 
     /** Whether [server] is to be offered to a user who is at [current] (null: at the very start). */
     fun isOffered(server: ReadingPosition, current: LocalPosition?): Boolean {
-        val at = server.updatedAt ?: return false
-        val newer = stamp?.let(at::isAfter) ?: true
+        val at = server.updatedAt?.toKotlinInstant() ?: return false
+        val newer = stamp?.let { at > it } ?: true
         val place = server.place()
         val elsewhere = !samePlace(place, current.place())
         return newer && elsewhere && ownPlaces.none { samePlace(place, it) }
     }
 
     private fun stampAt(at: Instant) {
-        if (stamp?.isBefore(at) != false) stamp = at
+        val current = stamp
+        if (current == null || current < at) stamp = at
     }
 }

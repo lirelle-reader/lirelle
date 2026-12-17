@@ -27,7 +27,7 @@ import app.tfdn.lirelle.signout.removeFakeAndroidKeystore
 import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -55,7 +55,7 @@ private const val FollowsOfAProfile = 5
 /** Everything an account leaves by using the app, through the profile looked at by [view]. */
 private fun traces(view: GraphView) = listOf(DownloadTraces(view), ReadingTraces(view), ListeningTraces(view))
 
-private fun place(cfi: String) = LocalPosition(OwnFile, cfi, Halfway, Instant.EPOCH)
+private fun place(cfi: String) = LocalPosition(OwnFile, cfi, Halfway, Instant.fromEpochMilliseconds(0))
 
 /** The profile takes a place and gives it back, and its caches open: nothing of its files is held elsewhere. */
 private suspend fun GraphView.assertReadsAndWrites() {
@@ -265,7 +265,8 @@ class ProfileIsolationTest {
             .that(closed.sharedWith(accessors.objectsOf(again)))
             .containsExactlyElementsIn(SharedByEveryProfile.keys)
         listOf(ReadingTraces(again), ListeningTraces(again)).forEach { it.assertLeft() }
-        assertThat(again.profile<ProfileDataOnDevice>().downloadCheckClock().last()).isEqualTo(Instant.EPOCH)
+        assertThat(again.profile<ProfileDataOnDevice>().downloadCheckClock().last())
+            .isEqualTo(Instant.fromEpochMilliseconds(0))
         again.assertReadsAndWrites()
     }
 

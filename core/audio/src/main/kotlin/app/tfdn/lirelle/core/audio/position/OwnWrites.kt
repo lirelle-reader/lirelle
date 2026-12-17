@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.audio.position
 
 import app.tfdn.lirelle.core.ids.BookId
-import java.time.Instant
+import kotlin.time.Instant
 
 /** How many of its own writes per book the flusher follows, to send what comes after them on top. */
 private const val OwnWritesRemembered = 8
@@ -63,6 +63,6 @@ internal class OwnWrites {
 
     private fun MutableMap<BookId, Instant>.keepLatest(position: LocalPlayback) {
         val last = this[position.bookId]
-        if (last == null || position.at.isAfter(last)) this[position.bookId] = position.at
+        if (last == null || position.at > last) this[position.bookId] = position.at
     }
 }

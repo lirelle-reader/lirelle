@@ -49,12 +49,13 @@ class NarrationLoopTest {
     private fun TestScope.loop(): PlaybackSessionLoop {
         val monotonic = MonotonicClock { currentTime }
         val wall = VirtualClock { currentTime }
-        val flusher = OutboxFlusher(outbox, reader, backgroundScope, wall, ReadingChanges())
+        val flusher = OutboxFlusher(outbox, reader, backgroundScope, wall.kotlin, ReadingChanges())
         val writer = NarrationPositionWriter(store, outbox, flusher, monotonic)
         val timer = SleepTimer(monotonic)
         val sleep = SleepDriver(engine, navigator, timer, FakeExactPause())
-        val sessions =
-            ListeningSessions({ ListeningSessionClock(monotonic, wall) }) { _, file, report -> sent += file to report }
+        val sessions = ListeningSessions({ ListeningSessionClock(monotonic, wall.kotlin) }) { _, file, report ->
+            sent += file to report
+        }
         val events = object : PlaybackSessionLoop.Events {
             override fun onTick() = Unit
 

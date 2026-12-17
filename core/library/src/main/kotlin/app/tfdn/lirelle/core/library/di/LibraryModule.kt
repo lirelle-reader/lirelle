@@ -49,4 +49,8 @@ internal object LibraryDeviceModule {
     /** The time of day, for what is shown as "2 hours ago"; never for measuring how long something took. */
     @Provides
     fun wallClock(): Clock = Clock.systemUTC()
+
+    /** The multiplatform time of day, for modules already migrated off `java.time.Clock`. */
+    @Provides
+    fun kotlinWallClock(): kotlin.time.Clock = kotlin.time.Clock.System
 }

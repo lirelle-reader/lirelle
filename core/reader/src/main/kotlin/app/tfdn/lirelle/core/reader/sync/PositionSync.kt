@@ -4,7 +4,6 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import app.tfdn.lirelle.core.network.ApiResult
-import java.time.Clock
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -16,6 +15,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.toKotlinInstant
 
 private const val Hundred = 100.0
 
@@ -34,7 +35,7 @@ data class RestoredPosition(val cfi: String?, val percent: Double, val page: Int
 
 /** The place the page says it is at, [fraction] of the way through the file, dated now. */
 private fun Clock.position(fileId: FileId, cfi: String?, fraction: Double, page: Int? = null) =
-    LocalPosition(fileId, cfi, (fraction * Hundred).coerceIn(0.0, Hundred), instant(), page)
+    LocalPosition(fileId, cfi, (fraction * Hundred).coerceIn(0.0, Hundred), now(), page)
 
 /**
  * Keeps the position of one file in step between the page, the device and the server, for one
@@ -94,8 +95,8 @@ class PositionSync(
             if (queued != null) kick()
             return RestoredPosition(cfi = null, percent = 0.0)
         }
-        val serverAt = server?.updatedAt
-        val useMine = server == null || (queued != null && (serverAt == null || queued.at.isAfter(serverAt)))
+        val serverAt = server?.updatedAt?.toKotlinInstant()
+        val useMine = server == null || (queued != null && (serverAt == null || queued.at > serverAt))
         if (!useMine) return follow(checkNotNull(server))
         place = mine
         // Ours, sent or about to be: only what the server gets after it is newer.
@@ -193,7 +194,7 @@ class PositionSync(
         peek = null
         peekSent = false
         outbox.pending().positions.filter { it.fileId == fileId }.forEach { outbox.markSent(it) }
-        val at = server.updatedAt
+        val at = server.updatedAt?.toKotlinInstant()
         if (at != null) {
             val position = LocalPosition(fileId, server.cfi, server.percent, at, server.page)
             store.put(position)

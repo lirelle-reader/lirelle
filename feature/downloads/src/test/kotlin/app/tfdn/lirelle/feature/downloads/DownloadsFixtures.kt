@@ -11,7 +11,7 @@ import app.tfdn.lirelle.core.downloads.model.PageCount
 import app.tfdn.lirelle.core.downloads.model.TextName
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.CoverShape
-import java.time.Instant
+import kotlin.time.Instant
 
 // The builders below take the book's id as its text, as the samples of core/testing do.
 

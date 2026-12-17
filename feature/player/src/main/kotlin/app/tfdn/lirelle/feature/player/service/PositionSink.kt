@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.audio.position.PositionWriter
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.reader.sync.LocalNarration
 import java.time.Clock
+import kotlin.time.toKotlinInstant
 
 /** Where the session loop sends positions: playback states (3a) or narration places (3b). */
 interface PositionSink {
@@ -46,7 +47,7 @@ class PlaybackSink(
             assetId = asset.assetId,
             positionMs = itemPositionMs.coerceAtLeast(0),
             bookTimeMs = bookTimeMs,
-            at = wall.instant(),
+            at = wall.instant().toKotlinInstant(),
             contentVersion = playlist.manifest.contentVersion,
         )
     }
@@ -73,6 +74,6 @@ class NarrationSink(
     }
 
     private fun narration(bookTimeMs: Long): LocalNarration? = map.placeAt(bookTimeMs)?.let {
-        LocalNarration(fileId, it, map.percentAt(bookTimeMs), wall.instant())
+        LocalNarration(fileId, it, map.percentAt(bookTimeMs), wall.instant().toKotlinInstant())
     }
 }

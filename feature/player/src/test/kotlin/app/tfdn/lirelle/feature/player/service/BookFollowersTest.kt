@@ -19,7 +19,8 @@ import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
+import java.time.Clock as JavaClock
+import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -65,7 +66,7 @@ class BookFollowersTest {
             RecordingOutbox(), store, FakeAudioRepository(), backgroundScope, ReadingChanges(),
         )
         val narrationFlusher = OutboxFlusher(
-            outbox, FakeReaderRepository(), backgroundScope, Clock.systemUTC(), ReadingChanges(),
+            outbox, FakeReaderRepository(), backgroundScope, Clock.System, ReadingChanges(),
         )
         return PositionWriter(store, RecordingOutbox(), playbackFlusher, clock) to
             NarrationPositionWriter(InMemoryNarrationStore(), outbox, narrationFlusher, clock)
@@ -86,8 +87,10 @@ class BookFollowersTest {
     fun `an audiobook's positions go to the playback writer, a narration's to the narration writer`() = runTest {
         val (playback, narrations) = writers()
 
-        assertThat(sinkOf(audiobook, playback, narrations, Clock.systemUTC())).isInstanceOf(PlaybackSink::class.java)
-        assertThat(sinkOf(narration, playback, narrations, Clock.systemUTC())).isInstanceOf(NarrationSink::class.java)
+        assertThat(sinkOf(audiobook, playback, narrations, JavaClock.systemUTC()))
+            .isInstanceOf(PlaybackSink::class.java)
+        assertThat(sinkOf(narration, playback, narrations, JavaClock.systemUTC()))
+            .isInstanceOf(NarrationSink::class.java)
     }
 
     @Test
