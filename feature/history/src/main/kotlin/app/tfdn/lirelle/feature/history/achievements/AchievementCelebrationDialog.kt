@@ -34,14 +34,20 @@ private const val BadgeBgAlpha = 0.14f
 @Composable
 fun AchievementCelebrationDialog(
     celebration: AchievementCelebration,
+    showSkipAll: Boolean,
+    onContinue: () -> Unit,
     onDismiss: () -> Unit,
+    onSkipAll: () -> Unit,
     onOpenBook: (BookId) -> Unit,
     onOpenCatalogue: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         AchievementCelebrationContent(
             celebration = celebration,
+            showSkipAll = showSkipAll,
+            onContinue = onContinue,
             onDismiss = onDismiss,
+            onSkipAll = onSkipAll,
             onOpenBook = onOpenBook,
             onOpenCatalogue = onOpenCatalogue,
         )
@@ -51,9 +57,12 @@ fun AchievementCelebrationDialog(
 @Composable
 internal fun AchievementCelebrationContent(
     celebration: AchievementCelebration,
-    onDismiss: () -> Unit,
-    onOpenBook: (BookId) -> Unit,
-    onOpenCatalogue: () -> Unit,
+    showSkipAll: Boolean = false,
+    onContinue: () -> Unit = {},
+    onDismiss: () -> Unit = {},
+    onSkipAll: () -> Unit = {},
+    onOpenBook: (BookId) -> Unit = {},
+    onOpenCatalogue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val achievement = celebration.achievement
@@ -72,7 +81,7 @@ internal fun AchievementCelebrationContent(
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
                 shape = RoundedCornerShape(999.dp),
@@ -125,7 +134,7 @@ internal fun AchievementCelebrationContent(
             }
 
             Button(
-                onClick = onDismiss,
+                onClick = onContinue,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 WrappingLabel(stringResource(R.string.achievements_celebration_dismiss))
@@ -139,6 +148,15 @@ internal fun AchievementCelebrationContent(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 WrappingLabel(stringResource(R.string.achievements_celebration_open_catalogue))
+            }
+
+            if (showSkipAll) {
+                TextButton(
+                    onClick = onSkipAll,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    WrappingLabel(stringResource(R.string.achievements_celebration_skip_all))
+                }
             }
         }
     }

@@ -61,7 +61,41 @@ class AchievementsViewModelTest {
     }
 
     @Test
-    fun `celebration viewModel claims, acknowledges, and chains next celebration`() = runTest {
+    fun `celebration viewModel chains with skipAll on second modal, stops on dismiss, and drains on skipAll`() =
+        runTest {
+            val first = FakeAchievementsRepository.sampleCelebration()
+            val second = AchievementCelebration(
+                claimId = "claim-2",
+                achievement = first.achievement.copy(key = "second_badge", name = "Second Badge"),
+            )
+            val third = AchievementCelebration(
+                claimId = "claim-3",
+                achievement = first.achievement.copy(key = "third_badge", name = "Third Badge"),
+            )
+            val repo = FakeAchievementsRepository().apply {
+                pendingCelebrations.addAll(listOf(first, second, third))
+            }
+            val viewModel = CelebrationViewModel(repo)
+
+            viewModel.checkCelebrations(force = true)
+            advanceUntilIdle()
+            assertEquals("claim-1", viewModel.current.value?.celebration?.claimId)
+            assertFalse(viewModel.current.value?.showSkipAll ?: true)
+
+            viewModel.acknowledgeAndContinue()
+            advanceUntilIdle()
+            assertEquals(listOf("claim-1"), repo.acknowledgedIds)
+            assertEquals("claim-2", viewModel.current.value?.celebration?.claimId)
+            assertTrue(viewModel.current.value?.showSkipAll ?: false)
+
+            viewModel.skipAllRemaining()
+            advanceUntilIdle()
+            assertEquals(listOf("claim-1", "claim-2", "claim-3"), repo.acknowledgedIds)
+            assertNull(viewModel.current.value)
+        }
+
+    @Test
+    fun `celebration viewModel acknowledgeAndStop does not chain next celebration`() = runTest {
         val first = FakeAchievementsRepository.sampleCelebration()
         val second = AchievementCelebration(
             claimId = "claim-2",
@@ -74,16 +108,12 @@ class AchievementsViewModelTest {
 
         viewModel.checkCelebrations(force = true)
         advanceUntilIdle()
-        assertEquals("claim-1", viewModel.current.value?.claimId)
+        assertEquals("claim-1", viewModel.current.value?.celebration?.claimId)
 
-        viewModel.acknowledgeCurrent()
+        viewModel.acknowledgeAndStop()
         advanceUntilIdle()
         assertEquals(listOf("claim-1"), repo.acknowledgedIds)
-        assertEquals("claim-2", viewModel.current.value?.claimId)
-
-        viewModel.acknowledgeCurrent()
-        advanceUntilIdle()
-        assertEquals(listOf("claim-1", "claim-2"), repo.acknowledgedIds)
         assertNull(viewModel.current.value)
+        assertEquals(1, repo.pendingCelebrations.size)
     }
 }

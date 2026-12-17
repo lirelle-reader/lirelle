@@ -13,18 +13,25 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 private const val CheckDebounceMs = 5_000L
+private const val MaxDrainCount = 200
+
+/** Active celebration modal state, including whether a bulk-skip action is offered. */
+data class CelebrationPrompt(
+    val celebration: AchievementCelebration,
+    val showSkipAll: Boolean = false,
+)
 
 /**
  * Shell-level controller that claims pending BookOrbit achievement celebrations and chains through
- * any queued unlocks as the user acknowledges each modal.
+ * queued unlocks when the user taps the primary button, while allowing single-dismiss or bulk skip.
  */
 @HiltViewModel
 class CelebrationViewModel @Inject constructor(
     private val repository: AchievementsRepository,
 ) : ViewModel() {
 
-    private val _current = MutableStateFlow<AchievementCelebration?>(null)
-    val current: StateFlow<AchievementCelebration?> = _current.asStateFlow()
+    private val _current = MutableStateFlow<CelebrationPrompt?>(null)
+    val current: StateFlow<CelebrationPrompt?> = _current.asStateFlow()
 
     private var claimInFlight = false
     private var lastCheckEpochMs = 0L
@@ -39,27 +46,60 @@ class CelebrationViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         if (!force && now - lastCheckEpochMs < CheckDebounceMs) return
         lastCheckEpochMs = now
-        claimNext()
+        claimNext(chained = false)
     }
 
-    /** Acknowledges the currently displayed celebration and immediately checks for the next queued one. */
-    fun acknowledgeCurrent() {
-        val celebration = _current.value ?: return
+    /** Acknowledges the displayed celebration and claims the next queued one (offering bulk skip). */
+    fun acknowledgeAndContinue() {
+        val prompt = _current.value ?: return
         _current.value = null
         viewModelScope.launch {
-            repository.acknowledgeCelebration(celebration.claimId)
-            claimNext()
+            repository.acknowledgeCelebration(prompt.celebration.claimId)
+            claimNext(chained = true)
         }
     }
 
-    private fun claimNext() {
+    /** Acknowledges the displayed celebration without claiming another immediately. */
+    fun acknowledgeAndStop() {
+        val prompt = _current.value ?: return
+        _current.value = null
+        viewModelScope.launch {
+            repository.acknowledgeCelebration(prompt.celebration.claimId)
+        }
+    }
+
+    /** Acknowledges the displayed celebration and silently drains all remaining queued celebrations. */
+    fun skipAllRemaining() {
+        val prompt = _current.value ?: return
+        _current.value = null
         if (!repository.supported || claimInFlight) return
         claimInFlight = true
         viewModelScope.launch {
             try {
-                val result = repository.claimCelebration()
-                if (result is ApiResult.Success && result.value != null) {
-                    _current.value = result.value
+                repository.acknowledgeCelebration(prompt.celebration.claimId)
+                var drained = 0
+                while (drained < MaxDrainCount) {
+                    val next = (repository.claimCelebration() as? ApiResult.Success)?.value ?: break
+                    repository.acknowledgeCelebration(next.claimId)
+                    drained++
+                }
+            } finally {
+                claimInFlight = false
+            }
+        }
+    }
+
+    private fun claimNext(chained: Boolean) {
+        if (!repository.supported || claimInFlight) return
+        claimInFlight = true
+        viewModelScope.launch {
+            try {
+                val celebration = (repository.claimCelebration() as? ApiResult.Success)?.value
+                if (celebration != null) {
+                    _current.value = CelebrationPrompt(
+                        celebration = celebration,
+                        showSkipAll = chained,
+                    )
                 }
             } finally {
                 claimInFlight = false

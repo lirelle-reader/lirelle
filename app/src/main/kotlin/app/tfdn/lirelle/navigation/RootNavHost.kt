@@ -111,10 +111,13 @@ fun RootNavHost(
                 },
                 celebrationHost = { onOpenBook, onOpenAchievements ->
                     val current by celebrations.current.collectAsStateWithLifecycle()
-                    current?.let { celebration ->
+                    current?.let { prompt ->
                         AchievementCelebrationDialog(
-                            celebration = celebration,
-                            onDismiss = celebrations::acknowledgeCurrent,
+                            celebration = prompt.celebration,
+                            showSkipAll = prompt.showSkipAll,
+                            onContinue = celebrations::acknowledgeAndContinue,
+                            onDismiss = celebrations::acknowledgeAndStop,
+                            onSkipAll = celebrations::skipAllRemaining,
                             onOpenBook = onOpenBook,
                             onOpenCatalogue = onOpenAchievements,
                         )

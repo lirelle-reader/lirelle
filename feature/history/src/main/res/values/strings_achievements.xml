@@ -49,4 +49,5 @@
     <string name="achievements_celebration_badge">Achievement unlocked · %1$s</string>
     <string name="achievements_celebration_dismiss">Awesome!</string>
     <string name="achievements_celebration_open_catalogue">View in achievements</string>
+    <string name="achievements_celebration_skip_all">Mark all as seen</string>
 </resources>

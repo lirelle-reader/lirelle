@@ -83,7 +83,10 @@ class AchievementsUiTest(
                 LirelleTheme {
                     AchievementCelebrationContent(
                         celebration = celebration,
+                        showSkipAll = true,
+                        onContinue = {},
                         onDismiss = {},
+                        onSkipAll = {},
                         onOpenBook = {},
                         onOpenCatalogue = {},
                     )

@@ -49,4 +49,5 @@
     <string name="achievements_celebration_badge">Succès débloqué · %1$s</string>
     <string name="achievements_celebration_dismiss">Super !</string>
     <string name="achievements_celebration_open_catalogue">Voir dans les succès</string>
+    <string name="achievements_celebration_skip_all">Tout marquer comme vu</string>
 </resources>
