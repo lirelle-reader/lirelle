@@ -14,7 +14,7 @@ import app.tfdn.lirelle.core.testing.FakeAccountRepository
 import app.tfdn.lirelle.core.testing.FakeAuthRepository
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -41,9 +41,16 @@ class AccountViewModelTest {
     private fun book(id: String, bytes: Long) = DownloadedBook(
         bookId = BookId(id),
         formats = listOf(
-            FormatRecord(DownloadFormat.Text, FormatState.Complete(bytes), emptyList(), null, null, Instant.EPOCH),
+            FormatRecord(
+                DownloadFormat.Text,
+                FormatState.Complete(bytes),
+                emptyList(),
+                null,
+                null,
+                Instant.fromEpochSeconds(0),
+            ),
         ),
-        downloadedAt = Instant.EPOCH,
+        downloadedAt = Instant.fromEpochSeconds(0),
         lastOpenedAt = null,
     )
 

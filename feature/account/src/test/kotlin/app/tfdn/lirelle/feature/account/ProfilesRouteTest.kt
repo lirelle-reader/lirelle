@@ -31,7 +31,7 @@ import app.tfdn.lirelle.feature.account.switcher.FakeProfiles
 import app.tfdn.lirelle.feature.account.switcher.ProfileRowTagPrefix
 import app.tfdn.lirelle.feature.account.switcher.profile
 import com.google.common.truth.Truth.assertThat
-import java.time.Instant
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,9 +105,16 @@ class ProfilesRouteTest {
     private fun book(id: String, bytes: Long) = DownloadedBook(
         bookId = BookId(id),
         formats = listOf(
-            FormatRecord(DownloadFormat.Text, FormatState.Complete(bytes), emptyList(), null, null, Instant.EPOCH),
+            FormatRecord(
+                DownloadFormat.Text,
+                FormatState.Complete(bytes),
+                emptyList(),
+                null,
+                null,
+                Instant.fromEpochSeconds(0),
+            ),
         ),
-        downloadedAt = Instant.EPOCH,
+        downloadedAt = Instant.fromEpochSeconds(0),
         lastOpenedAt = null,
     )
 

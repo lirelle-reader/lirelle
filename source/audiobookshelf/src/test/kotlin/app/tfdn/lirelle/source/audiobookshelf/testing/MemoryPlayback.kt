@@ -11,7 +11,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.channels.Channel
@@ -81,7 +81,7 @@ internal class MemoryPlaybackStore : PlaybackStore {
 
     override suspend fun setLastWritten(bookId: BookId, at: Instant, place: WrittenPlace?) {
         val last = written[bookId]
-        if (last == null || at.isAfter(last)) written[bookId] = at
+        if (last == null || at > last) written[bookId] = at
         place?.let { places[bookId] = (places[bookId].orEmpty() - it + it).takeLast(PlacesKept) }
     }
 

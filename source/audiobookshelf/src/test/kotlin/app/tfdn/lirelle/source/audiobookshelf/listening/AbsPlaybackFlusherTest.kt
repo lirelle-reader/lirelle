@@ -28,9 +28,9 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.recordedRecord
 import app.tfdn.lirelle.source.audiobookshelf.testing.routeAnswer
 import app.tfdn.lirelle.source.audiobookshelf.testing.with
 import com.google.common.truth.Truth.assertThat
-import java.time.Clock
 import java.time.Instant
-import java.time.ZoneOffset
+import kotlin.time.Clock as KotlinClock
+import kotlin.time.toKotlinInstant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -110,7 +110,7 @@ class AbsPlaybackFlusherTest {
             assetId = track5.ino,
             positionMs = positionMs,
             bookTimeMs = track5.startMs + positionMs,
-            at = FirstAt.plusSeconds(secondsLater),
+            at = FirstAt.plusSeconds(secondsLater).toKotlinInstant(),
             operationId = operation,
             baseVersion = store.knownVersion(Book),
             contentVersion = manifest.audio.contentVersion,
@@ -143,7 +143,7 @@ class AbsPlaybackFlusherTest {
         assertThat(routes.requests(progressPath(H2g2Id)).drop(asked).map { it.method })
             // Overtaken, the state read, then resent over the sitting's version: read and written.
             .containsExactly("GET", "GET", "GET", "PATCH").inOrder()
-        assertThat(runBlocking { store.knownVersion(Book) }).isEqualTo(second.at.toEpochMilli().toString())
+        assertThat(runBlocking { store.knownVersion(Book) }).isEqualTo(second.at.toEpochMilliseconds().toString())
         assertThat(told.none()).isTrue()
     }
 
@@ -206,7 +206,10 @@ class AbsPlaybackFlusherTest {
 
     /** The core's conflicts over [store] and [outbox], told what the flusher tells, which [told] hears too. */
     private fun conflictsHeard(): ListeningConflicts {
-        val conflicts = ListeningConflicts(store, outbox, Clock.fixed(FirstAt.plusSeconds(400), ZoneOffset.UTC)) {
+        val clock = object : KotlinClock {
+            override fun now() = FirstAt.plusSeconds(400).toKotlinInstant()
+        }
+        val conflicts = ListeningConflicts(store, outbox, clock) {
             flusher.kick()
         }
         flusher.writes = object : PlaybackWriteEvents by conflicts {
