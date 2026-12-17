@@ -19,7 +19,6 @@ import io
 import json
 import os
 import sys
-import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -28,6 +27,8 @@ from typing import Any
 DEFAULT_REPO = "lirelle-reader/lirelle"
 DEFAULT_PACKAGE = "app.tfdn.lirelle"
 USER_AGENT = "lirelle-downloads-badge"
+PLAY_START_YEAR_MONTH = (2026, 11)
+GCS_READ_ONLY_SCOPE = "https://www.googleapis.com/auth/devstorage.read_only"
 
 
 def format_count(count: int) -> str:
@@ -145,24 +146,44 @@ def merge_github_releases(previous: dict[str, int], current: dict[str, int]) -> 
     return dict(sorted(merged.items()))
 
 
+def iter_report_months(start: tuple[int, int], end: tuple[int, int]) -> list[str]:
+    """Return YYYYMM strings inclusively from start (year, month) to end (year, month)."""
+    months: list[str] = []
+    year, month = start
+    end_year, end_month = end
+    while (year, month) <= (end_year, end_month):
+        months.append(f"{year:04d}{month:02d}")
+        if month == 12:
+            year += 1
+            month = 1
+        else:
+            month += 1
+    return months
+
+
 def fetch_play_downloads(
     service_account_json: str,
     bucket_name: str,
     package_name: str,
 ) -> int:
     """Read monthly installs overview CSVs from the Play Console GCS bucket."""
+    from google.api_core.exceptions import Forbidden, NotFound
     from google.cloud import storage  # Lazy import: optional when Play creds are unset.
+    from google.oauth2 import service_account
 
     normalized_bucket = normalize_bucket_name(bucket_name)
     prefix = f"stats/installs/installs_{package_name}_"
 
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
-        tmp.write(service_account_json)
-        tmp_path = tmp.name
+    sa_info = json.loads(service_account_json)
+    creds = service_account.Credentials.from_service_account_info(
+        sa_info,
+        scopes=[GCS_READ_ONLY_SCOPE],
+    )
+    client = storage.Client(credentials=creds, project=sa_info.get("project_id"))
+    bucket = client.bucket(normalized_bucket)
 
+    csv_payloads: list[bytes] = []
     try:
-        client = storage.Client.from_service_account_json(tmp_path)
-        bucket = client.bucket(normalized_bucket)
         blobs = sorted(
             (
                 blob
@@ -172,11 +193,18 @@ def fetch_play_downloads(
             key=lambda b: b.name,
         )
         csv_payloads = [blob.download_as_bytes() for blob in blobs]
-    finally:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
+    except Forbidden:
+        print(
+            "storage.objects.list denied on Play bucket; falling back to direct monthly CSV reads.",
+            file=sys.stderr,
+        )
+        now = dt.datetime.now(dt.timezone.utc)
+        for ym in iter_report_months(PLAY_START_YEAR_MONTH, (now.year, now.month)):
+            blob = bucket.blob(f"{prefix}{ym}_overview.csv")
+            try:
+                csv_payloads.append(blob.download_as_bytes())
+            except NotFound:
+                continue
 
     return parse_play_install_events(csv_payloads)
 

@@ -67,6 +67,12 @@ class UpdateDownloadsBadgeTests(unittest.TestCase):
         )
         self.assertEqual(sum(merged.values()), 65)
 
+    def test_iter_report_months(self) -> None:
+        self.assertEqual(
+            mod.iter_report_months((2026, 11), (2027, 2)),
+            ["202611", "202612", "202701", "202702"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
