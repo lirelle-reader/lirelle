@@ -1,0 +1,17 @@
+Additional Permission under GNU GPL version 3 section 7
+
+As a special exception to the terms and conditions of the GNU General
+Public License version 3 or later (GPL-3.0-or-later), the copyright
+holders of Lirelle give you permission to convey covered works of
+Lirelle through the Apple App Store and Apple TestFlight, and to comply
+with the Apple App Store Terms of Service and DRM mechanisms required
+by Apple for such distribution, even where those terms or mechanisms
+impose further restrictions not permitted by sections 6, 7, or 10 of the
+GNU General Public License.
+
+This exception applies solely to conveyance through the Apple App Store
+and Apple TestFlight. All other obligations of the GNU General Public
+License, including providing the Corresponding Source, remain in full
+force. If you modify this program, you may extend this exception to
+your version of the program, but you are not obligated to do so. If you
+do not wish to do so, delete this exception statement from your version.

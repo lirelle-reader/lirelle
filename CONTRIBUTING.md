@@ -65,9 +65,10 @@ English is the source language, and the maintainer keeps the French translation.
 
 ## Licence of contributions
 
-Lirelle is under the [GNU General Public License, version 3 or later](LICENSE). A contribution comes under the same
-licence (inbound = outbound); there is no contributor licence agreement to sign, and you keep the copyright of what you
-wrote.
+Lirelle is under the [GNU General Public License, version 3 or later](LICENSE), with an
+[Apple App Store exception](LICENSES/LicenseRef-AppStore-Exception.txt) under GPLv3 section 7 permitting distribution
+through Apple's App Store and TestFlight. A contribution comes under the same licence and exception (inbound =
+outbound); there is no contributor licence agreement to sign, and you keep the copyright of what you wrote.
 
 A new dependency must come under a licence compatible with the GPL: the build fails on a licence it does not know, and
 every dependency shows in the app's Open-source licences screen.

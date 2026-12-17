@@ -1,10 +1,11 @@
 version = 1
 
-# Everything is Lirelle's own work, under the GPL version 3 or later, unless an annotation below says otherwise.
+# Everything is Lirelle's own work, under the GPL version 3 or later with the Apple App Store exception, unless an
+# annotation below says otherwise.
 [[annotations]]
 path = "**"
 SPDX-FileCopyrightText = "2026 François-Xavier Payet and contributors"
-SPDX-License-Identifier = "GPL-3.0-or-later"
+SPDX-License-Identifier = "GPL-3.0-or-later WITH LicenseRef-AppStore-Exception"
 
 # The reading engine, taken byte for byte from foliate-js (see its VERSION file).
 [[annotations]]
