@@ -1,0 +1,65 @@
+# Manual TestFlight upload for iOS builds (uses fastlane match + App Store Connect API Key).
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      bootstrap_certs:
+        description: Allow fastlane match to create/update certificates and profiles (first-time setup only)
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - 'ios-tf-*'
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: xcode-27
+    environment: release
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - id: match_token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: lirelle-ios-certs
+      - name: Compute version and build number
+        run: |
+          VERSION_NAME=$(sed -n 's/^lirelle\.version=//p' gradle.properties)
+          BUILD_NUMBER=$((1000 + $(git rev-list --count HEAD)))
+          echo "LIRELLE_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "LIRELLE_BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
+          echo "Version: $VERSION_NAME ($BUILD_NUMBER)"
+      - name: Build and upload to TestFlight
+        working-directory: iosApp
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_TOKEN: ${{ steps.match_token.outputs.token }}
+          BOOTSTRAP_CERTS: ${{ inputs.bootstrap_certs }}
+        run: |
+          export MATCH_GIT_BASIC_AUTHORIZATION=$(printf 'x-access-token:%s' "$MATCH_TOKEN" | base64)
+          READONLY="true"
+          if [ "$BOOTSTRAP_CERTS" = "true" ] || [[ "${GITHUB_REF_NAME:-}" == ios-tf-bootstrap-* ]]; then
+            READONLY="false"
+          fi
+          fastlane ios testflight_upload readonly:$READONLY

@@ -1,0 +1,4 @@
+git_url("https://github.com/lirelle-reader/lirelle-ios-certs.git")
+storage_mode("git")
+type("appstore")
+app_identifier(["app.tfdn.lirelle"])
