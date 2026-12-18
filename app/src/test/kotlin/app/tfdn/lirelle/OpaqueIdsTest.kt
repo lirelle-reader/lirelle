@@ -81,9 +81,9 @@ private val Allowed: Map<String, String> = mapOf(
         "makes the ids of series, libraries and shelves from Kavita's numbers, and turns them back",
     "source/kavita/src/main/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaBooks.kt" to
         "makes a book's id, `v12` or `c34`, from the number of its Kavita volume or chapter, and reads it back",
-    "core/testing/src/main/kotlin/app/tfdn/lirelle/core/testing/FakeMarksRepository.kt" to
+    "core/testing/src/commonMain/kotlin/app/tfdn/lirelle/core/testing/FakeMarksRepository.kt" to
         "plays a BookOrbit server in the tests: counts the ids of the marks it makes, as BookOrbit does",
-    "core/testing/src/main/kotlin/app/tfdn/lirelle/core/testing/LibrarySamples.kt" to
+    "core/testing/src/commonMain/kotlin/app/tfdn/lirelle/core/testing/LibrarySamples.kt" to
         "the tests' sample books, as a BookOrbit server numbers them",
 )
 
@@ -105,10 +105,15 @@ internal fun numericIdUses(source: String): List<String> = source.lines().withIn
 private fun projectRoot(): File =
     generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").exists() }
 
+/** Source-set directories that hold shipped Kotlin code (Android and KMP). */
+private val MainSourceSets = listOf("/src/main/", "/src/commonMain/", "/src/androidMain/", "/src/iosMain/")
+
 /** The Kotlin sources that are shipped, of every module; what a build left is not looked at. */
 private fun mainSources(root: File): List<File> = ModuleGroups.flatMap { group ->
     File(root, group).walkTopDown().onEnter { it.name != "build" }
-        .filter { it.isFile && it.extension == "kt" && "/src/main/" in it.invariantSeparatorsPath }
+        .filter { file ->
+            file.isFile && file.extension == "kt" && MainSourceSets.any { it in file.invariantSeparatorsPath }
+        }
 }
 
 /**

@@ -213,7 +213,8 @@ class KeychainTokenCipher internal constructor(
                     }
                 }
             }
-            if (status != kCCSuccess) null else output.copyOf(outLength.value.toInt())
+            val written = outLength.value
+            if (status != kCCSuccess) null else output.copyOf(written.toInt())
         }
 
         fun hmacSha256(key: ByteArray, data: ByteArray): ByteArray {
