@@ -39,43 +39,47 @@ private val NumericUses = listOf(
  * BookOrbit server or its books; nothing else may be added without a reason as good.
  */
 private val Allowed: Map<String, String> = mapOf(
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/network/BookOrbitIds.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/network/BookOrbitIds.kt" to
         "makes the ids, and the listening states' versions, from BookOrbit's numbers",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/network/BookOrbitNumbers.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/network/BookOrbitNumbers.kt" to
         "turns the ids, and the listening states' versions, back into BookOrbit's numbers",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/Mappers.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/Mappers.kt" to
         "maps BookOrbit's answers, numbered, to the library's models",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/BookOrbitFiles.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/BookOrbitFiles.kt" to
         "maps BookOrbit's files, numbered, to the library's book files",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/Editions.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/Editions.kt" to
         "maps BookOrbit's linked books, numbered, to the editions of a book",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/history/HistoryMapper.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/history/HistoryMapper.kt" to
         "maps BookOrbit's history answers, numbered, to the history's models",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/history/BookOrbitHistoryRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/history/BookOrbitHistoryRepository.kt" to
         "asks BookOrbit for a finished reading's marks and rating by its number",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/history/DefaultReadingStatsRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/history/" +
+        "DefaultReadingStatsRepository.kt" to
         "maps BookOrbit's daily session book ids, numbered, to opaque BookId",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultLibraryRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultLibraryRepository.kt" to
         "asks BookOrbit for books, series, authors and shelves by their numbers",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultReaderRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultReaderRepository.kt" to
         "asks BookOrbit for positions, sessions, readings and next volumes by their numbers",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultMarksRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultMarksRepository.kt" to
         "asks BookOrbit for bookmarks and highlights by their numbers",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultAudioRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultAudioRepository.kt" to
         "asks BookOrbit for an audiobook's manifest, state and assets by its number, and writes on its revisions",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultAudioBookmarkRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/" +
+        "DefaultAudioBookmarkRepository.kt" to
         "asks BookOrbit for an audiobook's bookmarks by its number",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultReadAlongRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultReadAlongRepository.kt" to
         "asks BookOrbit for a book's read-along by its numbers",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultBookJournalRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/" +
+        "DefaultBookJournalRepository.kt" to
         "asks BookOrbit for a book's reading journal by its number",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultTtsRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultTtsRepository.kt" to
         "asks BookOrbit for a book's TTS preferences and chapter text by its numbers",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultAchievementsRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/" +
+        "DefaultAchievementsRepository.kt" to
         "maps BookOrbit's achievement context and hint book ids, numbered, to opaque BookId",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultNotebookRepository.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/library/DefaultNotebookRepository.kt" to
         "maps BookOrbit's notebook book ids, numbered, to and from opaque BookId",
-    "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/comics/BookOrbitPageSource.kt" to
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/comics/BookOrbitPageSource.kt" to
         "asks BookOrbit for an album's pages, and writes their addresses, by its file's number",
     "source/kavita/src/commonMain/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaIds.kt" to
         "makes the ids of series, libraries and shelves from Kavita's numbers, and turns them back",
