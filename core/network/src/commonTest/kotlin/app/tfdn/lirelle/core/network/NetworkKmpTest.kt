@@ -11,7 +11,7 @@ class NetworkKmpTest {
     fun serverAddressNormalisesAndRejectsInvalidInputs() {
         assertEquals(
             ServerAddress.Valid("https://books.example.com", isCleartext = false),
-            ServerAddress.parse("  books.example.com/  "),
+            ServerAddress.parse("  HTTPS://Books.Example.COM/?  "),
         )
         assertEquals(
             ServerAddress.Valid("http://homeserver:3000", isCleartext = true),
@@ -20,6 +20,8 @@ class NetworkKmpTest {
         assertEquals(ServerAddress.Invalid, ServerAddress.parse("ftp://books.example.com"))
         assertEquals(ServerAddress.Invalid, ServerAddress.parse("https://user:pass@books.example.com"))
         assertEquals(ServerAddress.Invalid, ServerAddress.parse("books example com"))
+        assertEquals(ServerAddress.Invalid, ServerAddress.parse("http://host:0"))
+        assertEquals(ServerAddress.Invalid, ServerAddress.parse("https://[garbage]"))
     }
 
     @Test
@@ -47,6 +49,10 @@ class NetworkKmpTest {
         val start = OidcStart("https://auth.example.test/authorize?state=secret123", "lirelle")
         assertTrue("auth.example.test" in start.toString())
         assertFalse("secret123" in start.toString())
+
+        val nonHttp = OidcStart("about:blank?state=secret123", null)
+        assertTrue("<redacted>" in nonHttp.toString())
+        assertFalse("secret123" in nonHttp.toString())
 
         val diag = IllegalStateException("failed at https://host/path?token=xyz").diagnosis()
         assertTrue("IllegalStateException" in diag)

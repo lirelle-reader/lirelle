@@ -3,6 +3,7 @@ package app.tfdn.lirelle.core.network
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionState
+import io.ktor.http.URLProtocol
 import io.ktor.http.parseUrl
 import kotlinx.coroutines.flow.StateFlow
 
@@ -36,9 +37,12 @@ enum class ProviderFlow {
  */
 data class OidcStart(val url: String, val redirectScheme: String?) {
     /** Only the host of [url]: its query holds the sign-in's state, and this text may end up in logs. */
-    override fun toString(): String =
-        "OidcStart(host=${parseUrl(url)?.host?.takeIf { it.isNotEmpty() } ?: "<redacted>"}, " +
-            "redirectScheme=$redirectScheme)"
+    override fun toString(): String {
+        val parsed = parseUrl(url)
+        val isHttp = parsed?.protocol == URLProtocol.HTTP || parsed?.protocol == URLProtocol.HTTPS
+        val host = parsed?.host?.takeIf { isHttp && it.isNotEmpty() } ?: "<redacted>"
+        return "OidcStart(host=$host, redirectScheme=$redirectScheme)"
+    }
 }
 
 /** What the account is named by when it signs in with a password: the field's label, keyboard and autofill. */

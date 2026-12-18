@@ -5,7 +5,6 @@ import platform.Foundation.NSLog
 import platform.Foundation.NSURLErrorCannotConnectToHost
 import platform.Foundation.NSURLErrorCannotFindHost
 import platform.Foundation.NSURLErrorDNSLookupFailed
-import platform.Foundation.NSURLErrorNetworkConnectionLost
 import platform.Foundation.NSURLErrorNotConnectedToInternet
 import platform.Foundation.NSURLErrorSecureConnectionFailed
 import platform.Foundation.NSURLErrorServerCertificateHasBadDate
@@ -26,7 +25,6 @@ private val NeverReachedCodes = setOf(
     NSURLErrorServerCertificateUntrusted,
     NSURLErrorServerCertificateHasUnknownRoot,
     NSURLErrorServerCertificateNotYetValid,
-    NSURLErrorNetworkConnectionLost,
 )
 
 actual fun Throwable.neverReachedServer(): Boolean = generateSequence(this) { it.cause }.take(CauseDepth).any { cause ->
