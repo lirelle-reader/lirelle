@@ -15,13 +15,13 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
-import java.io.File
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import okio.Path
 
 /** What the downloads kept of the books: the test sets [details] and [maps], by book id. */
 class FakeKeptBookData : KeptBookData {
@@ -48,7 +48,7 @@ class FakeKeptBookData : KeptBookData {
 
     override suspend fun reading(bookId: BookId): KeptReading? = null
 
-    override fun coverFile(bookId: BookId): File? = null
+    override fun coverFile(bookId: BookId): Path? = null
 
     override suspend fun keepManifest(manifest: AudioManifest) = Unit
 

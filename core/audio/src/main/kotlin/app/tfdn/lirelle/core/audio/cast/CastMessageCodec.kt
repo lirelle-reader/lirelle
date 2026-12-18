@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.audio.cast
 
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
-import java.io.IOException
+import okio.IOException
 import java.io.InputStream
 import java.io.OutputStream
 

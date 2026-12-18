@@ -40,7 +40,7 @@ internal class KeptPageLoader(private val pages: KeptPages, private val states: 
 
     private fun read(index: Int): PageState {
         if (index !in 0 until pages.count) return PageState.Failed(ApiError.NotFound)
-        val file = pages.file(index)
+        val file = pages.file(index).toFile()
         val size = imageSize(file) ?: return PageState.Failed(ApiError.Unexpected)
         return PageState.Ready(file, size.width, size.height)
     }

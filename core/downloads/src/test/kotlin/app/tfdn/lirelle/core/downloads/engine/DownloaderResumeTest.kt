@@ -1,5 +1,8 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.network.ApiError
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking

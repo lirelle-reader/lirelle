@@ -4,8 +4,8 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.network.ApiError
-import java.io.File
 import kotlinx.coroutines.flow.Flow
+import okio.Path
 
 /** One file of a book in one version: a file replaced on the server is another entry. */
 data class CachedBookKey(val fileId: FileId, val contentVersion: String?)
@@ -13,7 +13,7 @@ data class CachedBookKey(val fileId: FileId, val contentVersion: String?)
 sealed interface CacheState {
     data class Downloading(val progress: DownloadProgress) : CacheState
     /** @property kept whether [file] is the copy the downloads keep of the book, and not the cache's own. */
-    data class Ready(val file: File, val kept: Boolean = false) : CacheState
+    data class Ready(val file: Path, val kept: Boolean = false) : CacheState
     data class Failed(val error: ApiError) : CacheState
 }
 
@@ -46,5 +46,5 @@ interface ReaderCache {
     suspend fun discard(key: CachedBookKey)
 
     /** The whole file the cache has under [key], for a download to copy; null when it has none. */
-    fun cached(key: CachedBookKey): File?
+    fun cached(key: CachedBookKey): Path?
 }

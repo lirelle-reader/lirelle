@@ -45,6 +45,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 const val StartCfi = "epubcfi(/6/4!/4/2)"
 const val SecondCfi = "epubcfi(/6/4!/4/10)"
@@ -114,7 +116,7 @@ class FakeReaderCache : ReaderCache {
         discarded += key
     }
 
-    override fun cached(key: CachedBookKey): File? = null
+    override fun cached(key: CachedBookKey): Path? = null
 }
 
 /** A monotonic clock and a wall clock moved by hand, together. */
@@ -143,7 +145,7 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
     val outbox = InMemoryOutbox()
     val positions = InMemoryPositionStore()
     val settings = InMemoryReaderSettingsStore()
-    val cache = FakeReaderCache().apply { states = listOf(CacheState.Ready(bookFile)) }
+    val cache = FakeReaderCache().apply { states = listOf(CacheState.Ready(bookFile.toOkioPath())) }
     val clock = HandClock()
     val changes = ReadingChanges()
     var webViewVersion: Int? = 130

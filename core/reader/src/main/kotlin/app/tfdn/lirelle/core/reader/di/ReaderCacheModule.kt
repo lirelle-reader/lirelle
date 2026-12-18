@@ -14,8 +14,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.multibindings.IntoSet
-import java.io.File
 import kotlinx.coroutines.Dispatchers
+import okio.FileSystem
 
 private const val CacheLimitBytes = 500L * 1024 * 1024
 
@@ -35,13 +35,15 @@ internal object ReaderCacheModule {
         repository: ReaderRepository,
         downloaded: DownloadedFiles,
         holds: BookHolds,
+        fileSystem: FileSystem,
     ): DefaultReaderCache = DefaultReaderCache(
         repository = repository,
-        directory = File(folders.cache.toFile(), ReadingFiles.Cache),
+        directory = folders.cache / ReadingFiles.Cache,
         limitBytes = CacheLimitBytes,
         io = Dispatchers.IO,
         downloaded = downloaded,
         books = holds,
+        fileSystem = fileSystem,
     )
 
     @Provides

@@ -8,17 +8,18 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import app.tfdn.lirelle.core.downloads.store.namesKeptFiles
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
-import java.io.File
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import kotlin.time.Instant
+import okio.Path
 
 internal const val DetailName = "detail.json"
 private const val CoverName = "cover"
@@ -45,13 +46,13 @@ interface KeptBookData {
     suspend fun reading(bookId: BookId): KeptReading?
 
     /** The kept cover image, whatever its format; null when there is none. */
-    fun coverFile(bookId: BookId): File?
+    fun coverFile(bookId: BookId): Path?
 
     /**
      * The kept image of the audiobook's own cover, for a book that has one beside its cover; null when there is
      * none.
      */
-    fun audioCoverFile(bookId: BookId): File? = null
+    fun audioCoverFile(bookId: BookId): Path? = null
 
     suspend fun keepManifest(manifest: AudioManifest)
 
@@ -124,9 +125,11 @@ class FileKeptBookData(
         withContext(io) { files.page(bookId) }
             ?.let { page -> page.readingPercent?.let { KeptReading(it, page.readAt) } }
 
-    override fun coverFile(bookId: BookId): File? = files.kept(bookId, CoverName).takeIf { it.isFile }
+    override fun coverFile(bookId: BookId): Path? =
+        files.kept(bookId, CoverName).takeIf { files.fileSystem.isRegularFile(it) }
 
-    override fun audioCoverFile(bookId: BookId): File? = files.kept(bookId, AudioCoverName).takeIf { it.isFile }
+    override fun audioCoverFile(bookId: BookId): Path? =
+        files.kept(bookId, AudioCoverName).takeIf { files.fileSystem.isRegularFile(it) }
 
     override suspend fun keepManifest(manifest: AudioManifest) = mutex.withLock {
         withContext(io) {
@@ -136,14 +139,15 @@ class FileKeptBookData(
         Unit
     }
 
-    override suspend fun manifest(bookId: BookId): AudioManifest? =
-        withContext(io) { files.kept(bookId, ManifestName).readJson(StoredManifest.serializer()) }?.manifest()
+    override suspend fun manifest(bookId: BookId): AudioManifest? = withContext(io) {
+        files.kept(bookId, ManifestName).readJson(StoredManifest.serializer(), files.fileSystem)
+    }?.manifest()
 
     override suspend fun keepMap(bookId: BookId, fileId: FileId, version: String?): Boolean =
         mutex.withLock { maps.copyTo(bookId, fileId, version, files.kept(bookId, MapName)) }
 
     override suspend fun map(bookId: BookId, fileId: FileId): ReadAlongMap? =
-        withContext(io) { readAlongMapFrom(files.kept(bookId, MapName), bookId, fileId) }
+        withContext(io) { readAlongMapFrom(files.kept(bookId, MapName), bookId, fileId, files.fileSystem) }
 
     override suspend fun remove(bookId: BookId, format: DownloadFormat?) = mutex.withLock {
         val names = when (format) {
@@ -152,8 +156,9 @@ class FileKeptBookData(
             DownloadFormat.Narration -> listOf(MapName)
             null -> listOf(DetailName, CoverName, AudioCoverName, ManifestName, MapName)
         }
-        withContext(io) { names.forEach { files.kept(bookId, it).deleteKept() } }
+        withContext(io) { names.forEach { files.kept(bookId, it).deleteKept(files.fileSystem) } }
     }
 }
 
-private fun DownloadFiles.page(bookId: BookId): StoredPage? = kept(bookId, DetailName).readJson(StoredPage.serializer())
+private fun DownloadFiles.page(bookId: BookId): StoredPage? =
+    kept(bookId, DetailName).readJson(StoredPage.serializer(), fileSystem)

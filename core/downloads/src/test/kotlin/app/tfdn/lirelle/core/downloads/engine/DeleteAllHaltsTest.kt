@@ -3,9 +3,9 @@ package app.tfdn.lirelle.core.downloads.engine
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
 import app.tfdn.lirelle.core.downloads.model.FormatState
+import app.tfdn.lirelle.core.downloads.walkRegularFiles
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,7 +30,7 @@ class DeleteAllHaltsTest {
 
     @Test
     fun `what is being fetched is stopped first, and writes nothing after the deletion`() = runTest {
-        val root = folder.newFolder("downloads")
+        val root = folder.newFolder("downloads").toOkioPath()
         val steps = mutableListOf<String>()
         val fixture = QueueFixture(this, root)
         val book = BookId("1")
@@ -57,7 +58,7 @@ class DeleteAllHaltsTest {
         runCurrent()
 
         assertThat(steps).containsExactly("fetch ended", "deleted").inOrder()
-        assertThat(root.walkTopDown().filter(File::isFile).toList()).isEmpty()
+        assertThat(root.walkRegularFiles()).isEmpty()
         assertThat(fixture.registry.books.first()).isEmpty()
     }
 }

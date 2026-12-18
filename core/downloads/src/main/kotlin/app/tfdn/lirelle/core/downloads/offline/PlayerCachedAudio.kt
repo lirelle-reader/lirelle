@@ -7,8 +7,8 @@ import app.tfdn.lirelle.core.audio.cache.copyWhole
 import app.tfdn.lirelle.core.downloads.engine.CachedFiles
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
-import java.io.File
 import javax.inject.Inject
+import okio.Path
 
 /**
  * The player's cache as a source of an audiobook's files: one listened to from end to end before it was
@@ -20,7 +20,7 @@ import javax.inject.Inject
  */
 @OptIn(UnstableApi::class)
 class PlayerCachedAudio @Inject constructor(private val cache: AudioCache) : CachedFiles {
-    override fun copyOf(file: PlannedFile, into: File): Boolean {
+    override fun copyOf(file: PlannedFile, into: Path): Boolean {
         val key = file.cacheKey?.takeIf { file.kind == FileKind.Audio } ?: return false
         return cache.copyWhole(key, file.expectedBytes, into)
     }

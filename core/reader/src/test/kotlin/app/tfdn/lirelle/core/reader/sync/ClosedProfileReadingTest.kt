@@ -7,8 +7,8 @@ import app.tfdn.lirelle.core.reader.marks.DataStoreMarks
 import app.tfdn.lirelle.core.reader.marks.MarkSamples
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -18,11 +18,11 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlin.time.Instant
 
 /**
  * A reader that is leaving writes its last position, its reading session and its last marks in a scope that
@@ -42,7 +42,8 @@ class ClosedProfileReadingTest {
         ReadingSessionReport("s-1", at, (at + 600.seconds), 540, 3.5, 16.0)
 
     private val folders by lazy {
-        ProfileFolders(File(folder.root, "files/p1").toOkioPath(), File(folder.root, "cache/p1").toOkioPath())
+        val root = folder.root.toOkioPath()
+        ProfileFolders(root / "files" / "p1", root / "cache" / "p1")
     }
     private val life = CoroutineScope(SupervisorJob())
     private val dataStore by lazy { folders.newDataStore("reading", life) }
@@ -53,9 +54,10 @@ class ClosedProfileReadingTest {
 
     /** The profile closes, then is removed: its folder is deleted. */
     private suspend fun closeAndRemove() {
-        assertThat(folders.dataStore("reading").toFile().isFile).isTrue()
+        assertThat(FileSystem.SYSTEM.metadataOrNull(folders.dataStore("reading"))?.isRegularFile).isTrue()
         life.coroutineContext.job.cancelAndJoin()
-        assertThat(folders.files.toFile().deleteRecursively()).isTrue()
+        FileSystem.SYSTEM.deleteRecursively(folders.files)
+        assertThat(FileSystem.SYSTEM.exists(folders.files)).isFalse()
     }
 
     /** Each of [writes] in the scope that outlives the screen, one after the other. */
@@ -83,7 +85,7 @@ class ClosedProfileReadingTest {
             )
 
             assertThat(failures).isEmpty()
-            assertThat(folders.files.toFile().exists()).isFalse()
+            assertThat(FileSystem.SYSTEM.exists(folders.files)).isFalse()
         }
 
     @Test
@@ -101,6 +103,6 @@ class ClosedProfileReadingTest {
             )
 
             assertThat(failures).isEmpty()
-            assertThat(folders.files.toFile().exists()).isFalse()
+            assertThat(FileSystem.SYSTEM.exists(folders.files)).isFalse()
         }
 }

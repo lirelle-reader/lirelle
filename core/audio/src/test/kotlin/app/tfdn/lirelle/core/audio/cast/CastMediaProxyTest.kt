@@ -12,11 +12,12 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 import java.net.InetAddress
 import java.net.Socket
 
@@ -36,10 +37,10 @@ class CastMediaProxyTest {
     fun servesLocalOfflineFileWithRangeSupportAndRejectsWrongToken() {
         val offlineFile = tempFolder.newFile("book.m4b").apply {
             writeBytes("0123456789abcdefghij".encodeToByteArray())
-        }
+        }.toOkioPath()
         val downloaded = object : DownloadedFiles {
-            override suspend fun text(bookId: BookId, fileId: FileId): File? = null
-            override fun audio(url: String): File? = if (url == "https://example.test/audio/1") offlineFile else null
+            override suspend fun text(bookId: BookId, fileId: FileId): Path? = null
+            override fun audio(url: String): Path? = if (url == "https://example.test/audio/1") offlineFile else null
         }
 
         val proxy = CastMediaProxy(
@@ -152,10 +153,10 @@ class CastMediaProxyTest {
 
     @Test
     fun setCatalogBumpsUrlVersionAndRejectsStaleUrls() {
-        val offlineFile = tempFolder.newFile("part.mp3").apply { writeBytes("abc".encodeToByteArray()) }
+        val offlineFile = tempFolder.newFile("part.mp3").apply { writeBytes("abc".encodeToByteArray()) }.toOkioPath()
         val downloaded = object : DownloadedFiles {
-            override suspend fun text(bookId: BookId, fileId: FileId): File? = null
-            override fun audio(url: String): File? = offlineFile
+            override suspend fun text(bookId: BookId, fileId: FileId): Path? = null
+            override fun audio(url: String): Path? = offlineFile
         }
         val proxy = CastMediaProxy(
             bindAddress = InetAddress.getLoopbackAddress(),

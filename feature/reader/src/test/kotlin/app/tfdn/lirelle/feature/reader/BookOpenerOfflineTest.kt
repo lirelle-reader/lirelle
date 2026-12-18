@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -38,14 +40,15 @@ class BookOpenerOfflineTest {
     /** An opener over the real cache, which looks at the downloads first: they keep the harness's file of book 12. */
     private fun TestScope.downloadedOpener(harness: ReaderHarness, downloaded: Boolean = true): BookOpener {
         val files = object : DownloadedFiles {
-            override suspend fun text(bookId: BookId, fileId: FileId): File? =
+            override suspend fun text(bookId: BookId, fileId: FileId): Path? =
                 harness.bookFile.takeIf { downloaded && bookId == BookId("12") && fileId == harness.key.fileId }
+                    ?.toOkioPath()
 
-            override fun audio(url: String): File? = null
+            override fun audio(url: String): Path? = null
         }
         val cache = DefaultReaderCache(
             repository = harness.repository,
-            directory = File(folder.root, "reader"),
+            directory = File(folder.root, "reader").toOkioPath(),
             limitBytes = Long.MAX_VALUE,
             io = UnconfinedTestDispatcher(testScheduler),
             downloaded = files,

@@ -58,12 +58,12 @@ internal class DownloadTraces(private val device: ProfileView) : Traces {
         kept().downloadRunner().runUntilIdle()
         kept().downloadRegistry().update(TracedBook) { book() }
         val files = downloads().downloadFiles()
-        files.file(TracedBook, DownloadFormat.Audiobook, "a1").apply { parentFile?.mkdirs() }
+        files.file(TracedBook, DownloadFormat.Audiobook, "a1").toFile().apply { parentFile?.mkdirs() }
             .writeBytes(ByteArray(AudioBytes))
-        files.updateFile(TracedBook, DownloadFormat.Audiobook, "a1").apply { parentFile?.mkdirs() }
+        files.updateFile(TracedBook, DownloadFormat.Audiobook, "a1").toFile().apply { parentFile?.mkdirs() }
             .writeBytes(ByteArray(UpdateBytes / 2))
-        files.kept(TracedBook, "detail.json").writeText("{}")
-        files.kept(TracedBook, "cover").writeText("cover")
+        files.kept(TracedBook, "detail.json").toFile().writeText("{}")
+        files.kept(TracedBook, "cover").toFile().writeText("cover")
         kept().downloadCheckClock().mark(Instant.fromEpochMilliseconds(0))
     }
 

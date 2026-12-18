@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 private val Asked = Instant.parse("2026-11-10T10:00:00Z")
 
@@ -48,9 +50,9 @@ class FakeKeptBookData : KeptBookData {
 
     override suspend fun reading(bookId: BookId): KeptReading? = null
 
-    override fun coverFile(bookId: BookId): File? = covers[bookId]
+    override fun coverFile(bookId: BookId): Path? = covers[bookId]?.toOkioPath()
 
-    override fun audioCoverFile(bookId: BookId): File? = audioCovers[bookId]
+    override fun audioCoverFile(bookId: BookId): Path? = audioCovers[bookId]?.toOkioPath()
 
     override suspend fun keepManifest(manifest: AudioManifest) = Unit
 

@@ -8,8 +8,9 @@ import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.model.WaitReason
 import app.tfdn.lirelle.core.downloads.store.FilePlaces
-import java.io.File
-import java.io.IOException
+import app.tfdn.lirelle.core.downloads.store.deleteQuietly
+import app.tfdn.lirelle.core.downloads.store.fileSize
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -17,6 +18,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
 
 /** How often, at most, the registry is told how far a file is. */
 private const val ProgressEveryMillis = 500L
@@ -37,7 +41,7 @@ internal enum class StepResult {
 }
 
 /** The files a record says are in their place, each with its version. */
-internal typealias KnownFiles = Set<Pair<File, String?>>
+internal typealias KnownFiles = Set<Pair<Path, String?>>
 
 /** Where the files of a format come from. */
 internal class FormatSources(val plans: FormatPlans, val fetcher: FileFetcher, val caches: Set<CachedFiles>)
@@ -141,9 +145,11 @@ internal class FileRun(
      */
     private fun missing(batch: Batch): List<PlannedFile> = batch.wanted.filterNot { file ->
         val target = places.file(batch.bookId, batch.format, file.name)
-        val length = file.expectedBytes ?: target.length()
-        val whole = target.isFile && (target to file.version) in batch.known && length == target.length()
-        if (!whole) target.delete()
+        val actualLength = places.fileSystem.fileSize(target)
+        val length = file.expectedBytes ?: actualLength
+        val whole = places.fileSystem.isRegularFile(target) && (target to file.version) in batch.known &&
+            length == actualLength
+        if (!whole) places.fileSystem.deleteQuietly(target)
         whole
     }
 
@@ -154,7 +160,7 @@ internal class FileRun(
     private fun left(going: Going, todo: List<PlannedFile>): Long {
         val batch = going.batch
         val known = todo.sumOf { file ->
-            val received = places.part(batch.bookId, batch.format, file.name).length()
+            val received = places.fileSystem.fileSize(places.part(batch.bookId, batch.format, file.name))
             file.expectedBytes?.minus(received)?.coerceAtLeast(0) ?: 0
         }
         return known + if (todo.any { it.expectedBytes == null }) going.sizes.estimatedLeft() else 0
@@ -184,15 +190,19 @@ internal class FileRun(
     private fun copied(batch: Batch, file: PlannedFile): Boolean {
         if (sources.caches.isEmpty()) return false
         val target = places.file(batch.bookId, batch.format, file.name)
-        val copy = File(target.path + CopySuffix)
+        val copy = (target.toString() + CopySuffix).toPath()
         val done = try {
-            places.folders.make(target.parentFile) && sources.caches.any { it.copyOf(file, copy) } &&
-                copy.renameTo(target)
+            if (places.folders.make(target.parent) && sources.caches.any { it.copyOf(file, copy) }) {
+                places.fileSystem.atomicMove(copy, target)
+                true
+            } else {
+                false
+            }
         } catch (_: IOException) {
             false
         }
-        copy.delete()
-        if (done) PartFile(target, places.part(batch.bookId, batch.format, file.name)).discard()
+        places.fileSystem.deleteQuietly(copy)
+        if (done) PartFile(target, places.part(batch.bookId, batch.format, file.name), places.fileSystem).discard()
         return done
     }
 

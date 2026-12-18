@@ -2,6 +2,8 @@ package app.tfdn.lirelle.core.downloads.engine
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.tfdn.lirelle.core.downloads.DownloadLocations
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.model.FileKind

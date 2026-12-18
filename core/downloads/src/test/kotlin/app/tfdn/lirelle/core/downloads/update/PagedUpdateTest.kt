@@ -4,6 +4,8 @@ import app.tfdn.lirelle.core.downloads.engine.AlbumBytes
 import app.tfdn.lirelle.core.downloads.engine.AlbumFile
 import app.tfdn.lirelle.core.downloads.engine.FakeFetcher
 import app.tfdn.lirelle.core.downloads.engine.FetchResult
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.downloads.engine.QueueFixture
 import app.tfdn.lirelle.core.downloads.engine.album
 import app.tfdn.lirelle.core.downloads.engine.keptPages
@@ -81,7 +83,7 @@ class PagedUpdateTest {
 
         assertThat(updateFetcher.fetched).containsExactly("1/Text/0", "1/Text/1", "1/Text/2", "1/Text/3").inOrder()
         assertThat(besideNames(TheBook)).containsExactly("0", "1", "2", "3")
-        assertThat(beside(TheBook, Text, "0").parentFile?.name).isEqualTo("pages")
+        assertThat(beside(TheBook, Text, "0").parent?.name).isEqualTo("pages")
         assertThat(keptPages(TheBook)).containsExactly("0", "1", "2", "3").inOrder()
         assertThat(text(TheBook).version).isEqualTo("v1")
         assertThat(text(TheBook).pages).isEqualTo(PageCount(4, 4))

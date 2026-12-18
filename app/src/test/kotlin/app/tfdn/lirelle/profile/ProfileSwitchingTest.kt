@@ -105,7 +105,7 @@ private class Own(private val view: GraphView, private val tag: String, private 
         positions().put(LocalPosition(SameFile, place, Halfway, Instant.fromEpochMilliseconds(0)))
         searches().record(tag)
         records().update(bookId) { record() }
-        view.profile<DownloadsProfileEntry>().downloadFiles().file(bookId, DownloadFormat.Audiobook, "a1")
+        view.profile<DownloadsProfileEntry>().downloadFiles().file(bookId, DownloadFormat.Audiobook, "a1").toFile()
             .apply { parentFile?.mkdirs() }
             .writeBytes(ByteArray(AudioBytes))
     }

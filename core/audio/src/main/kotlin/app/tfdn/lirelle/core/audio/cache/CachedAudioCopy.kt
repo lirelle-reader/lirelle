@@ -5,11 +5,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.ContentMetadata
-import java.io.File
-import java.io.IOException
 import java.io.OutputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
+import okio.buffer
 
 private const val PartSuffix = ".part"
 private const val BufferBytes = 64 * 1024
@@ -22,15 +23,20 @@ private const val BufferBytes = 64 * 1024
  * It reads and writes files: call it off the main thread.
  */
 @UnstableApi
-fun AudioCache.copyWhole(key: String, expectedBytes: Long?, into: File): Boolean {
+fun AudioCache.copyWhole(
+    key: String,
+    expectedBytes: Long?,
+    into: Path,
+    fileSystem: FileSystem = FileSystem.SYSTEM,
+): Boolean {
     // Whole or not at all: written beside its place, then moved onto it.
-    val part = File(into.path + PartSuffix)
+    val part = (into.toString() + PartSuffix).toPath()
     return try {
         val length = wholeLength(key)
         if (length == null || (expectedBytes != null && expectedBytes != length)) return false
-        val written = part.outputStream().use { out -> writeCached(key, length, out) }
+        val written = fileSystem.sink(part).buffer().outputStream().use { out -> writeCached(key, length, out) }
         if (written != length) return false
-        Files.move(part.toPath(), into.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        fileSystem.atomicMove(part, into)
         true
     } catch (_: IOException) {
         // The cache dropped a part of it meanwhile, or there is no room: the file is fetched.
@@ -39,7 +45,11 @@ fun AudioCache.copyWhole(key: String, expectedBytes: Long?, into: File): Boolean
         // The cache was closed meanwhile (its profile closed).
         false
     } finally {
-        part.delete()
+        try {
+            fileSystem.delete(part, mustExist = false)
+        } catch (_: IOException) {
+            // Best-effort cleanup.
+        }
     }
 }
 

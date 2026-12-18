@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.core.downloads.update
 
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.downloads.engine.Downloader
 import app.tfdn.lirelle.core.downloads.engine.QueueFixture
 import app.tfdn.lirelle.core.downloads.engine.RangedFile

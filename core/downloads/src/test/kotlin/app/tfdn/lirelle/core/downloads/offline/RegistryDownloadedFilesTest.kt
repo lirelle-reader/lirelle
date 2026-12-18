@@ -10,20 +10,21 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeReadAlongRepository
 import com.google.common.truth.Truth.assertThat
-import java.io.File
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlin.time.Instant
 
 private const val TrackUrl = "https://books.example/api/v1/epub/7/media-overlay/file/audio/one.mp3?fileId=12"
 
@@ -39,7 +40,7 @@ class RegistryDownloadedFilesTest {
     val folder = TemporaryFolder()
 
     private val registry = MemoryRegistry()
-    private val files by lazy { DownloadFiles(File(folder.root, "downloads")) }
+    private val files by lazy { DownloadFiles(folder.root.toOkioPath() / "downloads") }
 
     /**
      * The addresses the server gives: an asset's is the text it is named by, so that a test says the address
@@ -80,9 +81,7 @@ class RegistryDownloadedFilesTest {
         if (!onDisk) return
         formats.forEach { format ->
             format.files.forEach { planned ->
-                val file = files.file(bookId, format.format, planned.name)
-                checkNotNull(file.parentFile).mkdirs()
-                file.writeText("x")
+                files.file(bookId, format.format, planned.name).writeText("x")
             }
         }
     }
@@ -109,8 +108,8 @@ class RegistryDownloadedFilesTest {
         keep(Book7, record(DownloadFormat.Text, complete, pdf))
         keep(Book8, record(DownloadFormat.Text, complete, mobi))
 
-        assertThat(downloaded.text(Book7, FileId("12"))).isEqualTo(File(files.bookDir(Book7), "text/12.pdf"))
-        assertThat(downloaded.text(Book8, FileId("14"))).isEqualTo(File(files.bookDir(Book8), "text/14.mobi"))
+        assertThat(downloaded.text(Book7, FileId("12"))).isEqualTo(files.bookDir(Book7) / "text" / "12.pdf")
+        assertThat(downloaded.text(Book8, FileId("14"))).isEqualTo(files.bookDir(Book8) / "text" / "14.mobi")
         assertThat(downloaded.text(Book7, FileId("14"))).isNull()
         assertThat(downloaded.text(Book8, FileId("12"))).isNull()
     }
@@ -125,7 +124,7 @@ class RegistryDownloadedFilesTest {
         assertThat(downloaded.text(Book7, FileId("12")))
             .isEqualTo(files.file(Book7, DownloadFormat.Text, "book.epub"))
         assertThat(downloaded.text(Book8, FileId("12"))).isNull()
-        assertThat(downloaded.text(Book8, FileId("14"))).isEqualTo(File(files.bookDir(Book8), "text/12.pdf"))
+        assertThat(downloaded.text(Book8, FileId("14"))).isEqualTo(files.bookDir(Book8) / "text" / "12.pdf")
     }
 
     @Test

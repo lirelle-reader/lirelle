@@ -11,7 +11,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
+import okio.Path
 
 /**
  * Where the screen takes what the registry does not say.
@@ -30,8 +30,10 @@ class DownloadsSources(
  * Where the image loader finds a kept cover. The time the file was written is part of it: an update puts
  * another image in the same file, and the loader would otherwise show the one it remembers.
  */
-internal fun coverAddress(file: File): String =
-    "file://${file.absolutePath}#${file.lastModified()}"
+internal fun coverAddress(file: Path): String {
+    val javaFile = file.toFile()
+    return "file://${javaFile.absolutePath}#${javaFile.lastModified()}"
+}
 
 internal suspend fun DownloadsSources.keptOf(book: DownloadedBook): KeptBook {
     val detail = kept.detail(book.bookId)

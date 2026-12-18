@@ -3,13 +3,17 @@ package app.tfdn.lirelle.core.downloads.offline
 import app.tfdn.lirelle.core.downloads.engine.FakeServedPages
 import app.tfdn.lirelle.core.downloads.engine.jpeg
 import app.tfdn.lirelle.core.downloads.engine.pageFiles
+import app.tfdn.lirelle.core.downloads.listNames
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -21,7 +25,7 @@ class ReaderCachedPagesTest {
 
     private val served = FakeServedPages()
     private val cached = ReaderCachedPages(served)
-    private val into: File by lazy { File(folder.newFolder("pages"), "2.copy") }
+    private val into: Path by lazy { folder.newFolder("pages").toOkioPath() / "2.copy" }
     private val picture = jpeg(300)
 
     private fun page(index: Int = 2, version: String? = "v1", fileId: FileId = FileId("12")): PlannedFile =
@@ -41,7 +45,7 @@ class ReaderCachedPagesTest {
 
         assertThat(into.readBytes()).isEqualTo(picture)
         assertThat(source.readBytes()).isEqualTo(picture)
-        assertThat(into.parentFile?.list()).asList().containsExactly(into.name)
+        assertThat(into.parent?.listNames()).containsExactly(into.name)
     }
 
     @Test
@@ -60,7 +64,7 @@ class ReaderCachedPagesTest {
         assertThat(cached.copyOf(page(version = "v2"), into)).isFalse()
         assertThat(cached.copyOf(page(version = null), into)).isFalse()
         assertThat(cached.copyOf(page(fileId = FileId("13")), into)).isFalse()
-        assertThat(into.parentFile?.list()).isEmpty()
+        assertThat(into.parent?.listNames()).isEmpty()
     }
 
     @Test
@@ -80,7 +84,7 @@ class ReaderCachedPagesTest {
 
         assertThat(cached.copyOf(page(), into)).isFalse()
 
-        assertThat(into.parentFile?.list()).isEmpty()
+        assertThat(into.parent?.listNames()).isEmpty()
     }
 
     @Test
@@ -88,6 +92,6 @@ class ReaderCachedPagesTest {
         seen().delete()
 
         assertThat(cached.copyOf(page(), into)).isFalse()
-        assertThat(into.parentFile?.list()).isEmpty()
+        assertThat(into.parent?.listNames()).isEmpty()
     }
 }

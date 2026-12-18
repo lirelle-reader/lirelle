@@ -19,13 +19,13 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
-import java.io.File
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import okio.Path
 
 /** The library, with a page for each book: [details] by book; a book without one is not found. */
 class SeriesRepository(base: FakeLibraryRepository = FakeLibraryRepository()) : LibraryRepository by base {
@@ -113,7 +113,7 @@ class FakeKeptData(private val log: MutableList<String>) : KeptBookData {
 
     override suspend fun reading(bookId: BookId): KeptReading? = null
 
-    override fun coverFile(bookId: BookId): File? = null
+    override fun coverFile(bookId: BookId): Path? = null
 
     override suspend fun keepManifest(manifest: AudioManifest) = Unit
 

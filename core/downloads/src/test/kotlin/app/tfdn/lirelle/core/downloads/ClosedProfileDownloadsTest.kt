@@ -11,8 +11,9 @@ import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadFolders
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.runBlocking
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -33,13 +34,13 @@ class ClosedProfileDownloadsTest {
     internal val keeping = KeptFixture()
 
     /** The folder of the downloads: the parent of every book's. */
-    private val DownloadFiles.root: File get() = checkNotNull(bookDir(TheBook).parentFile)
+    private val DownloadFiles.root: Path get() = checkNotNull(bookDir(TheBook).parent)
 
     @Test
     fun `a folder is made until the profile closes, and none after`() {
         val folders = DownloadFolders()
-        val before = File(folder.root, "downloads/3/text")
-        val after = File(folder.root, "downloads/4/text")
+        val before = folder.root.toOkioPath() / "downloads" / "3" / "text"
+        val after = folder.root.toOkioPath() / "downloads" / "4" / "text"
 
         assertThat(folders.make(before)).isTrue()
         assertThat(folders.make(before)).isTrue()
@@ -53,11 +54,12 @@ class ClosedProfileDownloadsTest {
 
     @Test
     fun `the files of an update are closed with the kept ones`() {
-        val files = DownloadFiles(File(folder.root, "downloads"))
+        val files = DownloadFiles(folder.root.toOkioPath() / "downloads")
 
         files.folders.close()
 
-        assertThat(files.updates.folders.make(File(folder.root, "downloads/3/update/text"))).isFalse()
+        assertThat(files.updates.folders.make(folder.root.toOkioPath() / "downloads" / "3" / "update" / "text"))
+            .isFalse()
     }
 
     @Test

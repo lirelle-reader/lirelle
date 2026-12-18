@@ -6,7 +6,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.Closeable
-import java.io.IOException
+import okio.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress

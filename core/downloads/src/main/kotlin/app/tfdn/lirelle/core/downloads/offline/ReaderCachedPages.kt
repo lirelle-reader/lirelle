@@ -5,11 +5,13 @@ import app.tfdn.lirelle.core.downloads.engine.CachedFiles
 import app.tfdn.lirelle.core.downloads.engine.isKindOf
 import app.tfdn.lirelle.core.downloads.engine.pageOf
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
-import java.io.File
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import app.tfdn.lirelle.core.downloads.store.deleteQuietly
 import javax.inject.Inject
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toOkioPath
+import okio.Path.Companion.toPath
 
 private const val PartSuffix = ".part"
 
@@ -18,23 +20,29 @@ private const val PartSuffix = ".part"
  * downloaded, of the version planned, is copied from there. The cache keeps its own, which it may evict
  * whenever it likes.
  */
-internal class ReaderCachedPages @Inject constructor(private val served: ServedPages) : CachedFiles {
-    override fun copyOf(file: PlannedFile, into: File): Boolean {
+internal class ReaderCachedPages(
+    private val served: ServedPages,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+) : CachedFiles {
+    @Inject
+    constructor(served: ServedPages) : this(served, FileSystem.SYSTEM)
+
+    override fun copyOf(file: PlannedFile, into: Path): Boolean {
         val page = pageOf(file) ?: return false
-        val source = served.cached(page.fileId, file.version, page.index) ?: return false
+        val source = served.cached(page.fileId, file.version, page.index)?.toOkioPath() ?: return false
         // Whole or not at all: written beside its place, then moved onto it.
-        val part = File(into.path + PartSuffix)
+        val part = (into.toString() + PartSuffix).toPath()
         return try {
-            Files.copy(source.toPath(), part.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            fileSystem.copy(source, part)
             // Checked as a page received is: the download keeps pictures only.
-            val picture = file.kind.isKindOf(part)
-            if (picture) Files.move(part.toPath(), into.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            val picture = file.kind.isKindOf(part, fileSystem)
+            if (picture) fileSystem.atomicMove(part, into)
             picture
         } catch (_: IOException) {
             // The reader's cache dropped it meanwhile, or there is no room: the page is fetched.
             false
         } finally {
-            part.delete()
+            fileSystem.deleteQuietly(part)
         }
     }
 }

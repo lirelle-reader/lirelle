@@ -8,7 +8,6 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -19,6 +18,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -30,10 +32,10 @@ class ReaderCacheTest {
     val folder = TemporaryFolder()
 
     private val repository = FakeReaderRepository().apply { fileContent = ByteArray(BookSize) { it.toByte() } }
-    private val directory: File by lazy { File(folder.root, "reader") }
+    private val directory: Path by lazy { folder.root.toOkioPath() / "reader" }
     private var time = 1_000_000L
 
-    private fun TestScope.cache(limitBytes: Long = Long.MAX_VALUE, into: File = directory) = DefaultReaderCache(
+    private fun TestScope.cache(limitBytes: Long = Long.MAX_VALUE, into: Path = directory) = DefaultReaderCache(
         repository = repository,
         directory = into,
         limitBytes = limitBytes,
@@ -50,11 +52,15 @@ class ReaderCacheTest {
 
     private fun downloading(bytes: Long) = CacheState.Downloading(DownloadProgress(bytes, BookSize.toLong()))
 
-    private fun names(): List<String> = directory.list().orEmpty().sorted()
+    private fun names(): List<String> = FileSystem.SYSTEM.listOrNull(directory).orEmpty().map { it.name }.sorted()
+
+    private fun Path.readBytes(): ByteArray = FileSystem.SYSTEM.read(this) { readByteArray() }
+
+    private fun Path.exists(): Boolean = FileSystem.SYSTEM.exists(this)
 
     /** Opens a book to the end, as a reader that keeps it does, and returns its file. */
-    private suspend fun ReaderCache.fetch(key: CachedBookKey): File {
-        var file: File? = null
+    private suspend fun ReaderCache.fetch(key: CachedBookKey): Path {
+        var file: Path? = null
         open(Book, key, audioless = false).collect { state ->
             if (state is CacheState.Ready) {
                 hold(key)
@@ -80,7 +86,7 @@ class ReaderCacheTest {
             assertThat(awaitItem()).isEqualTo(downloading(BookSize.toLong()))
             val ready = awaitItem() as CacheState.Ready
             assertThat(ready.file.readBytes()).isEqualTo(repository.fileContent)
-            assertThat(ready.file.parentFile).isEqualTo(directory)
+            assertThat(ready.file.parent).isEqualTo(directory)
             assertThat(names()).containsExactly(ready.file.name)
             awaitComplete()
         }
@@ -349,8 +355,8 @@ class ReaderCacheTest {
 
     @Test
     fun `what an interrupted download left is removed at the next start`() = runTest {
-        directory.mkdirs()
-        File(directory, "12-interrupted.epub.part").writeText("half a book")
+        FileSystem.SYSTEM.createDirectories(directory)
+        FileSystem.SYSTEM.write(directory / "12-interrupted.epub.part") { writeUtf8("half a book") }
 
         val file = cache().fetch(key(1))
 
@@ -363,7 +369,7 @@ class ReaderCacheTest {
         cache.fetch(key(1)).also { cache.release(key(1)) }
 
         // What the system does when it clears the app's cache under a living process.
-        directory.deleteRecursively()
+        FileSystem.SYSTEM.deleteRecursively(directory)
         val file = cache.fetch(key(2))
 
         assertThat(file.readBytes()).isEqualTo(repository.fileContent)
@@ -372,7 +378,7 @@ class ReaderCacheTest {
 
     @Test
     fun `a directory that cannot be written is a failure, not a crash`() = runTest {
-        val blocked = File(folder.newFile("not-a-directory"), "reader")
+        val blocked = folder.newFile("not-a-directory").toOkioPath() / "reader"
 
         val states = cache(into = blocked).open(Book, key(1), audioless = false).toList()
 

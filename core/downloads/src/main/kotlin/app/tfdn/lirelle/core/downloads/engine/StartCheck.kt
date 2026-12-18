@@ -8,6 +8,8 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
+import app.tfdn.lirelle.core.downloads.store.fileSize
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import app.tfdn.lirelle.core.downloads.update.UpdateSwap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -56,11 +58,12 @@ internal class StartCheck(
 
     private fun FormatRecord.isDamaged(book: BookId): Boolean = state is FormatState.Complete && files.any { planned ->
         val file = this@StartCheck.files.file(book, format, planned.name)
-        !file.isFile || (planned.expectedBytes != null && planned.expectedBytes != file.length())
+        val fs = this@StartCheck.files.fileSystem
+        !fs.isRegularFile(file) || (planned.expectedBytes != null && planned.expectedBytes != fs.fileSize(file))
     }
 
     private fun pagesThere(book: DownloadedBook, record: FormatRecord): Int = record.files.count {
-        it.kind == FileKind.Page && files.file(book.bookId, record.format, it.name).isFile
+        it.kind == FileKind.Page && files.fileSystem.isRegularFile(files.file(book.bookId, record.format, it.name))
     }
 
     private fun sizes(book: DownloadedBook, record: FormatRecord) =

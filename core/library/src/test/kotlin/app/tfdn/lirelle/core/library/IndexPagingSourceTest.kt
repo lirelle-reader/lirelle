@@ -6,8 +6,8 @@ import androidx.paging.testing.TestPager
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import org.junit.Test
 
 class IndexPagingSourceTest {

@@ -7,12 +7,12 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.tfdn.lirelle.core.ids.LibraryId
 import app.tfdn.lirelle.core.library.model.ServerLibrary
-import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okio.IOException
 
 private val ChoiceKey = stringPreferencesKey("library_choice")
 

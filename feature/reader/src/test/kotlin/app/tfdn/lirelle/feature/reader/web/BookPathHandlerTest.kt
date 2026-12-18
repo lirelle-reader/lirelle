@@ -8,6 +8,7 @@ import app.tfdn.lirelle.feature.reader.bridge.BookFormat
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import kotlinx.serialization.json.Json
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -69,7 +70,7 @@ class BookPathHandlerTest {
     fun `an entry larger than the archive lets through is not found`() {
         val file = folder.newFile()
         testArchive(file, "OEBPS/small.bin" to "1234", "OEBPS/large.bin" to "12345").close()
-        books.serve(BookContent.Epub(EpubArchive(file, maxEntryBytes = 4)))
+        books.serve(BookContent.Epub(EpubArchive(file.toOkioPath(), maxEntryBytes = 4)))
         val token = checkNotNull(books.base.value).removePrefix("/book/")
 
         assertThat(handler.handle(token + "OEBPS/small.bin").text()).isEqualTo("1234")

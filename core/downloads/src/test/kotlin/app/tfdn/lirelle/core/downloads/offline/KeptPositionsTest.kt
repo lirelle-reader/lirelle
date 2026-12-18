@@ -26,8 +26,8 @@ import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.core.testing.InMemoryPositionStore
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import okio.IOException
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

@@ -6,8 +6,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import okio.IOException
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +29,9 @@ class RecentSearchesTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private fun newDataStore(): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "library.preferences_pb") }
+        PreferenceDataStoreFactory.createWithPath(scope = scope) {
+            folder.root.toOkioPath() / "library.preferences_pb"
+        }
 
     @After
     fun tearDown() {

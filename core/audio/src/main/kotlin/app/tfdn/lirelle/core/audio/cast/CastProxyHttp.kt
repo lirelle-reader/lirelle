@@ -5,10 +5,11 @@ import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okio.FileSystem
+import okio.Path
+import okio.buffer
 import java.io.BufferedInputStream
-import java.io.File
 import java.io.OutputStream
-import java.io.RandomAccessFile
 
 private const val BufferSize = 16 * 1024
 private const val MaxHeaderLines = 64
@@ -31,14 +32,14 @@ internal data class RelayRequest(
 
 private data class ByteRange(val start: Long, val end: Long)
 
-internal fun serveLocalFile(
+internal fun FileSystem.serveLocalFile(
     output: OutputStream,
-    file: File,
+    file: Path,
     contentType: String,
     rangeHeader: String?,
     headOnly: Boolean,
 ) {
-    val total = file.length()
+    val total = metadataOrNull(file)?.size ?: 0L
     val range = if (rangeHeader != null) {
         parseByteRange(rangeHeader, total)
     } else {
@@ -136,13 +137,13 @@ internal fun guessImageType(name: String): String = when (name.substringAfterLas
     else -> "image/jpeg"
 }
 
-private fun copyFileSlice(file: File, start: Long, length: Long, output: OutputStream) {
-    RandomAccessFile(file, "r").use { raf ->
-        raf.seek(start)
+private fun FileSystem.copyFileSlice(file: Path, start: Long, length: Long, output: OutputStream) {
+    openReadOnly(file).use { handle ->
+        val source = handle.source(start).buffer()
         val buffer = ByteArray(BufferSize)
         var remaining = length
         while (remaining > 0L) {
-            val read = raf.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+            val read = source.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
             if (read <= 0) break
             output.write(buffer, 0, read)
             remaining -= read

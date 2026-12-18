@@ -12,7 +12,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
+import okio.FileSystem
 
 @Module
 @InstallIn(ProfileComponent::class)
@@ -30,6 +30,9 @@ internal object AudioCacheModule {
      */
     @Provides
     @ProfileScoped
-    fun audioCache(@ApplicationContext context: Context, folders: ProfileFolders): AudioCache =
-        AudioCache(context, File(folders.cache.toFile(), ListeningFiles.Cache))
+    fun audioCache(
+        @ApplicationContext context: Context,
+        folders: ProfileFolders,
+        fileSystem: FileSystem,
+    ): AudioCache = AudioCache(context, folders.cache / ListeningFiles.Cache, fileSystem = fileSystem)
 }

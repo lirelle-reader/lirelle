@@ -15,9 +15,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.multibindings.IntoSet
-import java.io.File
 import javax.inject.Qualifier
 import kotlinx.coroutines.CoroutineScope
+import okio.FileSystem
 
 /** What the device keeps of each book of one profile. */
 @Qualifier
@@ -49,8 +49,8 @@ internal object DownloadsStoreModule {
     /** In what the profile keeps, never its cache area: the system does not remove it. */
     @Provides
     @ProfileScoped
-    fun downloadFiles(folders: ProfileFolders): DownloadFiles =
-        DownloadFiles(File(folders.files.toFile(), DownloadsFiles.Folder))
+    fun downloadFiles(folders: ProfileFolders, fileSystem: FileSystem): DownloadFiles =
+        DownloadFiles(folders.files / DownloadsFiles.Folder, fileSystem)
 
     /**
      * A download, or a book's page kept beside it, may end a moment after the profile: once it has closed no

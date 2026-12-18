@@ -3,8 +3,8 @@ package app.tfdn.lirelle.core.library
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import app.tfdn.lirelle.core.network.ApiErrorException
-import java.io.IOException
 import kotlinx.serialization.SerializationException
+import okio.IOException
 
 data class PageResult<T>(val items: List<T>, val total: Int)
 

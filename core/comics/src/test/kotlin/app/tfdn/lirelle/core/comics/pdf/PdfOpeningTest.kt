@@ -39,7 +39,7 @@ class PdfOpeningTest {
         assertThat(pages.pageCount()).isEqualTo(PageCountResult.Known(3))
 
         assertThat(bench.server.downloads).containsExactly(PdfFileId to false)
-        assertThat(bench.documents.opened).containsExactly(bench.cache.cached(key))
+        assertThat(bench.documents.opened).containsExactly(bench.cache.cached(key)?.toFile())
         assertThat(bench.documents.opened.single().readBytes()).isEqualTo(fixture("three-pages.pdf"))
     }
 

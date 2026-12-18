@@ -1,8 +1,9 @@
 package app.tfdn.lirelle.core.reader.archive
 
 import com.google.common.truth.Truth.assertThat
-import java.io.File
-import java.io.IOException
+import okio.FileSystem
+import okio.IOException
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -13,7 +14,8 @@ class EpubArchiveTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun archive(vararg more: Pair<String, String>) = EpubArchive(epub(folder.newFile("book.epub"), *more))
+    private fun archive(vararg more: Pair<String, String>) =
+        EpubArchive(epub(folder.newFile("book.epub").toOkioPath(), *more))
 
     @Test
     fun `entries are listed with their size, directories left out`() {
@@ -49,7 +51,7 @@ class EpubArchiveTest {
 
     @Test
     fun `a path that leaves the archive is refused, even when a file is there`() {
-        File(folder.root, "secret.txt").writeText("outside")
+        FileSystem.SYSTEM.write(folder.root.toOkioPath() / "secret.txt") { writeUtf8("outside") }
         val absolute = folder.newFile("absolute.txt").apply { writeText("outside") }.absolutePath
 
         archive().use { book ->
@@ -90,27 +92,30 @@ class EpubArchiveTest {
 
     @Test
     fun `a file that is not a zip cannot be opened as an archive`() {
-        val text = folder.newFile().apply { writeText("not a zip") }
+        val text = folder.newFile().toOkioPath().also { path ->
+            FileSystem.SYSTEM.write(path) { writeUtf8("not a zip") }
+        }
 
         assertThrows(IOException::class.java) { EpubArchive(text) }
     }
 
     @Test
     fun `an archive with more entries than any book has cannot be opened`() {
-        EpubArchive(epubOfEntries(folder.newFile(), MaxArchiveEntries)).use { book ->
+        EpubArchive(epubOfEntries(folder.newFile().toOkioPath(), MaxArchiveEntries)).use { book ->
             assertThat(book.entries).hasSize(MaxArchiveEntries)
         }
 
-        val tooMany = epubOfEntries(folder.newFile(), MaxArchiveEntries + 1)
+        val tooMany = epubOfEntries(folder.newFile().toOkioPath(), MaxArchiveEntries + 1)
 
         assertThrows(IOException::class.java) { EpubArchive(tooMany) }
         // Nothing keeps the file open: on a device, a refused book is deleted next.
-        assertThat(tooMany.delete()).isTrue()
+        FileSystem.SYSTEM.delete(tooMany, mustExist = true)
+        assertThat(FileSystem.SYSTEM.exists(tooMany)).isFalse()
     }
 
     @Test
     fun `an entry that declares an absurd size is not served`() {
-        val file = epub(folder.newFile("book.epub"), "OEBPS/bomb.xhtml" to "<html>small</html>")
+        val file = epub(folder.newFile("book.epub").toOkioPath(), "OEBPS/bomb.xhtml" to "<html>small</html>")
         declareSize(file, "OEBPS/bomb.xhtml", MaxEntryBytes + 1)
 
         EpubArchive(file).use { book ->
@@ -123,7 +128,11 @@ class EpubArchiveTest {
     @Test
     fun `an entry that holds more than it declares, and more than the bound, is cut short`() {
         val text = "<html>" + "a".repeat(1_000) + "</html>"
-        val file = epub(folder.newFile("book.epub"), "OEBPS/liar.xhtml" to text, "OEBPS/honest.xhtml" to "<html/>")
+        val file = epub(
+            folder.newFile("book.epub").toOkioPath(),
+            "OEBPS/liar.xhtml" to text,
+            "OEBPS/honest.xhtml" to "<html/>",
+        )
         declareSize(file, "OEBPS/liar.xhtml", 7)
 
         EpubArchive(file, maxEntryBytes = 100).use { book ->

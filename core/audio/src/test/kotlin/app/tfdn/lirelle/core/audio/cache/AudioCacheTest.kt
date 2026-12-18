@@ -6,10 +6,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DataSource
 import com.google.common.truth.Truth.assertThat
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import okio.FileSystem
+import okio.IOException
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -25,7 +26,7 @@ class AudioCacheTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private fun cache(limit: Long = 1024) = AudioCache(context, File(folder.root, "audio"), limit)
+    private fun cache(limit: Long = 1024) = AudioCache(context, folder.root.toOkioPath() / "audio", limit)
 
     @Test
     fun `the key is the asset and its etag`() {
@@ -56,7 +57,7 @@ class AudioCacheTest {
     fun `there is one cache for a directory, made on first use`() {
         val cache = cache()
         assertThat(cache.cache).isSameInstanceAs(cache.cache)
-        assertThat(File(folder.root, "audio").exists()).isTrue()
+        assertThat(FileSystem.SYSTEM.exists(folder.root.toOkioPath() / "audio")).isTrue()
     }
 
     @Test
@@ -71,7 +72,7 @@ class AudioCacheTest {
         val cache = cache()
         cache.put("aud_1:v1", "chapter".toByteArray())
 
-        assertThat(File(folder.root, "audio.db").isFile).isTrue()
+        assertThat(FileSystem.SYSTEM.metadataOrNull(folder.root.toOkioPath() / "audio.db")?.isRegularFile).isTrue()
         assertThat(context.databaseList().toList()).isEmpty()
     }
 
@@ -108,7 +109,7 @@ class AudioCacheTest {
         cache.close()
 
         assertThat(runCatching { cache.cache }.isFailure).isTrue()
-        assertThat(File(folder.root, "audio").exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(folder.root.toOkioPath() / "audio")).isFalse()
     }
 
     private fun AudioCache.put(key: String, bytes: ByteArray) {

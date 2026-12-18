@@ -67,8 +67,10 @@ internal class DocumentSource(private val key: ComicKey, private val cache: Read
         return answer
     }
 
-    private fun given(state: CacheState.Ready): GivenFile =
-        GivenFile(state.file, state.kept, if (state.kept) keptVersion(state.file) else key.contentVersion)
+    private fun given(state: CacheState.Ready): GivenFile {
+        val file = state.file.toFile()
+        return GivenFile(file, state.kept, if (state.kept) keptVersion(file) else key.contentVersion)
+    }
 
     /** Holds the file just given; false when the reader left, and there is nobody to give it back. */
     @Synchronized

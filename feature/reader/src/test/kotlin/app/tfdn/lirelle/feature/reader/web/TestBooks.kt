@@ -8,6 +8,7 @@ import app.tfdn.lirelle.feature.reader.BookContent
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import okio.Path.Companion.toOkioPath
 
 /** A zip with these entries, as an archive the host can serve. */
 fun testArchive(file: File, vararg entries: Pair<String, String>): EpubArchive {
@@ -18,7 +19,7 @@ fun testArchive(file: File, vararg entries: Pair<String, String>): EpubArchive {
             zip.closeEntry()
         }
     }
-    return EpubArchive(file)
+    return EpubArchive(file.toOkioPath())
 }
 
 /** An EPUB of one small entry, as the page is given it. */

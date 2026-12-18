@@ -1,6 +1,11 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.listNames
+import app.tfdn.lirelle.core.downloads.mkdirs
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
+import app.tfdn.lirelle.core.downloads.writeBytes
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Narration
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
@@ -13,7 +18,6 @@ import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -25,6 +29,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.Path
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -136,7 +141,7 @@ class DownloadRunnerTest {
         serve(bookOne, Audiobook, audio("a1"), audio("a2"))
         fetcher.on("a2") { fetch ->
             fetch.onProgress(30)
-            files.part(bookOne, Audiobook, "a2").apply { checkNotNull(parentFile).mkdirs() }.writeBytes(ByteArray(30))
+            files.part(bookOne, Audiobook, "a2").apply { checkNotNull(parent).mkdirs() }.writeBytes(ByteArray(30))
             FetchResult.Cut(30, ApiError.ServerUnreachable)
         }
         queue.ask(bookOne, setOf(Audiobook))
@@ -286,7 +291,7 @@ class DownloadRunnerTest {
     @Test
     fun `a file whole in a cache is copied from there, not fetched`() = queueTest {
         serveBook(bookOne)
-        caches += CachedFiles { file: PlannedFile, into: File ->
+        caches += CachedFiles { file: PlannedFile, into: Path ->
             (file.name == "a1").also { cached -> if (cached) into.writeBytes(ByteArray(100)) }
         }
         queue.ask(bookOne, setOf(Text, Audiobook))
@@ -296,7 +301,7 @@ class DownloadRunnerTest {
         assertThat(fetcher.fetched).containsExactly("1/Text/1.epub")
         assertThat(state(bookOne, Audiobook)).isEqualTo(FormatState.Complete(100))
         assertThat(file(bookOne, Audiobook, "a1").length()).isEqualTo(100)
-        assertThat(file(bookOne, Audiobook, "a1").parentFile?.list()).asList().containsExactly("a1")
+        assertThat(file(bookOne, Audiobook, "a1").parent?.listNames()).containsExactly("a1")
     }
 
     @Test

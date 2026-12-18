@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -143,7 +144,7 @@ class BookNarrationPermissionTest {
         val noMaps = object : ReadAlongMapStore {
             override suspend fun map(bookId: BookId, fileId: FileId, contentVersion: String?): ReadAlongMap? = null
         }
-        val files = DownloadFiles(folder.newFolder("downloads"))
+        val files = DownloadFiles(folder.newFolder("downloads").toOkioPath())
         FileKeptBookData(files, OkHttpClient(), noMaps, NothingRecorded).keep(this@keptAndReadBack)
         checkNotNull(FileKeptBookData(files, OkHttpClient(), noMaps, NothingRecorded).detail(id))
     }

@@ -7,11 +7,12 @@ import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.MediumCover
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.downloads.deleteRecursively
 import app.tfdn.lirelle.core.testing.FakeReadAlongRepository
-import java.io.File
 import mockwebserver3.MockWebServer
 import mockwebserver3.QueueDispatcher
 import okhttp3.OkHttpClient
+import okio.Path.Companion.toOkioPath
 import org.junit.rules.ExternalResource
 import org.junit.rules.TemporaryFolder
 
@@ -29,12 +30,17 @@ internal class KeptFixture : ExternalResource() {
     /** The device's own maps: as many as [mapsKept], the least recently used out. */
     var mapsKept = 10
     val maps by lazy {
-        FileReadAlongMapStore(File(folder.root, "readalong"), readAlong, now = { time += 1_000; time }, kept = mapsKept)
+        FileReadAlongMapStore(
+            folder.root.toOkioPath() / "readalong",
+            readAlong,
+            now = { time += 1_000; time },
+            kept = mapsKept,
+        )
     }
 
     /** The device's own maps go, as the least recently used do: what was kept beside a download is not there. */
     fun dropOwnMaps() {
-        File(folder.root, "readalong").deleteRecursively()
+        (folder.root.toOkioPath() / "readalong").deleteRecursively()
     }
 
     override fun before() {
@@ -42,7 +48,7 @@ internal class KeptFixture : ExternalResource() {
         server.start()
         // A cover the test gave no answer for is refused at once, rather than waited for.
         (server.dispatcher as QueueDispatcher).setFailFast(true)
-        files = DownloadFiles(File(folder.root, "downloads"))
+        files = DownloadFiles(folder.root.toOkioPath() / "downloads")
     }
 
     override fun after() {

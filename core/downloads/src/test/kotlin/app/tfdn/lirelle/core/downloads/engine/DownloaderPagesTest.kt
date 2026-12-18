@@ -1,15 +1,20 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.delete
+import app.tfdn.lirelle.core.downloads.listNames
+import app.tfdn.lirelle.core.downloads.mkdirs
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
+import app.tfdn.lirelle.core.downloads.readBytes
+import app.tfdn.lirelle.core.downloads.writeBytes
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import okio.Buffer
+import okio.Path
 import org.junit.Rule
 import org.junit.Test
 
@@ -30,9 +35,9 @@ class DownloaderPagesTest {
         return fixture.fetch(page, DownloadFormat.Text)
     }
 
-    private fun kept(): File = fixture.target(page, DownloadFormat.Text)
+    private fun kept(): Path = fixture.target(page, DownloadFormat.Text)
 
-    private fun left(): List<String> = kept().parentFile?.list().orEmpty().toList()
+    private fun left(): List<String> = kept().parent?.listNames().orEmpty()
 
     private fun bytesOf(vararg start: Int, more: Int = 200): ByteArray =
         start.map { it.toByte() }.toByteArray() + bytes(more)
@@ -57,7 +62,7 @@ class DownloaderPagesTest {
                 .isEqualTo("/pages/comic/12/3")
             assertThat(name).isNotEmpty()
         }
-        assertThat(kept().parentFile?.name).isEqualTo("pages")
+        assertThat(kept().parent?.name).isEqualTo("pages")
     }
 
     @Test
@@ -87,7 +92,7 @@ class DownloaderPagesTest {
 
     @Test
     fun `a page asked again starts again, the server answering no range for it`() = runBlocking<Unit> {
-        fixture.part(page, DownloadFormat.Text).apply { checkNotNull(parentFile).mkdirs() }.writeBytes(bytes(40))
+        fixture.part(page, DownloadFormat.Text).apply { checkNotNull(parent).mkdirs() }.writeBytes(bytes(40))
         val picture = jpeg(500)
 
         assertThat(fetched(picture)).isEqualTo(FetchResult.Done)

@@ -1,9 +1,9 @@
 package app.tfdn.lirelle.core.reader.archive
 
 import android.util.Xml
-import java.io.File
-import java.io.IOException
 import java.util.zip.ZipFile
+import okio.IOException
+import okio.Path
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 
@@ -31,9 +31,9 @@ private const val MaxXmlBytes = 1024 * 1024
  * entries, with a container naming a package that is in it, and nothing encrypted beyond
  * obfuscated fonts.
  */
-fun checkEpub(file: File): EpubCheckResult {
+fun checkEpub(file: Path): EpubCheckResult {
     val zip = try {
-        ZipFile(file)
+        ZipFile(file.toFile())
     } catch (_: IOException) {
         return EpubCheckResult.Refused(EpubProblem.NotAnArchive)
     }

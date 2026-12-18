@@ -6,10 +6,11 @@ import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
+import app.tfdn.lirelle.core.downloads.writeBytes
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,9 @@ import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
 import okio.Buffer
+import okio.Path
+import okio.Path.Companion.toOkioPath
+import okio.Path.Companion.toPath
 import org.junit.rules.ExternalResource
 import org.junit.rules.TemporaryFolder
 
@@ -44,7 +48,7 @@ internal class DownloaderFixture : ExternalResource() {
     override fun before() {
         folder.create()
         server.start()
-        files = DownloadFiles(File(folder.root, "downloads"))
+        files = DownloadFiles(folder.root.toOkioPath() / "downloads")
         locations = testLocations(server.url("/").toString().trimEnd('/'))
         downloader = Downloader(
             client = OkHttpClient(),
@@ -87,19 +91,19 @@ internal class DownloaderFixture : ExternalResource() {
         onProgress: (Long) -> Unit = {},
     ): FetchResult = downloader.fetch(TheBook, format, file, onProgress)
 
-    fun target(file: PlannedFile, format: DownloadFormat = DownloadFormat.Audiobook): File =
+    fun target(file: PlannedFile, format: DownloadFormat = DownloadFormat.Audiobook): Path =
         files.file(TheBook, format, file.name)
 
-    fun part(file: PlannedFile, format: DownloadFormat = DownloadFormat.Audiobook): File =
+    fun part(file: PlannedFile, format: DownloadFormat = DownloadFormat.Audiobook): Path =
         files.part(TheBook, format, file.name)
 
     /** The sidecar of the plan: the version the part belongs to, beside it. */
-    fun partVersion(file: PlannedFile, format: DownloadFormat = DownloadFormat.Audiobook): File =
-        File(part(file, format).path + ".version")
+    fun partVersion(file: PlannedFile, format: DownloadFormat = DownloadFormat.Audiobook): Path =
+        (part(file, format).toString() + ".version").toPath()
 
     /** What a cut download left: [bytes] of [file], of [version]. */
     fun leavePart(file: PlannedFile, bytes: ByteArray, version: String? = file.version) {
-        part(file).apply { checkNotNull(parentFile).mkdirs() }.writeBytes(bytes)
+        part(file).writeBytes(bytes)
         if (version != null) partVersion(file).writeText(version)
     }
 }

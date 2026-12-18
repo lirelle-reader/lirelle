@@ -12,8 +12,11 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
-import java.io.File
 import okhttp3.OkHttpClient
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
 
 private const val IndexVersion = 1
 
@@ -23,8 +26,8 @@ private const val IndexVersion = 1
  * stay on the device after the profile's folders are deleted.
  */
 @UnstableApi
-private class CacheIndex(context: Context, file: File) :
-    SQLiteOpenHelper(context, file.path, null, IndexVersion),
+private class CacheIndex(context: Context, file: Path) :
+    SQLiteOpenHelper(context, file.toString(), null, IndexVersion),
     DatabaseProvider {
 
     /** The cache makes its own tables. */
@@ -45,8 +48,9 @@ private class CacheIndex(context: Context, file: File) :
 @UnstableApi
 class AudioCache(
     private val context: Context,
-    private val directory: File,
+    private val directory: Path,
     val limitBytes: Long = LimitBytes,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
     private var current: SimpleCache? = null
     private var index: CacheIndex? = null
@@ -66,9 +70,13 @@ class AudioCache(
     private fun cacheOrNull(): SimpleCache? = if (closed) null else current ?: open().also { current = it }
 
     private fun open(): SimpleCache {
-        directory.mkdirs()
-        val index = CacheIndex(context, File(directory.path + IndexSuffix)).also { index = it }
-        return SimpleCache(directory, LeastRecentlyUsedCacheEvictor(limitBytes), index)
+        try {
+            fileSystem.createDirectories(directory)
+        } catch (_: IOException) {
+            // Best-effort mkdirs before handing the directory to Media3 SimpleCache.
+        }
+        val index = CacheIndex(context, (directory.toString() + IndexSuffix).toPath()).also { index = it }
+        return SimpleCache(directory.toFile(), LeastRecentlyUsedCacheEvictor(limitBytes), index)
     }
 
     /**

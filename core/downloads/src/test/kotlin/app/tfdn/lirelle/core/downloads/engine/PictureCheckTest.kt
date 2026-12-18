@@ -1,8 +1,10 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.downloads.model.FileKind
+import app.tfdn.lirelle.core.downloads.writeBytes
 import com.google.common.truth.Truth.assertThat
-import java.io.File
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -16,7 +18,7 @@ class PictureCheckTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun file(bytes: ByteArray): File = folder.newFile().also { it.writeBytes(bytes) }
+    private fun file(bytes: ByteArray): Path = folder.newFile().toOkioPath().also { it.writeBytes(bytes) }
 
     private fun isPage(start: ByteArray): Boolean = FileKind.Page.isKindOf(file(start + ByteArray(Filler)))
 
@@ -58,6 +60,6 @@ class PictureCheckTest {
         assertThat(isPage(ascii("""{"error":"Not found"}"""))).isFalse()
         assertThat(FileKind.Page.isKindOf(file(ByteArray(0)))).isFalse()
         assertThat(FileKind.Page.isKindOf(file(ftyp("avif").copyOf(CutAt)))).isFalse()
-        assertThat(FileKind.Page.isKindOf(File(folder.root, "absent"))).isFalse()
+        assertThat(FileKind.Page.isKindOf(folder.root.toOkioPath() / "absent")).isFalse()
     }
 }

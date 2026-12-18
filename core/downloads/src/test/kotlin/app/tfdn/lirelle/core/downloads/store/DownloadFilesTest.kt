@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.core.downloads.store
 
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.listNames
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
@@ -7,13 +9,17 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.FormatUpdate
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
+import app.tfdn.lirelle.core.downloads.walkRegularFiles
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.io.File
+import kotlin.time.Instant
+import okio.Path
+import okio.Path.Companion.toOkioPath
+import okio.Path.Companion.toPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlin.time.Instant
 
 private val TheBook = BookId("7")
 private val OtherBook = BookId("8")
@@ -23,13 +29,10 @@ class DownloadFilesTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val root by lazy { File(folder.root, "downloads") }
+    private val root by lazy { folder.root.toOkioPath() / "downloads" }
     private val files by lazy { DownloadFiles(root) }
 
-    private fun File.fill(): File = apply {
-        checkNotNull(parentFile).mkdirs()
-        writeText("x")
-    }
+    private fun Path.fill(): Path = apply { writeText("x") }
 
     private fun recorded(format: DownloadFormat, vararg names: String) = FormatRecord(
         format = format,
@@ -46,14 +49,14 @@ class DownloadFilesTest {
     fun `every path of a book is under its own directory`() {
         val bookDir = files.bookDir(TheBook)
 
-        assertThat(bookDir).isEqualTo(File(root, "7"))
+        assertThat(bookDir).isEqualTo(root / "7")
         val paths = listOf(
             files.file(TheBook, DownloadFormat.Text, "12.epub"),
             files.file(TheBook, DownloadFormat.Audiobook, "1.mp3"),
             files.part(TheBook, DownloadFormat.Audiobook, "1.mp3"),
             files.kept(TheBook, "detail.json"),
         )
-        paths.forEach { assertThat(it.startsWith(bookDir)).isTrue() }
+        paths.forEach { assertThat(it.toString().startsWith(bookDir.toString())).isTrue() }
         assertThat(paths.toSet()).hasSize(paths.size)
         assertThat(files.file(OtherBook, DownloadFormat.Text, "12.epub")).isNotEqualTo(paths.first())
     }
@@ -79,7 +82,7 @@ class DownloadFilesTest {
         val file = files.file(TheBook, DownloadFormat.Audiobook, "1.mp3")
         val part = files.part(TheBook, DownloadFormat.Audiobook, "1.mp3")
 
-        assertThat(part.parentFile).isEqualTo(file.parentFile)
+        assertThat(part.parent).isEqualTo(file.parent)
         assertThat(part).isNotEqualTo(file)
     }
 
@@ -97,8 +100,8 @@ class DownloadFilesTest {
     @Test
     fun `deleting the narration leaves what the text has received of the EPUB they share`() {
         val part = files.part(TheBook, DownloadFormat.Text, "12.epub").fill()
-        val version = File(part.path + ".version").fill()
-        val other = File(files.part(TheBook, DownloadFormat.Narration, "13.epub").path + ".version").fill()
+        val version = (part.toString() + ".version").toPath().fill()
+        val other = (files.part(TheBook, DownloadFormat.Narration, "13.epub").toString() + ".version").toPath().fill()
 
         files.delete(TheBook, DownloadFormat.Narration, listOf(recorded(DownloadFormat.Text, "12.epub")))
 
@@ -179,8 +182,8 @@ class DownloadFilesTest {
 
         files.deleteAll()
 
-        assertThat(root.walkTopDown().filter { it.isFile }.toList()).isEmpty()
-        assertThat(root.listFiles().orEmpty()).isEmpty()
+        assertThat(root.walkRegularFiles()).isEmpty()
+        assertThat(root.listNames()).isEmpty()
     }
 
     @Test
@@ -202,10 +205,10 @@ class DownloadFilesTest {
         val waiting = files.updateFile(TheBook, DownloadFormat.Audiobook, "1.mp3")
         val part = files.updatePart(TheBook, DownloadFormat.Audiobook, "1.mp3")
 
-        assertThat(waiting.startsWith(files.bookDir(TheBook))).isTrue()
+        assertThat(waiting.toString().startsWith(files.bookDir(TheBook).toString())).isTrue()
         assertThat(waiting).isNotEqualTo(files.file(TheBook, DownloadFormat.Audiobook, "1.mp3"))
         assertThat(waiting).isEqualTo(files.updates.file(TheBook, DownloadFormat.Audiobook, "1.mp3"))
-        assertThat(part.parentFile).isEqualTo(waiting.parentFile)
+        assertThat(part.parent).isEqualTo(waiting.parent)
         assertThat(part).isNotEqualTo(waiting)
         assertThat(part).isNotEqualTo(files.part(TheBook, DownloadFormat.Audiobook, "1.mp3"))
         assertThat(part).isEqualTo(files.updates.part(TheBook, DownloadFormat.Audiobook, "1.mp3"))

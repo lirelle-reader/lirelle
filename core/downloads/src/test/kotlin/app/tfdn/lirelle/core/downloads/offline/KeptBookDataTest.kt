@@ -1,5 +1,8 @@
 package app.tfdn.lirelle.core.downloads.offline
 
+import app.tfdn.lirelle.core.downloads.listNames
+import app.tfdn.lirelle.core.downloads.readText
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.downloads.engine.Books
 import app.tfdn.lirelle.core.downloads.engine.Recorded
 import app.tfdn.lirelle.core.downloads.engine.textFile
@@ -279,9 +282,9 @@ class KeptBookDataTest {
 
         val cover = fixture.kept().coverFile(TheBook)!!
         assertThat(cover.readText()).isEqualTo("cover bytes")
-        assertThat(cover.parentFile).isEqualTo(fixture.files.bookDir(TheBook))
+        assertThat(cover.parent).isEqualTo(fixture.files.bookDir(TheBook))
         assertThat(fixture.kept().detail(TheBook)!!.coverUrl).isEqualTo(withCover.coverUrl)
-        assertThat(fixture.files.bookDir(TheBook).list()).asList().containsExactly("detail.json", "cover")
+        assertThat(fixture.files.bookDir(TheBook).listNames()).containsExactly("detail.json", "cover")
     }
 
     @Test
@@ -336,7 +339,7 @@ class KeptBookDataTest {
             assertThat(fixture.kept().coverFile(TheBook)!!.readText()).isEqualTo("cover bytes")
             assertThat(fixture.server.takeRequest().url.toString()).isEqualTo(fixture.coverUrl(TheBook))
             assertThat(fixture.server.takeRequest().url.toString()).isEqualTo(fixture.audioCover(TheBook).url)
-            assertThat(fixture.files.bookDir(TheBook).list()).asList()
+            assertThat(fixture.files.bookDir(TheBook).listNames())
                 .containsExactly("detail.json", "cover", "audio-cover")
         }
 
@@ -423,7 +426,7 @@ class KeptBookDataTest {
         fixture.kept().keepManifest(manifest)
 
         assertThat(fixture.kept().manifest(manifest.bookId)).isEqualTo(manifest)
-        assertThat(fixture.files.bookDir(manifest.bookId).list()).asList().containsExactly("manifest.json")
+        assertThat(fixture.files.bookDir(manifest.bookId).listNames()).containsExactly("manifest.json")
     }
 
     // --- the read-along map
@@ -525,7 +528,7 @@ class KeptBookDataTest {
         assertThat(kept.audioCoverFile(TheBook)).isNull()
         assertThat(kept.manifest(TheBook)).isNull()
         assertThat(kept.map(TheBook, MapFile)).isNull()
-        assertThat(fixture.files.bookDir(TheBook).list().orEmpty()).isEmpty()
+        assertThat(fixture.files.bookDir(TheBook).listNames()).isEmpty()
         assertThat(kept.detail(OtherBook)).isNotNull()
     }
 }

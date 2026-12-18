@@ -1,17 +1,24 @@
 package app.tfdn.lirelle.core.downloads.offline
 
+import app.tfdn.lirelle.core.downloads.delete
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.listNames
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
+import app.tfdn.lirelle.core.downloads.readText
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.reader.cache.CacheState
 import app.tfdn.lirelle.core.reader.cache.CachedBookKey
 import app.tfdn.lirelle.core.reader.cache.ReaderCache
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import okio.Path
+import okio.Path.Companion.toOkioPath
+import okio.Path.Companion.toPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -23,7 +30,7 @@ class ReaderCachedEpubsTest {
 
     private val cache = OneBookCache()
     private val cached = ReaderCachedEpubs(cache)
-    private val into: File by lazy { File(folder.newFolder("downloads"), "12.epub.copy") }
+    private val into: Path by lazy { folder.newFolder("downloads").toOkioPath() / "12.epub.copy" }
 
     /** A kept file drawn from the book's file [fileId], whatever its [name]. */
     private fun planned(
@@ -34,7 +41,7 @@ class ReaderCachedEpubsTest {
     ) = PlannedFile(name, FileSource.Whole(fileId), version, expectedBytes = null, resumable = false, kind)
 
     /** The reader's cache has the file 12 in the version v1. */
-    private fun shelve(): File = folder.newFile("12-v1.epub").also {
+    private fun shelve(): Path = folder.newFile("12-v1.epub").toOkioPath().also {
         it.writeText("the book")
         cache.files[CachedBookKey(FileId("12"), "v1")] = it
     }
@@ -47,7 +54,7 @@ class ReaderCachedEpubsTest {
 
         assertThat(into.readText()).isEqualTo("the book")
         assertThat(source.readText()).isEqualTo("the book")
-        assertThat(into.parentFile?.list()).asList().containsExactly(into.name)
+        assertThat(into.parent?.listNames()).containsExactly(into.name)
     }
 
     @Test
@@ -59,7 +66,7 @@ class ReaderCachedEpubsTest {
         into.delete()
         assertThat(cached.copyOf(planned(name = "12.azw3", kind = FileKind.Book), into)).isTrue()
         val other = planned(name = "13.pdf", kind = FileKind.Pdf, fileId = FileId("13"))
-        assertThat(cached.copyOf(other, File(into.path + "2"))).isFalse()
+        assertThat(cached.copyOf(other, (into.toString() + "2").toPath())).isFalse()
     }
 
     @Test
@@ -79,18 +86,18 @@ class ReaderCachedEpubsTest {
     @Test
     fun `a copy that cannot be written is not one, and leaves nothing`() {
         shelve()
-        val nowhere = File(folder.root, "missing/12.epub.copy")
+        val nowhere = folder.root.toOkioPath() / "missing" / "12.epub.copy"
 
         assertThat(cached.copyOf(planned(), nowhere)).isFalse()
 
-        assertThat(nowhere.parentFile?.exists()).isFalse()
+        assertThat(nowhere.parent?.exists()).isFalse()
     }
 
     private class OneBookCache : ReaderCache {
-        val files = mutableMapOf<CachedBookKey, File>()
+        val files = mutableMapOf<CachedBookKey, Path>()
         val asked = mutableListOf<CachedBookKey>()
 
-        override fun cached(key: CachedBookKey): File? {
+        override fun cached(key: CachedBookKey): Path? {
             asked += key
             return files[key]
         }

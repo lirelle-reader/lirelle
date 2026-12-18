@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 private val Patience = 10.seconds
 private const val LookMillis = 10L
@@ -169,9 +171,10 @@ internal class PdfBench(limitBytes: Long = Long.MAX_VALUE) {
     /** How many times the book is held as in use, less those given back. */
     val bookHeld = AtomicInteger()
     private val downloaded = object : DownloadedFiles {
-        override suspend fun text(bookId: BookId, fileId: FileId): File? = kept.takeIf { bookId == PdfBookId }
+        override suspend fun text(bookId: BookId, fileId: FileId): Path? =
+            kept?.takeIf { bookId == PdfBookId }?.toOkioPath()
 
-        override fun audio(url: String): File? = null
+        override fun audio(url: String): Path? = null
     }
     private val holds = object : BookHolds {
         override fun hold(bookId: BookId) {
@@ -184,7 +187,7 @@ internal class PdfBench(limitBytes: Long = Long.MAX_VALUE) {
     }
     private val shelf = DefaultReaderCache(
         repository = server,
-        directory = cacheDirectory,
+        directory = cacheDirectory.toOkioPath(),
         limitBytes = Long.MAX_VALUE,
         io = Dispatchers.IO,
         downloaded = downloaded,

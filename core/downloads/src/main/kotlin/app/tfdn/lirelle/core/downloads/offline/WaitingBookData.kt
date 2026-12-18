@@ -4,15 +4,14 @@ import app.tfdn.lirelle.core.audio.narration.ReadAlongMapStore
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
-import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.Path
 
 /**
  * What a newer version of a kept format needs besides its files, until those take the place of the kept ones:
@@ -47,7 +46,7 @@ internal class WaitingBookData(
     }
 }
 
-private fun DownloadFiles.waiting(bookId: BookId, format: DownloadFormat, name: String): File =
+private fun DownloadFiles.waiting(bookId: BookId, format: DownloadFormat, name: String): Path =
     updates.file(bookId, format, name)
 
 /**
@@ -55,7 +54,7 @@ private fun DownloadFiles.waiting(bookId: BookId, format: DownloadFormat, name: 
  * files of that update in, in the same step. What is not there was moved before, or never waited. The page
  * keeps the reading the kept one had.
  *
- * @throws java.io.IOException when a file cannot be moved: it still waits.
+ * @throws okio.IOException when a file cannot be moved: it still waits.
  */
 internal fun DownloadFiles.takeWaitingData(bookId: BookId, format: DownloadFormat) {
     val own = when (format) {
@@ -64,15 +63,15 @@ internal fun DownloadFiles.takeWaitingData(bookId: BookId, format: DownloadForma
         DownloadFormat.Narration -> MapName
     }
     val data = own?.let { waiting(bookId, format, it) }
-    if (data != null && data.isFile) {
-        Files.move(data.toPath(), kept(bookId, data.name).toPath(), StandardCopyOption.ATOMIC_MOVE)
+    if (data != null && fileSystem.isRegularFile(data)) {
+        fileSystem.atomicMove(data, kept(bookId, data.name))
     }
     val page = waiting(bookId, format, DetailName)
-    val newer = page.readJson(StoredPage.serializer())
+    val newer = page.readJson(StoredPage.serializer(), fileSystem)
     if (newer != null) {
-        val before = kept(bookId, DetailName).readJson(StoredPage.serializer())
+        val before = kept(bookId, DetailName).readJson(StoredPage.serializer(), fileSystem)
         val merged = newer.copy(readingPercent = before?.readingPercent, readAt = before?.readAt)
         kept(bookId, DetailName).writeJson(folders, StoredPage.serializer(), merged)
     }
-    page.deleteKept()
+    page.deleteKept(fileSystem)
 }

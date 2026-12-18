@@ -3,9 +3,9 @@ package app.tfdn.lirelle.core.reader.cache
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
-import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import okio.Path
 
 /**
  * The books the device keeps, as the cache sees them: which keys the downloads answer for, and the book each
@@ -24,7 +24,7 @@ internal class KeptBooks(
      * Hands the copy kept of this book's file to [take], when there is one; false when there is none. The book
      * is in use from before the look until [take] returns, so that it is not deleted in between.
      */
-    suspend fun offer(bookId: BookId, key: CachedBookKey, take: suspend (File) -> Unit): Boolean {
+    suspend fun offer(bookId: BookId, key: CachedBookKey, take: suspend (Path) -> Unit): Boolean {
         holds.hold(bookId)
         try {
             val file = withContext(io) { files.text(bookId, key.fileId) }

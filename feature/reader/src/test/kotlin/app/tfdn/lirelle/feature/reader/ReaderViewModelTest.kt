@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -52,7 +53,7 @@ class ReaderViewModelTest {
     fun `it downloads with progress, then reads`() = runTest(mainRule.dispatcher) {
         val harness = harness()
         val progress = DownloadProgress(bytesRead = 10, totalBytes = 100)
-        harness.cache.states = listOf(CacheState.Downloading(progress), CacheState.Ready(harness.bookFile))
+        harness.cache.states = listOf(CacheState.Downloading(progress), CacheState.Ready(harness.bookFile.toOkioPath()))
         harness.cache.gate = CompletableDeferred()
 
         val viewModel = harness.viewModel()
@@ -144,7 +145,7 @@ class ReaderViewModelTest {
 
         assertThat(viewModel.phase).isEqualTo(ReaderPhase.Failed(ReaderFailure.Download(ApiError.ServerUnreachable)))
 
-        harness.cache.states = listOf(CacheState.Ready(harness.bookFile))
+        harness.cache.states = listOf(CacheState.Ready(harness.bookFile.toOkioPath()))
         viewModel.retry()
 
         assertThat(viewModel.phase).isEqualTo(ReaderPhase.Reading(harness.content))

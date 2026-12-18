@@ -1,12 +1,12 @@
 package app.tfdn.lirelle.core.audio.cast
 
 import com.google.common.truth.Truth.assertThat
+import okio.IOException
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
-import java.io.IOException
 
 class CastMessageCodecTest {
     @Test

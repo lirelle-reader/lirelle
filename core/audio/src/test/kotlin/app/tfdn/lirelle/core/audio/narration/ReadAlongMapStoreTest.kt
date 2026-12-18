@@ -6,11 +6,13 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.FakeReadAlongRepository
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,7 +31,7 @@ class ReadAlongMapStoreTest {
 
     private var time = 0L
 
-    private val directory get() = File(folder.root, "readalong")
+    private val directory: Path get() = folder.root.toOkioPath() / "readalong"
 
     // A second apart for every use: file times may be kept to the second.
     private fun store() = FileReadAlongMapStore(directory, repository, now = { time += 1_000; time })
@@ -94,7 +96,7 @@ class ReadAlongMapStoreTest {
         assertThat(repository.calls).containsExactly("playlist 3 4", "spine 3 4", "playlist 3 4", "spine 3 4")
         assertThat(newer.contentVersion).isEqualTo("v2")
         assertThat(unversioned.contentVersion).isNull()
-        assertThat(directory.listFiles()!!.toList()).hasSize(1)
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).hasSize(1)
     }
 
     @Test
@@ -106,7 +108,7 @@ class ReadAlongMapStoreTest {
 
         assertThat(store().map(book, FileId("4-a"), "v1")).isNotNull()
         assertThat(repository.calls).isEmpty()
-        assertThat(directory.listFiles()!!.toList()).hasSize(2)
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).hasSize(2)
     }
 
     @Test
@@ -119,7 +121,7 @@ class ReadAlongMapStoreTest {
         repository.playlistResult = ApiResult.Success(ReadAlongFixtures.playlist("gap"))
         repository.spineResult = ApiResult.Failure(ApiError.ServerFailed)
         assertThat(store.map(book, FileId("4"), "v1")).isNull()
-        assertThat(directory.listFiles().orEmpty().toList()).isEmpty()
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).isEmpty()
 
         repository.spineResult = ApiResult.Success(ReadAlongFixtures.spine("gap"))
         assertThat(store.map(book, FileId("4"), "v1")).isNotNull()
@@ -128,7 +130,9 @@ class ReadAlongMapStoreTest {
     @Test
     fun `a corrupt file reads as missing`() = runTest {
         store().map(book, FileId("4"), "v1")
-        directory.listFiles()!!.forEach { it.writeText("not a map") }
+        FileSystem.SYSTEM.listOrNull(directory).orEmpty().forEach { path ->
+            FileSystem.SYSTEM.write(path) { writeUtf8("not a map") }
+        }
         repository.calls.clear()
 
         val map = store().map(book, FileId("4"), "v1")
@@ -139,13 +143,15 @@ class ReadAlongMapStoreTest {
 
     @Test
     fun `what an interrupted write left is dropped`() = runTest {
-        directory.mkdirs()
-        val leftover = File(directory, "9-none.map.gz.partial").apply { writeText("half a map") }
+        FileSystem.SYSTEM.createDirectories(directory)
+        val leftover = (directory / "9-none.map.gz.partial").also { p ->
+            FileSystem.SYSTEM.write(p) { writeUtf8("half a map") }
+        }
 
         store().map(book, FileId("4"), "v1")
 
-        assertThat(leftover.exists()).isFalse()
-        assertThat(directory.listFiles()!!.toList()).hasSize(1)
+        assertThat(FileSystem.SYSTEM.exists(leftover)).isFalse()
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).hasSize(1)
     }
 
     /** Its profile closed, its folder is being deleted: a late write would make it again, with a book's text. */
@@ -156,7 +162,7 @@ class ReadAlongMapStoreTest {
 
         assertThat(store.map(book, FileId("4"), "v1")).isNotNull()
 
-        assertThat(directory.exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(directory)).isFalse()
     }
 
     @Test
@@ -173,16 +179,16 @@ class ReadAlongMapStoreTest {
         assertThat(repository.calls).isEmpty()
         reopened.map(book, FileId("2"), "v1")
         assertThat(repository.calls).containsExactly("playlist 3 2", "spine 3 2")
-        assertThat(directory.listFiles()!!.toList()).hasSize(10)
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).hasSize(10)
     }
 
     @Test
     fun `the stored form is small, parallel arrays compressed`() = runTest {
         store().map(book, FileId("4"), "v1")
 
-        val file = directory.listFiles()!!.single()
+        val file = FileSystem.SYSTEM.listOrNull(directory).orEmpty().single()
         // The recorded answer is 242 KB of JSON.
-        assertThat(file.length()).isLessThan(20_000L)
+        assertThat(FileSystem.SYSTEM.metadata(file).size).isLessThan(20_000L)
     }
 
     // --- a copy for a download
@@ -192,13 +198,13 @@ class ReadAlongMapStoreTest {
         val store = store()
         val fetched = store.map(book, FileId("4"), "v1")!!
         repository.calls.clear()
-        val copy = File(folder.root, "downloads/3/map.gz")
+        val copy = folder.root.toOkioPath() / "downloads" / "3" / "map.gz"
 
         assertThat(store.copyTo(book, FileId("4"), "v1", copy)).isTrue()
 
         assertThat(repository.calls).isEmpty()
         assertThat(readAlongMapFrom(copy, book, FileId("4"))!!.summary()).isEqualTo(fetched.summary())
-        assertThat(copy.parentFile!!.list()).asList().containsExactly("map.gz")
+        assertThat(FileSystem.SYSTEM.listOrNull(copy.parent!!).orEmpty().map { it.name }).containsExactly("map.gz")
     }
 
     /** The copy goes to the profile's downloads, whose folder is being deleted too. */
@@ -206,17 +212,17 @@ class ReadAlongMapStoreTest {
     fun `once closed, a kept map is not copied, and the folder of the copy is not made`() = runTest {
         val store = store()
         store.map(book, FileId("4"), "v1")
-        val copy = File(folder.root, "downloads/3/map.gz")
+        val copy = folder.root.toOkioPath() / "downloads" / "3" / "map.gz"
         store.close()
 
         assertThat(store.copyTo(book, FileId("4"), "v1", copy)).isFalse()
 
-        assertThat(File(folder.root, "downloads").exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(folder.root.toOkioPath() / "downloads")).isFalse()
     }
 
     @Test
     fun `a map the store does not have is fetched for the copy`() = runTest {
-        val copy = File(folder.root, "map.gz")
+        val copy = folder.root.toOkioPath() / "map.gz"
 
         assertThat(store().copyTo(book, FileId("4"), "v1", copy)).isTrue()
 
@@ -227,10 +233,10 @@ class ReadAlongMapStoreTest {
     @Test
     fun `the copy outlives the store's own file`() = runTest {
         val store = store()
-        val copy = File(folder.root, "map.gz")
+        val copy = folder.root.toOkioPath() / "map.gz"
         store.copyTo(book, FileId("4"), "v1", copy)
 
-        directory.listFiles().orEmpty().forEach { it.delete() }
+        FileSystem.SYSTEM.listOrNull(directory).orEmpty().forEach { FileSystem.SYSTEM.delete(it, mustExist = false) }
 
         assertThat(readAlongMapFrom(copy, book, FileId("4"))).isNotNull()
     }
@@ -238,21 +244,23 @@ class ReadAlongMapStoreTest {
     @Test
     fun `a map that cannot be had is not copied`() = runTest {
         repository.playlistResult = ApiResult.Failure(ApiError.ServerUnreachable)
-        val copy = File(folder.root, "map.gz")
+        val copy = folder.root.toOkioPath() / "map.gz"
 
         assertThat(store().copyTo(book, FileId("4"), "v1", copy)).isFalse()
 
-        assertThat(copy.exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(copy)).isFalse()
     }
 
     @Test
     fun `a copy of another file, or one that does not read, is no map`() = runTest {
-        val copy = File(folder.root, "map.gz")
+        val copy = folder.root.toOkioPath() / "map.gz"
         store().copyTo(book, FileId("4"), "v1", copy)
-        val broken = File(folder.root, "broken.gz").apply { writeText("not a map") }
+        val broken = (folder.root.toOkioPath() / "broken.gz").also { p ->
+            FileSystem.SYSTEM.write(p) { writeUtf8("not a map") }
+        }
 
         assertThat(readAlongMapFrom(copy, book, FileId("5"))).isNull()
         assertThat(readAlongMapFrom(broken, book, FileId("4"))).isNull()
-        assertThat(readAlongMapFrom(File(folder.root, "missing.gz"), book, FileId("4"))).isNull()
+        assertThat(readAlongMapFrom(folder.root.toOkioPath() / "missing.gz", book, FileId("4"))).isNull()
     }
 }

@@ -3,14 +3,14 @@ package app.tfdn.lirelle.core.audio.position
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import okio.IOException
+import okio.Path.Companion.toOkioPath
 import org.junit.rules.ExternalResource
 import org.junit.rules.TemporaryFolder
 
@@ -27,7 +27,9 @@ class DataStores : ExternalResource() {
     }
 
     fun create(name: String = "listening"): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "$name.preferences_pb") }
+        PreferenceDataStoreFactory.createWithPath(scope = scope) {
+            folder.root.toOkioPath() / "$name.preferences_pb"
+        }
 }
 
 /** A store whose file cannot be read or written. */

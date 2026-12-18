@@ -6,14 +6,17 @@ import app.tfdn.lirelle.core.ids.fileName
 import app.tfdn.lirelle.core.ids.platform.sha256Hex
 import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
+import okio.buffer
 
 /** The maps kept on the device. */
 const val ReadAlongMapsKept = 10
@@ -31,15 +34,25 @@ interface ReadAlongMapStore {
      * Writes the map into [target] as it is kept here (fetched when missing), for someone who keeps it on their
      * own: [readAlongMapFrom] reads it back. False when it cannot be had or written; [target] is then untouched.
      */
-    suspend fun copyTo(bookId: BookId, fileId: FileId, contentVersion: String?, target: File): Boolean = false
+    suspend fun copyTo(bookId: BookId, fileId: FileId, contentVersion: String?, target: Path): Boolean = false
 }
 
 /** The map [ReadAlongMapStore.copyTo] wrote into [file]; null when it does not read, or is another file's. */
-fun readAlongMapFrom(file: File, bookId: BookId, fileId: FileId): ReadAlongMap? =
-    storedMap(file, bookId, fileId) { true }
+fun readAlongMapFrom(
+    file: Path,
+    bookId: BookId,
+    fileId: FileId,
+    fileSystem: FileSystem = FileSystem.SYSTEM,
+): ReadAlongMap? = storedMap(fileSystem, file, bookId, fileId) { true }
 
-private fun storedMap(file: File, bookId: BookId, fileId: FileId, version: (String?) -> Boolean): ReadAlongMap? = try {
-    val stored = file.inputStream().use(::readStoredReadAlong)
+private fun storedMap(
+    fileSystem: FileSystem,
+    file: Path,
+    bookId: BookId,
+    fileId: FileId,
+    version: (String?) -> Boolean,
+): ReadAlongMap? = try {
+    val stored = fileSystem.source(file).buffer().inputStream().use(::readStoredReadAlong)
     stored.playlist()?.takeIf { stored.fileId == fileId && version(stored.contentVersion) }
         ?.let { ReadAlongMap(bookId, fileId, stored.contentVersion, it, stored.spineEntries()) }
 } catch (_: IOException) {
@@ -61,16 +74,18 @@ private fun storedMap(file: File, bookId: BookId, fileId: FileId, version: (Stri
  * be the main one.
  */
 class FileReadAlongMapStore(
-    private val directory: File,
+    private val directory: Path,
     private val repository: ReadAlongRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val kept: Int = ReadAlongMapsKept,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val compute: CoroutineDispatcher = Dispatchers.Default,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : ReadAlongMapStore {
 
     private val mutex = Mutex()
     private var recent: ReadAlongMap? = null
+    private val lastUsed = mutableMapOf<String, Long>()
 
     @Volatile
     private var closed = false
@@ -88,24 +103,27 @@ class FileReadAlongMapStore(
             it.bookId == bookId && it.fileId == fileId && it.contentVersion == contentVersion
         }
         val known = inMemory ?: withContext(io) { read(bookId, fileId, contentVersion) }
-        if (known != null) withContext(io) { fileOf(fileId, contentVersion).setLastModified(now()) }
+        if (known != null) lastUsed[fileOf(fileId, contentVersion).name] = now()
         (known ?: fetch(bookId, fileId, contentVersion))?.also { recent = it }
     }
 
-    override suspend fun copyTo(bookId: BookId, fileId: FileId, contentVersion: String?, target: File): Boolean =
+    override suspend fun copyTo(bookId: BookId, fileId: FileId, contentVersion: String?, target: Path): Boolean =
         mutex.withLock {
             val source = fileOf(fileId, contentVersion)
-            if (!withContext(io) { source.isFile }) fetch(bookId, fileId, contentVersion)
-            withContext(io) { source.isFile && copy(source, target) }
+            if (!withContext(io) { fileSystem.isRegularFile(source) }) fetch(bookId, fileId, contentVersion)
+            withContext(io) { fileSystem.isRegularFile(source) && copy(source, target) }
         }
 
-    private fun fileOf(fileId: FileId, contentVersion: String?) =
-        File(directory, "${fileId.fileName}-${versionTag(contentVersion)}$Suffix")
+    private fun fileOf(fileId: FileId, contentVersion: String?): Path =
+        directory / "${fileId.fileName}-${versionTag(contentVersion)}$Suffix"
 
     private fun read(bookId: BookId, fileId: FileId, contentVersion: String?): ReadAlongMap? {
-        val file = fileOf(fileId, contentVersion).takeIf { it.isFile } ?: return null
-        val map = storedMap(file, bookId, fileId) { it == contentVersion }
-        if (map == null) file.delete()
+        val file = fileOf(fileId, contentVersion).takeIf { fileSystem.isRegularFile(it) } ?: return null
+        val map = storedMap(fileSystem, file, bookId, fileId) { it == contentVersion }
+        if (map == null) {
+            fileSystem.deleteQuietly(file)
+            lastUsed.remove(file.name)
+        }
         return map
     }
 
@@ -120,17 +138,19 @@ class FileReadAlongMapStore(
      * Whole or not at all: written beside [target], then moved onto it. Not once the profile closed: the
      * target is in the profile's folder too, and its folder would be made again.
      */
-    private fun copy(source: File, target: File): Boolean {
+    private fun copy(source: Path, target: Path): Boolean {
         if (closed) return false
-        val partial = File(target.parentFile, "${target.name}$PartialSuffix")
+        val partial = target.parent?.let { it / "${target.name}$PartialSuffix" }
+            ?: "${target.name}$PartialSuffix".toPath()
         val copied = try {
-            target.parentFile?.mkdirs()
-            source.copyTo(partial, overwrite = true)
-            partial.renameTo(target)
+            target.parent?.let(fileSystem::createDirectories)
+            fileSystem.copy(source, partial)
+            fileSystem.atomicMove(partial, target)
+            true
         } catch (_: IOException) {
             false
         }
-        if (!copied) partial.delete()
+        if (!copied) fileSystem.deleteQuietly(partial)
         return copied
     }
 
@@ -138,32 +158,52 @@ class FileReadAlongMapStore(
     private fun write(fileId: FileId, contentVersion: String?, stored: StoredReadAlong) {
         if (closed) return
         val target = fileOf(fileId, contentVersion)
-        val partial = File(directory, "${target.name}$PartialSuffix")
+        val partial = directory / "${target.name}$PartialSuffix"
         val written = try {
-            directory.mkdirs()
-            partial.outputStream().use(stored::writeTo)
-            partial.renameTo(target)
+            fileSystem.createDirectories(directory)
+            fileSystem.sink(partial).buffer().outputStream().use(stored::writeTo)
+            fileSystem.atomicMove(partial, target)
+            true
         } catch (_: IOException) {
             false
         }
         if (!written) {
-            partial.delete()
+            fileSystem.deleteQuietly(partial)
             return
         }
-        directory.listFiles().orEmpty()
+        fileSystem.listOrNull(directory).orEmpty()
             .filter { it.name.endsWith(Suffix) && idNameOf(it.name) == fileId.fileName && it.name != target.name }
-            .forEach { it.delete() }
-        target.setLastModified(now())
+            .forEach {
+                fileSystem.deleteQuietly(it)
+                lastUsed.remove(it.name)
+            }
+        lastUsed[target.name] = now()
         evict()
     }
 
     /** Also drops what an interrupted write left. */
     private fun evict() {
-        directory.listFiles().orEmpty().filter { it.name.endsWith(PartialSuffix) }.forEach { it.delete() }
-        directory.listFiles().orEmpty().filter { it.name.endsWith(Suffix) }
-            .sortedByDescending { it.lastModified() }
+        fileSystem.listOrNull(directory).orEmpty()
+            .filter { it.name.endsWith(PartialSuffix) }
+            .forEach { fileSystem.deleteQuietly(it) }
+        fileSystem.listOrNull(directory).orEmpty()
+            .filter { it.name.endsWith(Suffix) }
+            .sortedByDescending { lastUsed[it.name] ?: fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L }
             .drop(kept)
-            .forEach { it.delete() }
+            .forEach {
+                fileSystem.deleteQuietly(it)
+                lastUsed.remove(it.name)
+            }
+    }
+}
+
+private fun FileSystem.isRegularFile(path: Path): Boolean = metadataOrNull(path)?.isRegularFile == true
+
+private fun FileSystem.deleteQuietly(path: Path) {
+    try {
+        delete(path, mustExist = false)
+    } catch (_: IOException) {
+        // Best-effort cleanup.
     }
 }
 

@@ -10,6 +10,7 @@ import java.nio.file.Files
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +42,7 @@ class KeptAlbumPagesTest {
     /** The downloads keep the album whole: [KeptCount] portrait pages, the last one as a DjVu's is served. */
     private fun keep() {
         repeat(KeptCount) { page(it).writeBytes(if (it == KeptCount - 1) WebpPage else PortraitPage) }
-        bench.kept = KeptPages(KeptCount, ::page)
+        bench.kept = KeptPages(KeptCount) { page(it).toOkioPath() }
     }
 
     private fun portrait(index: Int) = PageState.Ready(page(index), PortraitWidth, PortraitHeight)

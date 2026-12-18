@@ -8,11 +8,7 @@ import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.File
-import java.io.IOException
 import java.io.OutputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -21,6 +17,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.buffer
 
 /** Only a name: the cache keeps a whole file by its key, whatever its format, and nobody reads the extension. */
 private const val BookSuffix = ".epub"
@@ -45,12 +45,13 @@ private const val NoVersion = "none"
  */
 class DefaultReaderCache(
     private val repository: ReaderRepository,
-    private val directory: File,
+    private val directory: Path,
     private val limitBytes: Long,
     private val io: CoroutineDispatcher,
     private val now: () -> Long = System::currentTimeMillis,
     downloaded: DownloadedFiles = DownloadedFiles.None,
     books: BookHolds = BookHolds.None,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : ReaderCache {
 
     /** Held for the time of a look at the directory or a change to it, never for a download. */
@@ -64,7 +65,10 @@ class DefaultReaderCache(
     private val kept = KeptBooks(downloaded, books, io)
 
     /** Looked at and changed under [shelf] only. */
-    private val folder = CacheFolder(directory)
+    private val folder = CacheFolder(directory, fileSystem)
+
+    /** Last opened timestamp by file name in this process; looked at and changed under [shelf] only. */
+    private val lastOpened = mutableMapOf<String, Long>()
 
     /**
      * The cache's profile closes. Waits for whoever looks at the directory or changes it: nothing is made or
@@ -105,17 +109,24 @@ class DefaultReaderCache(
     /** The file refused was the downloads' own when the key is theirs: the cache's copy is not the one to blame. */
     override suspend fun discard(key: CachedBookKey) {
         if (kept.answersFor(key)) return
-        withContext(io) { shelf.withLock { File(directory, fileName(key)).delete() } }
+        withContext(io) {
+            shelf.withLock {
+                val name = fileName(key)
+                fileSystem.deleteQuietly(directory / name)
+                lastOpened.remove(name)
+            }
+        }
     }
 
-    override fun cached(key: CachedBookKey): File? = File(directory, fileName(key)).takeIf { it.isFile }
+    override fun cached(key: CachedBookKey): Path? =
+        (directory / fileName(key)).takeIf { fileSystem.isRegularFile(it) }
 
     private suspend fun obtain(
         key: CachedBookKey,
         audioless: Boolean,
         onProgress: (DownloadProgress) -> Unit,
     ): CacheState {
-        val book = File(directory, fileName(key))
+        val book = directory / fileName(key)
         if (shelf.withLock { folder.inPlace(book) }) return shelved(key, book, new = false)
         return downloads.withLock(book.name) {
             // Another reader of the same book may have fetched it while this one waited.
@@ -129,14 +140,35 @@ class DefaultReaderCache(
      * The book is in place: it is the last one opened, and the others make room for it, the
      * versions it replaces first.
      */
-    private suspend fun shelved(key: CachedBookKey, book: File, new: Boolean): CacheState = shelf.withLock {
+    private suspend fun shelved(key: CachedBookKey, book: Path, new: Boolean): CacheState = shelf.withLock {
         if (new) {
-            books(directory).filter { it != book && fileOf(it.name) == key.fileId.fileName && !holds.has(it.name) }
-                .forEach { it.delete() }
+            books(fileSystem, directory)
+                .filter { it != book && fileOf(it.name) == key.fileId.fileName && !holds.has(it.name) }
+                .forEach {
+                    fileSystem.deleteQuietly(it)
+                    lastOpened.remove(it.name)
+                }
         }
-        book.setLastModified(now())
-        evict(directory, limitBytes, holds, keep = book)
+        lastOpened[book.name] = now()
+        evict(keep = book)
         CacheState.Ready(book)
+    }
+
+    /** Removes the least recently opened books of [directory] over [limitBytes], never [keep] nor a book held. */
+    private fun evict(keep: Path) {
+        val books = books(fileSystem, directory)
+        var excess = books.sumOf { fileSystem.metadataOrNull(it)?.size ?: 0L } - limitBytes
+        val removable = books
+            .filter { it != keep && !holds.has(it.name) }
+            .sortedBy { lastOpened[it.name] ?: fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L }
+        for (book in removable) {
+            if (excess <= 0) break
+            val size = fileSystem.metadataOrNull(book)?.size ?: 0L
+            if (fileSystem.deleteIfPresent(book)) {
+                lastOpened.remove(book.name)
+                excess -= size
+            }
+        }
     }
 
     /**
@@ -146,10 +178,10 @@ class DefaultReaderCache(
     private suspend fun download(
         key: CachedBookKey,
         audioless: Boolean,
-        book: File,
+        book: Path,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiError? {
-        val part = File(directory, book.name + PartSuffix)
+        val part = directory / (book.name + PartSuffix)
         var complete = false
         try {
             val file = shelf.withLock { folder.newFile(part) } ?: return ApiError.Unexpected
@@ -162,7 +194,7 @@ class DefaultReaderCache(
             // The device's side: no room, a cache directory cleared under us, or a profile that closed.
             return ApiError.Unexpected
         } finally {
-            if (!complete) part.delete()
+            if (!complete) fileSystem.deleteQuietly(part)
         }
     }
 }
@@ -171,7 +203,7 @@ class DefaultReaderCache(
  * What makes the cache's [directory] and puts files there, until the cache closes. Not safe by itself: the
  * cache calls it holding its lock, so that closing waits for a file being made.
  */
-private class CacheFolder(private val directory: File) {
+private class CacheFolder(private val directory: Path, private val fileSystem: FileSystem) {
     private var closed = false
     private var cleaned = false
 
@@ -185,41 +217,53 @@ private class CacheFolder(private val directory: File) {
      * time its profile opens, and before the first download starts, what an interrupted download left is
      * removed. Closed, it only looks: a directory that is gone was deleted with the profile.
      */
-    fun inPlace(book: File): Boolean {
+    fun inPlace(book: Path): Boolean {
         if (!closed) {
-            directory.mkdirs()
+            try {
+                fileSystem.createDirectories(directory)
+            } catch (_: IOException) {
+                // Best-effort mkdirs; subsequent sink() will surface the failure cleanly.
+            }
             if (!cleaned) {
-                directory.listFiles().orEmpty().filter { it.name.endsWith(PartSuffix) }.forEach { it.delete() }
+                fileSystem.listOrNull(directory).orEmpty()
+                    .filter { it.name.endsWith(PartSuffix) }
+                    .forEach { fileSystem.deleteQuietly(it) }
                 cleaned = true
             }
         }
-        return book.isFile
+        return fileSystem.isRegularFile(book)
     }
 
     /** The file a download is written to; null once closed: none is made. */
-    fun newFile(part: File): OutputStream? = if (closed) null else part.outputStream()
+    fun newFile(part: Path): OutputStream? = if (closed) null else fileSystem.sink(part).buffer().outputStream()
 
     /** The whole download takes its book's name; refused once closed. */
-    fun put(part: File, book: File) {
+    fun put(part: Path, book: Path) {
         if (closed) throw IOException("The cache is closed: the book is not kept")
-        Files.move(part.toPath(), book.toPath(), StandardCopyOption.ATOMIC_MOVE)
-    }
-}
-
-/** Removes the least recently opened books of [directory] over [limitBytes], never [keep] nor a book held. */
-private fun evict(directory: File, limitBytes: Long, holds: Holds, keep: File) {
-    val books = books(directory)
-    var excess = books.sumOf { it.length() } - limitBytes
-    val removable = books.filter { it != keep && !holds.has(it.name) }.sortedBy { it.lastModified() }
-    for (book in removable) {
-        if (excess <= 0) break
-        val size = book.length()
-        if (book.delete()) excess -= size
+        fileSystem.atomicMove(part, book)
     }
 }
 
 /** The whole books of a directory: not what is still being downloaded. */
-private fun books(directory: File): List<File> = directory.listFiles().orEmpty().filter { it.name.endsWith(BookSuffix) }
+private fun books(fileSystem: FileSystem, directory: Path): List<Path> =
+    fileSystem.listOrNull(directory).orEmpty().filter { it.name.endsWith(BookSuffix) }
+
+private fun FileSystem.isRegularFile(path: Path): Boolean = metadataOrNull(path)?.isRegularFile == true
+
+private fun FileSystem.deleteQuietly(path: Path) {
+    try {
+        delete(path, mustExist = false)
+    } catch (_: IOException) {
+        // Best-effort cleanup.
+    }
+}
+
+private fun FileSystem.deleteIfPresent(path: Path): Boolean = try {
+    delete(path, mustExist = true)
+    true
+} catch (_: IOException) {
+    false
+}
 
 /** The id, then the version with only its letters and digits: a name any file system takes. */
 private fun fileName(key: CachedBookKey): String {

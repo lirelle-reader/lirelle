@@ -1,6 +1,10 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.downloads.AskRefusal
+import app.tfdn.lirelle.core.downloads.delete
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
 import app.tfdn.lirelle.core.downloads.model.FormatState
@@ -11,7 +15,6 @@ import app.tfdn.lirelle.core.downloads.offline.ReaderCachedPages
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -21,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
+import okio.Path
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -63,7 +67,7 @@ class PagedDownloadTest {
     private fun serve(onAsked: (Int) -> Unit = {}, page: (Int) -> ByteArray = { pictures[it] }): ServedAlbum =
         ServedAlbum(page, onAsked).also { server.dispatcher = it }
 
-    private fun QueueFixture.page(index: Int): File = file(bookOne, Text, index.toString())
+    private fun QueueFixture.page(index: Int): Path = file(bookOne, Text, index.toString())
 
     @Test
     fun `the pages are asked one at a time and in order, each kept under its index`() = httpTest {
@@ -76,7 +80,7 @@ class PagedDownloadTest {
         assertThat(album.atOnce).isEqualTo(1)
         assertThat(keptPages(bookOne)).containsExactly("0", "1", "2", "3").inOrder()
         pictures.forEachIndexed { index, picture -> assertThat(page(index).readBytes()).isEqualTo(picture) }
-        assertThat(page(0).parentFile).isEqualTo(File(files.bookDir(bookOne), "pages"))
+        assertThat(page(0).parent).isEqualTo(files.bookDir(bookOne) / "pages")
     }
 
     @Test

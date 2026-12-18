@@ -10,8 +10,6 @@ import app.tfdn.lirelle.core.library.di.LibraryProfileModule
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import com.google.common.truth.Truth.assertThat
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,6 +20,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Rule
@@ -39,11 +40,12 @@ class LibraryChoiceTest {
     private val comics = ServerLibrary(LibraryId("2"), "Comics")
 
     /** The file of one profile's choice. */
-    private fun file(profile: String = "p0") = File(folder.root, "$profile/library_choice.preferences_pb")
+    private fun file(profile: String = "p0"): Path =
+        folder.root.toOkioPath() / profile / "library_choice.preferences_pb"
 
-    private fun newDataStore(file: File = file()): DataStore<Preferences> {
+    private fun newDataStore(file: Path = file()): DataStore<Preferences> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
-        return PreferenceDataStoreFactory.create(scope = scope) { file }
+        return PreferenceDataStoreFactory.createWithPath(scope = scope) { file }
     }
 
     /** Lets go of every file opened so far, as a profile that closes does: the same file can be opened again. */
@@ -181,21 +183,20 @@ class LibraryChoiceTest {
 
     @Test
     fun `the choice is kept in the profile's folder, and is gone with it`() = runBlocking<Unit> {
-        val folders = ProfileFolders(
-            File(folder.root, "files/p1").toOkioPath(),
-            File(folder.root, "cache/p1").toOkioPath(),
-        )
+        val root = folder.root.toOkioPath()
+        val folders = ProfileFolders(root / "files" / "p1", root / "cache" / "p1")
         val life = CoroutineScope(SupervisorJob()).also { scopes += it }
         val choice = LibraryProfileModule.libraryChoice(folders, life)
         choice.libraries(listOf(novels, comics))
         choice.choose(comics)
-        val kept = folders.dataStore(LibraryFiles.Choice).toFile()
-        assertThat(kept.isFile).isTrue()
-        assertThat(kept.startsWith(folders.files.toFile())).isTrue()
+        val kept = folders.dataStore(LibraryFiles.Choice)
+        assertThat(FileSystem.SYSTEM.metadataOrNull(kept)?.isRegularFile).isTrue()
+        assertThat(kept.toString().startsWith(folders.files.toString())).isTrue()
 
         // The profile is removed: closed, then its folder deleted.
         closeAll()
-        assertThat(folders.files.toFile().deleteRecursively()).isTrue()
+        FileSystem.SYSTEM.deleteRecursively(folders.files)
+        assertThat(FileSystem.SYSTEM.exists(folders.files)).isFalse()
 
         val again = LibraryProfileModule.libraryChoice(folders, CoroutineScope(SupervisorJob()).also { scopes += it })
         assertThat(again.state.first()).isEqualTo(LibraryChoiceState())

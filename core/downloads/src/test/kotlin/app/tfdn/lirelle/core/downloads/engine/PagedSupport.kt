@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.comics.ServedPages
+import app.tfdn.lirelle.core.downloads.listNames
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.TextName
@@ -88,7 +89,7 @@ internal suspend fun QueueFixture.written(bookId: BookId): String =
 
 /** The names of the pages kept of [bookId], in order. */
 internal fun QueueFixture.keptPages(bookId: BookId): List<String> =
-    File(files.bookDir(bookId), "pages").list().orEmpty().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+    (files.bookDir(bookId) / "pages").listNames().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
 
 /**
  * The page route of a server: each page is what [page] says of its index, sent without a length when it is a

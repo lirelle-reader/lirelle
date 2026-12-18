@@ -89,7 +89,7 @@ class CarCoverFiles(
      */
     suspend fun file(bookId: BookId): File? =
         // The audiobook's own cover first: the car lists what is listened to.
-        kept.audioCoverFile(bookId) ?: kept.coverFile(bookId) ?: fromServer(bookId)
+        kept.audioCoverFile(bookId)?.toFile() ?: kept.coverFile(bookId)?.toFile() ?: fromServer(bookId)
 
     /** The server's cover: the one kept in the folder, else fetched into it, as far as [fetches] let it. */
     private suspend fun fromServer(bookId: BookId): File? {

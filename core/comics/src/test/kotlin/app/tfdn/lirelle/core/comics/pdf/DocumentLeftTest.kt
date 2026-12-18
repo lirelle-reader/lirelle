@@ -7,7 +7,6 @@ import app.tfdn.lirelle.core.reader.cache.CacheState
 import app.tfdn.lirelle.core.reader.cache.CachedBookKey
 import app.tfdn.lirelle.core.reader.cache.ReaderCache
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -19,6 +18,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path
+import okio.Path.Companion.toPath
 import org.junit.Test
 
 private val Patience = 10.seconds
@@ -36,7 +37,7 @@ private class LateCache : ReaderCache {
     override fun open(bookId: BookId, key: CachedBookKey, audioless: Boolean): Flow<CacheState> = flow {
         collecting.complete(Unit)
         coming.await()
-        emit(CacheState.Ready(File("document.pdf")))
+        emit(CacheState.Ready("document.pdf".toPath()))
         given.complete(Unit)
         awaitCancellation()
     }
@@ -51,7 +52,7 @@ private class LateCache : ReaderCache {
 
     override suspend fun discard(key: CachedBookKey) = Unit
 
-    override fun cached(key: CachedBookKey): File? = null
+    override fun cached(key: CachedBookKey): Path? = null
 }
 
 /** The reader left while the document's file was on its way. */

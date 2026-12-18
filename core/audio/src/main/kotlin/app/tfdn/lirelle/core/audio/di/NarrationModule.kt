@@ -12,7 +12,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.multibindings.IntoSet
-import java.io.File
+import okio.FileSystem
 
 /** The read-along maps of one profile. */
 @Module
@@ -25,8 +25,12 @@ internal object NarrationModule {
      */
     @Provides
     @ProfileScoped
-    fun fileReadAlongMapStore(folders: ProfileFolders, repository: ReadAlongRepository): FileReadAlongMapStore =
-        FileReadAlongMapStore(File(folders.files.toFile(), ListeningFiles.ReadAlong), repository)
+    fun fileReadAlongMapStore(
+        folders: ProfileFolders,
+        repository: ReadAlongRepository,
+        fileSystem: FileSystem,
+    ): FileReadAlongMapStore =
+        FileReadAlongMapStore(folders.files / ListeningFiles.ReadAlong, repository, fileSystem = fileSystem)
 
     @Provides
     fun readAlongMapStore(store: FileReadAlongMapStore): ReadAlongMapStore = store

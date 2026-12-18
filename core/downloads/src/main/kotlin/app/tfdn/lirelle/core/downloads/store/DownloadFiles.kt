@@ -7,7 +7,10 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.fileName
-import java.io.File
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
 
 private const val EpubDirectory = "epub"
 private const val PagesDirectory = "pages"
@@ -21,7 +24,7 @@ private const val PartSuffix = ".part"
  * a profile's folder that is being deleted, the downloads of an account that left. Once [close] has returned
  * no folder is made, and what was to be written there fails as a file that could not be written.
  */
-class DownloadFolders {
+class DownloadFolders(internal val fileSystem: FileSystem = FileSystem.SYSTEM) {
     private var closed = false
 
     /** Waits for a folder being made: none is made after this returns. */
@@ -32,20 +35,32 @@ class DownloadFolders {
 
     /** Makes [directory] if it is not there; false when nothing is to be written there: closed, or not made. */
     @Synchronized
-    fun make(directory: File?): Boolean = !closed && directory != null && (directory.mkdirs() || directory.isDirectory)
+    fun make(directory: Path?): Boolean {
+        if (closed || directory == null) return false
+        if (fileSystem.metadataOrNull(directory)?.isDirectory == true) return true
+        return try {
+            fileSystem.createDirectories(directory)
+            fileSystem.metadataOrNull(directory)?.isDirectory == true
+        } catch (_: IOException) {
+            false
+        }
+    }
 }
 
 /** Where the files of a book go: those kept, or those of an update that wait beside them. */
 interface FilePlaces {
+    /** The file system these places live on. */
+    val fileSystem: FileSystem get() = FileSystem.SYSTEM
+
     /** What makes the folders of these places: whoever writes a file here asks it for the folder first. */
     val folders: DownloadFolders
 
     /** Where the finished file is. */
-    fun file(bookId: BookId, format: DownloadFormat, name: String): File
+    fun file(bookId: BookId, format: DownloadFormat, name: String): Path
 
     /** Where the file is while it is being received, beside [file]: its name, then a suffix. */
-    fun part(bookId: BookId, format: DownloadFormat, name: String): File =
-        file(bookId, format, name).let { File(it.parentFile, it.name + PartSuffix) }
+    fun part(bookId: BookId, format: DownloadFormat, name: String): Path =
+        file(bookId, format, name).let { (it.toString() + PartSuffix).toPath() }
 
     /** The room left where the files go. */
     fun freeBytes(): Long
@@ -60,35 +75,40 @@ interface FilePlaces {
  * book, a FictionBook) is the text's alone, and is in the text's own directory under its own extension. The
  * pages of a text made of pages, a comic or a DjVu, are in a directory of their own, each under its index.
  */
-class DownloadFiles(private val root: File) : FilePlaces {
+class DownloadFiles(
+    private val root: Path,
+    override val fileSystem: FileSystem = FileSystem.SYSTEM,
+) : FilePlaces {
     /** One for the kept files and for those of the updates: the profile closes for both at once. */
-    override val folders = DownloadFolders()
+    override val folders = DownloadFolders(fileSystem)
 
     /** Where the files of an update wait until the swap: beside the kept ones, never over them. */
     val updates: FilePlaces = object : FilePlaces {
+        override val fileSystem get() = this@DownloadFiles.fileSystem
+
         override val folders get() = this@DownloadFiles.folders
 
-        override fun file(bookId: BookId, format: DownloadFormat, name: String): File =
+        override fun file(bookId: BookId, format: DownloadFormat, name: String): Path =
             place(updateDir(bookId), format, name)
 
         override fun freeBytes(): Long = this@DownloadFiles.freeBytes()
     }
 
     /** The book's folder, named by its id's file name: an id is never a path. */
-    fun bookDir(bookId: BookId): File = File(root, bookId.fileName)
+    fun bookDir(bookId: BookId): Path = root / bookId.fileName
 
     /**
      * Where the finished file is. The EPUB of a given name (`"<fileId>.epub"`) has one path for the
      * text and the narration: when both use it, it is there once.
      */
-    override fun file(bookId: BookId, format: DownloadFormat, name: String): File = place(bookDir(bookId), format, name)
+    override fun file(bookId: BookId, format: DownloadFormat, name: String): Path = place(bookDir(bookId), format, name)
 
     /** The book's kept data: detail.json, cover, manifest.json, map. */
-    fun kept(bookId: BookId, name: String): File = File(bookDir(bookId), name)
+    fun kept(bookId: BookId, name: String): Path = bookDir(bookId) / name
 
     /** The room left where the downloads go. */
     override fun freeBytes(): Long =
-        generateSequence(root) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace ?: 0
+        generateSequence(root) { it.parent }.firstOrNull { fileSystem.exists(it) }?.toFile()?.usableSpace ?: 0L
 
     /**
      * Removes the files of this format, finished or not, and what an update of it fetched. An EPUB that a
@@ -97,7 +117,7 @@ class DownloadFiles(private val root: File) : FilePlaces {
      */
     fun delete(bookId: BookId, format: DownloadFormat, stillRecorded: List<FormatRecord> = emptyList()) {
         val others = stillRecorded.filter { it.format != format && it.format != DownloadFormat.Audiobook }
-        clear(bookDir(bookId), format, sharedEpubs(format, others.flatMap { it.files }))
+        clear(fileSystem, bookDir(bookId), format, sharedEpubs(format, others.flatMap { it.files }))
         deleteUpdate(bookId, format, stillRecorded)
     }
 
@@ -107,39 +127,39 @@ class DownloadFiles(private val root: File) : FilePlaces {
      */
     fun deleteUpdate(bookId: BookId, format: DownloadFormat, stillUpdating: List<FormatRecord> = emptyList()) {
         val others = stillUpdating.filter { it.format != format && it.format != DownloadFormat.Audiobook }
-        clear(updateDir(bookId), format, sharedEpubs(format, others.flatMap { it.update?.files.orEmpty() }))
+        clear(fileSystem, updateDir(bookId), format, sharedEpubs(format, others.flatMap { it.update?.files.orEmpty() }))
     }
 
     fun deleteBook(bookId: BookId) {
-        bookDir(bookId).deleteRecursively()
+        fileSystem.deleteRecursivelyQuietly(bookDir(bookId))
     }
 
     fun deleteAll() {
-        root.deleteRecursively()
+        fileSystem.deleteRecursivelyQuietly(root)
     }
 
-    private fun updateDir(bookId: BookId): File = File(bookDir(bookId), UpdateDirectory)
+    private fun updateDir(bookId: BookId): Path = bookDir(bookId) / UpdateDirectory
 }
 
 /** Where a file of an update waits until the swap: beside the kept ones, never over them. */
-fun DownloadFiles.updateFile(bookId: BookId, format: DownloadFormat, name: String): File =
+fun DownloadFiles.updateFile(bookId: BookId, format: DownloadFormat, name: String): Path =
     updates.file(bookId, format, name)
 
-fun DownloadFiles.updatePart(bookId: BookId, format: DownloadFormat, name: String): File =
+fun DownloadFiles.updatePart(bookId: BookId, format: DownloadFormat, name: String): Path =
     updates.part(bookId, format, name)
 
 /**
  * The place of a file under [dir], a book's directory or the one of its updates. Its name says what it is: an
  * EPUB ends as one, and a page of the text is named by its index alone.
  */
-private fun place(dir: File, format: DownloadFormat, name: String): File {
+private fun place(dir: Path, format: DownloadFormat, name: String): Path {
     val directory = when {
         format == DownloadFormat.Audiobook -> format.directory
         name.endsWith(EpubSuffix) -> EpubDirectory
         format == DownloadFormat.Text && isPageName(name) -> PagesDirectory
         else -> format.directory
     }
-    return File(File(dir, directory), name)
+    return dir / directory / name
 }
 
 /** The names of the EPUBs among [others], the files of the other formats that share theirs, which [format] may use. */
@@ -151,14 +171,34 @@ private fun sharedEpubs(format: DownloadFormat, others: List<PlannedFile>): Set<
     }
 
 /** Removes the files of [format] under [dir], the pages of the text with it, but for the EPUBs named in [held]. */
-private fun clear(dir: File, format: DownloadFormat, held: Set<String>) {
-    File(dir, format.directory).deleteRecursively()
+private fun clear(fileSystem: FileSystem, dir: Path, format: DownloadFormat, held: Set<String>) {
+    fileSystem.deleteRecursivelyQuietly(dir / format.directory)
     if (format == DownloadFormat.Audiobook) return
-    if (format == DownloadFormat.Text) File(dir, PagesDirectory).deleteRecursively()
-    File(dir, EpubDirectory).listFiles().orEmpty()
+    if (format == DownloadFormat.Text) fileSystem.deleteRecursivelyQuietly(dir / PagesDirectory)
+    fileSystem.listOrNull(dir / EpubDirectory).orEmpty()
         // With what is beside it while it is received: its part, the version of that part.
         .filterNot { file -> held.any { file.name == it || file.name.startsWith("$it.") } }
-        .forEach { it.deleteRecursively() }
+        .forEach { fileSystem.deleteRecursivelyQuietly(it) }
+}
+
+internal fun FileSystem.isRegularFile(path: Path): Boolean = metadataOrNull(path)?.isRegularFile == true
+
+internal fun FileSystem.fileSize(path: Path): Long = metadataOrNull(path)?.size ?: 0L
+
+internal fun FileSystem.deleteQuietly(path: Path) {
+    try {
+        delete(path, mustExist = false)
+    } catch (_: IOException) {
+        // Best-effort cleanup.
+    }
+}
+
+internal fun FileSystem.deleteRecursivelyQuietly(path: Path) {
+    try {
+        deleteRecursively(path, mustExist = false)
+    } catch (_: IOException) {
+        // Best-effort cleanup.
+    }
 }
 
 private val DownloadFormat.directory: String

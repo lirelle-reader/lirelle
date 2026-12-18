@@ -27,9 +27,10 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.net.NetworkState
+import app.tfdn.lirelle.core.downloads.writeBytes
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.File
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -39,7 +40,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlin.time.Instant
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 internal val Wifi = NetworkState(online = true, unmetered = true)
 internal val Mobile = NetworkState(online = true, unmetered = false)
@@ -88,9 +90,7 @@ internal class FakeFetcher(private val files: FilePlaces) : FileFetcher {
 
     fun store(fetch: Fetch): FetchResult {
         val bytes = fetch.file.expectedBytes ?: UnknownSize
-        files.file(fetch.bookId, fetch.format, fetch.file.name)
-            .apply { checkNotNull(parentFile).mkdirs() }
-            .writeBytes(ByteArray(bytes.toInt()))
+        files.file(fetch.bookId, fetch.format, fetch.file.name).writeBytes(ByteArray(bytes.toInt()))
         fetch.onProgress(bytes)
         return FetchResult.Done
     }
@@ -136,7 +136,7 @@ internal class FakeKept : KeptBookData {
 
     override suspend fun reading(bookId: BookId): KeptReading? = null
 
-    override fun coverFile(bookId: BookId): File? = null
+    override fun coverFile(bookId: BookId): Path? = null
 
     override suspend fun keepManifest(manifest: AudioManifest) = Unit
 
@@ -168,11 +168,18 @@ internal object NoClock : CheckClock {
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class QueueFixture(
     private val scope: TestScope,
-    root: File,
+    root: Path,
     server: ((DownloadRegistry, DownloadFiles) -> FormatPlans)? = null,
     fetch: ((FilePlaces, CoroutineDispatcher) -> FileFetcher)? = null,
     updateFetch: ((FilePlaces, CoroutineDispatcher) -> FileFetcher)? = null,
 ) {
+    constructor(
+        scope: TestScope,
+        root: java.io.File,
+        server: ((DownloadRegistry, DownloadFiles) -> FormatPlans)? = null,
+        fetch: ((FilePlaces, CoroutineDispatcher) -> FileFetcher)? = null,
+        updateFetch: ((FilePlaces, CoroutineDispatcher) -> FileFetcher)? = null,
+    ) : this(scope, root.toOkioPath(), server, fetch, updateFetch)
     private val io = StandardTestDispatcher(scope.testScheduler)
     val registry = MemoryRegistry()
     val files = DownloadFiles(root)
@@ -257,5 +264,5 @@ internal class QueueFixture(
     suspend fun state(bookId: BookId, format: DownloadFormat): FormatState? =
         registry.book(bookId)?.formats?.firstOrNull { it.format == format }?.state
 
-    fun file(bookId: BookId, format: DownloadFormat, name: String): File = files.file(bookId, format, name)
+    fun file(bookId: BookId, format: DownloadFormat, name: String): Path = files.file(bookId, format, name)
 }

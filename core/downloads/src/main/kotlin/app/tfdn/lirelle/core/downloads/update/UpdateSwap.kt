@@ -16,15 +16,15 @@ import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.offline.takeWaitingData
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
-import java.io.File
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import app.tfdn.lirelle.core.downloads.store.deleteQuietly
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.IOException
+import okio.Path
 
 /**
  * Puts an update fetched whole in the place of what is kept: its files are moved into the kept places, and
@@ -109,11 +109,11 @@ internal class UpdateSwap(
             record.update?.files.orEmpty().forEach { file ->
                 val waiting = files.updates.file(book.bookId, record.format, file.name)
                 // One that is not there was moved before the swap was stopped, or with another format.
-                if (waiting.isFile) {
+                if (files.fileSystem.isRegularFile(waiting)) {
                     val place = files.file(book.bookId, record.format, file.name)
                     // Not made once the profile closed: the move then fails, and the file still waits.
-                    files.folders.make(place.parentFile)
-                    Files.move(waiting.toPath(), place.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                    files.folders.make(place.parent)
+                    files.fileSystem.atomicMove(waiting, place)
                 }
             }
             files.takeWaitingData(book.bookId, record.format)
@@ -121,7 +121,9 @@ internal class UpdateSwap(
         val staying = book.formats.filter { it !in whole }.flatMap { places(book.bookId, it.format, it.files) }
         val listed =
             (whole.flatMap { places(book.bookId, it.format, it.update?.files.orEmpty()) } + staying).toSet()
-        whole.flatMap { places(book.bookId, it.format, it.files) }.filterNot { it in listed }.forEach { it.delete() }
+        whole.flatMap { places(book.bookId, it.format, it.files) }
+            .filterNot { it in listed }
+            .forEach { files.fileSystem.deleteQuietly(it) }
     }
 
     /** What each of [whole] has on the device once swapped, each counted on the book as the one before left it. */
@@ -136,7 +138,7 @@ internal class UpdateSwap(
         }
     }
 
-    private fun places(bookId: BookId, format: DownloadFormat, planned: List<PlannedFile>): List<File> =
+    private fun places(bookId: BookId, format: DownloadFormat, planned: List<PlannedFile>): List<Path> =
         planned.map { files.file(bookId, format, it.name) }
 
     /**

@@ -6,14 +6,18 @@ import androidx.media3.datasource.DataSourceUtil
 import androidx.media3.datasource.DataSpec
 import androidx.test.core.app.ApplicationProvider
 import app.tfdn.lirelle.core.audio.cache.AudioCache
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.listNames
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
+import app.tfdn.lirelle.core.downloads.readText
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -35,9 +39,9 @@ class PlayerCachedAudioTest {
 
     private val server = MockWebServer()
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val cache by lazy { AudioCache(context, File(folder.root, "audio")) }
+    private val cache by lazy { AudioCache(context, folder.root.toOkioPath() / "audio") }
     private val cached by lazy { PlayerCachedAudio(cache) }
-    private val into: File by lazy { File(folder.newFolder("downloads"), "0-aud_1") }
+    private val into: Path by lazy { folder.newFolder("downloads").toOkioPath() / "0-aud_1" }
 
     @Before
     fun setUp() = server.start()
@@ -68,7 +72,7 @@ class PlayerCachedAudioTest {
         assertThat(cached.copyOf(planned(), into)).isTrue()
 
         assertThat(into.readText()).isEqualTo(Content)
-        assertThat(into.parentFile?.list()).asList().containsExactly(into.name)
+        assertThat(into.parent?.listNames()).containsExactly(into.name)
         assertThat(server.requestCount).isEqualTo(1)
     }
 
@@ -87,7 +91,7 @@ class PlayerCachedAudioTest {
 
         assertThat(cached.copyOf(planned(), into)).isFalse()
 
-        assertThat(into.parentFile?.list()).asList().isEmpty()
+        assertThat(into.parent?.listNames()).isEmpty()
         assertThat(server.requestCount).isEqualTo(1)
     }
 
@@ -115,10 +119,10 @@ class PlayerCachedAudioTest {
     @Test
     fun `a copy that cannot be written is not one, and leaves nothing`() {
         played()
-        val nowhere = File(folder.root, "missing/0-aud_1")
+        val nowhere = folder.root.toOkioPath() / "missing" / "0-aud_1"
 
         assertThat(cached.copyOf(planned(), nowhere)).isFalse()
 
-        assertThat(nowhere.parentFile?.exists()).isFalse()
+        assertThat(nowhere.parent?.exists()).isFalse()
     }
 }

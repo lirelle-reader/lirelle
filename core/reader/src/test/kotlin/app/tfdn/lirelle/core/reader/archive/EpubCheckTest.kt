@@ -1,10 +1,12 @@
 package app.tfdn.lirelle.core.reader.archive
 
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.SocketTimeoutException
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +25,7 @@ class EpubCheckTest {
     private val protected = EpubCheckResult.Refused(EpubProblem.Protected)
     private val notAnEpub = EpubCheckResult.Refused(EpubProblem.NotAnEpub)
 
-    private fun book(vararg more: Pair<String, String>): File = epub(folder.newFile(), *more)
+    private fun book(vararg more: Pair<String, String>): Path = epub(folder.newFile().toOkioPath(), *more)
 
     @Test
     fun `a plain EPUB is accepted`() {
@@ -32,9 +34,11 @@ class EpubCheckTest {
 
     @Test
     fun `a file that is not a zip is not an archive`() {
-        val text = folder.newFile().apply { writeText("<html><body>Signed out</body></html>") }
-        val empty = folder.newFile()
-        val missing = File(folder.root, "missing.epub")
+        val text = folder.newFile().toOkioPath().also { path ->
+            FileSystem.SYSTEM.write(path) { writeUtf8("<html><body>Signed out</body></html>") }
+        }
+        val empty = folder.newFile().toOkioPath()
+        val missing = folder.root.toOkioPath() / "missing.epub"
 
         listOf(text, empty, missing).forEach {
             assertThat(checkEpub(it)).isEqualTo(EpubCheckResult.Refused(EpubProblem.NotAnArchive))
@@ -43,13 +47,14 @@ class EpubCheckTest {
 
     @Test
     fun `an archive with more entries than any book has is not an EPUB`() {
-        assertThat(checkEpub(epubOfEntries(folder.newFile(), MaxArchiveEntries))).isEqualTo(ok)
-        assertThat(checkEpub(epubOfEntries(folder.newFile(), MaxArchiveEntries + 1))).isEqualTo(notAnEpub)
+        assertThat(checkEpub(epubOfEntries(folder.newFile().toOkioPath(), MaxArchiveEntries))).isEqualTo(ok)
+        assertThat(checkEpub(epubOfEntries(folder.newFile().toOkioPath(), MaxArchiveEntries + 1)))
+            .isEqualTo(notAnEpub)
     }
 
     @Test
     fun `a zip without a container is not an EPUB`() {
-        assertThat(checkEpub(zip(folder.newFile(), "notes.txt" to "hello"))).isEqualTo(notAnEpub)
+        assertThat(checkEpub(zip(folder.newFile().toOkioPath(), "notes.txt" to "hello"))).isEqualTo(notAnEpub)
     }
 
     @Test

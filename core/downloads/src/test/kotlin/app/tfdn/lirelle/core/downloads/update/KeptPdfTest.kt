@@ -2,6 +2,8 @@ package app.tfdn.lirelle.core.downloads.update
 
 import app.tfdn.lirelle.core.downloads.DeleteResult
 import app.tfdn.lirelle.core.downloads.engine.QueueFixture
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
 import app.tfdn.lirelle.core.downloads.model.FileKind
@@ -13,12 +15,12 @@ import app.tfdn.lirelle.core.downloads.offline.RegistryDownloadedFiles
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.Path
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -47,10 +49,10 @@ class KeptPdfTest {
         runner.runUntilIdle()
     }
 
-    private fun QueueFixture.keptPdf(): File = File(files.bookDir(TheBook), "text/12.pdf")
+    private fun QueueFixture.keptPdf(): Path = files.bookDir(TheBook) / "text" / "12.pdf"
 
     /** The text of book 1 the downloads hand the readers: its file 12, as they keep it. */
-    private suspend fun QueueFixture.keptText(): File? =
+    private suspend fun QueueFixture.keptText(): Path? =
         RegistryDownloadedFiles(registry, files, locations).text(TheBook, FileId("12"))
 
     @Test

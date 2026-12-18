@@ -1,13 +1,14 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.exists
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +42,7 @@ class DownloaderTextTest {
         assertThat(result).isEqualTo(FetchResult.Done)
         val target = fixture.target(file, text)
         assertThat(target.readBytes()).isEqualTo(pdfBytes)
-        assertThat(target).isEqualTo(File(fixture.files.bookDir(TheBook), "text/12.pdf"))
+        assertThat(target).isEqualTo(fixture.files.bookDir(TheBook) / "text" / "12.pdf")
         assertThat(server.takeRequest().url.encodedPath).isEqualTo("/files/12")
     }
 
@@ -79,7 +80,7 @@ class DownloaderTextTest {
 
             assertThat(result).isEqualTo(FetchResult.Done)
             assertThat(fixture.target(file, text).readBytes()).isEqualTo(book)
-            assertThat(fixture.target(file, text)).isEqualTo(File(fixture.files.bookDir(TheBook), "text/$name"))
+            assertThat(fixture.target(file, text)).isEqualTo(fixture.files.bookDir(TheBook) / "text" / name)
         }
     }
 

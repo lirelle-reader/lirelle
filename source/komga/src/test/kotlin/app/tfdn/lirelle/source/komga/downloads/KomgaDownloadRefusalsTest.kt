@@ -28,6 +28,8 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -67,7 +69,7 @@ class KomgaDownloadRefusalsTest {
             KomgaApis(OkHttpClient(), KomgaJson, KomgaPagesApi::class.java),
             KomgaErrors(),
         ) { server.serverUrl }
-        val files = DownloadFiles(folder.newFolder("downloads"))
+        val files = DownloadFiles(folder.newFolder("downloads").toOkioPath())
         val downloader = Downloader(
             OkHttpClient(),
             files,
@@ -89,7 +91,7 @@ class KomgaDownloadRefusalsTest {
 
         assertThat(result).isEqualTo(FetchResult.Refused(DownloadFailure.NotAllowed))
         assertThat(server.takeRequest().url.encodedPath).isEqualTo("/api/v1/books/0BK1A/pages/1")
-        assertThat(files.file(Book, DownloadFormat.Text, "0").exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(files.file(Book, DownloadFormat.Text, "0"))).isFalse()
     }
 
     @Test

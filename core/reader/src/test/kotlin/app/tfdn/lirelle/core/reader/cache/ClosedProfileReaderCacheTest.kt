@@ -5,7 +5,6 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -15,6 +14,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -31,7 +33,7 @@ class ClosedProfileReaderCacheTest {
     val folder = TemporaryFolder()
 
     private val repository = FakeReaderRepository().apply { fileContent = ByteArray(64) { it.toByte() } }
-    private val directory: File by lazy { File(folder.root, "cache/profiles/p1/reader") }
+    private val directory: Path by lazy { folder.root.toOkioPath() / "cache" / "profiles" / "p1" / "reader" }
 
     private fun TestScope.cache() = DefaultReaderCache(
         repository = repository,
@@ -48,21 +50,22 @@ class ClosedProfileReaderCacheTest {
     /** The profile closed and was removed: its cache folder is deleted. */
     private suspend fun DefaultReaderCache.closeAndRemove() {
         close()
-        assertThat(directory.deleteRecursively()).isTrue()
+        FileSystem.SYSTEM.deleteRecursively(directory)
+        assertThat(FileSystem.SYSTEM.exists(directory)).isFalse()
     }
 
     @Test
     fun `a book fetched once the profile closed is not asked for, and the folder is not made again`() = runTest {
         val cache = cache()
         cache.open(book, key(12), audioless = false).toList()
-        assertThat(directory.list()).asList().hasSize(1)
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).hasSize(1)
         cache.closeAndRemove()
 
         val state = cache.open(book, key(13), audioless = false).last()
 
         assertThat(state).isEqualTo(CacheState.Failed(ApiError.Unexpected))
         assertThat(repository.downloads).containsExactly(FileId("12") to false)
-        assertThat(directory.exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(directory)).isFalse()
     }
 
     @Test
@@ -73,7 +76,7 @@ class ClosedProfileReaderCacheTest {
         val state = cache.open(book, key(12), audioless = false).last()
 
         assertThat(state).isEqualTo(CacheState.Failed(ApiError.Unexpected))
-        assertThat(directory.exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(directory)).isFalse()
     }
 
     @Test
@@ -84,7 +87,8 @@ class ClosedProfileReaderCacheTest {
 
         val state = cache.open(book, key(12), audioless = false).last()
 
-        assertThat((state as CacheState.Ready).file.readBytes()).isEqualTo(repository.fileContent)
+        assertThat(FileSystem.SYSTEM.read((state as CacheState.Ready).file) { readByteArray() })
+            .isEqualTo(repository.fileContent)
         assertThat(repository.downloads).hasSize(1)
     }
 
@@ -95,12 +99,12 @@ class ClosedProfileReaderCacheTest {
         val cache = cache()
         val fetching = async { cache.open(book, key(12), audioless = false).last() }
         runCurrent()
-        assertThat(directory.list()).asList().hasSize(1)
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).hasSize(1)
         cache.closeAndRemove()
 
         gate.complete(Unit)
 
         assertThat(fetching.await()).isEqualTo(CacheState.Failed(ApiError.Unexpected))
-        assertThat(directory.exists()).isFalse()
+        assertThat(FileSystem.SYSTEM.exists(directory)).isFalse()
     }
 }

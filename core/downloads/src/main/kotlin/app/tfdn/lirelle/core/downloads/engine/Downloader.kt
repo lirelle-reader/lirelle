@@ -7,9 +7,8 @@ import app.tfdn.lirelle.core.downloads.model.DownloadFailure
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.FilePlaces
+import app.tfdn.lirelle.core.downloads.store.fileSize
 import app.tfdn.lirelle.core.network.ApiError
-import java.io.FileOutputStream
-import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,6 +16,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import okio.BufferedSink
+import okio.IOException
+import okio.buffer
 
 private const val BlockBytes = 64 * 1024
 
@@ -79,7 +81,11 @@ class Downloader(
         file: PlannedFile,
         onProgress: (receivedBytes: Long) -> Unit,
     ): FetchResult = withContext(io) {
-        val place = PartFile(files.file(bookId, format, file.name), files.part(bookId, format, file.name))
+        val place = PartFile(
+            files.file(bookId, format, file.name),
+            files.part(bookId, format, file.name),
+            files.fileSystem,
+        )
         try {
             val from = place.resumableBytes(file)
             // All of it came, and the download stopped before it was put in place.
@@ -89,7 +95,7 @@ class Downloader(
                 whole -> finish(place, file, from)
                 // No address: no server to ask (no session), or none for a file of that kind. The file waits as
                 // for a session that ended.
-                url == null -> FetchResult.Cut(place.part.length(), ApiError.SessionExpired)
+                url == null -> FetchResult.Cut(files.fileSystem.fileSize(place.part), ApiError.SessionExpired)
                 else -> request(place, url, file, from, onProgress)
             }
         } catch (failure: IOException) {
@@ -137,10 +143,16 @@ class Downloader(
         val progress = Progress(now, onProgress)
         var received = start.from
         progress.received(received)
-        val full = FileOutputStream(place.part, true).use { out ->
+        val full = files.fileSystem.appendingSink(place.part).buffer().use { out ->
             copy(response.body.byteStream(), out, hasRoom = { freeBytes() >= FreeFloorBytes }) {
                 received += it
                 progress.received(received)
+            }.also {
+                try {
+                    out.flush()
+                } catch (failure: IOException) {
+                    throw WriteFailed(failure)
+                }
             }
         }
         if (full) return FetchResult.Refused(noSpace(total?.minus(received)))
@@ -153,7 +165,7 @@ class Downloader(
      */
     private suspend fun copy(
         source: InputStream,
-        out: FileOutputStream,
+        out: BufferedSink,
         hasRoom: () -> Boolean,
         onBlock: (Int) -> Unit,
     ): Boolean {
@@ -177,13 +189,13 @@ class Downloader(
      * expects, and when it is what its kind says: an EPUB, a PDF.
      */
     private fun finish(place: PartFile, file: PlannedFile, totalBytes: Long?): FetchResult {
-        val length = place.part.length()
+        val length = files.fileSystem.fileSize(place.part)
         if (totalBytes != null && totalBytes != length) {
             // More than the file: nothing to go on from.
             if (length > totalBytes) place.discard()
-            return FetchResult.Cut(place.part.length(), ApiError.Unexpected)
+            return FetchResult.Cut(files.fileSystem.fileSize(place.part), ApiError.Unexpected)
         }
-        if (!file.kind.isKindOf(place.part)) {
+        if (!file.kind.isKindOf(place.part, files.fileSystem)) {
             place.discard()
             return FetchResult.Refused(DownloadFailure.NotAnEpub)
         }
@@ -193,7 +205,7 @@ class Downloader(
 
     /** What was received stays, for the next try. */
     private fun failed(failure: IOException, place: PartFile, file: PlannedFile): FetchResult {
-        val received = place.part.length()
+        val received = files.fileSystem.fileSize(place.part)
         return when {
             failure.saysNoSpace() -> FetchResult.Refused(noSpace(file.expectedBytes?.minus(received)))
             // The device's side: a directory removed under the download, a file that cannot be written.

@@ -6,10 +6,11 @@ import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.FilePlaces
 import app.tfdn.lirelle.core.ids.BookId
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -27,7 +28,7 @@ private class CountingPlaces(private val places: FilePlaces) : FilePlaces {
 
     override val folders get() = places.folders
 
-    override fun file(bookId: BookId, format: DownloadFormat, name: String): File {
+    override fun file(bookId: BookId, format: DownloadFormat, name: String): Path {
         asked++
         return places.file(bookId, format, name)
     }
@@ -44,7 +45,7 @@ class PagedCostTest {
 
     @Test
     fun `each page of an album costs a few looks at the device, however many pages it has`() = runTest {
-        val places = CountingPlaces(DownloadFiles(folder.newFolder("downloads")))
+        val places = CountingPlaces(DownloadFiles(folder.newFolder("downloads").toOkioPath()))
         val plan = album(Pages)
         val states = mutableListOf<Pair<FormatState, Int>>()
         val book = BookId("1")

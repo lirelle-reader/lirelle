@@ -9,11 +9,11 @@ import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
 import org.junit.Rule
 import org.junit.Test
 
@@ -60,7 +60,7 @@ class DownloadsViewModelTest {
 
     @Test
     fun `a row is made of the page kept, its cover and the progress of the device`() = runTest {
-        val cover = File("cover-of-1")
+        val cover = "cover-of-1".toPath()
         kept.covers[BookId("1")] = cover
         percents[BookId("1")] = 42
         downloads.kept.value = listOf(downloaded("1"))

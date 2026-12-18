@@ -33,7 +33,7 @@ class DownloadedAudioSource(
     override fun open(dataSpec: DataSpec): Long {
         val file = downloaded.audio(dataSpec.uri.toString())
         // The same place and length, in the file: only the address changes.
-        val spec = file?.let { dataSpec.buildUpon().setUri(Uri.fromFile(it)).build() } ?: dataSpec
+        val spec = file?.let { dataSpec.buildUpon().setUri(Uri.fromFile(it.toFile())).build() } ?: dataSpec
         val source = if (file != null) kept else streamed
         current = source
         return source.open(spec)

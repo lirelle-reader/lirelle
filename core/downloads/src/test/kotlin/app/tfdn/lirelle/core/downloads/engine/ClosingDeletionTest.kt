@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
 import app.tfdn.lirelle.core.downloads.model.FormatState
@@ -147,7 +149,7 @@ class ClosingDeletionTest {
             downloaded()
             remover.hold(bookOne)
             closing.deleteAtClose(bookOne)
-            val restarted = QueueFixture(it, files.bookDir(BookId("0")).parentFile!!).also { fresh ->
+            val restarted = QueueFixture(it, files.bookDir(BookId("0")).parent!!).also { fresh ->
                 registry.books.first().forEach { book -> fresh.registry.update(book.bookId) { book } }
                 fresh.network.value = NoNetwork
             }
@@ -230,7 +232,7 @@ class ClosingDeletionTest {
         updates.update(bookOne)
         runner.runUntilIdle()
         registry.update(bookOne) { book -> book?.copy(deleteAtClose = true) }
-        val restarted = QueueFixture(it, files.bookDir(BookId("0")).parentFile!!).also { fresh ->
+        val restarted = QueueFixture(it, files.bookDir(BookId("0")).parent!!).also { fresh ->
             registry.books.first().forEach { book -> fresh.registry.update(book.bookId) { book } }
             fresh.network.value = NoNetwork
         }

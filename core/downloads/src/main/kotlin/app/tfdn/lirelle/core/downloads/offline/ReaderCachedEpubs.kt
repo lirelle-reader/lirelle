@@ -3,13 +3,14 @@ package app.tfdn.lirelle.core.downloads.offline
 import app.tfdn.lirelle.core.downloads.engine.CachedFiles
 import app.tfdn.lirelle.core.downloads.engine.wholeFileOf
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
+import app.tfdn.lirelle.core.downloads.store.deleteQuietly
 import app.tfdn.lirelle.core.reader.cache.CachedBookKey
 import app.tfdn.lirelle.core.reader.cache.ReaderCache
-import java.io.File
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import javax.inject.Inject
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
 
 private const val PartSuffix = ".part"
 
@@ -18,21 +19,27 @@ private const val PartSuffix = ".part"
  * book read before it was downloaded, in the version planned, is copied from there. The cache keeps its own
  * file, which it may evict whenever it likes.
  */
-class ReaderCachedEpubs @Inject constructor(private val cache: ReaderCache) : CachedFiles {
-    override fun copyOf(file: PlannedFile, into: File): Boolean {
+class ReaderCachedEpubs internal constructor(
+    private val cache: ReaderCache,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+) : CachedFiles {
+    @Inject
+    constructor(cache: ReaderCache) : this(cache, FileSystem.SYSTEM)
+
+    override fun copyOf(file: PlannedFile, into: Path): Boolean {
         val fileId = wholeFileOf(file) ?: return false
         val source = cache.cached(CachedBookKey(fileId, file.version)) ?: return false
         // Whole or not at all: written beside its place, then moved onto it.
-        val part = File(into.path + PartSuffix)
+        val part = (into.toString() + PartSuffix).toPath()
         return try {
-            Files.copy(source.toPath(), part.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            Files.move(part.toPath(), into.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            fileSystem.copy(source, part)
+            fileSystem.atomicMove(part, into)
             true
         } catch (_: IOException) {
             // The cache dropped it meanwhile, or there is no room: the file is fetched.
             false
         } finally {
-            part.delete()
+            fileSystem.deleteQuietly(part)
         }
     }
 }

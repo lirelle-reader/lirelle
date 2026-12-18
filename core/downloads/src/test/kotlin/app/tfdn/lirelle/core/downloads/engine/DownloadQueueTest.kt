@@ -1,6 +1,9 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.downloads.AskRefusal
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.mkdirs
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Narration
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
@@ -105,7 +108,7 @@ class DownloadQueueTest {
             val started = CompletableDeferred<Unit>()
             fetcher.on("a1") { fetch ->
                 files.part(bookOne, Audiobook, fetch.file.name)
-                    .apply { checkNotNull(parentFile).mkdirs() }
+                    .apply { checkNotNull(parent).mkdirs() }
                     .writeText("abc")
                 started.complete(Unit)
                 awaitCancellation()
@@ -130,7 +133,7 @@ class DownloadQueueTest {
         network.value = Mobile
         serveBook(bookOne)
         queue.ask(bookOne, setOf(Audiobook), mapOf(Audiobook to 412L))
-        files.kept(bookOne, "detail.json").apply { checkNotNull(parentFile).mkdirs() }.writeText("{}")
+        files.kept(bookOne, "detail.json").apply { checkNotNull(parent).mkdirs() }.writeText("{}")
         runner.runUntilIdle()
 
         queue.cancel(bookOne)

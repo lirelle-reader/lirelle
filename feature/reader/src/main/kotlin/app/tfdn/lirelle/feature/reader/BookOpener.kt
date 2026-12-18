@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import okio.Path.Companion.toOkioPath
 
 /** The major version of the system's web view, null when it cannot be known. */
 fun interface WebViewVersion {
@@ -57,10 +58,11 @@ fun interface EpubOpener {
 /** The check first: the archive's constructor throws on what is not a zip. */
 internal class CheckedEpubOpener(private val io: CoroutineDispatcher) : EpubOpener {
     override suspend fun open(file: File): EpubOpening = withContext(io) {
-        when (val check = checkEpub(file)) {
+        val path = file.toOkioPath()
+        when (val check = checkEpub(path)) {
             is EpubCheckResult.Refused -> EpubOpening.Refused(check.problem)
             EpubCheckResult.Ok -> try {
-                EpubOpening.Opened(EpubArchive(file))
+                EpubOpening.Opened(EpubArchive(path))
             } catch (_: IOException) {
                 EpubOpening.Refused(EpubProblem.NotAnArchive)
             }
@@ -153,7 +155,7 @@ class BookOpener @Inject constructor(
                 is CacheState.Ready -> {
                     // At once, before anything suspends: the cache keeps nothing for a reader that went away.
                     cache.hold(key)
-                    handOver(opened(detail, file, key, state.file))
+                    handOver(opened(detail, file, key, state.file.toFile()))
                 }
             }
         }

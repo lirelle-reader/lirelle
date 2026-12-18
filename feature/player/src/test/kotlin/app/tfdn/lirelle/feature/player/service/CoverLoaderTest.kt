@@ -21,6 +21,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Path.Companion.toOkioPath
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -85,7 +86,7 @@ class CoverLoaderTest {
     fun `the session's covers are asked with the pages' client, never behind the audio on its own connections`() {
         val audioAsked = mutableListOf<String>()
         val streams = MediaStreams(
-            cache = AudioCache(context, File(context.cacheDir, "audio")),
+            cache = AudioCache(context, File(context.cacheDir, "audio").toOkioPath()),
             client = recording(audioAsked),
             coverClient = client,
             downloaded = DownloadedFiles.None,

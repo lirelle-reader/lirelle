@@ -1,6 +1,11 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.downloads.DeleteResult
+import app.tfdn.lirelle.core.downloads.delete
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.mkdirs
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Narration
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
@@ -125,7 +130,7 @@ class DownloadRemoverTest {
             val going = queued(Audiobook, now()).copy(state = FormatState.Complete(3), removing = true)
             asked(null, bookOne, setOf(Text), now()).let { it.copy(formats = it.formats + going) }
         }
-        file(bookOne, Audiobook, "a1").apply { checkNotNull(parentFile).mkdirs() }.writeText("abc")
+        file(bookOne, Audiobook, "a1").apply { checkNotNull(parent).mkdirs() }.writeText("abc")
         network.value = NoNetwork
 
         runner.runUntilIdle()
@@ -155,7 +160,7 @@ class DownloadRemoverTest {
             runner.runUntilIdle()
             file(bookOne, Audiobook, "a1").delete()
             file(bookTwo, Text, "2.epub").writeText("short")
-            val restarted = QueueFixture(it, files.bookDir(BookId("0")).parentFile!!).also { fresh ->
+            val restarted = QueueFixture(it, files.bookDir(BookId("0")).parent!!).also { fresh ->
                 registry.books.first().forEach { book -> fresh.registry.update(book.bookId) { book } }
                 fresh.network.value = NoNetwork
             }

@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.FormatState
@@ -20,7 +21,7 @@ import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.core.testing.copyCredential
 import app.tfdn.lirelle.core.testing.tokens
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
+import okio.IOException
 import kotlin.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -3,7 +3,6 @@ package app.tfdn.lirelle.core.downloads
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.downloads.model.deviceCopy
 import app.tfdn.lirelle.core.ids.BookId
-import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import okio.IOException
 
 /** The row of an end panel that says what the device keeps of the finished book. */
 interface DeviceCopyActions {

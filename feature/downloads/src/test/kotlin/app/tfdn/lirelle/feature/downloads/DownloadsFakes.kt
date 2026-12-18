@@ -17,13 +17,13 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
-import java.io.File
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import okio.Path
 
 /** What the device keeps, set by the test; what the screen asks of it, written down in [calls]. */
 internal class FakeDownloads : Downloads {
@@ -72,7 +72,7 @@ internal class FakeRemovals : DownloadRemovals {
 
 /** The pages kept, by book. */
 internal class FakeKeptBookData(private val details: MutableMap<BookId, BookDetail> = mutableMapOf()) : KeptBookData {
-    val covers = mutableMapOf<BookId, File>()
+    val covers = mutableMapOf<BookId, Path>()
 
     override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) {
         details[detail.id] = detail
@@ -82,7 +82,7 @@ internal class FakeKeptBookData(private val details: MutableMap<BookId, BookDeta
 
     override suspend fun reading(bookId: BookId): KeptReading? = null
 
-    override fun coverFile(bookId: BookId): File? = covers[bookId]
+    override fun coverFile(bookId: BookId): Path? = covers[bookId]
 
     override suspend fun keepManifest(manifest: AudioManifest) = Unit
 

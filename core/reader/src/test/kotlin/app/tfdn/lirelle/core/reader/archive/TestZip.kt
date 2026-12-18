@@ -1,8 +1,10 @@
 package app.tfdn.lirelle.core.reader.archive
 
-import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import okio.FileSystem
+import okio.Path
+import okio.buffer
 
 internal const val ContainerPath = "META-INF/container.xml"
 internal const val EncryptionPath = "META-INF/encryption.xml"
@@ -15,7 +17,7 @@ internal const val Container = """<?xml version="1.0" encoding="UTF-8"?>
 </container>"""
 
 /** The least a zip needs to pass for an EPUB, with [more] entries added or replacing those. */
-internal fun epub(file: File, vararg more: Pair<String, String>): File {
+internal fun epub(file: Path, vararg more: Pair<String, String>): Path {
     val least = mapOf(
         "mimetype" to "application/epub+zip",
         ContainerPath to Container,
@@ -25,8 +27,8 @@ internal fun epub(file: File, vararg more: Pair<String, String>): File {
 }
 
 /** A zip of text entries; a name ending with a slash is a directory. */
-internal fun zip(file: File, vararg entries: Pair<String, String>): File {
-    ZipOutputStream(file.outputStream()).use { out ->
+internal fun zip(file: Path, vararg entries: Pair<String, String>): Path {
+    ZipOutputStream(FileSystem.SYSTEM.sink(file).buffer().outputStream()).use { out ->
         entries.forEach { (name, text) ->
             out.putNextEntry(ZipEntry(name))
             if (!name.endsWith("/")) out.write(text.toByteArray())
@@ -52,13 +54,13 @@ ${
 </encryption>"""
 
 /** The least EPUB, filled with empty entries up to [count] in all. */
-internal fun epubOfEntries(file: File, count: Int): File {
+internal fun epubOfEntries(file: Path, count: Int): Path {
     val least = listOf(
         "mimetype" to "application/epub+zip",
         ContainerPath to Container,
         "OEBPS/content.opf" to "<package/>",
     )
-    ZipOutputStream(file.outputStream()).use { out ->
+    ZipOutputStream(FileSystem.SYSTEM.sink(file).buffer().outputStream()).use { out ->
         least.forEach { (name, text) ->
             out.putNextEntry(ZipEntry(name))
             out.write(text.toByteArray())
@@ -80,14 +82,14 @@ private val DirectorySignature = byteArrayOf(0x50, 0x4b, 0x01, 0x02)
  * Rewrites the uncompressed size the archive's directory declares for [name], leaving the data as
  * it is: what a crafted archive does to look smaller, or larger, than it is.
  */
-internal fun declareSize(file: File, name: String, size: Long): File {
-    val bytes = file.readBytes()
+internal fun declareSize(file: Path, name: String, size: Long): Path {
+    val bytes = FileSystem.SYSTEM.read(file) { readByteArray() }
     val wanted = name.toByteArray()
     val header = (0..bytes.size - DirectoryHeaderBytes - wanted.size).first { at ->
         DirectorySignature.indices.all { bytes[at + it] == DirectorySignature[it] } &&
             wanted.indices.all { bytes[at + DirectoryHeaderBytes + it] == wanted[it] }
     }
     repeat(Int.SIZE_BYTES) { bytes[header + SizeOffset + it] = (size shr (it * Byte.SIZE_BITS)).toByte() }
-    file.writeBytes(bytes)
+    FileSystem.SYSTEM.write(file) { write(bytes) }
     return file
 }

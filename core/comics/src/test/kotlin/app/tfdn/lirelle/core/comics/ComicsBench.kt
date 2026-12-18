@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path
 
 private val Patience = 10.seconds
 
@@ -52,14 +53,14 @@ internal class ComicsBench(limitBytes: Long = Long.MAX_VALUE) {
     /** How many times the downloads were asked for the pages they keep. */
     val keptAsked = AtomicInteger()
     private val downloaded = object : DownloadedFiles {
-        override suspend fun text(bookId: BookId, fileId: FileId): File? = null
+        override suspend fun text(bookId: BookId, fileId: FileId): Path? = null
 
         override suspend fun pages(bookId: BookId, fileId: FileId): KeptPages? {
             keptAsked.incrementAndGet()
             return kept.takeIf { bookId == AlbumBookId && fileId == AlbumFileId }
         }
 
-        override fun audio(url: String): File? = null
+        override fun audio(url: String): Path? = null
     }
     private val holds = object : BookHolds {
         override fun hold(bookId: BookId) {

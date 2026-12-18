@@ -1,9 +1,11 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.network.ApiError
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +16,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.SocketEffect
 import okhttp3.Headers.Companion.headersOf
 import okio.Buffer
+import okio.IOException
 import org.junit.Rule
 import org.junit.Test
 

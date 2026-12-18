@@ -1,6 +1,9 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.downloads.DeleteResult
+import app.tfdn.lirelle.core.downloads.delete
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.walkRegularFiles
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text
@@ -14,13 +17,14 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.network.ApiResult
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -34,12 +38,12 @@ class KeptAlbumTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private lateinit var root: File
+    private lateinit var root: Path
 
     private val bookOne = BookId("1")
 
     private fun queueTest(test: suspend QueueFixture.(TestScope) -> Unit) = runTest {
-        root = folder.newFolder("downloads")
+        root = folder.newFolder("downloads").toOkioPath()
         QueueFixture(this, root).test(this)
     }
 
@@ -59,7 +63,7 @@ class KeptAlbumTest {
         return fresh
     }
 
-    private fun filesLeft(): List<File> = root.walkTopDown().filter { it.isFile }.toList()
+    private fun filesLeft(): List<Path> = root.walkRegularFiles()
 
     @Test
     fun `a complete album with a page missing when the app starts is to download again`() = queueTest {
@@ -128,7 +132,7 @@ class KeptAlbumTest {
         it.advanceTimeBy(10_000)
         it.runCurrent()
 
-        assertThat(File(files.bookDir(bookOne), "pages").exists()).isFalse()
+        assertThat((files.bookDir(bookOne) / "pages").exists()).isFalse()
         assertThat(filesLeft().map { file -> file.name }).containsExactly("a1")
         assertThat(checkNotNull(registry.book(bookOne)).formats.map { record -> record.format })
             .containsExactly(Audiobook)

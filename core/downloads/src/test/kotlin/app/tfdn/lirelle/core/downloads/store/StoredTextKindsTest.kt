@@ -11,16 +11,17 @@ import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.model.TextName
 import app.tfdn.lirelle.core.downloads.offline.RegistryDownloadedFiles
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import com.google.common.truth.Truth.assertThat
-import java.io.File
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlin.time.Instant
 
 private val TheBook = BookId("3")
 private val OtherBook = BookId("4")
@@ -56,9 +57,8 @@ class StoredTextKindsTest {
         val dataStore = dataStores.create()
         val registry = DataStoreDownloadRegistry(dataStore)
         dataStore.edit { it[Downloads] = StoredBefore }
-        val files = DownloadFiles(File(folder.root, "downloads"))
-        val epub = File(files.bookDir(TheBook), "epub/12.epub").apply { checkNotNull(parentFile).mkdirs() }
-        epub.writeText("the book")
+        val files = DownloadFiles(folder.root.toOkioPath() / "downloads")
+        val epub = (files.bookDir(TheBook) / "epub" / "12.epub").also { it.writeText("the book") }
 
         val record = checkNotNull(registry.book(TheBook)).formats.single()
 

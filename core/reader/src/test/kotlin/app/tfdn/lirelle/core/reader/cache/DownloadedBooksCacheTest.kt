@@ -7,12 +7,14 @@ import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.testing.FakeReaderRepository
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -25,7 +27,7 @@ class DownloadedBooksCacheTest {
     val folder = TemporaryFolder()
 
     private val repository = FakeReaderRepository().apply { fileContent = ByteArray(BookSize) { it.toByte() } }
-    private val directory: File by lazy { File(folder.root, "reader") }
+    private val directory: Path by lazy { folder.root.toOkioPath() / "reader" }
     private val downloaded = KeptEpubs()
     private val holds = RecordingHolds()
 
@@ -41,10 +43,10 @@ class DownloadedBooksCacheTest {
     private fun key(fileId: String, version: String? = "v1") = CachedBookKey(FileId(fileId), version)
 
     /** A book of the downloads, outside the cache's directory. */
-    private fun keep(bookId: BookId, fileId: String): File {
-        val file = File(folder.root, "downloads/${bookId.fileName}/epub/$fileId.epub")
-        file.parentFile?.mkdirs()
-        file.writeText("kept $fileId")
+    private fun keep(bookId: BookId, fileId: String): Path {
+        val file = folder.root.toOkioPath() / "downloads" / bookId.fileName / "epub" / "$fileId.epub"
+        file.parent?.let(FileSystem.SYSTEM::createDirectories)
+        FileSystem.SYSTEM.write(file) { writeUtf8("kept $fileId") }
         downloaded.files[bookId to FileId(fileId)] = file
         return file
     }
@@ -57,7 +59,7 @@ class DownloadedBooksCacheTest {
 
         assertThat(states).containsExactly(CacheState.Ready(kept, kept = true))
         assertThat(repository.downloads).isEmpty()
-        assertThat(directory.list().orEmpty()).isEmpty()
+        assertThat(FileSystem.SYSTEM.listOrNull(directory).orEmpty()).isEmpty()
     }
 
     @Test
@@ -79,7 +81,7 @@ class DownloadedBooksCacheTest {
         cache.hold(key("12"))
         cache.release(key("12"))
 
-        assertThat(other.file.parentFile).isEqualTo(directory)
+        assertThat(other.file.parent).isEqualTo(directory)
         assertThat(repository.downloads).containsExactly(FileId("12") to false)
         assertThat(holds.stillHeld).isEmpty()
         // Only for the time of the look: the reader's own hold is the cache's.
@@ -133,7 +135,7 @@ class DownloadedBooksCacheTest {
 
         cache.discard(key("12"))
 
-        assertThat(kept.readText()).isEqualTo("kept 12")
+        assertThat(FileSystem.SYSTEM.read(kept) { readUtf8() }).isEqualTo("kept 12")
     }
 
     @Test
@@ -147,11 +149,11 @@ class DownloadedBooksCacheTest {
     }
 
     private class KeptEpubs : DownloadedFiles {
-        val files = mutableMapOf<Pair<BookId, FileId>, File>()
+        val files = mutableMapOf<Pair<BookId, FileId>, Path>()
 
-        override suspend fun text(bookId: BookId, fileId: FileId): File? = files[bookId to fileId]
+        override suspend fun text(bookId: BookId, fileId: FileId): Path? = files[bookId to fileId]
 
-        override fun audio(url: String): File? = null
+        override fun audio(url: String): Path? = null
     }
 
     private class RecordingHolds : BookHolds {

@@ -5,7 +5,8 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.FilePlaces
-import java.io.File
+import app.tfdn.lirelle.core.downloads.store.deleteQuietly
+import okio.Path
 
 /**
  * Removes, among the places of the files [planned] for a format, what no record says is of the version
@@ -21,23 +22,23 @@ internal fun FilePlaces.dropStale(
     bookId: BookId,
     format: DownloadFormat,
     planned: List<PlannedFile>,
-    known: Set<Pair<File, String?>>,
+    known: Set<Pair<Path, String?>>,
 ) {
     planned.forEach { file ->
         val target = file(bookId, format, file.name)
-        if ((target to file.version) !in known) target.delete()
+        if ((target to file.version) !in known) fileSystem.deleteQuietly(target)
     }
-    if (format == DownloadFormat.Text) unlistedPages(bookId, planned).forEach { it.delete() }
+    if (format == DownloadFormat.Text) unlistedPages(bookId, planned).forEach { fileSystem.deleteQuietly(it) }
 }
 
 /**
  * What is where the pages of the text of [bookId] go and is of a page not [planned]: the page, and what is
  * beside it while it is received, whose names are the page's then a suffix.
  */
-private fun FilePlaces.unlistedPages(bookId: BookId, planned: List<PlannedFile>): List<File> {
+private fun FilePlaces.unlistedPages(bookId: BookId, planned: List<PlannedFile>): List<Path> {
     val listed = planned.filter { it.kind == FileKind.Page }.mapTo(mutableSetOf()) { it.name }
-    val pages = file(bookId, DownloadFormat.Text, pageName(0)).parentFile
-    return pages?.listFiles().orEmpty().filter { file ->
+    val pages = file(bookId, DownloadFormat.Text, pageName(0)).parent
+    return pages?.let { fileSystem.listOrNull(it) }.orEmpty().filter { file ->
         val page = file.name.substringBefore('.')
         isPageName(page) && page !in listed
     }

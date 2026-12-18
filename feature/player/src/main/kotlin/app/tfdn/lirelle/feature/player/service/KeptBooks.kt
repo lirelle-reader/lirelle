@@ -45,14 +45,14 @@ internal val ApiResult<*>.isMissing: Boolean
  * without the server; null when no cover was kept.
  */
 internal fun KeptBookData.coverAddress(bookId: BookId): String? =
-    coverFile(bookId)?.let { Uri.fromFile(it).toString() }
+    coverFile(bookId)?.let { Uri.fromFile(it.toFile()).toString() }
 
 /**
  * The address of the cover the audiobook of [bookId] shows from the device: its own cover when one was kept,
  * else the book's; null when neither was kept.
  */
 internal fun KeptBookData.audiobookCoverAddress(bookId: BookId): String? =
-    audioCoverFile(bookId)?.let { Uri.fromFile(it).toString() } ?: coverAddress(bookId)
+    audioCoverFile(bookId)?.let { Uri.fromFile(it.toFile()).toString() } ?: coverAddress(bookId)
 
 /**
  * Holds the downloaded book loaded in the service, so that it is not deleted while it plays, and tells each

@@ -1,11 +1,11 @@
 package app.tfdn.lirelle.core.reader.archive
 
 import java.io.Closeable
-import java.io.File
 import java.io.FilterInputStream
-import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipFile
+import okio.IOException
+import okio.Path
 
 private const val Binary = "application/octet-stream"
 
@@ -47,8 +47,8 @@ private val MediaTypes = mapOf(
  * @throws IOException when [file] is not a zip archive, or lists more than [MaxArchiveEntries]
  *   entries; [checkEpub] says so without throwing.
  */
-class EpubArchive(file: File, private val maxEntryBytes: Long = MaxEntryBytes) : Closeable {
-    private val zip = ZipFile(file)
+class EpubArchive(file: Path, private val maxEntryBytes: Long = MaxEntryBytes) : Closeable {
+    private val zip = ZipFile(file.toFile())
 
     /** Path in the archive -> uncompressed size, directories left out. */
     val entries: Map<String, Long> = runCatching { listed(zip) }.onFailure { zip.close() }.getOrThrow()

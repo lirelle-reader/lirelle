@@ -3,6 +3,9 @@ package app.tfdn.lirelle.core.downloads.update
 import app.tfdn.lirelle.core.downloads.QueueEntry
 import app.tfdn.lirelle.core.downloads.engine.FetchResult
 import app.tfdn.lirelle.core.downloads.engine.Mobile
+import app.tfdn.lirelle.core.downloads.length
+import app.tfdn.lirelle.core.downloads.mkdirs
+import app.tfdn.lirelle.core.downloads.writeBytes
 import app.tfdn.lirelle.core.downloads.engine.QueueFixture
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
@@ -48,7 +51,7 @@ class UpdateQueueTest {
     private fun QueueFixture.fetchStalls() {
         val part = files.updates.part(TheBook, Audiobook, "a2")
         updateFetcher.on("a2") { fetch ->
-            checkNotNull(part.parentFile).mkdirs()
+            checkNotNull(part.parent).mkdirs()
             part.writeBytes(ByteArray(10))
             fetch.onProgress(10)
             awaitCancellation()

@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.AudioRepository
@@ -18,10 +19,10 @@ import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.library.offline.KeptPages
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import okio.Path
 
 /**
  * The files of the formats the registry says complete, and not being deleted. A file that is no longer on the
@@ -57,19 +58,20 @@ class RegistryDownloadedFiles internal constructor(
         },
     )
     @Volatile
-    private var audio: Map<String, File> = emptyMap()
+    private var audio: Map<String, Path> = emptyMap()
 
     /** Keeps the audio files known as the registry changes, for as long as [scope] lives. */
     fun start(scope: CoroutineScope) {
         scope.launch { registry.books.collect { audio = audioFiles(it) } }
     }
 
-    override suspend fun text(bookId: BookId, fileId: FileId): File? {
+    override suspend fun text(bookId: BookId, fileId: FileId): Path? {
         // By the file it is drawn from, whatever its name and its extension: `12.epub`, `12.pdf`.
         val kept = registry.book(bookId)?.formats.orEmpty().filter { it.isUsable }.firstNotNullOfOrNull { record ->
             record.files.firstOrNull { wholeFileOf(it) == fileId }?.let { record.format to it }
         }
-        return kept?.let { (format, file) -> files.file(bookId, format, file.name) }?.takeIf { it.isFile }
+        return kept?.let { (format, file) -> files.file(bookId, format, file.name) }
+            ?.takeIf { files.fileSystem.isRegularFile(it) }
     }
 
     /**
@@ -81,12 +83,12 @@ class RegistryDownloadedFiles internal constructor(
             .firstOrNull { it.format == DownloadFormat.Text && it.isUsable && it.fileId == fileId }
         val count = record?.pages?.total ?: return null
         val kept = KeptPages(count) { index -> files.file(bookId, DownloadFormat.Text, pageName(index)) }
-        return kept.takeIf { pages -> (0 until count).all { pages.file(it).isFile } }
+        return kept.takeIf { pages -> (0 until count).all { files.fileSystem.isRegularFile(pages.file(it)) } }
     }
 
-    override fun audio(url: String): File? = audio[addressKey(url)]?.takeIf { it.isFile }
+    override fun audio(url: String): Path? = audio[addressKey(url)]?.takeIf { files.fileSystem.isRegularFile(it) }
 
-    private fun audioFiles(books: List<DownloadedBook>): Map<String, File> = buildMap {
+    private fun audioFiles(books: List<DownloadedBook>): Map<String, Path> = buildMap {
         for (book in books) {
             for (record in book.formats.filter { it.isUsable }) {
                 for (file in record.files.filter { it.kind == FileKind.Audio }) {

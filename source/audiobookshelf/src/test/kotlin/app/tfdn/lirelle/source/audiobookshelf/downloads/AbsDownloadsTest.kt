@@ -22,6 +22,7 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -88,7 +89,7 @@ class AbsDownloadsTest {
             assertThat(refusals.failure(response(503))).isEqualTo(DownloadFailure.Server(ApiError.ServerFailed))
 
             server.enqueue(MockResponse(code = 403))
-            val files = DownloadFiles(temp.newFolder("downloads"))
+            val files = DownloadFiles(temp.newFolder("downloads").toOkioPath())
             val serverUrl = server.url("/").toString().trimEnd('/')
             val downloader = Downloader(
                 client = OkHttpClient(),

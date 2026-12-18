@@ -1,6 +1,10 @@
 package app.tfdn.lirelle.core.downloads.update
 
 import app.tfdn.lirelle.core.downloads.engine.FetchResult
+import app.tfdn.lirelle.core.downloads.copyTo
+import app.tfdn.lirelle.core.downloads.delete
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.length
 import app.tfdn.lirelle.core.downloads.engine.QueueFixture
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Audiobook
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat.Narration
@@ -137,7 +141,7 @@ class UpdateRunTest {
             remover.hold(TheBook)
             askUpdate(TheBook)
             runner.runUntilIdle()
-            val fresh = restartedAs(QueueFixture(it, files.bookDir(TheBook).parentFile!!))
+            val fresh = restartedAs(QueueFixture(it, files.bookDir(TheBook).parent!!))
 
             fresh.runner.runUntilIdle()
 
@@ -155,9 +159,9 @@ class UpdateRunTest {
         askUpdate(TheBook)
         runner.runUntilIdle()
         // The first file was moved, and the process ended there.
-        beside(TheBook, Audiobook, "a1").copyTo(file(TheBook, Audiobook, "a1"), overwrite = true)
+        beside(TheBook, Audiobook, "a1").copyTo(file(TheBook, Audiobook, "a1"))
         beside(TheBook, Audiobook, "a1").delete()
-        val fresh = restartedAs(QueueFixture(it, files.bookDir(TheBook).parentFile!!))
+        val fresh = restartedAs(QueueFixture(it, files.bookDir(TheBook).parent!!))
 
         fresh.runner.runUntilIdle()
 

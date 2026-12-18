@@ -1,5 +1,9 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.delete
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.isFile
+import app.tfdn.lirelle.core.downloads.listNames
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FileSource
@@ -367,7 +371,7 @@ class FormatPlannerTest {
 
         assertThat(kept.detail(TheBook)).isNull()
         assertThat(kept.manifest(TheBook)).isNull()
-        assertThat(fixture.files.bookDir(TheBook).list().orEmpty()).isEmpty()
+        assertThat(fixture.files.bookDir(TheBook).listNames()).isEmpty()
     }
 
     // --- narration
@@ -458,7 +462,7 @@ class FormatPlannerTest {
 
         assertThat(refused(DownloadFormat.Narration)).isEqualTo(ApiError.ServerFailed)
 
-        assertThat(fixture.files.bookDir(TheBook).list().orEmpty()).isEmpty()
+        assertThat(fixture.files.bookDir(TheBook).listNames()).isEmpty()
     }
 
     @Test
@@ -482,7 +486,7 @@ class FormatPlannerTest {
         assertThat(narration).isInstanceOf(ApiResult.Success::class.java)
         assertThat(kept.manifest(TheBook)).isNull()
         assertThat(kept.map(TheBook, FileId("31"))).isNull()
-        assertThat(fixture.files.bookDir(TheBook).list().orEmpty().toList()).containsExactly("detail.json")
+        assertThat(fixture.files.bookDir(TheBook).listNames()).containsExactly("detail.json")
     }
 
     @Test

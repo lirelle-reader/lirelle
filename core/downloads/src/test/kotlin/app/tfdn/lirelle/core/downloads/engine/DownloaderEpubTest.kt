@@ -1,6 +1,9 @@
 package app.tfdn.lirelle.core.downloads.engine
 
+import app.tfdn.lirelle.core.downloads.exists
+import app.tfdn.lirelle.core.downloads.isFile
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
+import app.tfdn.lirelle.core.downloads.readBytes
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking

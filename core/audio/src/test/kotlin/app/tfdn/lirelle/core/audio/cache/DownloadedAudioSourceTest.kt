@@ -9,8 +9,10 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import okhttp3.OkHttpClient
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
@@ -22,12 +24,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The audio files kept, by their address as it was written. */
-private class KeptAudio(val files: MutableMap<String, File> = mutableMapOf()) : DownloadedFiles {
+private class KeptAudio(val files: MutableMap<String, Path> = mutableMapOf()) : DownloadedFiles {
     val asked = mutableListOf<String>()
 
-    override suspend fun text(bookId: BookId, fileId: FileId): File? = null
+    override suspend fun text(bookId: BookId, fileId: FileId): Path? = null
 
-    override fun audio(url: String): File? {
+    override fun audio(url: String): Path? {
         asked += url
         return files[url]
     }
@@ -44,7 +46,7 @@ class DownloadedAudioSourceTest {
     private val server = MockWebServer()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val kept = KeptAudio()
-    private val cache by lazy { AudioCache(context, File(folder.root, "audio")) }
+    private val cache by lazy { AudioCache(context, folder.root.toOkioPath() / "audio") }
 
     @Before
     fun setUp() = server.start()
@@ -55,7 +57,7 @@ class DownloadedAudioSourceTest {
     private fun url(path: String) = server.url(path).toString()
 
     private fun keep(path: String, text: String): String {
-        val file = folder.newFile().apply { writeText(text) }
+        val file = folder.newFile().toOkioPath().also { p -> FileSystem.SYSTEM.write(p) { writeUtf8(text) } }
         return url(path).also { kept.files[it] = file }
     }
 

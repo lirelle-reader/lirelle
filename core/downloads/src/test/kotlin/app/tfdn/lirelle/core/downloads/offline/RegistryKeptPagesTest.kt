@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.core.downloads.offline
 
+import app.tfdn.lirelle.core.downloads.deleteRecursively
 import app.tfdn.lirelle.core.downloads.engine.MemoryRegistry
 import app.tfdn.lirelle.core.downloads.engine.pageFiles
 import app.tfdn.lirelle.core.downloads.engine.testLocations
@@ -10,18 +11,20 @@ import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
+import app.tfdn.lirelle.core.downloads.readText
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
+import app.tfdn.lirelle.core.downloads.writeText
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import com.google.common.truth.Truth.assertThat
-import java.io.File
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlin.time.Instant
 
 private val Book = BookId("7")
 private val OtherBook = BookId("8")
@@ -34,7 +37,7 @@ class RegistryKeptPagesTest {
     val folder = TemporaryFolder()
 
     private val registry = MemoryRegistry()
-    private val files by lazy { DownloadFiles(File(folder.root, "downloads")) }
+    private val files by lazy { DownloadFiles(folder.root.toOkioPath() / "downloads") }
     private val downloaded by lazy {
         RegistryDownloadedFiles(registry, files, testLocations("https://books.example"))
     }
@@ -57,9 +60,7 @@ class RegistryKeptPagesTest {
         registry.update(Book) { DownloadedBook(Book, listOf(record), Instant.fromEpochSeconds(0), lastOpenedAt = null) }
         files.bookDir(Book).deleteRecursively()
         record.files.filterNot { it.name in missing }.forEach { planned ->
-            val file = files.file(Book, record.format, planned.name)
-            checkNotNull(file.parentFile).mkdirs()
-            file.writeText("page ${planned.name}")
+            files.file(Book, record.format, planned.name).writeText("page ${planned.name}")
         }
     }
 
@@ -70,8 +71,8 @@ class RegistryKeptPagesTest {
         val pages = checkNotNull(downloaded.pages(Book, AlbumFile))
 
         assertThat(pages.count).isEqualTo(3)
-        assertThat(pages.file(0)).isEqualTo(File(files.bookDir(Book), "pages/0"))
-        assertThat(pages.file(2)).isEqualTo(File(files.bookDir(Book), "pages/2"))
+        assertThat(pages.file(0)).isEqualTo(files.bookDir(Book) / "pages" / "0")
+        assertThat(pages.file(2)).isEqualTo(files.bookDir(Book) / "pages" / "2")
         assertThat(pages.file(1).readText()).isEqualTo("page 1")
     }
 

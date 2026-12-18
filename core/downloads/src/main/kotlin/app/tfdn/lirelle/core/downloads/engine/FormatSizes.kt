@@ -7,6 +7,8 @@ import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.FilePlaces
+import app.tfdn.lirelle.core.downloads.store.fileSize
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 
 /**
  * The files [format] counts as its own among those [planned]: all of them, but for the narration the EPUB
@@ -49,8 +51,12 @@ internal class FormatSizes(
 ) {
     /** What the device has of [file] now. */
     fun seen(file: PlannedFile): FileSeen {
-        val whole = files.file(bookId, format, file.name).takeIf { it.isFile }?.length()
-        return FileSeen(whole ?: files.part(bookId, format, file.name).length(), whole ?: file.expectedBytes)
+        val target = files.file(bookId, format, file.name)
+        val whole = if (files.fileSystem.isRegularFile(target)) files.fileSystem.fileSize(target) else null
+        return FileSeen(
+            whole ?: files.fileSystem.fileSize(files.part(bookId, format, file.name)),
+            whole ?: file.expectedBytes,
+        )
     }
 
     /** The bytes on the device, of whole files and of those on their way. */

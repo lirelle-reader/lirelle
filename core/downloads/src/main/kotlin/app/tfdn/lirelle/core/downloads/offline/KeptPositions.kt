@@ -21,9 +21,9 @@ import app.tfdn.lirelle.core.reader.sync.NarrationStore
 import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.PositionStore
 import app.tfdn.lirelle.core.reader.sync.ownPosition
-import java.io.IOException
 import javax.inject.Inject
 import kotlin.time.Instant
+import okio.IOException
 
 /** Where the device keeps the positions it knows, and those it still has to send. */
 data class DevicePlaces @Inject constructor(

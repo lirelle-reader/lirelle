@@ -3,7 +3,6 @@ package app.tfdn.lirelle.core.audio.position
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +12,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
@@ -31,20 +31,19 @@ class ClosedProfileListeningTest {
     @Test
     fun `what is written once the profile closed is dropped quietly, and its folder is not made again`() =
         runBlocking<Unit> {
-            val folders = ProfileFolders(
-                File(folder.root, "files/p1").toOkioPath(),
-                File(folder.root, "cache/p1").toOkioPath(),
-            )
+            val root = folder.root.toOkioPath()
+            val folders = ProfileFolders(root / "files" / "p1", root / "cache" / "p1")
             val life = CoroutineScope(SupervisorJob())
             val dataStore = folders.newDataStore("listening", life)
             val store = DataStorePlaybackStore(dataStore)
             val outbox = DataStorePlaybackOutbox(dataStore)
             val sessions = DataStoreListeningSessionQueue(dataStore)
             store.put(samplePlayback())
-            assertThat(folders.dataStore("listening").toFile().isFile).isTrue()
+            assertThat(FileSystem.SYSTEM.metadataOrNull(folders.dataStore("listening"))?.isRegularFile).isTrue()
 
             life.coroutineContext.job.cancelAndJoin()
-            assertThat(folders.files.toFile().deleteRecursively()).isTrue()
+            FileSystem.SYSTEM.deleteRecursively(folders.files)
+            assertThat(FileSystem.SYSTEM.exists(folders.files)).isFalse()
 
             val failures = mutableListOf<Throwable>()
             val lasting =
@@ -57,6 +56,6 @@ class ClosedProfileListeningTest {
             }
 
             assertThat(failures).isEmpty()
-            assertThat(folders.files.toFile().exists()).isFalse()
+            assertThat(FileSystem.SYSTEM.exists(folders.files)).isFalse()
         }
 }

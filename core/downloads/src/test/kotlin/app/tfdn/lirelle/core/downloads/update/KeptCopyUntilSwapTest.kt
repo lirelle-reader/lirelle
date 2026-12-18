@@ -76,7 +76,7 @@ class KeptCopyUntilSwapTest {
     }
 
     private fun queueIn(scope: TestScope) =
-        QueueFixture(scope, checkNotNull(fixture.files.bookDir(TheBook).parentFile), server = ::planner)
+        QueueFixture(scope, checkNotNull(fixture.files.bookDir(TheBook).parent), server = ::planner)
 
     private fun keptTest(test: suspend QueueFixture.(TestScope) -> Unit) = runTest { queueIn(this).test(this) }
 

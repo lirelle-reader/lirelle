@@ -10,9 +10,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.OkHttpClient
+import okio.FileSystem
+import okio.Path.Companion.toPath
 import java.io.BufferedInputStream
 import java.io.Closeable
-import java.io.File
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -48,6 +49,7 @@ class CastMediaProxy(
     private val coverClient: OkHttpClient,
     private val downloaded: DownloadedFiles,
     private val scope: CoroutineScope,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : Closeable {
     private val token: String = randomHexToken()
     private val serverSocket: ServerSocket = ServerSocket(0, 0, bindAddress)
@@ -138,8 +140,8 @@ class CastMediaProxy(
 
     private fun serveAsset(output: OutputStream, asset: ProxyAsset, rangeHeader: String?, headOnly: Boolean) {
         val localFile = downloaded.audio(asset.remoteUrl)
-        if (localFile != null && localFile.isFile) {
-            serveLocalFile(output, localFile, asset.contentType, rangeHeader, headOnly)
+        if (localFile != null && fileSystem.metadataOrNull(localFile)?.isRegularFile == true) {
+            fileSystem.serveLocalFile(output, localFile, asset.contentType, rangeHeader, headOnly)
         } else {
             val req = RelayRequest(audioClient, asset.remoteUrl, asset.contentType, rangeHeader, headOnly, activeCalls)
             relayRemote(output, req)
@@ -152,9 +154,9 @@ class CastMediaProxy(
             writeHttpStatus(output, HttpNotFound, "Not Found")
             return
         }
-        val local = if (url.startsWith("file:")) runCatching { File(URI(url)) }.getOrNull() else null
-        if (local != null && local.isFile) {
-            serveLocalFile(output, local, guessImageType(local.name), rangeHeader = null, headOnly = headOnly)
+        val local = if (url.startsWith("file:")) runCatching { URI(url).path?.toPath() }.getOrNull() else null
+        if (local != null && fileSystem.metadataOrNull(local)?.isRegularFile == true) {
+            fileSystem.serveLocalFile(output, local, guessImageType(local.name), rangeHeader = null, headOnly)
         } else {
             val req = RelayRequest(coverClient, url, "image/jpeg", rangeHeader = null, headOnly, activeCalls)
             relayRemote(output, req)

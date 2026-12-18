@@ -2,7 +2,6 @@ package app.tfdn.lirelle.core.library
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -10,6 +9,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -19,11 +20,11 @@ class DataStoreLibraryPreferencesTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun file() = File(folder.root, "library.preferences_pb")
+    private fun file(): Path = folder.root.toOkioPath() / "library.preferences_pb"
 
-    private fun open(file: File): Pair<DataStoreLibraryPreferences, CoroutineScope> {
+    private fun open(file: Path): Pair<DataStoreLibraryPreferences, CoroutineScope> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return DataStoreLibraryPreferences(PreferenceDataStoreFactory.create(scope = scope) { file }) to scope
+        return DataStoreLibraryPreferences(PreferenceDataStoreFactory.createWithPath(scope = scope) { file }) to scope
     }
 
     @Test

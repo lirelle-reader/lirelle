@@ -4,8 +4,10 @@ import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.reader.archive.EpubCheckResult
 import app.tfdn.lirelle.core.reader.archive.EpubProblem
 import app.tfdn.lirelle.core.reader.archive.checkEpub
-import java.io.File
-import java.io.IOException
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.buffer
 
 /** What every PDF starts with. */
 private val PdfMark = "%PDF".toByteArray(Charsets.US_ASCII)
@@ -39,15 +41,15 @@ private val PictureBrands = listOf("avif", "avis", "heic", "heix", "hevc", "mif1
  * their first bytes. The other kinds are taken as they come: an audio file is the player's to judge, and a
  * Kindle book or a FictionBook the reader's.
  */
-internal fun FileKind.isKindOf(file: File): Boolean = when (this) {
+internal fun FileKind.isKindOf(file: Path, fileSystem: FileSystem = FileSystem.SYSTEM): Boolean = when (this) {
     FileKind.Epub -> isEpub(file)
-    FileKind.Pdf -> isPdf(file)
-    FileKind.Page -> isPicture(file)
+    FileKind.Pdf -> isPdf(fileSystem, file)
+    FileKind.Page -> isPicture(fileSystem, file)
     FileKind.Audio, FileKind.Book -> true
 }
 
 /** A protected EPUB is one: it is kept, and the reader says what it is when it opens it. */
-private fun isEpub(file: File): Boolean = when (val check = checkEpub(file)) {
+private fun isEpub(file: Path): Boolean = when (val check = checkEpub(file)) {
     EpubCheckResult.Ok -> true
     is EpubCheckResult.Refused -> check.problem == EpubProblem.Protected
 }
@@ -58,8 +60,8 @@ private fun isEpub(file: File): Boolean = when (val check = checkEpub(file)) {
  * reader says what it makes of it. What the server answers in the place of a picture, an error in text, is no
  * page.
  */
-private fun isPicture(file: File): Boolean = try {
-    val start = file.inputStream().use { it.readNBytes(PictureStart) }
+private fun isPicture(fileSystem: FileSystem, file: Path): Boolean = try {
+    val start = fileSystem.source(file).buffer().inputStream().use { it.readNBytes(PictureStart) }
     val webp = start.startsWith(RiffMark) && start.startsWith(WebpMark, at = WebpMarkAt)
     webp || isIsoPicture(start) || PictureMarks.any { start.startsWith(it) }
 } catch (_: IOException) {
@@ -73,8 +75,8 @@ private fun ByteArray.startsWith(mark: ByteArray, at: Int = 0): Boolean =
     size >= at + mark.size && mark.indices.all { this[at + it] == mark[it] }
 
 /** A protected PDF starts as any other: it is kept, and the page reader says what it is. */
-private fun isPdf(file: File): Boolean = try {
-    file.inputStream().use { it.readNBytes(PdfMark.size).contentEquals(PdfMark) }
+private fun isPdf(fileSystem: FileSystem, file: Path): Boolean = try {
+    fileSystem.source(file).buffer().inputStream().use { it.readNBytes(PdfMark.size).contentEquals(PdfMark) }
 } catch (_: IOException) {
     false
 }

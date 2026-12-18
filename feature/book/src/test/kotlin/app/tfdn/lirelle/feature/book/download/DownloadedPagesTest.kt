@@ -20,9 +20,9 @@ import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.core.testing.sampleComicDetail
 import app.tfdn.lirelle.feature.book.Openings
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import okio.Path
 import org.junit.Test
 
 class DownloadedPagesTest {
@@ -39,7 +39,7 @@ class DownloadedPagesTest {
 
         override suspend fun detail(bookId: BookId): BookDetail? = details[bookId]
         override suspend fun reading(bookId: BookId): KeptReading? = null
-        override fun coverFile(bookId: BookId): File? = null
+        override fun coverFile(bookId: BookId): Path? = null
         override suspend fun keepManifest(manifest: AudioManifest) = Unit
         override suspend fun manifest(bookId: BookId): AudioManifest? = null
         override suspend fun keepMap(bookId: BookId, fileId: FileId, version: String?): Boolean = false
