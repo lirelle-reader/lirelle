@@ -72,7 +72,13 @@ internal object KavitaNetworkProfileModule {
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
         @LongTransferOf(ServerKind.Kavita) patience: Interceptor,
-    ): KavitaReadingApi = KavitaReadingApi(newKtorClient(client.newBuilder().addInterceptor(patience).build(), json))
+    ): KavitaReadingApi = KavitaReadingApi(
+        newKtorClient(
+            client.newBuilder().addInterceptor(patience).build(),
+            json,
+            delegateRedirectsToOkHttp = true,
+        ),
+    )
 
     /** The account is read with the profile's client: a key the server refuses marks the profile there. */
     @Provides

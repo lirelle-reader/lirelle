@@ -35,6 +35,7 @@ internal fun kavitaUrl(serverUrl: String, vararg pathSegments: String): String =
  */
 internal suspend fun ByteReadChannel.textUpTo(most: Long): String? {
     val bytes = readBuffer(most + 1).readByteArray()
+    closedCause?.let { throw it }
     return if (bytes.size > most) null else bytes.decodeToString()
 }
 
