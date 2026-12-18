@@ -29,7 +29,7 @@ check_absent() {
 main_dirs=()
 while IFS= read -r dir; do
   main_dirs+=("$dir")
-done < <(find app core source feature -type d -path '*/src/main' -not -path 'core/testing/*' 2>/dev/null | sort)
+done < <(find app core source feature -type d \( -path '*/src/main' -o -path '*/src/commonMain' \) -not -path 'core/testing/*' 2>/dev/null | sort)
 
 check_absent "java.util.UUID -> use kotlin.uuid.Uuid" '^import java\.util\.UUID\b' "${main_dirs[@]}"
 check_absent "java.util.Base64 -> use kotlin.io.encoding.Base64" '^import java\.util\.Base64\b' "${main_dirs[@]}"
@@ -69,7 +69,7 @@ kmp_core_and_source_dirs=(
   core/designsystem/src/main
   core/downloads/src/main
   core/history/src/main
-  core/ids/src/main
+  core/ids/src/commonMain
   core/library/src/main
   core/network/src/main
   core/reader/src/main
@@ -87,7 +87,7 @@ check_absent_excluding_platform "Collator/Normalizer/NumberFormat/Locale -> use 
 
 # Lot 1B (complete): Okio file I/O migrated across all core/* (except core:ui) and source/*.
 okio_migrated_dirs=(
-  core/ids/src/main
+  core/ids/src/commonMain
   core/designsystem/src/main
   core/session/src/main
   core/network/src/main

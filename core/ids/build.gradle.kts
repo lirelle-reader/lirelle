@@ -1,29 +1,38 @@
 plugins {
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.kotlin.serialization)
-}
-
-android {
-    namespace = "app.tfdn.lirelle.core.ids"
-    compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt()) {
-            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
-        }
-    }
-
-    defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
-    }
 }
 
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
-}
 
-dependencies {
-    // The ids are @Serializable: their generated serializers are part of their public face.
-    api(libs.kotlinx.serialization.json)
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 
-    testImplementation(libs.junit)
-    testImplementation(libs.truth)
+    android {
+        namespace = "app.tfdn.lirelle.core.ids"
+        compileSdk {
+            version = release(libs.versions.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+            }
+        }
+        minSdk = libs.versions.minSdk.get().toInt()
+
+        withHostTest {}
+    }
+
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            // The ids are @Serializable: their generated serializers are part of their public face.
+            api(libs.kotlinx.serialization.json)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+    }
 }

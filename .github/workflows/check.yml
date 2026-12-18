@@ -72,7 +72,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/android-build
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest testAndroidHostTest
       - name: Reports
         if: failure()
         uses: actions/upload-artifact@v7
