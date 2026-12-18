@@ -45,6 +45,23 @@ check_absent "java.time.* in migrated core and source modules -> use kotlin.time
   source/kavita/src/main \
   source/audiobookshelf/src/main
 
+check_absent_excluding_platform() {
+  local label="$1"
+  local pattern="$2"
+  shift 2
+  local files=()
+  while IFS= read -r file; do
+    files+=("$file")
+  done < <(find "$@" -type f -name '*.kt' -not -path 'core/ids/src/main/kotlin/app/tfdn/lirelle/core/ids/platform/*' 2>/dev/null | sort)
+  if [ "${#files[@]}" -eq 0 ]; then
+    return
+  fi
+  if grep -HnE "$pattern" "${files[@]}"; then
+    echo "error: forbidden JVM-only API ($label) found in migrated sources." >&2
+    failed=1
+  fi
+}
+
 # Lot 1A-4: atomics, ConcurrentHashMap/CopyOnWriteArrayList/Collections, MessageDigest/SecureRandom, Collator/Normalizer/NumberFormat/Locale
 kmp_core_and_source_dirs=(
   core/audio/src/main
@@ -52,6 +69,7 @@ kmp_core_and_source_dirs=(
   core/designsystem/src/main
   core/downloads/src/main
   core/history/src/main
+  core/ids/src/main
   core/library/src/main
   core/network/src/main
   core/reader/src/main
@@ -62,10 +80,10 @@ kmp_core_and_source_dirs=(
   source/komga/src/main
 )
 
-check_absent "java.util.concurrent.atomic.* -> use kotlin.concurrent.atomics.*" '^import java\.util\.concurrent\.atomic\.' "${kmp_core_and_source_dirs[@]}"
-check_absent "ConcurrentHashMap/CopyOnWriteArrayList/Collections -> use PlatformConcurrentMap or stdlib" '^import java\.util\.(concurrent\.(ConcurrentHashMap|CopyOnWriteArrayList)|Collections)\b' "${kmp_core_and_source_dirs[@]}"
-check_absent "MessageDigest/SecureRandom -> use core.ids.platform.PlatformCrypto" '^import java\.security\.(MessageDigest|SecureRandom)\b' "${kmp_core_and_source_dirs[@]}"
-check_absent "Collator/Normalizer/NumberFormat/Locale -> use core.ids.platform.PlatformText or stdlib" '^import java\.(text\.(Collator|Normalizer|NumberFormat)|util\.Locale)\b' "${kmp_core_and_source_dirs[@]}"
+check_absent_excluding_platform "java.util.concurrent.atomic.* -> use kotlin.concurrent.atomics.*" '^import java\.util\.concurrent\.atomic\.' "${kmp_core_and_source_dirs[@]}"
+check_absent_excluding_platform "ConcurrentHashMap/CopyOnWriteArrayList/Collections -> use PlatformConcurrentMap or stdlib" '^import java\.util\.(concurrent\.(ConcurrentHashMap|CopyOnWriteArrayList)|Collections)\b' "${kmp_core_and_source_dirs[@]}"
+check_absent_excluding_platform "MessageDigest/SecureRandom -> use core.ids.platform.PlatformCrypto" '^import java\.security\.(MessageDigest|SecureRandom)\b' "${kmp_core_and_source_dirs[@]}"
+check_absent_excluding_platform "Collator/Normalizer/NumberFormat/Locale -> use core.ids.platform.PlatformText or stdlib" '^import java\.(text\.(Collator|Normalizer|NumberFormat)|util\.Locale)\b' "${kmp_core_and_source_dirs[@]}"
 
 if [ "$failed" -ne 0 ]; then
   exit 1
