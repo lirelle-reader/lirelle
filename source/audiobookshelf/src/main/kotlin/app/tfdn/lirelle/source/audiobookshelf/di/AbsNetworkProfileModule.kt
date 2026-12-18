@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.network.SessionAuthorizer
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.network.di.PublicClient
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
@@ -17,11 +18,10 @@ import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.audiobookshelf.comics.NoAbsPages
 import app.tfdn.lirelle.source.audiobookshelf.downloads.AbsDownloadLocations
 import app.tfdn.lirelle.source.audiobookshelf.downloads.AbsDownloadRefusals
-import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryApi
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryClient
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsAccountApi
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsAccountPictures
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsAccountRepository
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsFilePatience
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
@@ -54,14 +54,14 @@ internal object AbsNetworkProfileModule {
 
     @Provides
     @ProfileScoped
-    fun accountApi(@AuthenticatedClient client: OkHttpClient): AbsApis<AbsAccountApi> =
-        AbsApis(client, AbsJson, AbsAccountApi::class.java)
+    fun accountApi(@AuthenticatedClient client: OkHttpClient): AbsAccountApi =
+        AbsAccountApi(newKtorClient(client, AbsJson, delegateRedirectsToOkHttp = true))
 
     /** The library's routes, on the profile's client: its token goes with each call, and is renewed. */
     @Provides
     @ProfileScoped
-    fun libraryApi(@AuthenticatedClient client: OkHttpClient): AbsApis<AbsLibraryApi> =
-        AbsApis(client, AbsJson, AbsLibraryApi::class.java)
+    fun libraryApi(@AuthenticatedClient client: OkHttpClient): AbsLibraryClient =
+        AbsLibraryClient(newKtorClient(client, AbsJson, delegateRedirectsToOkHttp = true))
 
     /**
      * The ebooks' files, on the profile's client with Audiobookshelf's patience for long transfers: a whole ebook can
@@ -72,14 +72,15 @@ internal object AbsNetworkProfileModule {
     fun ebookFileApi(
         @AuthenticatedClient client: OkHttpClient,
         @LongTransferOf(ServerKind.Audiobookshelf) patience: Interceptor,
-    ): AbsApis<AbsEbookFileApi> =
-        AbsApis(client.newBuilder().addInterceptor(patience).build(), AbsJson, AbsEbookFileApi::class.java)
+    ): AbsEbookFileApi = AbsEbookFileApi(
+        newKtorClient(client.newBuilder().addInterceptor(patience).build(), AbsJson, delegateRedirectsToOkHttp = true),
+    )
 
     /** The account is read with the profile's client: a session the server refuses to renew marks the profile there. */
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Audiobookshelf)
-    fun accountRepository(session: ProfileSession, api: AbsApis<AbsAccountApi>): AccountRepository =
+    fun accountRepository(session: ProfileSession, api: AbsAccountApi): AccountRepository =
         AbsAccountRepository(session, api, AbsErrors())
 
     @Provides

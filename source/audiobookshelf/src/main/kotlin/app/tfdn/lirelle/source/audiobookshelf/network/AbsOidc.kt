@@ -7,12 +7,13 @@ import app.tfdn.lirelle.core.network.OidcStart
 import app.tfdn.lirelle.core.network.Pkce
 import app.tfdn.lirelle.core.session.PendingOidcRequest
 import app.tfdn.lirelle.core.session.PendingOidcStore
+import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginDto
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import retrofit2.HttpException
-import retrofit2.Response
 
 /** What the app calls Audiobookshelf's one identity provider: the server's own route names it so. */
 internal const val ProviderSlug = "openid"
@@ -38,7 +39,7 @@ private const val BadRequest = 400
  */
 internal class AbsOidc(
     private val pendingOidc: PendingOidcStore,
-    private val api: AbsApis<AbsOidcApi>,
+    private val api: AbsOidcApi,
     private val errors: AbsErrors,
     private val profiles: AbsProfiles,
     private val now: () -> Instant,
@@ -65,11 +66,11 @@ internal class AbsOidc(
 
     /** The first call returning to [address]; null when the server does not allow that address. */
     private suspend fun firstCall(serverUrl: String, address: String, state: String, challenge: String): Begun? {
-        val answer = api.forServer(serverUrl).begin("code", challenge, "S256", address, state)
-        return when (answer.code()) {
+        val answer = api.begin(serverUrl, challenge, address, state)
+        return when (answer.status.value) {
             Found -> begun(answer, address, state)
             BadRequest -> null
-            else -> throw HttpException(answer)
+            else -> throw AbsHttpException(answer.status.value)
         }
     }
 
@@ -90,9 +91,9 @@ internal class AbsOidc(
             return ApiResult.Failure(ApiError.OidcRefused)
         }
         return errors.call(AbsCall.OidcExchange) {
-            val login = api.forServer(pending.serverUrl)
-                .exchange(pending.state, answer.code, pending.codeVerifier, pending.cookies)
-                .answer()
+            val login: AbsLoginDto = api
+                .exchange(pending.serverUrl, pending.state, answer.code, pending.codeVerifier, pending.cookies)
+                .bodyOrThrow()
             profiles.save(pending.serverUrl, login.user)
         }
     }
@@ -128,11 +129,11 @@ private class Begun(val providerPage: String, val address: String, val cookies: 
  * otherwise — and carry the state sent, which the provider brings back; the cookies must be there, or the code could
  * not be exchanged: the user would sign in at the provider for nothing.
  */
-private fun begun(answer: Response<Unit>, address: String, state: String): Begun {
-    val location = answer.headers()["Location"]
+private fun begun(answer: HttpResponse, address: String, state: String): Begun {
+    val location = answer.headers[HttpHeaders.Location]
     val page = location?.toHttpUrlOrNull()
     // Names and values only: what the server says of them is for a browser to read.
-    val cookies = answer.headers().values("Set-Cookie")
+    val cookies = answer.headers.getAll(HttpHeaders.SetCookie).orEmpty()
         .map { it.substringBefore(';').trim() }
         .filter { it.indexOf('=') > 0 }
     val refusal = when {

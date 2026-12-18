@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.source.audiobookshelf.testing
 
 import app.tfdn.lirelle.core.ids.FileId
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFiles
@@ -49,10 +49,12 @@ internal val ReadingNow: Instant = Instant.parse("2026-11-29T10:00:00.250Z")
 internal class ReadingRig(server: MockWebServer) {
     val browse = BrowseRig(server)
     val sights = MemoryEbookSights()
-    val files = AbsApis(
-        profileClient(FakeProfileSession(absSession(server.serverUrl))),
-        AbsJson,
-        AbsEbookFileApi::class.java,
+    val files = AbsEbookFileApi(
+        newKtorClient(
+            profileClient(FakeProfileSession(absSession(server.serverUrl))),
+            AbsJson,
+            delegateRedirectsToOkHttp = true,
+        ),
     )
     var now: Instant = ReadingNow
     val reader = restarted()

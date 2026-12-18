@@ -31,12 +31,10 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.seriesPath
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
-import okhttp3.ResponseBody.Companion.toResponseBody
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsHttpException
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import retrofit2.HttpException
-import retrofit2.Response
 
 private const val Adams = "12e39226-c963-4028-9146-db276d8a0f05"
 private const val H2g2 = "4c18e748-4cde-4876-8cac-4d20a40e0da7"
@@ -136,5 +134,5 @@ class AbsLibraryTest {
         assertThat(library.errorOf(httpError(503))).isEqualTo(ApiError.ServerFailed)
     }
 
-    private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "Forbidden".toResponseBody()))
+    private fun httpError(code: Int) = AbsHttpException(code)
 }

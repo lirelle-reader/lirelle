@@ -15,13 +15,13 @@ import app.tfdn.lirelle.core.session.profile.ProfileSession
  */
 internal class AbsAccountRepository(
     private val session: ProfileSession,
-    private val api: AbsApis<AbsAccountApi>,
+    private val api: AbsAccountApi,
     private val errors: AbsErrors,
 ) : AccountRepository {
 
     override suspend fun account(): ApiResult<AccountInfo> = errors.call(AbsCall.Authenticated) {
         val serverUrl = session.session.value.serverUrl
-        val user = api.forServer(serverUrl).me().toProfile()
+        val user = api.me(serverUrl).toProfile()
         session.updateUser(user)
         AccountInfo(
             name = user.name,
@@ -33,6 +33,6 @@ internal class AbsAccountRepository(
     }
 
     override suspend fun refreshAccount(): ApiResult<Unit> = errors.call(AbsCall.Authenticated) {
-        session.updateUser(api.forServer(session.session.value.serverUrl).me().toProfile())
+        session.updateUser(api.me(session.session.value.serverUrl).toProfile())
     }
 }

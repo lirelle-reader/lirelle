@@ -2,7 +2,9 @@ package app.tfdn.lirelle.source.audiobookshelf.network
 
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.kindAndFrames
+import io.ktor.http.isSuccess
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -31,12 +33,14 @@ internal class AbsLogout(
     private val log: () -> NetworkLog = { NetworkDiagnostics.log },
 ) {
 
-    private val api = AbsApis(
-        absSignInClient(publicClient).newBuilder()
-            .callTimeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .build(),
-        AbsJson,
-        AbsPublicApi::class.java,
+    private val api = AbsPublicApi(
+        newKtorClient(
+            absSignInClient(publicClient).newBuilder()
+                .callTimeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                .build(),
+            AbsJson,
+            delegateRedirectsToOkHttp = true,
+        ),
     )
 
     /**
@@ -48,9 +52,8 @@ internal class AbsLogout(
     suspend fun close(serverUrl: String, refreshToken: String) {
         withContext(NonCancellable) {
             val failure = runCatching {
-                val answer = api.forServer(serverUrl).logout(refreshToken)
-                answer.errorBody()?.close()
-                if (!answer.isSuccessful) log().warn("Audiobookshelf session not closed: ${answer.code()}")
+                val answer = api.logout(serverUrl, refreshToken)
+                if (!answer.status.isSuccess()) log().warn("Audiobookshelf session not closed: ${answer.status.value}")
             }.exceptionOrNull() ?: return@withContext
             // Nothing the logout throws may hide why it was made; a cancellation and what is no exception go on.
             if (failure is CancellationException || failure !is Exception) throw failure

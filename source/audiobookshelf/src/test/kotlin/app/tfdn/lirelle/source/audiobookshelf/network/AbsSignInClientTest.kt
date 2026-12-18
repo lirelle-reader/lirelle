@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.audiobookshelf.network
 
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginRequest
 import app.tfdn.lirelle.source.audiobookshelf.testing.bodyText
 import app.tfdn.lirelle.source.audiobookshelf.testing.enqueueDone
@@ -9,6 +10,7 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.pathText
 import app.tfdn.lirelle.source.audiobookshelf.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -42,7 +44,7 @@ class AbsSignInClientTest {
         abs.start()
         elsewhere.start()
         client = absSignInClient(OkHttpClient())
-        api = AbsApis(client, AbsJson, AbsPublicApi::class.java).forServer(abs.serverUrl)
+        api = AbsPublicApi(newKtorClient(client, AbsJson, delegateRedirectsToOkHttp = true))
     }
 
     @After
@@ -98,7 +100,7 @@ class AbsSignInClientTest {
             abs.redirectTo(elsewhere, "/login", code)
             elsewhere.enqueueJson(loginJson())
 
-            val answer = runCatching { api.login(AbsLoginRequest("ann", "s3cr3t-p4ssw0rd")) }
+            val answer = runCatching { api.login(abs.serverUrl, AbsLoginRequest("ann", "s3cr3t-p4ssw0rd")) }
 
             assertWithMessage("$code").that(answer.exceptionOrNull()).isInstanceOf(IOException::class.java)
             assertThat(answer.exceptionOrNull()?.message.orEmpty()).doesNotContain("s3cr3t-p4ssw0rd")
@@ -113,7 +115,7 @@ class AbsSignInClientTest {
         abs.redirectTo(elsewhere, "/logout")
         elsewhere.enqueueDone()
 
-        val answer = runCatching { api.logout("r3fr35h") }
+        val answer = runCatching { api.logout(abs.serverUrl, "r3fr35h") }
 
         assertThat(answer.exceptionOrNull()).isInstanceOf(IOException::class.java)
         assertThat(elsewhere.requestCount).isEqualTo(0)
@@ -124,9 +126,9 @@ class AbsSignInClientTest {
         abs.redirectTo(abs, "/audiobookshelf/login")
         abs.enqueueJson(loginJson())
 
-        val answer = api.login(AbsLoginRequest("ann", "s3cr3t-p4ssw0rd"))
+        val answer = api.login(abs.serverUrl, AbsLoginRequest("ann", "s3cr3t-p4ssw0rd"))
 
-        assertThat(answer.isSuccessful).isTrue()
+        assertThat(answer.status.isSuccess()).isTrue()
         abs.takeRequest()
         val followed = abs.takeRequest()
         assertThat(followed.pathText()).isEqualTo("/audiobookshelf/login")
@@ -153,9 +155,9 @@ class AbsSignInClientTest {
      */
     @Test
     fun `the code exchange and the renewal are not replayed by OkHttp`() {
-        val oidc = absOidcApi(OkHttpClient()).client
+        val oidc = absOidcClient(OkHttpClient())
         assertThat(oidc.retryOnConnectionFailure).isFalse()
         assertThat(oidc.followRedirects).isFalse()
-        assertThat(absRefreshApi(OkHttpClient()).client.retryOnConnectionFailure).isFalse()
+        assertThat(absRefreshClient(OkHttpClient()).retryOnConnectionFailure).isFalse()
     }
 }

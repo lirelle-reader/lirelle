@@ -1,12 +1,17 @@
 package app.tfdn.lirelle.source.audiobookshelf.reading
 
 import app.tfdn.lirelle.core.library.model.DownloadProgress
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsHttpException
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.contentLength
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import okhttp3.ResponseBody
 import okio.IOException
 
 private const val BlockBytes = 64 * 1024
@@ -24,29 +29,33 @@ internal object AbsEbookDownload {
     /** The ebook of [itemId], asked through [api], the profile's client for long transfers. */
     suspend fun fetch(
         api: AbsEbookFileApi,
+        serverUrl: String,
         itemId: String,
         sink: OutputStream,
         onProgress: (DownloadProgress) -> Unit,
     ) {
-        // Closed whatever happens, a cancellation before the copy starts included.
-        api.ebook(itemId).use { body -> withContext(Dispatchers.IO) { copy(body, sink, onProgress) } }
+        api.streamEbook(serverUrl, itemId) { response ->
+            if (!response.status.isSuccess()) throw AbsHttpException(response.status.value)
+            withContext(Dispatchers.IO) { copy(response, sink, onProgress) }
+        }
     }
 
     /** [onProgress] counts the bytes of the body as they come, against its length when the server says it. */
-    private suspend fun copy(body: ResponseBody, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
-        val total = body.contentLength().takeIf { it >= 0 }
-        val source = body.byteStream()
+    private suspend fun copy(response: HttpResponse, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
+        val total = response.contentLength()?.takeIf { it >= 0 }
+        val channel = response.bodyAsChannel()
         val block = ByteArray(BlockBytes)
         var copied = 0L
         onProgress(DownloadProgress(copied, total))
         while (true) {
             currentCoroutineContext().ensureActive()
-            val read = source.read(block)
+            val read = channel.readAvailable(block)
             if (read < 0) break
             onDevice { sink.write(block, 0, read) }
             copied += read
             onProgress(DownloadProgress(copied, total))
         }
+        channel.closedCause?.let { throw it }
         onDevice { sink.flush() }
     }
 

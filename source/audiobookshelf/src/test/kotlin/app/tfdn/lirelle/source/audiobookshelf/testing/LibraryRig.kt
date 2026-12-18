@@ -1,9 +1,9 @@
 package app.tfdn.lirelle.source.audiobookshelf.testing
 
 import app.tfdn.lirelle.core.network.AuthHeader
-import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryApi
+import app.tfdn.lirelle.core.network.newKtorClient
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryClient
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsTokenRefresher
@@ -20,8 +20,11 @@ import okhttp3.OkHttpClient
 internal fun libraryServer(
     server: MockWebServer,
     session: FakeProfileSession = FakeProfileSession(absSession(server.serverUrl)),
-): AbsProfileServer =
-    AbsProfileServer(session, AbsApis(profileClient(session), AbsJson, AbsLibraryApi::class.java), AbsErrors())
+): AbsProfileServer = AbsProfileServer(
+    session,
+    AbsLibraryClient(newKtorClient(profileClient(session), AbsJson, delegateRedirectsToOkHttp = true)),
+    AbsErrors(),
+)
 
 /** The profile's client as the source sees it: what the authorizer of [session] gives goes with each call. */
 internal fun profileClient(session: FakeProfileSession): OkHttpClient {

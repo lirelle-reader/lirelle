@@ -47,7 +47,7 @@ class AbsProbeTest {
     fun setUp() {
         server.start()
         url = server.serverUrl
-        probe = AbsProbe(AbsApis(OkHttpClient(), AbsJson, AbsPublicApi::class.java), AbsErrors())
+        probe = AbsProbe(AbsPublicApi(absProbeClient(OkHttpClient())), AbsErrors())
     }
 
     @After

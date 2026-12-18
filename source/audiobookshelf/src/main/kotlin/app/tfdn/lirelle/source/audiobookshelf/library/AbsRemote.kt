@@ -6,10 +6,9 @@ import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsLibraryDto
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsCall
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
-import retrofit2.HttpException
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsHttpException
 
 /** The routes of the profile's server, and how its items become the app's books. */
 internal class AbsRemote(val api: AbsLibraryApi, val books: AbsBooks) {
@@ -32,7 +31,7 @@ internal class AbsRemote(val api: AbsLibraryApi, val books: AbsBooks) {
  */
 internal class AbsProfileServer(
     private val session: ProfileSession,
-    private val apis: AbsApis<AbsLibraryApi>,
+    private val apis: AbsLibraryClient,
     private val errors: AbsErrors,
 ) {
 
@@ -55,7 +54,7 @@ internal class AbsProfileServer(
      */
     suspend fun <T> loaded(block: suspend (AbsRemote) -> T): T = try {
         block(remote())
-    } catch (exception: HttpException) {
+    } catch (exception: AbsHttpException) {
         throw ApiErrorException(errors.map(exception, AbsCall.Authenticated))
     }
 
@@ -80,8 +79,8 @@ internal class AbsProfileServer(
  */
 internal suspend fun <T> unlessLibraryGone(block: suspend () -> T): T? = try {
     block()
-} catch (exception: HttpException) {
-    if (exception.code() != Forbidden && exception.code() != NotThere) throw exception
+} catch (exception: AbsHttpException) {
+    if (exception.code != Forbidden && exception.code != NotThere) throw exception
     null
 }
 

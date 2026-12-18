@@ -9,7 +9,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsRemote
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsMediaProgressDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.dto.AbsProgressWriteDto
-import app.tfdn.lirelle.source.audiobookshelf.network.answer
+import app.tfdn.lirelle.source.audiobookshelf.network.bodyOrThrow
 import kotlin.time.Instant
 
 /** What the server answers for a record the account does not have yet. */
@@ -58,8 +58,8 @@ private fun AbsMediaProgressDto.with(sent: AbsProgressWriteDto) = copy(
 /** The account's record of the item [itemId]; null when it has none (404). */
 internal suspend fun AbsRemote.progressOrNull(itemId: String): AbsMediaProgressDto? {
     val answer = api.progress(itemId)
-    if (answer.code() == NotThere) return null.also { answer.errorBody()?.close() }
-    return answer.answer()
+    if (answer.status.value == NotThere) return null
+    return answer.bodyOrThrow()
 }
 
 /**

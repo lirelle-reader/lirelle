@@ -4,11 +4,14 @@ import app.tfdn.lirelle.core.network.AuthHeader
 import app.tfdn.lirelle.core.network.SessionAuthorizer
 import app.tfdn.lirelle.core.network.isOnServer
 import app.tfdn.lirelle.core.network.neverReachedServer
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRefreshDto
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRenewedDto
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.isSuccess
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import java.util.concurrent.TimeUnit
@@ -20,7 +23,6 @@ import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okio.IOException
-import retrofit2.Response
 
 /** How long one attempt of a renewal may take, from its connection to its last byte. */
 private const val RefreshCallTimeoutSeconds = 8L
@@ -31,14 +33,13 @@ private const val RefreshCallTimeoutSeconds = 8L
  * (`retryOnConnectionFailure`), since [AbsTokenRefresher] decides alone when a token is sent again; and each attempt
  * short, so that the second one starts while the server still answers a replayed token.
  */
-internal fun absRefreshApi(publicClient: OkHttpClient): AbsApis<AbsPublicApi> = AbsApis(
-    absSignInClient(publicClient).newBuilder()
-        .retryOnConnectionFailure(false)
-        .callTimeout(RefreshCallTimeoutSeconds, TimeUnit.SECONDS)
-        .build(),
-    AbsJson,
-    AbsPublicApi::class.java,
-)
+internal fun absRefreshClient(publicClient: OkHttpClient): OkHttpClient = absSignInClient(publicClient).newBuilder()
+    .retryOnConnectionFailure(false)
+    .callTimeout(RefreshCallTimeoutSeconds, TimeUnit.SECONDS)
+    .build()
+
+internal fun absRefreshApi(publicClient: OkHttpClient): AbsPublicApi =
+    AbsPublicApi(newKtorClient(absRefreshClient(publicClient), AbsJson, delegateRedirectsToOkHttp = true))
 
 /** How long before it expires an access token is renewed: a request sent with it must still find it good. */
 private const val ExpiryMarginSeconds = 60L
@@ -82,7 +83,7 @@ private const val BearerPrefix = "Bearer "
  */
 internal class AbsTokenRefresher(
     private val session: ProfileSession,
-    private val api: AbsApis<AbsPublicApi>,
+    private val api: AbsPublicApi,
     private val now: () -> Instant,
 ) : SessionAuthorizer {
     private val mutex = Mutex()
@@ -157,11 +158,8 @@ internal class AbsTokenRefresher(
      */
     private suspend fun attempt(serverUrl: String, current: Credential.RotatingTokens): Tokens? {
         val answer = send(serverUrl, current.tokens.refreshToken)
-        // What a refusal says in its body is never read.
-        answer.errorBody()?.close()
-        if (!answer.isSuccessful) return refused(answer.code(), current)
-        val renewed = answer.body()?.user?.toTokens(previous = current.tokens)
-            ?: throw MayHaveRotated("Token renewal returned no answer to read")
+        if (!answer.status.isSuccess()) return refused(answer.status.value, current)
+        val renewed = readRenewed(answer).user.toTokens(previous = current.tokens)
         session.updateCredential(current.copy(tokens = renewed), replacing = current)
         return signedInSince(current) ?: renewed
     }
@@ -169,13 +167,11 @@ internal class AbsTokenRefresher(
     /**
      * The call to `auth/refresh` with [refreshToken], and its answer, whatever its status.
      *
-     * @throws MayHaveRotated when no answer came, or one that cannot be read, after the server may have had it.
+     * @throws MayHaveRotated when no answer came after the server may have had it.
      * @throws IOException when the connection was never made: nothing was sent.
      */
-    private suspend fun send(serverUrl: String, refreshToken: String): Response<AbsRefreshDto> = try {
-        api.forServer(serverUrl).refresh(refreshToken)
-    } catch (exception: SerializationException) {
-        throw MayHaveRotated("Token renewal returned an unreadable answer", exception)
+    private suspend fun send(serverUrl: String, refreshToken: String): HttpResponse = try {
+        api.refresh(serverUrl, refreshToken)
     } catch (exception: IOException) {
         throw if (exception.neverReachedServer()) exception else MayHaveRotated("No answer to the renewal", exception)
     }
@@ -230,6 +226,17 @@ private fun usable(credential: Credential, signInNeeded: Boolean): Credential.Ro
     if (signInNeeded) throw IOException("The session needs a sign-in: nothing is asked in its name")
     return credential as? Credential.RotatingTokens
         ?: throw IOException("The session holds no Audiobookshelf tokens: nothing is asked in its name")
+}
+
+/** Deserialises a 2xx renewal answer; any unreadable or broken body may have rotated the refresh token. */
+private suspend fun readRenewed(answer: HttpResponse): AbsRefreshDto = try {
+    answer.bodyOrThrow()
+} catch (exception: AbsHttpException) {
+    throw MayHaveRotated("Token renewal returned no answer to read", exception)
+} catch (exception: SerializationException) {
+    throw MayHaveRotated("Token renewal returned an unreadable answer", exception)
+} catch (exception: IOException) {
+    throw MayHaveRotated("No answer to the renewal", exception)
 }
 
 /** A renewal that may have reached the server, and rotated the refresh token, without its answer giving the new one. */

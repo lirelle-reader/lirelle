@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.network.AccountInfo
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.AuthHeader
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.source.audiobookshelf.testing.Ann
 import app.tfdn.lirelle.source.audiobookshelf.testing.AnnId
@@ -56,7 +57,11 @@ class AbsAccountRepositoryTest {
         session = FakeProfileSession(absSession(url).copy(user = UserProfile(AnnId, "old", "old", null)))
         val authorizer = AbsTokenRefresher(session, absRefreshApi(OkHttpClient())) { SignedInAt }
         val client = OkHttpClient.Builder().addInterceptor(bearing(authorizer)).build()
-        account = AbsAccountRepository(session, AbsApis(client, AbsJson, AbsAccountApi::class.java), AbsErrors())
+        account = AbsAccountRepository(
+            session,
+            AbsAccountApi(newKtorClient(client, AbsJson, delegateRedirectsToOkHttp = true)),
+            AbsErrors(),
+        )
     }
 
     @After

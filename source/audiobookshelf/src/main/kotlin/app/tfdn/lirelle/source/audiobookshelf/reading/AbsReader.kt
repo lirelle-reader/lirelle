@@ -22,7 +22,6 @@ import app.tfdn.lirelle.source.audiobookshelf.library.absId
 import app.tfdn.lirelle.source.audiobookshelf.library.absItemFile
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsNextVolume
 import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import java.io.OutputStream
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -44,7 +43,7 @@ internal class AbsReader(
     private val server: AbsProfileServer,
     progress: AbsProgress,
     sights: AbsEbookSightStore,
-    private val files: AbsApis<AbsEbookFileApi>,
+    private val files: AbsEbookFileApi,
     now: () -> Instant = Clock.System::now,
 ) : ReaderRepository {
 
@@ -126,7 +125,7 @@ internal class AbsReader(
     ): ApiResult<Unit> {
         val file = fileId.absItemFile() ?: return NotFound
         return server.call {
-            AbsEbookDownload.fetch(files.forServer(server.serverUrl()), file.itemId, sink, onProgress)
+            AbsEbookDownload.fetch(files, server.serverUrl(), file.itemId, sink, onProgress)
         }
     }
 }

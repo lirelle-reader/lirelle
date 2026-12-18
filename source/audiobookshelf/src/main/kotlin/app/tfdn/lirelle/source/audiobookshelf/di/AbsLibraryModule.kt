@@ -31,7 +31,6 @@ import app.tfdn.lirelle.source.audiobookshelf.listening.AbsAudio
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsBookmarks
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightStore
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsReader
@@ -108,7 +107,7 @@ internal object AbsLibraryModule {
         server: AbsProfileServer,
         progress: AbsProgress,
         sights: AbsEbookSightStore,
-        files: AbsApis<AbsEbookFileApi>,
+        files: AbsEbookFileApi,
     ): ReaderRepository = AbsReader(server, progress, sights, files)
 
     @Provides

@@ -17,115 +17,179 @@ import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsSeriesDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsSeriesPageDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsShelfDto
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsListeningApi
-import app.tfdn.lirelle.source.audiobookshelf.network.MeRoute
+import app.tfdn.lirelle.source.audiobookshelf.listening.KtorAbsListeningApi
+import app.tfdn.lirelle.source.audiobookshelf.network.absUrl
+import app.tfdn.lirelle.source.audiobookshelf.network.bodyOrThrow
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsReadingApi
-import retrofit2.http.GET
-import retrofit2.http.Path
-import retrofit2.http.Query
-import retrofit2.http.QueryMap
+import app.tfdn.lirelle.source.audiobookshelf.reading.KtorAbsReadingApi
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+
+/** Binds the profile's Ktor [client] to the server address currently held by the profile session. */
+internal class AbsLibraryClient(private val client: HttpClient) {
+    fun forServer(serverUrl: String): AbsLibraryApi = AbsLibraryApi(client, serverUrl)
+}
 
 /**
  * Audiobookshelf's routes the library reads, relative to the server's address. A list is asked by page, the first
  * being 0, and says its total in its answer; `limit=0` asks for a whole list of items or collections, never of
  * series (the server answers none). Home's shelves, the search and the genres are in [AbsBrowseApi], what listening
- * reads and writes in [AbsListeningApi], what reading writes in [AbsReadingApi], which it extends.
+ * reads and writes in [AbsListeningApi], what reading writes in [AbsReadingApi], which it implements.
  */
-internal interface AbsLibraryApi : AbsBrowseApi, AbsListeningApi, AbsReadingApi {
+internal class AbsLibraryApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) : AbsBrowseApi by KtorAbsBrowseApi(client, serverUrl),
+    AbsListeningApi by KtorAbsListeningApi(client, serverUrl),
+    AbsReadingApi by KtorAbsReadingApi(client, serverUrl) {
 
-    @GET("api/libraries")
-    suspend fun libraries(): AbsLibrariesDto
+    suspend fun libraries(): AbsLibrariesDto =
+        client.get(absUrl(serverUrl, "api", "libraries")).bodyOrThrow()
 
     /** A page of a library's items, by [sort] (`addedAt`, `media.metadata.title`…), [desc] 1 for descending. */
-    @GET("api/libraries/{libraryId}/items")
     suspend fun items(
-        @Path("libraryId") libraryId: String,
-        @Query("limit") limit: Int,
-        @Query("page") page: Int,
-        @Query("sort") sort: String,
-        @Query("desc") desc: Int,
-    ): AbsItemsPageDto
+        libraryId: String,
+        limit: Int,
+        page: Int,
+        sort: String,
+        desc: Int,
+    ): AbsItemsPageDto = client.get(absUrl(serverUrl, "api", "libraries", libraryId, "items")) {
+        parameter("limit", limit)
+        parameter("page", page)
+        parameter("sort", sort)
+        parameter("desc", desc)
+    }.bodyOrThrow()
 
     /**
      * A page of a library's items of one group, [filter] `genres.<base64>`, `series.<base64>` or `authors.<base64>`,
      * in the [order] given, if any: `sort` (`sequence` for a series) and `desc` (1 for descending), as
-     * [AbsBookSorts.serverOrder] says them. The filter goes as it is given and Retrofit escapes it: a `+` of the
+     * [AbsBookSorts.serverOrder] says them. The filter goes as it is given and Ktor percent-encodes it: a `+` of the
      * base64 is sent `%2B`, which the server would otherwise read as a space.
      */
-    @GET("api/libraries/{libraryId}/items")
     suspend fun groupItems(
-        @Path("libraryId") libraryId: String,
-        @Query("filter") filter: String,
-        @Query("limit") limit: Int,
-        @Query("page") page: Int,
-        @QueryMap order: Map<String, String> = emptyMap(),
-    ): AbsItemsPageDto
+        libraryId: String,
+        filter: String,
+        limit: Int,
+        page: Int,
+        order: Map<String, String> = emptyMap(),
+    ): AbsItemsPageDto = client.get(absUrl(serverUrl, "api", "libraries", libraryId, "items")) {
+        parameter("filter", filter)
+        parameter("limit", limit)
+        parameter("page", page)
+        order.forEach { (key, value) -> parameter(key, value) }
+    }.bodyOrThrow()
 
     /** A whole item, its authors and series linked. 403 for an item the account may not see. */
-    @GET("api/items/{itemId}")
-    suspend fun item(@Path("itemId") itemId: String, @Query("expanded") expanded: Int = 1): AbsItemDto
+    suspend fun item(itemId: String, expanded: Int = 1): AbsItemDto =
+        client.get(absUrl(serverUrl, "api", "items", itemId)) {
+            parameter("expanded", expanded)
+        }.bodyOrThrow()
 
     /** The account's progress, all of it, with the rest of the account. */
-    @GET(MeRoute)
-    suspend fun me(): AbsMeDto
+    suspend fun me(): AbsMeDto =
+        client.get(absUrl(serverUrl, "api", "me")).bodyOrThrow()
 
     /** A page of a library's series; [limit] never 0. */
-    @GET("api/libraries/{libraryId}/series")
     suspend fun series(
-        @Path("libraryId") libraryId: String,
-        @Query("limit") limit: Int,
-        @Query("page") page: Int,
-        @Query("sort") sort: String = "name",
-    ): AbsSeriesPageDto
+        libraryId: String,
+        limit: Int,
+        page: Int,
+        sort: String = "name",
+    ): AbsSeriesPageDto = client.get(absUrl(serverUrl, "api", "libraries", libraryId, "series")) {
+        parameter("limit", limit)
+        parameter("page", page)
+        parameter("sort", sort)
+    }.bodyOrThrow()
 
-    @GET("api/series/{seriesId}")
-    suspend fun oneSeries(@Path("seriesId") seriesId: String): AbsSeriesDto
+    suspend fun oneSeries(seriesId: String): AbsSeriesDto =
+        client.get(absUrl(serverUrl, "api", "series", seriesId)).bodyOrThrow()
 
-    @GET("api/libraries/{libraryId}/authors")
-    suspend fun authors(@Path("libraryId") libraryId: String): AbsAuthorsDto
+    suspend fun authors(libraryId: String): AbsAuthorsDto =
+        client.get(absUrl(serverUrl, "api", "libraries", libraryId, "authors")).bodyOrThrow()
 
-    @GET("api/authors/{authorId}")
     suspend fun author(
-        @Path("authorId") authorId: String,
-        @Query("include") include: String = "items,series",
-    ): AbsAuthorDetailDto
-
-    @GET("api/libraries/{libraryId}/collections")
-    suspend fun collections(
-        @Path("libraryId") libraryId: String,
-        @Query("limit") limit: Int = 0,
-    ): AbsCollectionsPageDto
-
-    @GET("api/collections/{collectionId}")
-    suspend fun collection(@Path("collectionId") collectionId: String): AbsCollectionDto
-
-    @GET("api/playlists")
-    suspend fun playlists(): AbsPlaylistsDto
-
-    @GET("api/playlists/{playlistId}")
-    suspend fun playlist(@Path("playlistId") playlistId: String): AbsPlaylistDto
+        authorId: String,
+        include: String = "items,series",
+    ): AbsAuthorDetailDto = client.get(absUrl(serverUrl, "api", "authors", authorId)) {
+        parameter("include", include)
+    }.bodyOrThrow()
 }
 
-/** Audiobookshelf's routes for Home's rows, the search and the genres. */
+/** Audiobookshelf's routes for Home's rows, the search, the genres, the collections and the playlists. */
 internal interface AbsBrowseApi {
 
     /** The items the account has started, of every library, the latest first. */
-    @GET("api/me/items-in-progress")
-    suspend fun itemsInProgress(@Query("limit") limit: Int): AbsInProgressDto
+    suspend fun itemsInProgress(limit: Int): AbsInProgressDto
 
-    @GET("api/libraries/{libraryId}/personalized")
-    suspend fun personalized(@Path("libraryId") libraryId: String, @Query("limit") limit: Int): List<AbsShelfDto>
+    suspend fun personalized(libraryId: String, limit: Int): List<AbsShelfDto>
 
     /** A library's search; [query] never empty (the server answers 400). */
-    @GET("api/libraries/{libraryId}/search")
     suspend fun search(
-        @Path("libraryId") libraryId: String,
-        @Query("q") query: String,
-        @Query("limit") limit: Int,
+        libraryId: String,
+        query: String,
+        limit: Int,
     ): AbsSearchDto
 
-    @GET("api/libraries/{libraryId}")
     suspend fun filterData(
-        @Path("libraryId") libraryId: String,
-        @Query("include") include: String = "filterdata",
+        libraryId: String,
+        include: String = "filterdata",
     ): AbsFilterDataAnswerDto
+
+    suspend fun collections(
+        libraryId: String,
+        limit: Int = 0,
+    ): AbsCollectionsPageDto
+
+    suspend fun collection(collectionId: String): AbsCollectionDto
+
+    suspend fun playlists(): AbsPlaylistsDto
+
+    suspend fun playlist(playlistId: String): AbsPlaylistDto
+}
+
+private class KtorAbsBrowseApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) : AbsBrowseApi {
+
+    override suspend fun itemsInProgress(limit: Int): AbsInProgressDto =
+        client.get(absUrl(serverUrl, "api", "me", "items-in-progress")) {
+            parameter("limit", limit)
+        }.bodyOrThrow()
+
+    override suspend fun personalized(libraryId: String, limit: Int): List<AbsShelfDto> =
+        client.get(absUrl(serverUrl, "api", "libraries", libraryId, "personalized")) {
+            parameter("limit", limit)
+        }.bodyOrThrow()
+
+    override suspend fun search(
+        libraryId: String,
+        query: String,
+        limit: Int,
+    ): AbsSearchDto = client.get(absUrl(serverUrl, "api", "libraries", libraryId, "search")) {
+        parameter("q", query)
+        parameter("limit", limit)
+    }.bodyOrThrow()
+
+    override suspend fun filterData(
+        libraryId: String,
+        include: String,
+    ): AbsFilterDataAnswerDto = client.get(absUrl(serverUrl, "api", "libraries", libraryId)) {
+        parameter("include", include)
+    }.bodyOrThrow()
+
+    override suspend fun collections(libraryId: String, limit: Int): AbsCollectionsPageDto =
+        client.get(absUrl(serverUrl, "api", "libraries", libraryId, "collections")) {
+            parameter("limit", limit)
+        }.bodyOrThrow()
+
+    override suspend fun collection(collectionId: String): AbsCollectionDto =
+        client.get(absUrl(serverUrl, "api", "collections", collectionId)).bodyOrThrow()
+
+    override suspend fun playlists(): AbsPlaylistsDto =
+        client.get(absUrl(serverUrl, "api", "playlists")).bodyOrThrow()
+
+    override suspend fun playlist(playlistId: String): AbsPlaylistDto =
+        client.get(absUrl(serverUrl, "api", "playlists", playlistId)).bodyOrThrow()
 }

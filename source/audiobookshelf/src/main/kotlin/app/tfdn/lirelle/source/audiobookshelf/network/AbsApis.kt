@@ -1,94 +1,90 @@
 package app.tfdn.lirelle.source.audiobookshelf.network
 
-import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
-import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginDto
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginRequest
-import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRefreshDto
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsUserDto
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.ktor.client.HttpClient
+import io.ktor.client.call.NoTransformationFoundException
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLBuilder
+import io.ktor.http.appendPathSegments
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.serialization.ContentConvertException
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readBuffer
+import kotlinx.io.readByteArray
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.ResponseBody
-import retrofit2.HttpException
-import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.Headers
-import retrofit2.http.POST
-import retrofit2.http.Streaming
 
 /** How Audiobookshelf's answers are read: a field it adds later, and the many the app does not read, are ignored. */
 internal val AbsJson: Json = Json { ignoreUnknownKeys = true }
 
 /**
- * What is asked of an Audiobookshelf server without a profile: what tells it from another server and how it signs
- * in, a sign-in, and the end of a session. Answers come with their status ([Response]), which says as much as their
- * body.
+ * Builds an absolute URL from a normalised Audiobookshelf [serverUrl] (without trailing slash, keeping any base path
+ * such as `https://host/audiobookshelf`) and [pathSegments] (each segment percent-encoded).
  */
-internal interface AbsPublicApi {
+internal fun absUrl(serverUrl: String, vararg pathSegments: String): String =
+    URLBuilder(serverUrl).apply {
+        appendPathSegments(pathSegments.toList(), encodeSlash = true)
+    }.buildString()
+
+/**
+ * What is asked of an Audiobookshelf server without a profile: what tells it from another server and how it signs
+ * in, a sign-in, and the end of a session. Answers come with their status ([HttpResponse]), which says as much as
+ * their body.
+ */
+internal class AbsPublicApi(private val client: HttpClient) {
 
     /**
-     * Public: `{app, serverVersion, authMethods, authFormData…}`. Not read by Retrofit: whoever asks reads it within
-     * a bound ([textUpTo]), and closes it.
+     * Public: `{app, serverVersion, authMethods, authFormData…}`. Streamed so whoever asks reads it within a bound
+     * ([textUpTo]), and never buffers a large non-Audiobookshelf page whole in memory.
      */
-    @Streaming
-    @GET(StatusRoute)
-    suspend fun status(): Response<ResponseBody>
+    suspend fun <T> streamStatus(serverUrl: String, block: suspend (HttpResponse) -> T): T =
+        client.prepareGet(absUrl(serverUrl, StatusRoute)).execute(block)
 
     /**
      * Opens a session with a password, the tokens in the answer. The password is in the body: the sign-in's client
      * sends it to no other server ([absSignInClient]).
      */
-    @Headers("$ReturnTokensHeader: true")
-    @POST(LoginRoute)
-    suspend fun login(@Body request: AbsLoginRequest): Response<AbsLoginDto>
+    suspend fun login(serverUrl: String, request: AbsLoginRequest): HttpResponse =
+        client.post(absUrl(serverUrl, LoginRoute)) {
+            header(ReturnTokensHeader, "true")
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }
 
     /** Closes the session of [refreshToken] on the server. */
-    @POST(LogoutRoute)
-    suspend fun logout(@Header(RefreshTokenHeader) refreshToken: String): Response<Unit>
+    suspend fun logout(serverUrl: String, refreshToken: String): HttpResponse =
+        client.post(absUrl(serverUrl, LogoutRoute)) {
+            header(RefreshTokenHeader, refreshToken)
+        }
 
     /**
      * Renews the session of [refreshToken]: the new pair in the answer, the refresh token sent then refused (at
      * once below 2.35, after a grace of ten minutes from it). Only [AbsTokenRefresher] asks it.
      */
-    @POST(RefreshRoute)
-    suspend fun refresh(@Header(RefreshTokenHeader) refreshToken: String): Response<AbsRefreshDto>
+    suspend fun refresh(serverUrl: String, refreshToken: String): HttpResponse =
+        client.post(absUrl(serverUrl, "auth", "refresh")) {
+            header(RefreshTokenHeader, refreshToken)
+        }
 }
 
 /** What is asked of an Audiobookshelf server about the account its access token proves. */
-internal interface AbsAccountApi {
+internal class AbsAccountApi(private val client: HttpClient) {
 
     /** The account: its id, its username and its permissions. */
-    @GET(MeRoute)
-    suspend fun me(): AbsUserDto
-}
-
-/**
- * A Retrofit [service] for an Audiobookshelf server whose address is known at run time, one per address. The routes
- * are relative to the server's address, so that a base path (`https://host/audiobookshelf`) is kept.
- */
-internal class AbsApis<T : Any>(
-    /** The client every call goes through: how it follows redirects and replays calls is told by its maker. */
-    val client: OkHttpClient,
-    private val json: Json,
-    private val service: Class<T>,
-) {
-    private val cache = PlatformConcurrentMap<String, T>()
-
-    /** [serverUrl] is a normalised address without trailing slash. */
-    fun forServer(serverUrl: String): T = cache.getOrPut(serverUrl) {
-        Retrofit.Builder()
-            .baseUrl("$serverUrl/")
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(service)
-    }
+    suspend fun me(serverUrl: String): AbsUserDto =
+        client.get(absUrl(serverUrl, "api", "me")).bodyOrThrow()
 }
 
 /**
@@ -96,26 +92,40 @@ internal class AbsApis<T : Any>(
  * ([publicClient]): the agent of the app on every request, and nothing that proves an account along a redirect to
  * another server.
  */
-internal fun absPublicApi(publicClient: OkHttpClient): AbsApis<AbsPublicApi> =
-    AbsApis(absSignInClient(publicClient), AbsJson, AbsPublicApi::class.java)
+internal fun absPublicApi(publicClient: OkHttpClient): AbsPublicApi =
+    AbsPublicApi(newKtorClient(absSignInClient(publicClient), AbsJson, delegateRedirectsToOkHttp = true))
 
 /**
- * The text of this body when it is no longer than [most] bytes; null when it is longer, or when there is none. No
- * more than that is read, and the body is closed whatever it held. On a route marked `@Streaming` the bytes come
- * from the network as they are asked for, so they are read where waiting is allowed.
+ * The text of this channel when it is no longer than [most] bytes; null when it is longer. No more than [most] + 1
+ * bytes are read from the network.
  */
-internal suspend fun ResponseBody?.textUpTo(most: Long): String? = withContext(Dispatchers.IO) {
-    this@textUpTo?.use { body ->
-        val source = body.source()
-        if (source.request(most + 1)) null else source.readUtf8()
-    }
+internal suspend fun ByteReadChannel.textUpTo(most: Long): String? {
+    val bytes = readBuffer(most + 1).readByteArray()
+    closedCause?.let { throw it }
+    return if (bytes.size > most) null else bytes.decodeToString()
 }
 
 /**
- * The body of a successful answer; the answer as an exception otherwise, which carries its status only: what a
- * refusal says in its body is never read into an error.
+ * Returns the deserialised body of a 2xx answer, or throws [AbsHttpException] for any non-2xx or empty 204 answer.
+ * What a refusal says in its body is never read into an error.
  */
-internal fun <T> Response<T>.answer(): T {
-    if (!isSuccessful) throw HttpException(this)
-    return body() ?: throw HttpException(this)
+internal suspend inline fun <reified T> HttpResponse.bodyOrThrow(): T {
+    ensureSuccessBody()
+    return try {
+        body()
+    } catch (failure: ContentConvertException) {
+        throw SerializationException("Unexpected response body", failure)
+    } catch (failure: NoTransformationFoundException) {
+        throw SerializationException("Unexpected response content type", failure)
+    }
+}
+
+@PublishedApi
+internal fun HttpResponse.ensureSuccessBody() {
+    if (!status.isSuccess() || status == HttpStatusCode.NoContent) throw AbsHttpException(status.value)
+}
+
+/** Throws [AbsHttpException] when the status is not 2xx, without reading the body. */
+internal fun HttpResponse.ensureSuccess() {
+    if (!status.isSuccess()) throw AbsHttpException(status.value)
 }

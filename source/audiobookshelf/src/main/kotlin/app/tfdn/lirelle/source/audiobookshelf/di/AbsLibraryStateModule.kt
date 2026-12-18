@@ -7,13 +7,12 @@ import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import app.tfdn.lirelle.core.session.profile.ProfileLife
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.core.session.profile.ProfileSession
-import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryApi
+import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryClient
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProgress
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsWholeLibrary
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsDevice
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
-import app.tfdn.lirelle.source.audiobookshelf.network.AbsApis
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightStore
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightsFile
@@ -40,7 +39,7 @@ internal object AbsLibraryStateModule {
     /** The way to the profile's server, with its token, at the address its session holds when a call is made. */
     @Provides
     @ProfileScoped
-    fun server(session: ProfileSession, apis: AbsApis<AbsLibraryApi>): AbsProfileServer =
+    fun server(session: ProfileSession, apis: AbsLibraryClient): AbsProfileServer =
         AbsProfileServer(session, apis, AbsErrors())
 
     /** The account's progress, read again when what was read is older than a few seconds. */

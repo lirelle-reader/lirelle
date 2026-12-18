@@ -16,8 +16,10 @@ import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.awaitLoaded
+import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginDto
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginRequest
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsStatusDto
+import io.ktor.client.statement.bodyAsChannel
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
@@ -43,8 +45,8 @@ private const val OpenIdMethod = "openid"
  */
 internal class AbsSignIn(
     private val store: SessionStore,
-    private val api: AbsApis<AbsPublicApi>,
-    oidcApi: AbsApis<AbsOidcApi>,
+    private val api: AbsPublicApi,
+    oidcApi: AbsOidcApi,
     pendingOidc: PendingOidcStore,
     private val errors: AbsErrors,
     private val logout: AbsLogout,
@@ -63,7 +65,10 @@ internal class AbsSignIn(
      * a profile that signs in again comes here without the probe.
      */
     override suspend fun loginOptions(serverUrl: String): ApiResult<LoginOptions> = errors.call(AbsCall.Other) {
-        val said = api.forServer(serverUrl).status().answer().textUpTo(MaxStatusBytes)
+        val said = api.streamStatus(serverUrl) { response ->
+            response.ensureSuccessBody()
+            response.bodyAsChannel().textUpTo(MaxStatusBytes)
+        }
         if (absStatusClaims(said) == null) throw SerializationException("Not Audiobookshelf's status")
         val status = AbsJson.decodeFromString(AbsStatusDto.serializer(), said.orEmpty())
         requireRecentAbs(status.serverVersion)
@@ -79,7 +84,7 @@ internal class AbsSignIn(
 
     override suspend fun signInWithPassword(serverUrl: String, identifier: String, password: String): ApiResult<Unit> =
         errors.call(AbsCall.SignIn) {
-            val user = api.forServer(serverUrl).login(AbsLoginRequest(identifier, password)).answer().user
+            val user = api.login(serverUrl, AbsLoginRequest(identifier, password)).bodyOrThrow<AbsLoginDto>().user
             profiles.save(serverUrl, user)
         }
 

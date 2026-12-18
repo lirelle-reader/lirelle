@@ -1,22 +1,22 @@
 package app.tfdn.lirelle.source.audiobookshelf.reading
 
-import okhttp3.ResponseBody
-import retrofit2.http.GET
-import retrofit2.http.Path
-import retrofit2.http.Streaming
+import app.tfdn.lirelle.source.audiobookshelf.network.absUrl
+import io.ktor.client.HttpClient
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.HttpResponse
 
 /**
  * Audiobookshelf's route of an item's ebook file, relative to the server's address. It goes through a client of its
  * own, the profile's with Audiobookshelf's patience for long transfers: a whole ebook can take longer to come than
  * an ordinary answer is waited for. Exists from 2.26.
  */
-internal interface AbsEbookFileApi {
+internal class AbsEbookFileApi(private val client: HttpClient) {
 
     /**
-     * The item's primary ebook, whole, as it comes: Retrofit holds none of it in memory. 404 for an item without
-     * one, 403 for an item the account may not see; the download right does not guard it.
+     * The item's primary ebook, whole, as it comes: nothing is held in memory. 404 for an item without one, 403 for
+     * an item the account may not see; the download right does not guard it.
      */
-    @Streaming
-    @GET("api/items/{itemId}/ebook")
-    suspend fun ebook(@Path("itemId") itemId: String): ResponseBody
+    suspend fun streamEbook(serverUrl: String, itemId: String, block: suspend (HttpResponse) -> Unit) {
+        client.prepareGet(absUrl(serverUrl, "api", "items", itemId, "ebook")).execute(block)
+    }
 }
