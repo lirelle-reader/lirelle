@@ -1,6 +1,7 @@
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/iosTest/**']
   TopLevelPropertyNaming:
     constantPattern: '[A-Z][A-Za-z0-9_]*'
 
@@ -13,12 +14,18 @@ complexity:
   TooManyFunctions:
     ignoreAnnotated: ['Composable']
     thresholdInInterfaces: 15
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/iosTest/**']
+
+performance:
+  SpreadOperator:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/iosTest/**']
 
 style:
   MagicNumber:
     ignoreAnnotated: ['Composable']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/iosTest/**']
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
   ReturnCount:

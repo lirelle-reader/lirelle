@@ -34,7 +34,7 @@ done < <(find app core source feature -type d \( -path '*/src/main' -o -path '*/
 check_absent "java.util.UUID -> use kotlin.uuid.Uuid" '^import java\.util\.UUID\b' "${main_dirs[@]}"
 check_absent "java.util.Base64 -> use kotlin.io.encoding.Base64" '^import java\.util\.Base64\b' "${main_dirs[@]}"
 check_absent "java.time.* in migrated core and source modules -> use kotlin.time / kotlinx.datetime" '^import java\.time\.' \
-  core/session/src/main \
+  core/session/src/commonMain \
   core/downloads/src/main \
   core/reader/src/main \
   core/audio/src/main \
@@ -73,7 +73,7 @@ kmp_core_and_source_dirs=(
   core/library/src/main
   core/network/src/main
   core/reader/src/main
-  core/session/src/main
+  core/session/src/commonMain
   source/audiobookshelf/src/main
   source/bookorbit/src/main
   source/kavita/src/main
@@ -89,7 +89,7 @@ check_absent_excluding_platform "Collator/Normalizer/NumberFormat/Locale -> use 
 okio_migrated_dirs=(
   core/ids/src/commonMain
   core/designsystem/src/main
-  core/session/src/main
+  core/session/src/commonMain
   core/network/src/main
   core/history/src/main
   core/library/src/main
