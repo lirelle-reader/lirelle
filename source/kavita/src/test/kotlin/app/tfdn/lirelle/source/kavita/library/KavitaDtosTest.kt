@@ -20,9 +20,7 @@ import app.tfdn.lirelle.source.kavita.testing.fixturePagination
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
-import okhttp3.Headers.Companion.headersOf
 import org.junit.Test
-import retrofit2.Response
 
 class KavitaDtosTest {
 
@@ -79,16 +77,15 @@ class KavitaDtosTest {
     @Test
     fun `the total of a list comes from its Pagination header`() {
         val header = fixturePagination("ondeck20")!!
-        val response = Response.success(emptyList<SeriesDto>(), headersOf("Pagination", header))
 
-        assertThat(response.totalItems()).isEqualTo(KavitaJson.decodeFromString<Total>(header).totalItems)
+        assertThat(parseTotalItems(header)).isEqualTo(KavitaJson.decodeFromString<Total>(header).totalItems)
     }
 
     @Test
     fun `a list without a readable Pagination header has no total`() {
-        assertThat(Response.success(emptyList<SeriesDto>()).totalItems()).isNull()
-        assertThat(Response.success(emptyList<SeriesDto>(), headersOf("Pagination", "nope")).totalItems()).isNull()
-        assertThat(Response.success(emptyList<SeriesDto>(), headersOf("Pagination", "[1]")).totalItems()).isNull()
+        assertThat(parseTotalItems(null)).isNull()
+        assertThat(parseTotalItems("nope")).isNull()
+        assertThat(parseTotalItems("[1]")).isNull()
     }
 
     @kotlinx.serialization.Serializable

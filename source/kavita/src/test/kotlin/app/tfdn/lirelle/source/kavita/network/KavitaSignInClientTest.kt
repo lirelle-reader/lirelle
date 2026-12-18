@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.kavita.network
 
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.kavita.network.dto.AuthKeyRequest
 import app.tfdn.lirelle.source.kavita.network.dto.LoginRequest
 import app.tfdn.lirelle.source.kavita.testing.KeyJson
@@ -11,6 +12,7 @@ import app.tfdn.lirelle.source.kavita.testing.pathText
 import app.tfdn.lirelle.source.kavita.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -42,8 +44,9 @@ class KavitaSignInClientTest {
     fun setUp() {
         kavita.start()
         elsewhere.start()
-        api = KavitaApis(kavitaSignInClient(OkHttpClient()), KavitaJson, KavitaPublicApi::class.java)
-            .forServer(kavita.serverUrl)
+        api = KavitaPublicApi(
+            newKtorClient(kavitaSignInClient(OkHttpClient()), KavitaJson, delegateRedirectsToOkHttp = true),
+        )
     }
 
     @After
@@ -61,7 +64,7 @@ class KavitaSignInClientTest {
         kavita.redirectTo(elsewhere, "/api/Account/auth-key?authKeyId=42")
         elsewhere.enqueueDone()
 
-        api.deleteKey("the-key", "42")
+        api.deleteKey(kavita.serverUrl, "the-key", "42")
 
         assertThat(kavita.takeRequest().headers["x-api-key"]).isEqualTo("the-key")
         val followed = elsewhere.takeRequest()
@@ -74,7 +77,7 @@ class KavitaSignInClientTest {
         kavita.redirectTo(elsewhere, "/api/Account")
         elsewhere.enqueueJson(annJson())
 
-        api.account(key = null, cookie = Cookie)
+        api.account(kavita.serverUrl, key = null, cookie = Cookie)
 
         assertThat(kavita.takeRequest().headers["Cookie"]).isEqualTo(Cookie)
         assertThat(elsewhere.takeRequest().headers["Cookie"]).isNull()
@@ -87,7 +90,9 @@ class KavitaSignInClientTest {
             kavita.redirectTo(elsewhere, "/api/Account/login", code)
             elsewhere.enqueueJson(annJson(withTokens = true))
 
-            val answer = runCatching { api.login(LoginRequest("ann", "s3cr3t-p4ssw0rd", apiKey = "")) }
+            val answer = runCatching {
+                api.login(kavita.serverUrl, LoginRequest("ann", "s3cr3t-p4ssw0rd", apiKey = ""))
+            }
 
             assertWithMessage("$code").that(answer.exceptionOrNull()).isInstanceOf(IOException::class.java)
             assertThat(answer.exceptionOrNull()?.message.orEmpty()).doesNotContain("s3cr3t-p4ssw0rd")
@@ -102,8 +107,9 @@ class KavitaSignInClientTest {
         kavita.redirectTo(elsewhere, "/api/Account/create-auth-key")
         elsewhere.enqueueJson(KeyJson)
 
-        val answer =
-            runCatching { api.createKey("Bearer t0k3n", Cookie, AuthKeyRequest(32, "Lirelle", expiresUtc = null)) }
+        val answer = runCatching {
+            api.createKey(kavita.serverUrl, "Bearer t0k3n", Cookie, AuthKeyRequest(32, "Lirelle", expiresUtc = null))
+        }
 
         assertThat(answer.exceptionOrNull()).isInstanceOf(IOException::class.java)
         assertThat(kavita.takeRequest().headers["Authorization"]).isEqualTo("Bearer t0k3n")
@@ -130,9 +136,9 @@ class KavitaSignInClientTest {
         kavita.redirectTo(kavita, "/kavita/api/Account/login")
         kavita.enqueueJson(annJson(withTokens = true))
 
-        val answer = api.login(LoginRequest("ann", "s3cr3t-p4ssw0rd", apiKey = ""))
+        val answer = api.login(kavita.serverUrl, LoginRequest("ann", "s3cr3t-p4ssw0rd", apiKey = ""))
 
-        assertThat(answer.isSuccessful).isTrue()
+        assertThat(answer.status.isSuccess()).isTrue()
         kavita.takeRequest()
         val followed = kavita.takeRequest()
         assertThat(followed.pathText()).isEqualTo("/kavita/api/Account/login")
@@ -144,7 +150,7 @@ class KavitaSignInClientTest {
         kavita.redirectTo(kavita, "/kavita/api/Account/auth-key?authKeyId=42")
         kavita.enqueueDone()
 
-        api.deleteKey("the-key", "42")
+        api.deleteKey(kavita.serverUrl, "the-key", "42")
 
         kavita.takeRequest()
         assertThat(kavita.takeRequest().headers["x-api-key"]).isEqualTo("the-key")

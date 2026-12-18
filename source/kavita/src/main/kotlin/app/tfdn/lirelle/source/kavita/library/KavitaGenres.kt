@@ -11,7 +11,6 @@ import app.tfdn.lirelle.core.library.model.Genre
 import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.kavita.library.dto.GenreDto
-import app.tfdn.lirelle.source.kavita.network.answer
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -27,7 +26,7 @@ internal class KavitaGenres(private val server: KavitaProfileServer) {
     /** The genres by name, as a reader sorts them, each name once; Kavita does not count their books. */
     suspend fun genres(): ApiResult<List<Genre>> = server.call { remote ->
         val collator = localeCollator()
-        remote.api.genres()
+        remote.api.genres(remote.serverUrl)
             .mapNotNull { it.title.orNullIfBlank() }
             .distinct()
             .sortedWith(collator)
@@ -58,7 +57,7 @@ internal class KavitaGenres(private val server: KavitaProfileServer) {
     /** The ids of the genres named as [request]'s, joined with commas; empty when the server knows none. */
     private suspend fun genreIds(remote: KavitaRemote, request: BookListRequest): String {
         val name = request.genre.orNullIfBlank() ?: return ""
-        return calls.limited { remote.api.genres() }.idsOf(name)
+        return calls.limited { remote.api.genres(remote.serverUrl) }.idsOf(name)
     }
 
     /** Page [page] (from 1) of [size] series of the genres [genreIds], in [request]'s sort, unfolded. */
@@ -87,7 +86,7 @@ internal class KavitaGenres(private val server: KavitaProfileServer) {
             sortField = if (request.sort == BookSort.Title) SeriesSortField.SortName else SeriesSortField.CreatedDate,
             ascending = request.direction == SortDirection.Ascending,
         )
-        val series = calls.limited { remote.api.series(filter, page, size) }.answer()
+        val series = calls.limited { remote.api.series(remote.serverUrl, filter, page, size) }.items
         val books = calls.unfold(remote, series).filter { filters.statuses.isEmpty() || it.readState in states }
         return UnfoldedPage(books, isLast = series.size < size)
     }

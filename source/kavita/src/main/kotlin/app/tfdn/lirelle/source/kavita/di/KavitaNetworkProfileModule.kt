@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.network.AccountRepository
 import app.tfdn.lirelle.core.network.SessionAuthorizer
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
@@ -20,7 +21,6 @@ import app.tfdn.lirelle.source.kavita.library.KavitaLibraryApi
 import app.tfdn.lirelle.source.kavita.network.KavitaAccountApi
 import app.tfdn.lirelle.source.kavita.network.KavitaAccountPictures
 import app.tfdn.lirelle.source.kavita.network.KavitaAccountRepository
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.network.KavitaFilePatience
 import app.tfdn.lirelle.source.kavita.network.KavitaKeyAuthorizer
@@ -52,7 +52,7 @@ internal object KavitaNetworkProfileModule {
     fun accountApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
-    ): KavitaApis<KavitaAccountApi> = KavitaApis(client, json, KavitaAccountApi::class.java)
+    ): KavitaAccountApi = KavitaAccountApi(newKtorClient(client, json))
 
     /** The library is read with the profile's client: a key the server refuses marks the profile there. */
     @Provides
@@ -60,7 +60,7 @@ internal object KavitaNetworkProfileModule {
     fun libraryApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
-    ): KavitaApis<KavitaLibraryApi> = KavitaApis(client, json, KavitaLibraryApi::class.java)
+    ): KavitaLibraryApi = KavitaLibraryApi(newKtorClient(client, json))
 
     /**
      * What reading asks (progress, pages, files, history) goes through the profile's client too, its whole files
@@ -72,14 +72,13 @@ internal object KavitaNetworkProfileModule {
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
         @LongTransferOf(ServerKind.Kavita) patience: Interceptor,
-    ): KavitaApis<KavitaReadingApi> =
-        KavitaApis(client.newBuilder().addInterceptor(patience).build(), json, KavitaReadingApi::class.java)
+    ): KavitaReadingApi = KavitaReadingApi(newKtorClient(client.newBuilder().addInterceptor(patience).build(), json))
 
     /** The account is read with the profile's client: a key the server refuses marks the profile there. */
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Kavita)
-    fun accountRepository(session: ProfileSession, api: KavitaApis<KavitaAccountApi>): AccountRepository =
+    fun accountRepository(session: ProfileSession, api: KavitaAccountApi): AccountRepository =
         KavitaAccountRepository(session, api, KavitaErrors())
 
     @Provides
@@ -95,7 +94,7 @@ internal object KavitaNetworkProfileModule {
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Kavita)
-    fun pages(api: KavitaApis<KavitaReadingApi>, session: ProfileSession): PageSource =
+    fun pages(api: KavitaReadingApi, session: ProfileSession): PageSource =
         KavitaPageSource(api, KavitaErrors()) { session.session.value.serverUrl }
 
     /** Made for each object that takes it, as the other sources': it holds nothing but the profile's pages. */

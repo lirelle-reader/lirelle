@@ -2,9 +2,7 @@ package app.tfdn.lirelle.source.kavita.library
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
-import okhttp3.Headers.Companion.headersOf
 import org.junit.Test
-import retrofit2.Response
 
 /** A list Kavita gives by pages, asked batch after batch until its end, or a cap. */
 class KavitaWholeListTest {
@@ -12,12 +10,12 @@ class KavitaWholeListTest {
     /** The pages and sizes asked, in order. */
     private val asked = mutableListOf<Pair<Int, Int>>()
 
-    /** A list of [total] items, answered by pages, with its `Pagination` header. */
-    private fun pagesOf(total: Int): suspend (Int, Int) -> Response<List<Int>> = { page, size ->
+    /** A list of [total] items, answered by pages, with its `Pagination` total. */
+    private fun pagesOf(total: Int): suspend (Int, Int) -> KavitaPage<Int> = { page, size ->
         asked += page to size
         val from = (page - 1) * size
         val items = (from until minOf(from + size, total)).toList()
-        Response.success(items, headersOf("Pagination", """{"totalItems":$total}"""))
+        KavitaPage(items, total)
     }
 
     @Test

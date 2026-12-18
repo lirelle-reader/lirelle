@@ -2,8 +2,11 @@ package app.tfdn.lirelle.source.kavita.network
 
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.kindAndFrames
+import io.ktor.client.statement.request
+import io.ktor.http.isSuccess
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -34,12 +37,14 @@ internal class KavitaRevocation(
     private val log: () -> NetworkLog = { NetworkDiagnostics.log },
 ) {
 
-    private val api = KavitaApis(
-        kavitaSignInClient(publicClient).newBuilder()
-            .callTimeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .build(),
-        json,
-        KavitaPublicApi::class.java,
+    private val api = KavitaPublicApi(
+        newKtorClient(
+            kavitaSignInClient(publicClient).newBuilder()
+                .callTimeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                .build(),
+            json,
+            delegateRedirectsToOkHttp = true,
+        ),
     )
 
     /**
@@ -53,10 +58,9 @@ internal class KavitaRevocation(
         if (!key.ownedByApp) return
         withContext(NonCancellable) {
             val failure = runCatching {
-                val answer = api.forServer(serverUrl).deleteKey(with, key.keyId)
-                answer.errorBody()?.close()
-                if (!answer.isSuccessful) {
-                    log().warn("Kavita key not deleted: ${answer.code()} on ${answer.raw().request.url.encodedPath}")
+                val answer = api.deleteKey(serverUrl, with, key.keyId)
+                if (!answer.status.isSuccess()) {
+                    log().warn("Kavita key not deleted: ${answer.status.value} on ${answer.request.url.encodedPath}")
                 }
             }.exceptionOrNull() ?: return@withContext
             // Nothing the deletion throws may hide why it was made; a cancellation and what is no exception go on.

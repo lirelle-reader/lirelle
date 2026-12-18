@@ -2,10 +2,10 @@ package app.tfdn.lirelle.source.kavita.testing
 
 import app.tfdn.lirelle.core.history.ReadRecordCache
 import app.tfdn.lirelle.core.network.AuthHeader
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.kavita.history.KavitaHistory
 import app.tfdn.lirelle.source.kavita.library.KavitaLibrary
 import app.tfdn.lirelle.source.kavita.library.KavitaLibraryApi
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.network.KavitaJson
 import app.tfdn.lirelle.source.kavita.network.KavitaKeyAuthorizer
@@ -76,7 +76,7 @@ internal class KavitaRoutes(private val server: MockWebServer) {
         zone: TimeZone = TimeZone.of("Europe/Paris"),
     ): KavitaLibrary = KavitaLibrary(
         session,
-        KavitaApis(client(session), KavitaJson, KavitaLibraryApi::class.java),
+        KavitaLibraryApi(newKtorClient(client(session), KavitaJson)),
         FakeTitles,
         KavitaErrors(),
         clock,
@@ -90,8 +90,7 @@ internal class KavitaRoutes(private val server: MockWebServer) {
      */
     fun readingApi(
         session: FakeProfileSession = FakeProfileSession(kavitaSession(server.serverUrl)),
-    ): KavitaApis<KavitaReadingApi> =
-        KavitaApis(client(session), KavitaJson, KavitaReadingApi::class.java)
+    ): KavitaReadingApi = KavitaReadingApi(newKtorClient(client(session), KavitaJson))
 
     /** A Kavita profile's reading on this server, asked as the profile's client asks, its time told by [now]. */
     fun reader(
@@ -100,7 +99,7 @@ internal class KavitaRoutes(private val server: MockWebServer) {
     ): KavitaReader = KavitaReader(
         session,
         readingApi(session),
-        KavitaApis(client(session), KavitaJson, KavitaLibraryApi::class.java),
+        KavitaLibraryApi(newKtorClient(client(session), KavitaJson)),
         FakeTitles,
         KavitaErrors(),
         now,
@@ -117,7 +116,7 @@ internal class KavitaRoutes(private val server: MockWebServer) {
     ): KavitaHistory = KavitaHistory(
         session,
         readingApi(session),
-        KavitaApis(client(session), KavitaJson, KavitaLibraryApi::class.java),
+        KavitaLibraryApi(newKtorClient(client(session), KavitaJson)),
         FakeTitles,
         KavitaErrors(),
         cache,

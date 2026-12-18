@@ -33,26 +33,27 @@ internal class KavitaBookPages(
     suspend fun book(bookId: BookId): ApiResult<BookDetail> = when (val item = bookId.kavitaItem()) {
         null -> NotFound
         is KavitaItem.Volume -> server.call { remote ->
-            val volume = remote.api.volume(item.id)
+            val volume = remote.api.volume(remote.serverUrl, item.id)
             val book = volume.bookOf(item)
             coroutineScope {
-                val series = async { remote.api.oneSeries(volume.seriesId) }
-                val metadata = async { server.orNull { remote.api.metadata(volume.seriesId) } }
+                val series = async { remote.api.oneSeries(remote.serverUrl, volume.seriesId) }
+                val metadata = async { server.orNull { remote.api.metadata(remote.serverUrl, volume.seriesId) } }
                 val direction = async { directionOf(remote, series.await()) }
                 remote.mapper.detail(book, series.await(), metadata.await(), direction = direction.await())
             }
         }
         is KavitaItem.Chapter -> server.call { remote ->
             val (chapter, series) = coroutineScope {
-                val chapter = async { remote.api.chapter(item.id) }
-                val series = async { remote.api.seriesOfChapter(item.id) }
+                val chapter = async { remote.api.chapter(remote.serverUrl, item.id) }
+                val series = async { remote.api.seriesOfChapter(remote.serverUrl, item.id) }
                 chapter.await() to series.await()
             }
             coroutineScope {
-                val metadata = async { server.orNull { remote.api.metadata(series.id) } }
+                val metadata = async { server.orNull { remote.api.metadata(remote.serverUrl, series.id) } }
                 // Only a special may be alone in its series: its series' content tells.
                 val lone = async {
-                    chapter.isSpecial && server.orNull { remote.api.detail(series.id) }?.isLoneBook == true
+                    chapter.isSpecial && server.orNull { remote.api.detail(remote.serverUrl, series.id) }?.isLoneBook ==
+                        true
                 }
                 val direction = async { directionOf(remote, series) }
                 remote.mapper.detail(chapter.asAsked(), series, metadata.await(), lone.await(), direction.await())
@@ -65,8 +66,10 @@ internal class KavitaBookPages(
      * when either cannot be had (a server older than 0.8.7 has no profile), the page then showing without.
      */
     private suspend fun directionOf(remote: KavitaRemote, series: SeriesDto): PageDirection? = coroutineScope {
-        val profile = async { server.orNull { remote.api.readingProfile(series.libraryId, series.id) } }
-        val libraries = async { server.orNull { remote.api.libraries() } }
+        val profile = async {
+            server.orNull { remote.api.readingProfile(remote.serverUrl, series.libraryId, series.id) }
+        }
+        val libraries = async { server.orNull { remote.api.libraries(remote.serverUrl) } }
         val type = libraries.await()?.firstOrNull { it.id == series.libraryId }?.type ?: UnknownLibraryType
         directionOf(profile.await(), type)
     }
@@ -78,13 +81,13 @@ internal class KavitaBookPages(
     suspend fun bookReading(bookId: BookId): ApiResult<BookReading> = when (val item = bookId.kavitaItem()) {
         null -> NotFound
         is KavitaItem.Volume -> server.call { remote ->
-            val volume = remote.api.volume(item.id)
+            val volume = remote.api.volume(remote.serverUrl, item.id)
             val chapter = volume.bookOf(item).chapter
             readingOf(remote, chapter, volume.seriesId)
         }
         is KavitaItem.Chapter -> server.call { remote ->
-            val chapter = remote.api.chapter(item.id)
-            readingOf(remote, chapter, server.orNull { remote.api.seriesOfChapter(item.id) }?.id)
+            val chapter = remote.api.chapter(remote.serverUrl, item.id)
+            readingOf(remote, chapter, server.orNull { remote.api.seriesOfChapter(remote.serverUrl, item.id) }?.id)
         }
     }
 
@@ -92,7 +95,9 @@ internal class KavitaBookPages(
     private suspend fun readingOf(remote: KavitaRemote, chapter: ChapterDto, seriesId: Int?): BookReading {
         val items = seriesId?.let { id ->
             val zoneId = zone().id
-            server.orNull { wholeList { page, size -> remote.api.seriesHistory(id, zoneId, page, size) } }
+            server.orNull {
+                wholeList { page, size -> remote.api.seriesHistory(remote.serverUrl, id, zoneId, page, size) }
+            }
         }.orEmpty()
         val entries = items.filter { !it.isGeneratedSession }
             .flatMap { item -> item.chapters.filter { it.chapterId == chapter.id }.map { item.sessionId to it } }
@@ -111,10 +116,10 @@ internal class KavitaBookPages(
         val item = bookId.kavitaItem() ?: return RelatedBooks()
         val inSeries = server.call { remote ->
             val seriesId = when (item) {
-                is KavitaItem.Volume -> remote.api.volume(item.id).seriesId
-                is KavitaItem.Chapter -> remote.api.seriesOfChapter(item.id).id
+                is KavitaItem.Volume -> remote.api.volume(remote.serverUrl, item.id).seriesId
+                is KavitaItem.Chapter -> remote.api.seriesOfChapter(remote.serverUrl, item.id).id
             }
-            val detail = remote.api.detail(seriesId)
+            val detail = remote.api.detail(remote.serverUrl, seriesId)
             if (detail.isLoneBook) {
                 emptyList()
             } else {

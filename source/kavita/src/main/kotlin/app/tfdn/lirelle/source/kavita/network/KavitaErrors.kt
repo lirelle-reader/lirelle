@@ -10,7 +10,9 @@ import app.tfdn.lirelle.core.network.neverReachedServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import okio.IOException
-import retrofit2.HttpException
+
+/** A non-2xx HTTP answer from Kavita, carrying its status [code] for [KavitaErrors] and callers. */
+internal class KavitaHttpException(val code: Int, message: String = "HTTP $code") : Exception(message)
 
 /** Which kind of call failed: the same status means different things for each. */
 internal enum class KavitaCall {
@@ -58,7 +60,7 @@ internal class KavitaErrors(private val log: () -> NetworkLog = { NetworkDiagnos
 
     fun map(throwable: Throwable, kind: KavitaCall): ApiError = when (throwable) {
         is ApiErrorException -> throwable.error
-        is HttpException -> status(throwable.code(), kind)
+        is KavitaHttpException -> status(throwable.code, kind)
         is SerializationException -> ApiError.Unexpected
         is IOException -> ApiError.ServerUnreachable
         else -> ApiError.Unexpected

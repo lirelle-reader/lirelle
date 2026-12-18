@@ -31,7 +31,6 @@ import app.tfdn.lirelle.source.kavita.library.KavitaLibrary
 import app.tfdn.lirelle.source.kavita.library.KavitaLibraryApi
 import app.tfdn.lirelle.source.kavita.library.KavitaTitles
 import app.tfdn.lirelle.source.kavita.library.ResourceKavitaTitles
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.reading.KavitaReader
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
@@ -96,7 +95,7 @@ internal object KavitaLibraryModule {
     @SourceOf(ServerKind.Kavita)
     fun library(
         session: ProfileSession,
-        api: KavitaApis<KavitaLibraryApi>,
+        api: KavitaLibraryApi,
         titles: KavitaTitles,
     ): LibraryRepository = KavitaLibrary(session, api, titles, KavitaErrors())
 
@@ -109,8 +108,8 @@ internal object KavitaLibraryModule {
     @SourceOf(ServerKind.Kavita)
     fun reader(
         session: ProfileSession,
-        reading: KavitaApis<KavitaReadingApi>,
-        library: KavitaApis<KavitaLibraryApi>,
+        reading: KavitaReadingApi,
+        library: KavitaLibraryApi,
         titles: KavitaTitles,
     ): ReaderRepository = KavitaReader(session, reading, library, titles, KavitaErrors())
 
@@ -139,8 +138,8 @@ internal object KavitaLibraryModule {
     @SourceOf(ServerKind.Kavita)
     fun history(
         session: ProfileSession,
-        reading: KavitaApis<KavitaReadingApi>,
-        library: KavitaApis<KavitaLibraryApi>,
+        reading: KavitaReadingApi,
+        library: KavitaLibraryApi,
         titles: KavitaTitles,
         cache: ReadRecordCache,
     ): HistoryRepository = KavitaHistory(session, reading, library, titles, KavitaErrors(), cache)

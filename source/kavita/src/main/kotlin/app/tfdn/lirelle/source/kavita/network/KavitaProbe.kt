@@ -3,14 +3,20 @@ package app.tfdn.lirelle.source.kavita.network
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.ProbeAnswer
 import app.tfdn.lirelle.core.network.ServerProbe
+import app.tfdn.lirelle.core.network.newKtorClient
+import io.ktor.client.HttpClient
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.request
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import retrofit2.HttpException
-import retrofit2.Response
+import okhttp3.OkHttpClient
 
 /** The health route as the probe's answer arrives at it: what is left of its address is the server's. */
 private const val HealthPath = "/$HealthRoute"
@@ -26,6 +32,19 @@ internal const val MaxSettingsBytes = 64L * 1024
 
 private const val Ok = 200
 private val ServerErrors = 500..599
+
+/**
+ * Ktor client for [KavitaProbe]: disables OkHttp's own redirects so Ktor's `HttpRedirect` follows them and updates
+ * `response.request.url` to the final answering address (keeping any base path a reverse proxy redirects to).
+ */
+internal fun kavitaProbeClient(publicClient: OkHttpClient, json: Json = KavitaJson): HttpClient = newKtorClient(
+    okHttp = publicClient.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build(),
+    json = json,
+    followRedirects = true,
+)
 
 /**
  * The address to remember after the probe of [typed] was answered at [answeredAt], or null when that answer gives
@@ -60,28 +79,33 @@ internal fun kavitaAnsweringAddress(typed: String, answeredAt: HttpUrl): String?
  * not answer must not make the user wait as long again.
  */
 internal class KavitaProbe(
-    private val api: KavitaApis<KavitaPublicApi>,
+    private val api: KavitaPublicApi,
     private val errors: KavitaErrors,
 ) : ServerProbe {
 
     override suspend fun probe(address: String): ApiResult<ProbeAnswer> = errors.call(KavitaCall.Probe) {
-        val health = api.forServer(address).health().failingOnServerError()
-        // Read first, whatever the status: reading is what closes an answer that is still on its way.
-        val said = health.body().textUpTo(MaxHealthBytes)
-        val healthy = health.code() == Ok && said?.trim() == Healthy
-        health.errorBody()?.close()
-        val answering = kavitaAnsweringAddress(address, health.raw().request.url)
-        if (answering == null || !healthy) return@call ProbeAnswer.NotMine
-        val settings = api.forServer(answering).oidcSettings().failingOnServerError()
-        val settingsSaid = settings.body().textUpTo(MaxSettingsBytes)
-        val told = settings.code() == Ok && isOidcSettings(settingsSaid)
-        settings.errorBody()?.close()
+        val answering = api.streamHealth(address) { health ->
+            health.failingOnServerError()
+            val said = if (health.status.value == Ok) health.bodyAsChannel().textUpTo(MaxHealthBytes) else null
+            val healthy = health.status.value == Ok && said?.trim() == Healthy
+            val resolved = kavitaAnsweringAddress(address, health.request.url.toString().toHttpUrl())
+            if (resolved != null && healthy) resolved else null
+        } ?: return@call ProbeAnswer.NotMine
+        val told = api.streamOidcSettings(answering) { settings ->
+            settings.failingOnServerError()
+            val settingsSaid = if (settings.status.value == Ok) {
+                settings.bodyAsChannel().textUpTo(MaxSettingsBytes)
+            } else {
+                null
+            }
+            settings.status.value == Ok && isOidcSettings(settingsSaid)
+        }
         if (told) ProbeAnswer.Mine(answering) else ProbeAnswer.NotMine
     }
 
     /** The answer, unless the server failed: a failure then, as the errors say it. */
-    private fun <T> Response<T>.failingOnServerError(): Response<T> {
-        if (code() in ServerErrors) throw HttpException(this)
+    private fun HttpResponse.failingOnServerError(): HttpResponse {
+        if (status.value in ServerErrors) throw KavitaHttpException(status.value)
         return this
     }
 

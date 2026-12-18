@@ -8,12 +8,10 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.kavita.library.dto.ChapterDto
 import app.tfdn.lirelle.source.kavita.library.dto.RecentlyUpdatedDto
 import app.tfdn.lirelle.source.kavita.library.dto.SeriesDto
-import app.tfdn.lirelle.source.kavita.network.answer
 import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import retrofit2.Response
 
 /** How many series a Home row asks for: 20 for the row, 50 for its "See all" screen. */
 internal val HomeRowExtent.size: Int
@@ -48,24 +46,26 @@ internal class KavitaHome(private val server: KavitaProfileServer, clock: () -> 
     /** The on-deck series and their continue points, shared between Continue and Up next. */
     private suspend fun onDeck(kind: HomeRowKind, remote: KavitaRemote, extent: HomeRowExtent): SeriesPoints =
         onDeck.points(kind, extent) {
-            points(remote, extent.size) { remote.api.onDeck(FirstPage, extent.size) }
+            points(remote, extent.size) { remote.api.onDeck(remote.serverUrl, FirstPage, extent.size) }
         }
 
     /** The series the account wants to read, and their continue points. */
     private suspend fun wantToRead(remote: KavitaRemote, size: Int): SeriesPoints =
-        points(remote, size) { remote.api.wantToRead(seriesFilter(emptyList()), FirstPage, size) }
+        points(remote, size) { remote.api.wantToRead(remote.serverUrl, seriesFilter(emptyList()), FirstPage, size) }
 
     /** The [size] series [fetch] gives, each with its continue point, in their order. */
     private suspend fun points(
         remote: KavitaRemote,
         size: Int,
-        fetch: suspend () -> Response<List<SeriesDto>>,
+        fetch: suspend () -> KavitaPage<SeriesDto>,
     ): SeriesPoints {
         val response = calls.limited(fetch)
-        val series = response.answer()
+        val series = response.items
         val points = coroutineScope {
             series.map { one ->
-                async { calls.orGone { remote.api.continuePoint(one.id) }?.let { SeriesPoint(one, it) } }
+                async {
+                    calls.orGone { remote.api.continuePoint(remote.serverUrl, one.id) }?.let { SeriesPoint(one, it) }
+                }
             }.awaitAll()
         }
         return SeriesPoints(points.filterNotNull(), response.holdsMoreThan(size))
@@ -88,7 +88,7 @@ internal class KavitaHome(private val server: KavitaProfileServer, clock: () -> 
     private suspend fun book(remote: KavitaRemote, at: SeriesPoint): BookSummary? {
         val point = at.point
         val book = if (point.isDefault) {
-            point.book(calls.orGone { remote.api.volume(point.volumeId) } ?: return null)
+            point.book(calls.orGone { remote.api.volume(remote.serverUrl, point.volumeId) } ?: return null)
         } else {
             point.book(volumeIndex = null)
         }
@@ -98,8 +98,8 @@ internal class KavitaHome(private val server: KavitaProfileServer, clock: () -> 
 
     /** The groups of the recently updated series, each its series' newest book. */
     private suspend fun recentlyAdded(kind: HomeRowKind, remote: KavitaRemote, size: Int): HomeRow {
-        val response = calls.limited { remote.api.recentlyUpdated(FirstPage, size) }
-        val groups = response.answer()
+        val response = calls.limited { remote.api.recentlyUpdated(remote.serverUrl, FirstPage, size) }
+        val groups = response.items
         val books = coroutineScope { groups.map { async { newest(remote, it) } }.awaitAll() }
         return HomeRow(kind, books.filterNotNull().distinctBy { it.id }, response.holdsMoreThan(size))
     }
@@ -109,7 +109,7 @@ internal class KavitaHome(private val server: KavitaProfileServer, clock: () -> 
      * a series.
      */
     private suspend fun newest(remote: KavitaRemote, group: RecentlyUpdatedDto): BookSummary? {
-        val detail = calls.orGone { remote.api.detail(group.seriesId) } ?: return null
+        val detail = calls.orGone { remote.api.detail(remote.serverUrl, group.seriesId) } ?: return null
         val book = detail.books().maxByOrNull { utcInstant(it.chapter.createdUtc) ?: Instant.DISTANT_PAST }
             ?: return null
         val series = SeriesRefInfo(group.seriesId, group.seriesName.orEmpty()).takeUnless { detail.isLoneBook }
@@ -124,7 +124,7 @@ internal data class SeriesPoint(val series: SeriesDto, val point: ChapterDto)
 internal data class SeriesPoints(val points: List<SeriesPoint>, val hasMore: Boolean)
 
 /** The server holds more than the [size] items asked, as the `Pagination` header says. */
-private fun Response<*>.holdsMoreThan(size: Int): Boolean = (totalItems() ?: 0) > size
+private fun KavitaPage<*>.holdsMoreThan(size: Int): Boolean = (totalItems ?: 0) > size
 
 private const val RowSize = 20
 private const val SeeAllSize = 50

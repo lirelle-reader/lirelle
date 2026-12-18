@@ -4,16 +4,17 @@ import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.network.ServerProbe
 import app.tfdn.lirelle.core.network.SourceSignIn
 import app.tfdn.lirelle.core.network.di.PublicClient
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.profile.SourceOf
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.network.KavitaJson
 import app.tfdn.lirelle.source.kavita.network.KavitaProbe
 import app.tfdn.lirelle.source.kavita.network.KavitaPublicApi
 import app.tfdn.lirelle.source.kavita.network.KavitaRevocation
 import app.tfdn.lirelle.source.kavita.network.KavitaSignIn
+import app.tfdn.lirelle.source.kavita.network.kavitaProbeClient
 import app.tfdn.lirelle.source.kavita.network.kavitaSignInClient
 import dagger.Module
 import dagger.Provides
@@ -53,14 +54,16 @@ internal object KavitaNetworkModule {
     fun publicApi(
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
-    ): KavitaApis<KavitaPublicApi> = KavitaApis(kavitaSignInClient(client), json, KavitaPublicApi::class.java)
+    ): KavitaPublicApi = KavitaPublicApi(
+        newKtorClient(kavitaSignInClient(client), json, delegateRedirectsToOkHttp = true),
+    )
 
     @Provides
     @Singleton
     @SourceOf(ServerKind.Kavita)
     fun probe(@PublicClient client: OkHttpClient, @SourceOf(ServerKind.Kavita) json: Json): ServerProbe {
         val brief = client.newBuilder().callTimeout(ProbeCallTimeoutSeconds, TimeUnit.SECONDS).build()
-        return KavitaProbe(KavitaApis(brief, json, KavitaPublicApi::class.java), KavitaErrors())
+        return KavitaProbe(KavitaPublicApi(kavitaProbeClient(brief, json)), KavitaErrors())
     }
 
     /** Signing in, and deleting the keys the app lets go of, soon given up when the server does not answer. */
@@ -69,7 +72,7 @@ internal object KavitaNetworkModule {
     @SourceOf(ServerKind.Kavita)
     fun signIn(
         store: SessionStore,
-        publicApi: KavitaApis<KavitaPublicApi>,
+        publicApi: KavitaPublicApi,
         deviceLabel: DeviceLabelProvider,
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,

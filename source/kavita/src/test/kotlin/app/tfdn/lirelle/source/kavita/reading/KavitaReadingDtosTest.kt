@@ -1,11 +1,11 @@
 package app.tfdn.lirelle.source.kavita.reading
 
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.kavita.library.dto.ChapterDto
 import app.tfdn.lirelle.source.kavita.library.dto.HistoryItemDto
 import app.tfdn.lirelle.source.kavita.library.dto.LibraryDto
 import app.tfdn.lirelle.source.kavita.library.dto.ReadingProfileDto
 import app.tfdn.lirelle.source.kavita.library.utcInstant
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaJson
 import app.tfdn.lirelle.source.kavita.testing.RecordedOn
 import app.tfdn.lirelle.source.kavita.testing.enqueueDone
@@ -13,6 +13,7 @@ import app.tfdn.lirelle.source.kavita.testing.enqueueJson
 import app.tfdn.lirelle.source.kavita.testing.fixtureBody
 import app.tfdn.lirelle.source.kavita.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
+import io.ktor.http.isSuccess
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
@@ -37,8 +38,7 @@ class KavitaReadingDtosTest {
         server.close()
     }
 
-    private fun api(): KavitaReadingApi =
-        KavitaApis(OkHttpClient(), KavitaJson, KavitaReadingApi::class.java).forServer(server.serverUrl)
+    private fun api(): KavitaReadingApi = KavitaReadingApi(newKtorClient(OkHttpClient(), KavitaJson))
 
     private fun place(pageNum: Int) = ProgressWriteDto(
         volumeId = 7,
@@ -134,8 +134,8 @@ class KavitaReadingDtosTest {
         server.enqueueJson("true")
         server.enqueueDone()
 
-        assertThat(api().saveProgress(place(pageNum = 3)).isSuccessful).isTrue()
-        assertThat(api().saveProgress(place(pageNum = 4)).isSuccessful).isTrue()
+        assertThat(api().saveProgress(server.serverUrl, place(pageNum = 3)).status.isSuccess()).isTrue()
+        assertThat(api().saveProgress(server.serverUrl, place(pageNum = 4)).status.isSuccess()).isTrue()
         assertThat(server.takeRequest().body?.utf8()).contains("\"pageNum\":3")
     }
 
@@ -143,7 +143,7 @@ class KavitaReadingDtosTest {
     fun `the libraries of a history are one repeated parameter`() = runBlocking {
         server.enqueueJson("[]")
 
-        api().history(libraries = listOf(1, 2, 3), zone = "Europe/Paris", page = 1, size = 1000)
+        api().history(server.serverUrl, libraries = listOf(1, 2, 3), zone = "Europe/Paris", page = 1, size = 1000)
 
         val url = server.takeRequest().url
         assertThat(url.queryParameterValues("Libraries")).containsExactly("1", "2", "3").inOrder()

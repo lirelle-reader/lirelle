@@ -2,11 +2,10 @@ package app.tfdn.lirelle.source.kavita.network
 
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
-import app.tfdn.lirelle.source.kavita.network.dto.AuthKeyDto
 import app.tfdn.lirelle.source.kavita.network.dto.AuthKeyRequest
 import app.tfdn.lirelle.source.kavita.network.dto.KavitaUserDto
 import app.tfdn.lirelle.source.kavita.network.dto.LoginRequest
-import retrofit2.Response
+import io.ktor.client.statement.HttpResponse
 
 /** How long the device's key is: what Kavita's own page asks for. */
 private const val KeyLength = 32
@@ -26,6 +25,7 @@ private const val KeyLength = 32
  */
 internal class KavitaSessionProof private constructor(
     private val api: KavitaPublicApi,
+    private val serverUrl: String,
     private val login: LoginRequest?,
     private val cookie: String?,
     val reading: KavitaCall,
@@ -36,25 +36,34 @@ internal class KavitaSessionProof private constructor(
 
     /** The account signed in, on a server the app works with; the session's token kept for the key. */
     suspend fun account(): KavitaUserDto {
-        if (login == null) return api.account(key = null, cookie = cookie).answer().onRecentEnoughServer()
-        val account = api.login(login).answer().onRecentEnoughServer()
+        if (login == null) {
+            return api.account(serverUrl, key = null, cookie = cookie)
+                .bodyOrThrow<KavitaUserDto>().onRecentEnoughServer()
+        }
+        val account = api.login(serverUrl, login).bodyOrThrow<KavitaUserDto>().onRecentEnoughServer()
         val token = account.token?.takeIf { it.isNotEmpty() } ?: throw ApiErrorException(ApiError.Unexpected)
         authorization = "Bearer $token"
         return account
     }
 
     /** Asks for a key named [name] for the account, one that never expires: the answer, whatever it is. */
-    suspend fun mint(name: String): Response<AuthKeyDto> =
-        api.createKey(authorization, cookie, AuthKeyRequest(KeyLength, name, expiresUtc = null))
+    suspend fun mint(name: String): HttpResponse =
+        api.createKey(serverUrl, authorization, cookie, AuthKeyRequest(KeyLength, name, expiresUtc = null))
 
     companion object {
         /** A session opened by [username] and [password]. */
-        fun byPassword(api: KavitaPublicApi, username: String, password: String) =
-            KavitaSessionProof(api, LoginRequest(username, password, apiKey = ""), cookie = null, KavitaCall.SignIn)
+        fun byPassword(api: KavitaPublicApi, serverUrl: String, username: String, password: String) =
+            KavitaSessionProof(
+                api,
+                serverUrl,
+                LoginRequest(username, password, apiKey = ""),
+                cookie = null,
+                KavitaCall.SignIn,
+            )
 
         /** The session in [cookies], Kavita's own cookies a provider's sign-in left in a WebView. */
-        fun ofSession(api: KavitaPublicApi, cookies: String) =
-            KavitaSessionProof(api, login = null, cookie = cookies, KavitaCall.Session)
+        fun ofSession(api: KavitaPublicApi, serverUrl: String, cookies: String) =
+            KavitaSessionProof(api, serverUrl, login = null, cookie = cookies, KavitaCall.Session)
     }
 }
 

@@ -15,13 +15,13 @@ import app.tfdn.lirelle.core.session.profile.ProfileSession
  */
 internal class KavitaAccountRepository(
     private val session: ProfileSession,
-    private val api: KavitaApis<KavitaAccountApi>,
+    private val api: KavitaAccountApi,
     private val errors: KavitaErrors,
 ) : AccountRepository {
 
     override suspend fun account(): ApiResult<AccountInfo> = errors.call(KavitaCall.Authenticated) {
         val serverUrl = session.session.value.serverUrl
-        val account = api.forServer(serverUrl).account().answer()
+        val account = api.account(serverUrl)
         val user = account.toProfile()
         session.updateUser(user)
         AccountInfo(
@@ -34,6 +34,6 @@ internal class KavitaAccountRepository(
     }
 
     override suspend fun refreshAccount(): ApiResult<Unit> = errors.call(KavitaCall.Authenticated) {
-        session.updateUser(api.forServer(session.session.value.serverUrl).account().answer().toProfile())
+        session.updateUser(api.account(session.session.value.serverUrl).toProfile())
     }
 }

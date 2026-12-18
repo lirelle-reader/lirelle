@@ -45,7 +45,7 @@ class KavitaProbeTest {
     fun setUp() {
         server.start()
         url = server.serverUrl
-        probe = KavitaProbe(KavitaApis(OkHttpClient(), KavitaJson, KavitaPublicApi::class.java), KavitaErrors())
+        probe = KavitaProbe(KavitaPublicApi(kavitaProbeClient(OkHttpClient(), KavitaJson)), KavitaErrors())
     }
 
     @After

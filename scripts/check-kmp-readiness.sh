@@ -106,9 +106,10 @@ okio_migrated_dirs=(
 check_absent "java.io.File* / RandomAccessFile / java.io.* / java.nio.file.* -> use okio.Path / okio.FileSystem" '^import java\.(io\.(\*|File[A-Za-z]*|RandomAccessFile)|nio\.file\.)' "${okio_migrated_dirs[@]}"
 check_absent "java.io.IOException -> use okio.IOException" '^import java\.io\.IOException\b' "${okio_migrated_dirs[@]}"
 
-# Lot 1C-1: Retrofit migrated to Ktor Client in source:komga.
+# Lot 1C-1 / 1C-2: Retrofit migrated to Ktor Client in source:komga and source:kavita.
 ktor_migrated_dirs=(
   source/komga/src/main
+  source/kavita/src/main
 )
 
 check_absent "retrofit2.* -> use Ktor HttpClient" '^import retrofit2\.' "${ktor_migrated_dirs[@]}"

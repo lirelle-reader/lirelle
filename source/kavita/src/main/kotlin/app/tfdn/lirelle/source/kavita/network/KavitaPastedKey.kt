@@ -5,6 +5,8 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.PastedKeySignIn
 import app.tfdn.lirelle.core.session.Credential
+import app.tfdn.lirelle.source.kavita.network.dto.AuthKeyDto
+import app.tfdn.lirelle.source.kavita.network.dto.KavitaUserDto
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -38,7 +40,7 @@ internal fun canBeKavitaKey(key: String): Boolean = key.isNotEmpty() && key.all 
  * made for that profile, which stays the app's ([KavitaProfiles.save]).
  */
 internal class KavitaPastedKey(
-    private val api: KavitaApis<KavitaPublicApi>,
+    private val api: KavitaPublicApi,
     private val errors: KavitaErrors,
     private val profiles: KavitaProfiles,
 ) : PastedKeySignIn {
@@ -50,10 +52,10 @@ internal class KavitaPastedKey(
     override suspend fun signInWithKey(serverUrl: String, key: String): ApiResult<Unit> {
         val pasted = key.trim()
         if (!canBeKavitaKey(pasted)) return ApiResult.Failure(ApiError.KeyRefused)
-        val server = api.forServer(serverUrl)
         return errors.call(KavitaCall.Key) {
-            val account = server.account(key = pasted, cookie = null).answer().onRecentEnoughServer()
-            val credential = Credential.ApiKey(key = pasted, keyId = idOf(server, pasted), ownedByApp = false)
+            val account = api.account(serverUrl, key = pasted, cookie = null)
+                .bodyOrThrow<KavitaUserDto>().onRecentEnoughServer()
+            val credential = Credential.ApiKey(key = pasted, keyId = idOf(serverUrl, pasted), ownedByApp = false)
             withContext(NonCancellable) { profiles.save(serverUrl, credential, account) }
         }
     }
@@ -62,8 +64,8 @@ internal class KavitaPastedKey(
      * The server's name for [key] among the account's keys, which it lists in clear; a name of the app's own
      * ([unnamedKeyId]) when the list cannot be read or does not hold it: the profile is saved all the same.
      */
-    private suspend fun idOf(server: KavitaPublicApi, key: String): String {
-        val listed = errors.call(KavitaCall.Other) { server.keys(key).answer() }
+    private suspend fun idOf(serverUrl: String, key: String): String {
+        val listed = errors.call(KavitaCall.Other) { api.keys(serverUrl, key).bodyOrThrow<List<AuthKeyDto>>() }
         val found = (listed as? ApiResult.Success)?.value?.firstOrNull { it.key == key }
         return found?.id?.toString() ?: unnamedKeyId(key)
     }

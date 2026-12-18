@@ -10,7 +10,6 @@ import app.tfdn.lirelle.source.kavita.library.dto.PersonDto
 import app.tfdn.lirelle.source.kavita.library.dto.SearchResultDto
 import app.tfdn.lirelle.source.kavita.library.dto.SeriesDto
 import app.tfdn.lirelle.source.kavita.library.dto.VolumeDto
-import app.tfdn.lirelle.source.kavita.network.answer
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -31,7 +30,7 @@ internal class KavitaSearch(private val server: KavitaProfileServer) {
     /** What the server finds for [text]; nothing is asked for a blank text. */
     suspend fun search(text: String): ApiResult<SearchResults> = server.call { remote ->
         val query = text.orNullIfBlank() ?: return@call SearchResults(text)
-        val found = calls.limited { remote.api.search(query) }
+        val found = calls.limited { remote.api.search(remote.serverUrl, query) }
         coroutineScope {
             val authors = async { authors(remote, found.persons) }
             val books = books(remote, found)
@@ -55,11 +54,11 @@ internal class KavitaSearch(private val server: KavitaProfileServer) {
     private suspend fun books(remote: KavitaRemote, found: SearchResultDto): List<BookSummary> = coroutineScope {
         val chapters = found.chapters.distinctBy { it.id }
         val volumes = chapters.map { it.volumeId }.distinct()
-            .map { id -> async { id to calls.orGone { remote.api.volume(id) } } }
+            .map { id -> async { id to calls.orGone { remote.api.volume(remote.serverUrl, id) } } }
             .awaitAll().toMap()
         val named = found.series.associate { it.seriesId to it.name }
         val asked = volumes.values.mapNotNull { it?.seriesId }.distinct().filter { it !in named }
-            .map { id -> async { id to calls.orGone { remote.api.oneSeries(id) } } }
+            .map { id -> async { id to calls.orGone { remote.api.oneSeries(remote.serverUrl, id) } } }
             .awaitAll().toMap()
         chapters.mapNotNull { chapter ->
             val volume: VolumeDto = volumes[chapter.volumeId] ?: return@mapNotNull null
@@ -77,7 +76,7 @@ internal class KavitaSearch(private val server: KavitaProfileServer) {
         val names = persons.mapNotNull { it.name.orNullIfBlank() }.distinct()
         if (names.isEmpty()) return emptyList()
         val filter = personFilter(names.map { Statement(PersonField.Name, Comparison.Equal, it) }, or = true)
-        val counted = calls.limited { remote.api.persons(filter, FirstPage, names.size) }.answer()
+        val counted = calls.limited { remote.api.persons(remote.serverUrl, filter, FirstPage, names.size) }.items
         val counts = counted.associate { it.name.trim().lowercase() to it.chapterCount }
         return names.map { Author(AuthorId(it), it, counts[it.lowercase()] ?: 0, portraitUrl = null) }
     }

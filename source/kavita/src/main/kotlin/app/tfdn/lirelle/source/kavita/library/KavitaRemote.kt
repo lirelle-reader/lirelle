@@ -4,17 +4,14 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileSession
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
-import app.tfdn.lirelle.source.kavita.network.answer
+import app.tfdn.lirelle.source.kavita.network.KavitaHttpException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import retrofit2.HttpException
-import retrofit2.Response
 
-/** The routes of the profile's server, and how its answers become the app's models. */
-internal class KavitaRemote(val api: KavitaLibraryApi, val mapper: KavitaMapper)
+/** The routes of the profile's server, its current address, and how its answers become the app's models. */
+internal class KavitaRemote(val serverUrl: String, val api: KavitaLibraryApi, val mapper: KavitaMapper)
 
 /**
  * How the library speaks to the open profile's Kavita server: with its key, at the address its session holds when
@@ -24,7 +21,7 @@ internal class KavitaRemote(val api: KavitaLibraryApi, val mapper: KavitaMapper)
  */
 internal class KavitaProfileServer(
     private val session: ProfileSession,
-    private val apis: KavitaApis<KavitaLibraryApi>,
+    private val api: KavitaLibraryApi,
     private val titles: KavitaTitles,
     private val errors: KavitaErrors,
 ) {
@@ -32,7 +29,7 @@ internal class KavitaProfileServer(
     /** The profile's server as it is now. */
     fun remote(): KavitaRemote {
         val serverUrl = session.session.value.serverUrl
-        return KavitaRemote(apis.forServer(serverUrl), KavitaMapper(serverUrl, titles))
+        return KavitaRemote(serverUrl, api, KavitaMapper(serverUrl, titles))
     }
 
     /** What [block] answers, or the error it met. */
@@ -45,7 +42,7 @@ internal class KavitaProfileServer(
      */
     suspend fun <T> loaded(block: suspend (KavitaRemote) -> T): T = try {
         block(remote())
-    } catch (exception: HttpException) {
+    } catch (exception: KavitaHttpException) {
         throw ApiErrorException(errors.map(exception, KavitaCall.Authenticated))
     }
 
@@ -72,8 +69,8 @@ internal class KavitaCallLimit(max: Int = MaxCalls) {
     suspend fun <T> orGone(block: suspend () -> T): T? = limited {
         try {
             block()
-        } catch (exception: HttpException) {
-            if (exception.code() == KavitaErrors.NotFound) null else throw exception
+        } catch (exception: KavitaHttpException) {
+            if (exception.code == KavitaErrors.NotFound) null else throw exception
         }
     }
 }
@@ -92,15 +89,15 @@ internal fun notFound(): Nothing = throw ApiErrorException(ApiError.NotFound)
 internal suspend fun <T> wholeList(
     batchSize: Int = BatchSize,
     maxBatches: Int = MaxBatches,
-    fetch: suspend (page: Int, size: Int) -> Response<List<T>>,
+    fetch: suspend (page: Int, size: Int) -> KavitaPage<T>,
 ): List<T> {
     val all = mutableListOf<T>()
     var page = FirstPage
     do {
         val response = fetch(page, batchSize)
-        val batch = response.answer()
+        val batch = response.items
         all += batch
-        val more = batch.size >= batchSize && all.size < (response.totalItems() ?: Int.MAX_VALUE)
+        val more = batch.size >= batchSize && all.size < (response.totalItems ?: Int.MAX_VALUE)
         page++
     } while (more && page < FirstPage + maxBatches)
     return all

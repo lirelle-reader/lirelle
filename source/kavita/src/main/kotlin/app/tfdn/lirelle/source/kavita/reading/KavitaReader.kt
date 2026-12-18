@@ -27,15 +27,15 @@ import app.tfdn.lirelle.source.kavita.library.formatOf
 import app.tfdn.lirelle.source.kavita.library.kavitaFile
 import app.tfdn.lirelle.source.kavita.library.kavitaNumber
 import app.tfdn.lirelle.source.kavita.library.utcInstant
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
+import app.tfdn.lirelle.source.kavita.network.KavitaHttpException
+import io.ktor.http.isSuccess
 import java.io.OutputStream
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import retrofit2.HttpException
 
 /**
  * A Kavita profile's reading: the place of a chapter, written and read with Kavita's progress, and its files.
@@ -49,8 +49,8 @@ import retrofit2.HttpException
  */
 internal class KavitaReader(
     private val session: ProfileSession,
-    reading: KavitaApis<KavitaReadingApi>,
-    private val library: KavitaApis<KavitaLibraryApi>,
+    reading: KavitaReadingApi,
+    private val library: KavitaLibraryApi,
     private val titles: KavitaTitles,
     private val errors: KavitaErrors,
     now: () -> Instant = Clock.System::now,
@@ -64,7 +64,7 @@ internal class KavitaReader(
         val ref = fileId.kavitaFile() ?: return NotFound
         return errors.call(KavitaCall.Authenticated) {
             coroutineScope {
-                val progress = async { server.api().progress(ref.chapterId) }
+                val progress = async { server.api().progress(server.url, ref.chapterId) }
                 val chapter = async { server.freshChapter(ref) }
                 val held = progress.await()
                 val read = chapter.await()
@@ -109,7 +109,7 @@ internal class KavitaReader(
         val number = seriesId.kavitaNumber() ?: return NotFound
         return errors.call(KavitaCall.Authenticated) {
             val url = session.session.value.serverUrl
-            val books = library.forServer(url).detail(number).books()
+            val books = library.detail(url, number).books()
             val position = books.indexOfFirst { it.item.bookId == bookId }
             books.getOrNull(position + 1)?.takeIf { position >= 0 }?.let {
                 NextVolume(it.item.bookId, KavitaMapper(url, titles).title(it), it.index)
@@ -145,17 +145,17 @@ internal class ChapterFacts(val pages: Int, val format: String?) {
  */
 internal class KavitaReadingServer(
     private val session: ProfileSession,
-    private val reading: KavitaApis<KavitaReadingApi>,
-    private val library: KavitaApis<KavitaLibraryApi>,
+    private val reading: KavitaReadingApi,
+    private val library: KavitaLibraryApi,
 ) {
-    private val url: String get() = session.session.value.serverUrl
+    val url: String get() = session.session.value.serverUrl
     private val chapters = PlatformConcurrentMap<Int, ChapterFacts>()
 
-    fun api(): KavitaReadingApi = reading.forServer(url)
+    fun api(): KavitaReadingApi = reading
 
     /** The chapter of a file as Kavita says it now, kept for the places written next. */
     suspend fun freshChapter(ref: KavitaFileRef): ChapterFacts {
-        val chapter = library.forServer(url).chapter(ref.chapterId)
+        val chapter = library.chapter(url, ref.chapterId)
         val format = chapter.files.firstOrNull()?.let(::formatOf)
         return ChapterFacts(chapter.pages, format).also { chapters[ref.chapterId] = it }
     }
@@ -189,7 +189,7 @@ private class KavitaPlaces(private val server: KavitaReadingServer, private val 
     private suspend fun heldOver(place: ProgressWriteDto, pages: Int, editedAt: Instant?): SavedPosition? {
         val end = pages > 0 && place.pageNum >= pages
         if (editedAt == null && !end) return null
-        val held = server.api().progress(place.chapterId)
+        val held = server.api().progress(server.url, place.chapterId)
         val heldAt = utcInstant(held.lastModifiedUtc) ?: return null
         return when {
             end && held.pageNum >= pages -> SavedPosition(SaveOutcome.Saved, heldAt)
@@ -202,8 +202,8 @@ private class KavitaPlaces(private val server: KavitaReadingServer, private val 
     }
 
     private suspend fun write(place: ProgressWriteDto): SavedPosition {
-        val answer = server.api().saveProgress(place)
-        if (!answer.isSuccessful) throw HttpException(answer)
+        val answer = server.api().saveProgress(server.url, place)
+        if (!answer.status.isSuccess()) throw KavitaHttpException(answer.status.value)
         return SavedPosition(SaveOutcome.Saved, now())
     }
 }

@@ -45,10 +45,13 @@ private object CredentialGuard : Interceptor {
 }
 
 /**
- * Whether this request would carry a body to another server than [server], the one its call was made for: another
- * host, another port, or another scheme — `https` left for cleartext on the very same host.
+ * Whether this request would carry a non-empty body to another server than [server], the one its call was made for:
+ * another host, another port, or another scheme — `https` left for cleartext on the very same host.
  */
-internal fun Request.sendsBodyAwayFrom(server: HttpUrl): Boolean = body != null && !url.isSameServer(server)
+internal fun Request.sendsBodyAwayFrom(server: HttpUrl): Boolean {
+    val payload = body ?: return false
+    return payload.contentLength() != 0L && !url.isSameServer(server)
+}
 
 private fun HttpUrl.isSameServer(other: HttpUrl): Boolean =
     scheme == other.scheme && host == other.host && port == other.port

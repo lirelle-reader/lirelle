@@ -27,7 +27,6 @@ import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileSession
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import kotlinx.datetime.TimeZone
 
@@ -87,12 +86,12 @@ private val BookListRequest.isOfGenre: Boolean get() = genre.orNullIfBlank() != 
  */
 internal class KavitaLibrary(
     session: ProfileSession,
-    apis: KavitaApis<KavitaLibraryApi>,
+    api: KavitaLibraryApi,
     titles: KavitaTitles,
     errors: KavitaErrors,
     clock: () -> Long = ::monotonicMillis,
     zone: () -> TimeZone = TimeZone::currentSystemDefault,
-) : KavitaLibraryLists(KavitaProfileServer(session, apis, titles, errors)) {
+) : KavitaLibraryLists(KavitaProfileServer(session, api, titles, errors)) {
 
     private val bookPages = KavitaBookPages(server, zone)
     private val home = KavitaHome(server, clock)

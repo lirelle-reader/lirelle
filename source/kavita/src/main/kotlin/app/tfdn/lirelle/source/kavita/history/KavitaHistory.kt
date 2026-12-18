@@ -28,7 +28,6 @@ import app.tfdn.lirelle.source.kavita.library.books
 import app.tfdn.lirelle.source.kavita.library.isLoneBook
 import app.tfdn.lirelle.source.kavita.library.kavitaReadId
 import app.tfdn.lirelle.source.kavita.library.wholeList
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
@@ -54,8 +53,8 @@ import kotlinx.datetime.TimeZone
  */
 internal class KavitaHistory(
     private val session: ProfileSession,
-    private val reading: KavitaApis<KavitaReadingApi>,
-    private val library: KavitaApis<KavitaLibraryApi>,
+    private val reading: KavitaReadingApi,
+    private val library: KavitaLibraryApi,
     private val titles: KavitaTitles,
     private val errors: KavitaErrors,
     private val cache: ReadRecordCache,
@@ -112,14 +111,14 @@ internal class KavitaHistory(
     /** The rows of every read, newest end first: every session of the account's libraries. */
     private suspend fun load(): List<ReadRecord> {
         val serverUrl = session.session.value.serverUrl
-        val api = reading.forServer(serverUrl)
-        val libraryApi = library.forServer(serverUrl)
         // Kavita answers nothing for no library, and the account may see none.
-        val libraries = libraryApi.libraries().map { it.id }.ifEmpty { return emptyList() }
+        val libraries = library.libraries(serverUrl).map { it.id }.ifEmpty { return emptyList() }
         val zoneId = zone().id
-        val sessions = wholeList(HistoryBatch, MaxBatches) { page, size -> api.history(libraries, zoneId, page, size) }
+        val sessions = wholeList(HistoryBatch, MaxBatches) { page, size ->
+            reading.history(serverUrl, libraries, zoneId, page, size)
+        }
         val reads = readsOf(sessions)
-        askSeries(libraryApi, reads)
+        askSeries(serverUrl, reads)
         val mapper = KavitaMapper(serverUrl, titles)
         return reads.mapNotNull { read -> seriesBooks[read.seriesId]?.let { record(mapper, read, it) } }
     }
@@ -128,14 +127,14 @@ internal class KavitaHistory(
      * Asks together the books of each series of [reads] not seen yet, or seen without the chapter of one of them; a
      * series no longer there is forgotten.
      */
-    private suspend fun askSeries(api: KavitaLibraryApi, reads: List<ChapterRead>) = coroutineScope {
+    private suspend fun askSeries(serverUrl: String, reads: List<ChapterRead>) = coroutineScope {
         val wanted = reads.groupBy { it.seriesId }.filter { (id, ofSeries) ->
             val known = seriesBooks[id]
             known == null || ofSeries.any { it.chapterId !in known.byChapter }
         }.keys
         wanted.map { id ->
             async {
-                val detail = calls.orGone { api.detail(id) }
+                val detail = calls.orGone { library.detail(serverUrl, id) }
                 if (detail == null) {
                     seriesBooks.remove(id)
                 } else {

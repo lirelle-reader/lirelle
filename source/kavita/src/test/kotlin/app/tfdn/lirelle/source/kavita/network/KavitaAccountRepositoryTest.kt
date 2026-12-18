@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.network.AccountInfo
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.AuthHeader
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.source.kavita.testing.Ann
 import app.tfdn.lirelle.source.kavita.testing.FakeProfileSession
@@ -51,7 +52,7 @@ class KavitaAccountRepositoryTest {
         val client = OkHttpClient.Builder().addInterceptor(keyed(KavitaKeyAuthorizer(session))).build()
         account = KavitaAccountRepository(
             session,
-            KavitaApis(client, KavitaJson, KavitaAccountApi::class.java),
+            KavitaAccountApi(newKtorClient(client, KavitaJson)),
             KavitaErrors(),
         )
     }

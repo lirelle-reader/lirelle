@@ -16,6 +16,7 @@ import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.awaitLoaded
 import app.tfdn.lirelle.source.kavita.network.dto.OidcSettingsDto
+import io.ktor.client.statement.bodyAsChannel
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
@@ -45,7 +46,7 @@ private const val UnnamedProvider = "OpenID Connect"
  */
 internal class KavitaSignIn(
     private val store: SessionStore,
-    private val api: KavitaApis<KavitaPublicApi>,
+    private val api: KavitaPublicApi,
     private val errors: KavitaErrors,
     deviceLabel: DeviceLabelProvider,
     private val revocation: KavitaRevocation,
@@ -62,8 +63,10 @@ internal class KavitaSignIn(
      * own page does, and a key the user pasted, always.
      */
     override suspend fun loginOptions(serverUrl: String): ApiResult<LoginOptions> = errors.call(KavitaCall.Other) {
-        val said = api.forServer(serverUrl).oidcSettings().answer().textUpTo(MaxSettingsBytes)
-            ?: throw SerializationException("Longer than what Kavita says of its identity provider")
+        val said = api.streamOidcSettings(serverUrl) { response ->
+            response.ensureSuccessBody()
+            response.bodyAsChannel().textUpTo(MaxSettingsBytes)
+        } ?: throw SerializationException("Longer than what Kavita says of its identity provider")
         val settings = KavitaJson.decodeFromString(OidcSettingsDto.serializer(), said)
         val name = settings.providerName.ifBlank { UnnamedProvider }
         val provider = OidcProvider(ProviderSlug, name, clientId = "", scopes = "", ProviderFlow.WebView)
@@ -76,7 +79,7 @@ internal class KavitaSignIn(
     }
 
     override suspend fun signInWithPassword(serverUrl: String, identifier: String, password: String): ApiResult<Unit> =
-        keys.signInWith(serverUrl, KavitaSessionProof.byPassword(api.forServer(serverUrl), identifier, password))
+        keys.signInWith(serverUrl, KavitaSessionProof.byPassword(api, serverUrl, identifier, password))
 
     /**
      * The provider's page reached Kavita's own, signed in: the session it opened is Kavita's session cookie among
@@ -84,7 +87,7 @@ internal class KavitaSignIn(
      */
     override suspend fun completeWithSession(serverUrl: String, cookies: String): ApiResult<Unit> {
         val session = sessionIn(cookies) ?: return ApiResult.Failure(ApiError.SignInRefused)
-        return keys.signInWith(serverUrl, KavitaSessionProof.ofSession(api.forServer(serverUrl), session))
+        return keys.signInWith(serverUrl, KavitaSessionProof.ofSession(api, serverUrl, session))
     }
 
     /**

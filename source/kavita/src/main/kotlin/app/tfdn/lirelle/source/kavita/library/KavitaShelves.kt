@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class KavitaShelves(private val server: KavitaProfileServer) {
 
     suspend fun shelves(): ApiResult<Shelves> = server.call { remote ->
-        val lists = wholeList { page, size -> remote.api.readingLists(page, size) }
+        val lists = wholeList { page, size -> remote.api.readingLists(remote.serverUrl, page, size) }
         Shelves(
             smartLists = emptyList(),
             collections = lists.distinctBy { it.id }.map {
@@ -43,7 +43,7 @@ internal class KavitaShelves(private val server: KavitaProfileServer) {
             var books: List<BookSummary>? = null
             IndexPagingSource(PageSize, onTotal = { total.value = it }) { page, size ->
                 val all = books ?: server.loaded { remote ->
-                    remote.api.readingListItems(id).arranged(request, remote.mapper)
+                    remote.api.readingListItems(remote.serverUrl, id).arranged(request, remote.mapper)
                 }.also { books = it }
                 PageResult(all.drop(page * size).take(size), all.size)
             }

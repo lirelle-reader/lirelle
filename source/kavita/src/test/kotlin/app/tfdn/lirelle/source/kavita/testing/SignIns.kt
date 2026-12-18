@@ -3,8 +3,8 @@ package app.tfdn.lirelle.source.kavita.testing
 import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.network.NetworkLog
 import app.tfdn.lirelle.core.network.formatDeviceLabel
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.SessionStore
-import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.network.KavitaJson
 import app.tfdn.lirelle.source.kavita.network.KavitaPublicApi
@@ -35,7 +35,9 @@ internal fun kavitaSignIn(
     log: NetworkLog = NetworkLog.None,
 ) = KavitaSignIn(
     store = store,
-    api = KavitaApis(kavitaSignInClient(OkHttpClient()), KavitaJson, KavitaPublicApi::class.java),
+    api = KavitaPublicApi(
+        newKtorClient(kavitaSignInClient(OkHttpClient()), KavitaJson, delegateRedirectsToOkHttp = true),
+    ),
     errors = KavitaErrors(),
     deviceLabel = DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
     revocation = KavitaRevocation(OkHttpClient(), KavitaJson, timeout = 1.seconds, log = { log }),

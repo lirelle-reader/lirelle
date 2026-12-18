@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.OidcProvider
 import app.tfdn.lirelle.core.network.OidcStart
 import app.tfdn.lirelle.core.network.ProviderFlow
 import app.tfdn.lirelle.core.network.SignInIdentifier
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ReplacedSession
@@ -502,13 +503,13 @@ class KavitaSignInTest {
 
     @Test
     fun `what is sent and answered never prints a password, a token or a key`() {
-        val api = KavitaApis(OkHttpClient(), KavitaJson, KavitaPublicApi::class.java).forServer(url)
+        val api = KavitaPublicApi(newKtorClient(OkHttpClient(), KavitaJson))
         val printed = listOf(
             LoginRequest(Username, Password, apiKey = TheKey),
             KavitaUserDto(7, Username, token = TheToken),
             AuthKeyDto(42, TheKey),
-            KavitaSessionProof.byPassword(api, Username, Password),
-            KavitaSessionProof.ofSession(api, ".AspNetCore.Cookies=$TheToken"),
+            KavitaSessionProof.byPassword(api, url, Username, Password),
+            KavitaSessionProof.ofSession(api, url, ".AspNetCore.Cookies=$TheToken"),
         ).map { it.toString() }
 
         printed.forEach { text ->

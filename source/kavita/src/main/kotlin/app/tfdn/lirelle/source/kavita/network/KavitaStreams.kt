@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.source.kavita.network
 
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readAvailable
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,6 +27,31 @@ internal inline fun <T> onDevice(action: () -> T): T = try {
  * blocks. A read ended by the fetch being given up is not a failure of the server; a write that fails is the
  * device's ([SinkFailure]). The sink is neither flushed nor closed.
  */
+internal suspend fun copyBlocks(
+    source: ByteReadChannel,
+    sink: OutputStream,
+    onChunk: (Long) -> Unit = {},
+) {
+    val block = ByteArray(BlockBytes)
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val read = try {
+            source.readAvailable(block)
+        } catch (failure: IOException) {
+            currentCoroutineContext().ensureActive()
+            throw failure
+        }
+        if (read < 0) break
+        onDevice { sink.write(block, 0, read) }
+        if (read > 0) onChunk(read.toLong())
+    }
+}
+
+/**
+ * [source] into [sink], a block at a time: used for blocking streams such as `ZipInputStream`. A read ended by the
+ * fetch being given up is not a failure of the server; a write that fails is the device's ([SinkFailure]). The sink
+ * is neither flushed nor closed.
+ */
 internal suspend fun copyBlocks(source: InputStream, sink: OutputStream) {
     val block = ByteArray(BlockBytes)
     while (true) {
@@ -38,25 +65,4 @@ internal suspend fun copyBlocks(source: InputStream, sink: OutputStream) {
         if (read < 0) break
         onDevice { sink.write(block, 0, read) }
     }
-}
-
-/**
- * [source] into [sink] as [copyBlocks] does, then the sink is closed: a close that fails is the device's too
- * ([SinkFailure]), but never hides the failure of the copy, which is the one told.
- */
-internal suspend fun copyBlocksAndClose(source: InputStream, sink: OutputStream) {
-    var copied = false
-    try {
-        copyBlocks(source, sink)
-        copied = true
-    } finally {
-        if (!copied) {
-            try {
-                sink.close()
-            } catch (_: IOException) {
-                // The copy's failure is the one told.
-            }
-        }
-    }
-    onDevice { sink.close() }
 }

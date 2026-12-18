@@ -17,7 +17,7 @@ internal class KavitaSeriesPages(private val server: KavitaProfileServer) {
 
     /** The libraries the account sees, in the server's order: some may be empty for an account kept from some. */
     suspend fun libraries(): ApiResult<List<ServerLibrary>> = server.call { remote ->
-        remote.api.libraries().map { ServerLibrary(it.id.asLibraryId(), it.name) }
+        remote.api.libraries(remote.serverUrl).map { ServerLibrary(it.id.asLibraryId(), it.name) }
     }
 
     /**
@@ -31,7 +31,7 @@ internal class KavitaSeriesPages(private val server: KavitaProfileServer) {
                 text.orNullIfBlank()?.let { Statement(SeriesField.Name, Comparison.Matches, it) },
             ),
         )
-        wholeList { page, size -> remote.api.series(filter, page, size) }
+        wholeList { page, size -> remote.api.series(remote.serverUrl, filter, page, size) }
             // A series added on the server between two batches shifts the list: one comes twice.
             .distinctBy { it.id }
             .map(remote.mapper::series)
@@ -45,8 +45,8 @@ internal class KavitaSeriesPages(private val server: KavitaProfileServer) {
         val id = seriesId.kavitaNumber() ?: return NotFound
         return server.call { remote ->
             coroutineScope {
-                val series = async { remote.api.oneSeries(id) }
-                val detail = async { remote.api.detail(id) }
+                val series = async { remote.api.oneSeries(remote.serverUrl, id) }
+                val detail = async { remote.api.detail(remote.serverUrl, id) }
                 val dto = series.await()
                 val content = detail.await()
                 val shownIn = SeriesRefInfo(dto.id, dto.name).takeUnless { content.isLoneBook }

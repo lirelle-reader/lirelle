@@ -7,19 +7,25 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.kavita.library.KavitaFileRef
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
+import app.tfdn.lirelle.source.kavita.network.KavitaHttpException
 import app.tfdn.lirelle.source.kavita.network.copyBlocks
 import app.tfdn.lirelle.source.kavita.network.onDevice
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.ContentType
+import io.ktor.http.contentLength
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.jvm.javaio.toInputStream
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType
-import okhttp3.ResponseBody
-import retrofit2.HttpException
 
 private val ZipTypes = setOf("zip", "x-zip-compressed")
 
@@ -36,15 +42,13 @@ internal class KavitaDownload(private val server: KavitaReadingServer, private v
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> = errors.call(KavitaCall.Authenticated) {
         when (server.chapter(ref).format) {
-            "EPUB" -> {
-                val answer = server.api().download(ref.chapterId)
-                val body = answer.body()
-                if (!answer.isSuccessful || body == null) throw HttpException(answer)
-                body.use { withContext(Dispatchers.IO) { copyFile(it, isZip(it.contentType()), sink, onProgress) } }
+            "EPUB" -> server.api().streamDownload(server.url, ref.chapterId) { response ->
+                if (!response.status.isSuccess()) throw KavitaHttpException(response.status.value)
+                copyFile(response, isZip(response.contentType()), sink, onProgress)
             }
-            "PDF" -> {
-                val body = server.api().pdf(ref.chapterId)
-                body.use { withContext(Dispatchers.IO) { copyFile(it, zip = false, sink, onProgress) } }
+            "PDF" -> server.api().streamPdf(server.url, ref.chapterId) { response ->
+                if (!response.status.isSuccess()) throw KavitaHttpException(response.status.value)
+                copyFile(response, zip = false, sink, onProgress)
             }
             else -> throw ApiErrorException(ApiError.NotFound)
         }
@@ -52,34 +56,44 @@ internal class KavitaDownload(private val server: KavitaReadingServer, private v
 }
 
 /** Kavita answers a chapter of several files as a zip of them. */
-internal fun isZip(contentType: MediaType?): Boolean = contentType?.subtype?.lowercase() in ZipTypes
+internal fun isZip(contentType: ContentType?): Boolean = contentType?.contentSubtype?.lowercase() in ZipTypes
 
 /**
- * The file in [body], into [sink], a block at a time: the body itself, or, for a [zip] of a chapter's files, its
- * first EPUB, the one Kavita's reader reads. [onProgress] counts the bytes of the body as they come. The sink is
+ * The file in [response], into [sink], a block at a time: the body itself, or, for a [zip] of a chapter's files,
+ * its first EPUB, the one Kavita's reader reads. [onProgress] counts the bytes of the body as they come. The sink is
  * neither closed nor cleaned up.
  */
 internal suspend fun copyFile(
-    body: ResponseBody,
+    response: HttpResponse,
     zip: Boolean,
     sink: OutputStream,
     onProgress: (DownloadProgress) -> Unit,
 ) {
-    val total = body.contentLength().takeIf { it >= 0 }
+    val total = response.contentLength()?.takeIf { it >= 0 }
     var read = 0L
     onProgress(DownloadProgress(read, total))
-    val counted = object : FilterInputStream(body.byteStream()) {
-        override fun read(): Int = super.read().also { if (it >= 0) count(1) }
+    if (zip) {
+        withContext(Dispatchers.IO) {
+            val stream = response.bodyAsChannel().toInputStream(coroutineContext[Job])
+            val counted = object : FilterInputStream(stream) {
+                override fun read(): Int = super.read().also { if (it >= 0) count(1) }
 
-        override fun read(block: ByteArray, offset: Int, length: Int): Int =
-            super.read(block, offset, length).also { if (it > 0) count(it.toLong()) }
+                override fun read(block: ByteArray, offset: Int, length: Int): Int =
+                    super.read(block, offset, length).also { if (it > 0) count(it.toLong()) }
 
-        private fun count(bytes: Long) {
+                private fun count(bytes: Long) {
+                    read += bytes
+                    onProgress(DownloadProgress(read, total))
+                }
+            }
+            copyFirstEpub(counted, sink)
+        }
+    } else {
+        copyBlocks(response.bodyAsChannel(), sink) { bytes ->
             read += bytes
             onProgress(DownloadProgress(read, total))
         }
     }
-    if (zip) copyFirstEpub(counted, sink) else copyBlocks(counted, sink)
     onDevice { sink.flush() }
 }
 

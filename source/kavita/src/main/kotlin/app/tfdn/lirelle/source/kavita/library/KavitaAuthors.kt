@@ -15,11 +15,11 @@ import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.kavita.library.dto.BrowsePersonDto
 import app.tfdn.lirelle.source.kavita.library.dto.PersonDto
-import app.tfdn.lirelle.source.kavita.network.answer
+import app.tfdn.lirelle.source.kavita.network.bodyOrThrow
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import retrofit2.HttpException
 
 /**
  * The authors of the profile's server, asked of [server] (spec §4 and §14): the people named Writer or Penciller on
@@ -45,11 +45,11 @@ internal class KavitaAuthors(private val server: KavitaProfileServer) {
         val pager = Pager(PagingConfig(PageSize, initialLoadSize = PageSize, enablePlaceholders = true)) {
             IndexPagingSource(PageSize, onTotal = { total.value = it }) { page, size ->
                 server.loaded { remote ->
-                    val response = remote.api.persons(filter, page + FirstPage, size)
-                    val people = response.answer()
+                    val response = remote.api.persons(remote.serverUrl, filter, page + FirstPage, size)
+                    val people = response.items
                     // Without a total, a full page says that there is at least one more.
                     val counted = page * size + people.size + if (people.size >= size) 1 else 0
-                    PageResult(people.map { it.author() }, response.totalItems() ?: counted)
+                    PageResult(people.map { it.author() }, response.totalItems ?: counted)
                 }
             }
         }
@@ -63,7 +63,7 @@ internal class KavitaAuthors(private val server: KavitaProfileServer) {
             coroutineScope {
                 val counted = async {
                     val filter = personFilter(listOf(Statement(PersonField.Name, Comparison.Equal, name)))
-                    remote.api.persons(filter, FirstPage, CountPageSize).answer()
+                    remote.api.persons(remote.serverUrl, filter, FirstPage, CountPageSize).items
                 }
                 val person = remote.person(name)
                 val bookCount = counted.await().firstOrNull { it.name.trim().equals(name, ignoreCase = true) }
@@ -91,7 +91,9 @@ internal class KavitaAuthors(private val server: KavitaProfileServer) {
                 or = true,
             )
             val collator = localeCollator()
-            val series = wholeList { page, size -> calls.limited { remote.api.series(filter, page, size) } }
+            val series = wholeList { page, size ->
+                calls.limited { remote.api.series(remote.serverUrl, filter, page, size) }
+            }
                 // A series added on the server between two batches shifts the list: one comes twice.
                 .distinctBy { it.id }
                 .sortedWith(compareBy(collator) { it.sortName.orNullIfBlank() ?: it.name })
@@ -107,9 +109,9 @@ internal class KavitaAuthors(private val server: KavitaProfileServer) {
  * account), and, as a guard, when it answers with no content.
  */
 private suspend fun KavitaRemote.person(name: String): PersonDto {
-    val response = api.person(name)
-    if (!response.isSuccessful) throw HttpException(response)
-    return response.body() ?: notFound()
+    val response = api.person(serverUrl, name)
+    if (response.status == HttpStatusCode.NoContent) notFound()
+    return response.bodyOrThrow()
 }
 
 /** A person as an author, its name standing for its id. Kavita keeps no person without a name. */

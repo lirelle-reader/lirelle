@@ -6,13 +6,16 @@ import app.tfdn.lirelle.core.network.deviceName
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.source.kavita.network.dto.AuthKeyDto
 import app.tfdn.lirelle.source.kavita.network.dto.KavitaUserDto
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.utils.io.readBuffer
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import retrofit2.Response
+import kotlinx.io.readByteArray
 
 private const val NanosPerMilli = 1_000_000
 private const val MillisDigits = 3
@@ -65,25 +68,19 @@ internal class KavitaKeys(
             val madeAt = now().toLocalDateTime(zone())
             val first = proof.mint(keyName(device, madeAt))
             val made = if (first.refusesItsName()) proof.mint(preciseKeyName(device, madeAt)) else first
-            val key = made.answer()
+            val key = made.bodyOrThrow<AuthKeyDto>()
             val credential = Credential.ApiKey(key = key.key, keyId = key.id.toString(), ownedByApp = true)
             profiles.save(serverUrl, credential, account)
         }
 
     /**
      * Whether this answer refuses the key for its name. The text of the refusal is only looked through, for one
-     * word, and no further than [RefusalBytesRead]: it goes nowhere. Retrofit has read the body of a refusal whole
-     * already, as it does of every answer that is an error: the bound is on what is looked through, not on what
-     * was received.
+     * word, and no further than [RefusalBytesRead]: it goes nowhere.
      */
-    private fun Response<AuthKeyDto>.refusesItsName(): Boolean {
-        if (code() != BadRequest) return false
-        return errorBody()?.use { body ->
-            val source = body.source()
-            source.request(RefusalBytesRead)
-            val read = minOf(source.buffer.size, RefusalBytesRead)
-            source.buffer.readUtf8(read).contains(NameTaken, ignoreCase = true)
-        } ?: false
+    private suspend fun HttpResponse.refusesItsName(): Boolean {
+        if (status.value != BadRequest) return false
+        val bytes = bodyAsChannel().readBuffer(RefusalBytesRead).readByteArray()
+        return bytes.decodeToString().contains(NameTaken, ignoreCase = true)
     }
 }
 

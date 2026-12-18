@@ -27,7 +27,7 @@ private suspend fun KavitaCallLimit.booksOf(
     series: SeriesDto,
     keep: (KavitaBook) -> Boolean,
 ): List<BookSummary> {
-    val detail = orGone { remote.api.detail(series.id) } ?: return emptyList()
+    val detail = orGone { remote.api.detail(remote.serverUrl, series.id) } ?: return emptyList()
     val shownIn = SeriesRefInfo(series.id, series.name).takeUnless { detail.isLoneBook }
     return detail.books().filter(keep).map { remote.mapper.summary(it, shownIn, series.format) }
 }
