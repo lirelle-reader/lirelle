@@ -16,7 +16,7 @@ import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.OutputStream
+import okio.BufferedSink
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 
@@ -149,7 +149,7 @@ class FakeReaderRepository : ReaderRepository {
     override suspend fun download(
         fileId: FileId,
         audioless: Boolean,
-        sink: OutputStream,
+        sink: BufferedSink,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> {
         downloads += fileId to audioless

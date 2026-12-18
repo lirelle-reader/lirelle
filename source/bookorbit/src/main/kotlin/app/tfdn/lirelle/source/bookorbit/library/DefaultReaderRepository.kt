@@ -40,7 +40,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.contentLength
 import io.ktor.utils.io.readAvailable
-import java.io.OutputStream
+import okio.BufferedSink
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -179,7 +179,7 @@ internal class DefaultReaderRepository(
     override suspend fun download(
         fileId: FileId,
         audioless: Boolean,
-        sink: OutputStream,
+        sink: BufferedSink,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> = call { api ->
         val number = fileId.bookOrbit()
@@ -232,7 +232,7 @@ private fun positionStamp(progress: PositionDto?): Instant? =
     listOfNotNull(instant(progress?.updatedAt), instant(progress?.text?.updatedAt)).maxOrNull()
 
 /** Writes [count] bytes, or flushes when there is none left. */
-private fun OutputStream.writeBlock(block: ByteArray, count: Int) = try {
+private fun BufferedSink.writeBlock(block: ByteArray, count: Int) = try {
     if (count > 0) write(block, 0, count) else flush()
 } catch (failure: IOException) {
     throw SinkFailure(failure)
@@ -243,7 +243,7 @@ private fun endOfDay(day: String): Instant? =
     runCatching { LocalDate.parse(day).plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC) }.getOrNull()
 
 /** One block at a time, so that memory use does not depend on the size of the book. */
-private suspend fun copy(response: HttpResponse, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
+private suspend fun copy(response: HttpResponse, sink: BufferedSink, onProgress: (DownloadProgress) -> Unit) {
     val total = response.contentLength()?.takeIf { it >= 0 }
     val channel = response.bodyAsChannel()
     val block = ByteArray(CopyBlockBytes)

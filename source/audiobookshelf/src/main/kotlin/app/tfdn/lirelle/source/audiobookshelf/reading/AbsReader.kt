@@ -22,7 +22,7 @@ import app.tfdn.lirelle.source.audiobookshelf.library.absId
 import app.tfdn.lirelle.source.audiobookshelf.library.absItemFile
 import app.tfdn.lirelle.source.audiobookshelf.listening.AbsNextVolume
 import app.tfdn.lirelle.source.audiobookshelf.listening.progressOrNull
-import java.io.OutputStream
+import okio.BufferedSink
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -120,12 +120,12 @@ internal class AbsReader(
     override suspend fun download(
         fileId: FileId,
         audioless: Boolean,
-        sink: OutputStream,
+        sink: BufferedSink,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> {
         val file = fileId.absItemFile() ?: return NotFound
         return server.call {
-            AbsEbookDownload.fetch(files, server.serverUrl(), file.itemId, sink, onProgress)
+            AbsEbookDownload.fetch(files, server.serverUrl(), file.itemId, sink.outputStream(), onProgress)
         }
     }
 }

@@ -31,7 +31,7 @@ import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.network.KavitaHttpException
 import io.ktor.http.isSuccess
-import java.io.OutputStream
+import okio.BufferedSink
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.async
@@ -123,11 +123,11 @@ internal class KavitaReader(
     override suspend fun download(
         fileId: FileId,
         audioless: Boolean,
-        sink: OutputStream,
+        sink: BufferedSink,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> {
         val ref = fileId.kavitaFile() ?: return NotFound
-        return downloads.fetch(ref, sink, onProgress)
+        return downloads.fetch(ref, sink.outputStream(), onProgress)
     }
 }
 

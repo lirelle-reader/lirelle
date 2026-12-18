@@ -32,7 +32,7 @@ import app.tfdn.lirelle.source.komga.network.KomgaHttpException
 import app.tfdn.lirelle.source.komga.network.bookFileUrl
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
 import io.ktor.http.isSuccess
-import java.io.OutputStream
+import okio.BufferedSink
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -137,10 +137,10 @@ internal class KomgaReader(
     override suspend fun download(
         fileId: FileId,
         audioless: Boolean,
-        sink: OutputStream,
+        sink: BufferedSink,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> = errors.call(KomgaCall.Content) {
-        KomgaFileDownload.fetch(files, server.url, fileId.value, sink, onProgress)
+        KomgaFileDownload.fetch(files, server.url, fileId.value, sink.outputStream(), onProgress)
     }
 }
 
