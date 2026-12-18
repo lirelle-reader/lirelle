@@ -4,6 +4,7 @@ import app.tfdn.lirelle.source.kavita.network.dto.AuthKeyRequest
 import app.tfdn.lirelle.source.kavita.network.dto.KavitaUserDto
 import app.tfdn.lirelle.source.kavita.network.dto.LoginRequest
 import io.ktor.client.HttpClient
+import io.ktor.client.request.accept
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -41,10 +42,13 @@ internal class KavitaPublicApi(private val client: HttpClient) {
 
     /**
      * Public: the plain text `Ok`. Streamed so whoever asks reads as much as an honest answer is long ([textUpTo]),
-     * and never buffers a large non-Kavita page whole in memory.
+     * and never buffers a large non-Kavita page whole in memory. Explicitly requests `text/plain` so Ktor's
+     * `ContentNegotiation` `Accept: application/json` does not cause ASP.NET Core to return a JSON-quoted `"Ok"`.
      */
     suspend fun <T> streamHealth(serverUrl: String, block: suspend (HttpResponse) -> T): T =
-        client.prepareGet(kavitaUrl(serverUrl, "api", "Health")).execute(block)
+        client.prepareGet(kavitaUrl(serverUrl, "api", "Health")) {
+            accept(ContentType.Text.Plain)
+        }.execute(block)
 
     /**
      * Public, answered even when no provider is set up: `{enabled, disablePasswordAuthentication, providerName}`.

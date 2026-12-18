@@ -77,6 +77,7 @@ class KavitaProbeTest {
         val health = server.takeRequest()
         assertThat(health.method).isEqualTo("GET")
         assertThat(health.pathText()).isEqualTo("/api/Health")
+        assertThat(health.headers["Accept"]).startsWith("text/plain")
         val settings = server.takeRequest()
         assertThat(settings.pathText()).isEqualTo("/api/Settings/oidc")
         assertThat(settings.headers["Authorization"]).isNull()
