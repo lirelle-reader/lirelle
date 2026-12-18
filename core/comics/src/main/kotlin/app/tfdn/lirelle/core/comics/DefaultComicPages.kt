@@ -11,7 +11,8 @@ import app.tfdn.lirelle.core.comics.store.ComicStore
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.library.offline.KeptPages
 import app.tfdn.lirelle.core.network.ApiResult
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +66,7 @@ internal class AlbumParts(val store: ComicStore, val source: AlbumSource, val co
  * is in use until the reader leaves. Whether the album is kept is looked up first, once, off the main thread;
  * what the reader says meanwhile waits in the line. One the device does not keep whole is fetched.
  */
+@OptIn(ExperimentalAtomicApi::class)
 internal class DefaultComicPages(
     key: ComicKey,
     scope: CoroutineScope,
@@ -75,7 +77,7 @@ internal class DefaultComicPages(
 
     /** Held at once: the store must not drop the album between its opening and its first fetch. */
     private val album = store.hold(key)
-    private val released = AtomicBoolean()
+    private val released = AtomicBoolean(false)
     private val commands = Channel<Command>(Channel.UNLIMITED)
     private val states = PageStates()
     private val count = PageCount(album, parts.source)

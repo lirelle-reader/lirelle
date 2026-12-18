@@ -2,15 +2,17 @@ package app.tfdn.lirelle.source.audiobookshelf.library
 
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.PageResult
 import app.tfdn.lirelle.core.library.PagedList
 import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemsPageDto
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlin.io.encoding.Base64
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -29,12 +31,13 @@ internal class AbsEveryLibraryBooks(
 ) {
 
     /** The books [request] asks for (its genre's when it names one) of every book library, loaded as it scrolls. */
+    @OptIn(ExperimentalAtomicApi::class)
     fun books(request: BookListRequest): PagedList<BookSummary> {
         val total = MutableStateFlow<Int?>(null)
-        val loads = AtomicInteger()
+        val loads = AtomicInt(0)
         val pager = Pager(PagingConfig(pageSize, initialLoadSize = pageSize, enablePlaceholders = false)) {
-            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.getAndIncrement() > 0 }
-            val totals = ConcurrentHashMap<Int, Int>()
+            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.fetchAndIncrement() > 0 }
+            val totals = PlatformConcurrentMap<Int, Int>()
             AbsChainedPagingSource { key ->
                 server.loaded { remote ->
                     val libraries = whole.libraries(remote, refresh)

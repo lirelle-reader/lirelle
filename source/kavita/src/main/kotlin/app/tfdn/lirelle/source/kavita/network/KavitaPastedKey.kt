@@ -1,10 +1,10 @@
 package app.tfdn.lirelle.source.kavita.network
 
+import app.tfdn.lirelle.core.ids.platform.sha256Hex
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.PastedKeySignIn
 import app.tfdn.lirelle.core.session.Credential
-import java.security.MessageDigest
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -19,10 +19,7 @@ private const val UnnamedKeyDigits = 12
  * beginning of the key's SHA-256, never the key itself. Two keys are thus two sign-ins, and the same key is the
  * same one.
  */
-internal fun unnamedKeyId(key: String): String {
-    val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
-    return UnnamedKeyPrefix + digest.joinToString("") { "%02x".format(it) }.take(UnnamedKeyDigits)
-}
+internal fun unnamedKeyId(key: String): String = UnnamedKeyPrefix + sha256Hex(key).take(UnnamedKeyDigits)
 
 /** What a key is written with: the visible characters of ASCII, the only ones a header takes without a word. */
 private val KeyCharacters = '\u0021'..'\u007E'

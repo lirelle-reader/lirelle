@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.core.library.model
 
-import java.text.NumberFormat
-import java.util.Locale
+import app.tfdn.lirelle.core.ids.platform.formatDecimal
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -43,11 +42,8 @@ fun clampRating(value: Float, halfStars: Boolean = true): Float {
 }
 
 /** Formats a star rating with at most one fractional digit (e.g. "4" or "3,5" in French, "3.5" in English). */
-fun formatRating(rating: Float, locale: Locale): String =
-    NumberFormat.getNumberInstance(locale).apply {
-        maximumFractionDigits = 1
-        minimumFractionDigits = 0
-    }.format(rating)
+fun formatRating(rating: Float, localeTag: String): String =
+    formatDecimal(rating.toDouble(), maxFractionDigits = 1, localeTag = localeTag)
 
 /**
  * The next rating after tapping [star] (`1..5`) when the current rating is [current].

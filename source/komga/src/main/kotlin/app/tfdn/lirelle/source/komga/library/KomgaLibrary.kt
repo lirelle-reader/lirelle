@@ -32,12 +32,12 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileSession
+import app.tfdn.lirelle.core.ids.platform.localeCollator
 import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
 import app.tfdn.lirelle.source.komga.network.dto.PageDto
-import java.text.Collator
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -260,7 +260,7 @@ internal class KomgaLibrary(
      * first" cannot be had), without a number. A Komga before 1.26 has no v2 route (404): its v1 list is asked.
      */
     override suspend fun genres(): ApiResult<List<Genre>> = call { remote ->
-        val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+        val collator = localeCollator()
         val names = try {
             remote.api.genres().content
         } catch (exception: HttpException) {
@@ -271,7 +271,7 @@ internal class KomgaLibrary(
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .distinct()
-            .sortedWith(collator::compare)
+            .sortedWith(collator)
             .map { Genre(it, bookCount = null) }
     }
 

@@ -1,6 +1,6 @@
 package app.tfdn.lirelle.source.kavita.network
 
-import java.util.concurrent.ConcurrentHashMap
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -27,7 +27,7 @@ internal class KavitaApis<T : Any>(
     private val json: Json,
     private val service: Class<T>,
 ) {
-    private val cache = ConcurrentHashMap<String, T>()
+    private val cache = PlatformConcurrentMap<String, T>()
 
     /** [serverUrl] is a normalised address without trailing slash. */
     fun forServer(serverUrl: String): T = cache.getOrPut(serverUrl) {

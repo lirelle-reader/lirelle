@@ -36,7 +36,7 @@ internal fun languageName(code: String, locale: Locale): String {
     return name.replaceFirstChar { it.titlecase(locale) }
 }
 
-internal fun ratingText(rating: Float, locale: Locale): String = formatRating(rating, locale)
+internal fun ratingText(rating: Float, locale: Locale): String = formatRating(rating, locale.toLanguageTag())
 
 @Composable
 internal fun currentLocale(): Locale = LocalConfiguration.current.locales[0]

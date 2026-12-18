@@ -23,6 +23,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core:ids"))
     api(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)

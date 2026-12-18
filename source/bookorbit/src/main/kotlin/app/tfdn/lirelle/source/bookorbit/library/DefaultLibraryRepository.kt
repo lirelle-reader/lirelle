@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.IndexPagingSource
 import app.tfdn.lirelle.core.library.LibraryRepository
@@ -51,7 +52,6 @@ import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.libraryIdOf
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -77,7 +77,7 @@ internal class DefaultLibraryRepository(
 
     private data class CachedStoryGuide(val etag: String?, val guide: StoryGuide)
 
-    private val storyGuideCache = ConcurrentHashMap<String, CachedStoryGuide>()
+    private val storyGuideCache = PlatformConcurrentMap<String, CachedStoryGuide>()
 
     private fun remote(): Remote? = serverUrl()?.let { Remote(api.forServer(it), LibraryMapper(it)) }
 

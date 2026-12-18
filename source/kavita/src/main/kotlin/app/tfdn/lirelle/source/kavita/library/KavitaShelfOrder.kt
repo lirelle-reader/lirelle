@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.kavita.library
 
+import app.tfdn.lirelle.core.ids.platform.localeCollator
 import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookSort
 import app.tfdn.lirelle.core.library.model.BookSummary
@@ -8,7 +9,6 @@ import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.library.model.StatusFilter
 import app.tfdn.lirelle.source.kavita.library.dto.ReadingListItemDto
-import java.text.Collator
 
 // How a reading list's books are sorted and narrowed on the device: Kavita gives a list whole, in its own order.
 // The formats and the reading states are read the same for a genre's books.
@@ -47,7 +47,7 @@ internal fun List<ReadingListItemDto>.arranged(request: BookListRequest, mapper:
         .filter { text == null || it.matches(text) }
     return when (request.sort) {
         BookSort.Title -> {
-            val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+            val collator = localeCollator()
             val byTitle = Comparator<BookSummary> { a, b -> collator.compare(a.title, b.title) }
             kept.sortedWith(if (request.direction == SortDirection.Descending) byTitle.reversed() else byTitle)
         }

@@ -1,6 +1,6 @@
 package app.tfdn.lirelle.source.komga.network
 
-import java.util.concurrent.ConcurrentHashMap
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -25,7 +25,7 @@ internal class KomgaApis<T : Any>(
     private val json: Json,
     private val service: Class<T>,
 ) {
-    private val cache = ConcurrentHashMap<String, T>()
+    private val cache = PlatformConcurrentMap<String, T>()
 
     /** [serverUrl] is a normalised address without trailing slash. */
     fun forServer(serverUrl: String): T = cache.getOrPut(serverUrl) {

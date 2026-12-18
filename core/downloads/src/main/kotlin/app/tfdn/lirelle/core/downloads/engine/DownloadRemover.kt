@@ -6,7 +6,6 @@ import app.tfdn.lirelle.core.downloads.DownloadRemovals
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.library.offline.BookHolds
-import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -32,7 +31,7 @@ class DownloadRemover internal constructor(
     private val lock = Any()
     private val held = mutableMapOf<BookId, Int>()
     private val closing = mutableMapOf<BookId, Job>()
-    private val released = CopyOnWriteArrayList<suspend (BookId) -> Unit>()
+    private val released = mutableListOf<suspend (BookId) -> Unit>()
 
     /** Runs a block while nothing is fetched nor planned; until the runner says how, there is nothing to stop. */
     @Volatile
@@ -41,12 +40,12 @@ class DownloadRemover internal constructor(
     override fun hold(bookId: BookId) = synchronized(lock) { held[bookId] = (held[bookId] ?: 0) + 1 }
 
     override fun release(bookId: BookId) {
-        val last = synchronized(lock) {
+        val listeners = synchronized(lock) {
             val left = (held[bookId] ?: 0) - 1
             if (left > 0) held[bookId] = left else held.remove(bookId)
-            left == 0
+            if (left == 0) released.toList() else emptyList()
         }
-        if (last && released.isNotEmpty()) scope.launch { released.forEach { it(bookId) } }
+        if (listeners.isNotEmpty()) scope.launch { listeners.forEach { it(bookId) } }
     }
 
     /**
@@ -61,7 +60,7 @@ class DownloadRemover internal constructor(
 
     /** [listener] is told, in the remover's scope, each time the last holder of a book lets go of it. */
     internal fun whenReleased(listener: suspend (bookId: BookId) -> Unit) {
-        released += listener
+        synchronized(lock) { released += listener }
     }
 
     override suspend fun delete(bookId: BookId, formats: Set<DownloadFormat>): DeleteResult {

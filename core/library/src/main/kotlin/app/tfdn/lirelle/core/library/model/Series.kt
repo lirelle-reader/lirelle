@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.library.model
 
 import app.tfdn.lirelle.core.ids.SeriesId
-import java.text.Collator
+import app.tfdn.lirelle.core.ids.platform.localeCollator
 import kotlin.time.Instant
 
 data class Series(
@@ -58,7 +58,7 @@ fun List<Series>.arranged(
     direction: SortDirection,
     filter: SeriesProgressFilter?,
 ): List<Series> {
-    val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+    val collator = localeCollator()
     val byName = Comparator<Series> { a, b -> collator.compare(a.name, b.name) }
     val key = sort.comparator(byName)
     val ordered = if (direction == SortDirection.Descending) key.reversed() else key

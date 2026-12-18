@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.core.audio.cast
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
+import app.tfdn.lirelle.core.ids.platform.secureRandomBytes
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,10 +18,9 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
-import java.security.SecureRandom
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 
 private const val TokenBytes = 16
 private const val HttpNoContent = 204
@@ -40,6 +41,7 @@ data class ProxyAsset(
  * through the active profile's authenticated [OkHttpClient] with HTTP `Range` support, gated by a fresh
  * 128-bit random URL path token per session.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class CastMediaProxy(
     private val bindAddress: InetAddress,
     private val audioClient: OkHttpClient,
@@ -54,9 +56,9 @@ class CastMediaProxy(
     @Volatile private var assets: List<ProxyAsset> = emptyList()
     @Volatile private var coverUrl: String? = null
     @Volatile private var closed: Boolean = false
-    private val catalogVersion = AtomicInteger(0)
-    private val activeSockets: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
-    private val activeCalls: MutableSet<Call> = ConcurrentHashMap.newKeySet()
+    private val catalogVersion = AtomicInt(0)
+    private val activeSockets = PlatformConcurrentMap<Socket, Unit>()
+    private val activeCalls = PlatformConcurrentMap<Call, Unit>()
 
     val port: Int get() = serverSocket.localPort
     val baseUrl: String get() = "http://${bindAddress.hostAddress}:$port/cast/$token"
@@ -66,10 +68,10 @@ class CastMediaProxy(
         acceptJob = scope.launch(Dispatchers.IO) {
             while (isActive && !closed) {
                 val client = runCatching { serverSocket.accept() }.getOrNull() ?: break
-                activeSockets += client
+                activeSockets[client] = Unit
                 launch(Dispatchers.IO) {
                     runCatching { client.use { handleClient(it) } }
-                    activeSockets -= client
+                    activeSockets.remove(client)
                 }
             }
         }
@@ -79,12 +81,12 @@ class CastMediaProxy(
     fun setCatalog(assets: List<ProxyAsset>, coverUrl: String?) {
         this.assets = assets
         this.coverUrl = coverUrl
-        catalogVersion.incrementAndGet()
+        catalogVersion.incrementAndFetch()
     }
 
-    fun assetUrl(index: Int): String = "$baseUrl/asset/$index?v=${catalogVersion.get()}"
+    fun assetUrl(index: Int): String = "$baseUrl/asset/$index?v=${catalogVersion.load()}"
 
-    fun coverProxyUrl(): String? = coverUrl?.let { "$baseUrl/cover?v=${catalogVersion.get()}" }
+    fun coverProxyUrl(): String? = coverUrl?.let { "$baseUrl/cover?v=${catalogVersion.load()}" }
 
     override fun close() {
         if (closed) return
@@ -92,8 +94,8 @@ class CastMediaProxy(
         acceptJob?.cancel()
         runCatching { serverSocket.close() }
         // Release handlers blocked on a client read or an upstream transfer.
-        activeCalls.toList().forEach { runCatching { it.cancel() } }
-        activeSockets.toList().forEach { runCatching { it.close() } }
+        activeCalls.keys.toList().forEach { runCatching { it.cancel() } }
+        activeSockets.keys.toList().forEach { runCatching { it.close() } }
     }
 
     private fun handleClient(socket: Socket) {
@@ -102,7 +104,7 @@ class CastMediaProxy(
         val requestLine = readHttpLine(input) ?: return
         val parts = requestLine.split(' ')
         if (parts.size < 2) return
-        val method = parts[0].uppercase(Locale.US)
+        val method = parts[0].uppercase()
         val target = parts[1]
         val path = target.substringBefore('?')
         val headers = readHttpHeaders(input) ?: return
@@ -113,7 +115,7 @@ class CastMediaProxy(
             method != "GET" && method != "HEAD" -> writeHttpStatus(output, HttpMethodNotAllowed, "Method Not Allowed")
             !path.startsWith(prefix) -> writeHttpStatus(output, HttpForbidden, "Forbidden")
             // A URL from a previous catalog (another book) must not serve the current book's files.
-            queryParam(target, "v") != catalogVersion.get().toString() ->
+            queryParam(target, "v") != catalogVersion.load().toString() ->
                 writeHttpStatus(output, HttpNotFound, "Not Found")
             else -> routeRequest(output, path.removePrefix(prefix), headers["range"], headOnly = method == "HEAD")
         }
@@ -165,8 +167,4 @@ private fun queryParam(target: String, name: String): String? =
         .firstOrNull { it.substringBefore('=') == name }
         ?.substringAfter('=', "")
 
-private fun randomHexToken(): String {
-    val bytes = ByteArray(TokenBytes)
-    SecureRandom().nextBytes(bytes)
-    return bytes.joinToString("") { "%02x".format(it) }
-}
+private fun randomHexToken(): String = secureRandomBytes(TokenBytes).toHexString()

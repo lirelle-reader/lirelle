@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.library.model.FinishedReading
@@ -30,7 +31,6 @@ import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import java.io.OutputStream
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.async
@@ -149,7 +149,7 @@ internal class KavitaReadingServer(
     private val library: KavitaApis<KavitaLibraryApi>,
 ) {
     private val url: String get() = session.session.value.serverUrl
-    private val chapters = ConcurrentHashMap<Int, ChapterFacts>()
+    private val chapters = PlatformConcurrentMap<Int, ChapterFacts>()
 
     fun api(): KavitaReadingApi = reading.forServer(url)
 

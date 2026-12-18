@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeout
 import java.io.Closeable
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 
 private const val DefaultSenderId = "sender-lirelle"
 private const val HeartbeatIntervalMs = 5_000L
@@ -32,6 +34,7 @@ data class CastTimings(
  * Connects to `receiver-0`, launches the Default Media Receiver (`CC1AD845`), keeps the channel alive with
  * heartbeats, and maps receiver/media status updates into [state].
  */
+@OptIn(ExperimentalAtomicApi::class)
 class CastMediaController(
     private val channel: CastChannel,
     private val scope: CoroutineScope,
@@ -42,7 +45,7 @@ class CastMediaController(
     private val _state = MutableStateFlow(CastSessionState())
     val state: StateFlow<CastSessionState> = _state.asStateFlow()
 
-    private val requestIds = AtomicInteger(1)
+    private val requestIds = AtomicInt(1)
     private var runner: CastControllerLoops? = null
 
     @Volatile private var transportId: String? = null
@@ -96,7 +99,7 @@ class CastMediaController(
             onIncoming = { msg -> dispatchCastInbound(msg, channel, handlers) },
             onSendHeartbeat = { sendCastString(channel, ReceiverDestinationId, NamespaceHeartbeat, PingPayload) },
             onPollStatus = { dest ->
-                val payload = CastProtocol.getStatusPayload(requestIds.getAndIncrement())
+                val payload = CastProtocol.getStatusPayload(requestIds.fetchAndIncrement())
                 sendCastString(channel, dest, NamespaceMedia, payload)
             },
             onConnectionLost = notifyDisconnect,
@@ -119,9 +122,9 @@ class CastMediaController(
         val safeIndex = spec.startIndex.coerceIn(0, spec.tracks.lastIndex)
         usingQueueLoad = CastProtocol.shouldUseQueueLoad(spec.tracks)
         val payload = if (usingQueueLoad) {
-            CastProtocol.queueLoadPayload(requestIds.getAndIncrement(), spec)
+            CastProtocol.queueLoadPayload(requestIds.fetchAndIncrement(), spec)
         } else {
-            CastProtocol.loadSinglePayload(requestIds.getAndIncrement(), spec.tracks[safeIndex], spec)
+            CastProtocol.loadSinglePayload(requestIds.fetchAndIncrement(), spec.tracks[safeIndex], spec)
         }
         _state.update {
             it.copy(
@@ -168,7 +171,7 @@ class CastMediaController(
         }
         val dest = transportId ?: return
         val sessionId = mediaSessionId ?: return
-        val payload = CastProtocol.seekPayload(requestIds.getAndIncrement(), sessionId, clamped)
+        val payload = CastProtocol.seekPayload(requestIds.fetchAndIncrement(), sessionId, clamped)
         sendCastString(channel, dest, NamespaceMedia, payload)
     }
 
@@ -179,7 +182,7 @@ class CastMediaController(
         val queueItemId = queueItemIds.getOrNull(index)
         val canQueueJump = usingQueueLoad && !loadGate.inFlight
         if (canQueueJump && sessionId != null && queueItemId != null) {
-            val payload = CastProtocol.queueJumpPayload(requestIds.getAndIncrement(), sessionId, queueItemId)
+            val payload = CastProtocol.queueJumpPayload(requestIds.fetchAndIncrement(), sessionId, queueItemId)
             sendCastString(channel, dest, NamespaceMedia, payload)
             if (positionMs > 0L) seek(positionMs)
         } else {
@@ -187,7 +190,7 @@ class CastMediaController(
             usingQueueLoad = false
             queueItemIds = emptyList()
             val spec = CastLoadSpec(loadedTracks, index, positionMs, desiredSpeed, autoplay)
-            val payload = CastProtocol.loadSinglePayload(requestIds.getAndIncrement(), track, spec)
+            val payload = CastProtocol.loadSinglePayload(requestIds.fetchAndIncrement(), track, spec)
             _state.update {
                 it.copy(
                     mediaState = CastMediaState.Buffering,
@@ -211,14 +214,14 @@ class CastMediaController(
         }
         val dest = transportId ?: return
         val sessionId = mediaSessionId ?: return
-        val payload = CastProtocol.setPlaybackRatePayload(requestIds.getAndIncrement(), sessionId, clamped)
+        val payload = CastProtocol.setPlaybackRatePayload(requestIds.fetchAndIncrement(), sessionId, clamped)
         sendCastString(channel, dest, NamespaceMedia, payload)
     }
 
     suspend fun setVolume(level: Float? = null, muted: Boolean? = null) {
         val clamped = level?.coerceIn(0f, 1f)
         _state.update { cur -> cur.copy(volume = clamped ?: cur.volume, muted = muted ?: cur.muted) }
-        val payload = CastProtocol.setVolumePayload(requestIds.getAndIncrement(), clamped, muted)
+        val payload = CastProtocol.setVolumePayload(requestIds.fetchAndIncrement(), clamped, muted)
         sendCastString(channel, ReceiverDestinationId, NamespaceReceiver, payload)
     }
 
@@ -237,6 +240,7 @@ class CastMediaController(
  * Tracks an in-flight LOAD/QUEUE_LOAD so stale statuses of the previous session are dropped and commands issued
  * before the new media session exists are sent as soon as it arrives.
  */
+@OptIn(ExperimentalAtomicApi::class)
 private class PendingLoadGate {
     var inFlight: Boolean = false
         private set
@@ -266,20 +270,20 @@ private class PendingLoadGate {
         status: MediaStatus,
         channel: CastChannel,
         transportId: String?,
-        requestIds: AtomicInteger,
+        requestIds: AtomicInt,
     ) {
         val dest = transportId ?: return
         val sessionId = status.mediaSessionId
         pendingRate?.let { rate ->
             pendingRate = null
             if (status.playbackRate != rate) {
-                val payload = CastProtocol.setPlaybackRatePayload(requestIds.getAndIncrement(), sessionId, rate)
+                val payload = CastProtocol.setPlaybackRatePayload(requestIds.fetchAndIncrement(), sessionId, rate)
                 sendCastString(channel, dest, NamespaceMedia, payload)
             }
         }
         pendingSeekMs?.let { pos ->
             pendingSeekMs = null
-            val payload = CastProtocol.seekPayload(requestIds.getAndIncrement(), sessionId, pos)
+            val payload = CastProtocol.seekPayload(requestIds.fetchAndIncrement(), sessionId, pos)
             sendCastString(channel, dest, NamespaceMedia, payload)
         }
         pendingPlay?.let { play ->
@@ -287,21 +291,22 @@ private class PendingLoadGate {
             val target = if (play) CastMediaState.Playing else CastMediaState.Paused
             if (status.playerState != target) {
                 val type = if (play) "PLAY" else "PAUSE"
-                val payload = CastProtocol.mediaActionPayload(requestIds.getAndIncrement(), sessionId, type)
+                val payload = CastProtocol.mediaActionPayload(requestIds.fetchAndIncrement(), sessionId, type)
                 sendCastString(channel, dest, NamespaceMedia, payload)
             }
         }
     }
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 private suspend fun launchDefaultReceiver(
     channel: CastChannel,
-    requestIds: AtomicInteger,
+    requestIds: AtomicInt,
     deferred: CompletableDeferred<String>,
     onFailure: () -> Unit,
 ): String {
     sendCastString(channel, ReceiverDestinationId, NamespaceConnection, ConnectPayload)
-    val payload = CastProtocol.launchPayload(requestIds.getAndIncrement())
+    val payload = CastProtocol.launchPayload(requestIds.fetchAndIncrement())
     sendCastString(channel, ReceiverDestinationId, NamespaceReceiver, payload)
     return try {
         withTimeout(LaunchTimeoutMs) { deferred.await() }
@@ -368,16 +373,17 @@ private fun applyCastMediaStatus(
     return false
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 private suspend fun sendMediaCommand(
     channel: CastChannel,
     transportId: String?,
     mediaSessionId: Long?,
-    requestIds: AtomicInteger,
+    requestIds: AtomicInt,
     type: String,
 ) {
     val dest = transportId ?: return
     val sessionId = mediaSessionId ?: return
-    val payload = CastProtocol.mediaActionPayload(requestIds.getAndIncrement(), sessionId, type)
+    val payload = CastProtocol.mediaActionPayload(requestIds.fetchAndIncrement(), sessionId, type)
     sendCastString(channel, dest, NamespaceMedia, payload)
 }
 

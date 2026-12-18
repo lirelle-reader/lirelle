@@ -1,8 +1,8 @@
 package app.tfdn.lirelle.source.kavita.library
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.model.HomeRowExtent
 import app.tfdn.lirelle.core.library.model.HomeRowKind
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -18,7 +18,7 @@ import kotlinx.coroutines.sync.withLock
 internal class KavitaOnDeck(private val clock: () -> Long) {
 
     private val loading = HomeRowExtent.entries.associateWith { Mutex() }
-    private val kept = ConcurrentHashMap<HomeRowExtent, Kept>()
+    private val kept = PlatformConcurrentMap<HomeRowExtent, Kept>()
 
     /**
      * The series for [kind]'s row as long as [extent] asks: those the other row loaded less than [SharedFor] ago,

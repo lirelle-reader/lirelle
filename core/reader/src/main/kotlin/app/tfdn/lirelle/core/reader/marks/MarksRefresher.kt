@@ -2,10 +2,10 @@ package app.tfdn.lirelle.core.reader.marks
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.network.ApiResult
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -27,10 +27,10 @@ class MarksRefresher(
     private val repository: MarksRepository,
     private val monotonic: MonotonicClock,
 ) : MarksSent {
-    private val locks = ConcurrentHashMap<BookId, Mutex>()
+    private val locks = PlatformConcurrentMap<BookId, Mutex>()
 
     /** When each book was last refreshed. */
-    private val refreshedAt = ConcurrentHashMap<BookId, Long>()
+    private val refreshedAt = PlatformConcurrentMap<BookId, Long>()
 
     suspend fun refresh(bookId: BookId, fileId: FileId, force: Boolean = false) {
         locks.computeIfAbsent(bookId) { Mutex() }.withLock {

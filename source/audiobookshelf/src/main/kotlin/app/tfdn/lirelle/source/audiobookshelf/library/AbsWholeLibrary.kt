@@ -1,10 +1,12 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsLibraryDto
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -30,6 +32,7 @@ import kotlinx.coroutines.sync.withLock
  * libraries and each library's whole list are read under locks of their own: a whole list being read keeps no one
  * waiting for the libraries, nor for another library's list.
  */
+@OptIn(ExperimentalAtomicApi::class)
 internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::now) {
 
     /** The genres' names as each library writes them. */
@@ -37,7 +40,7 @@ internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::no
 
     private val librariesLock = Mutex()
     private var libraries: Kept<List<AbsLibraryDto>>? = null
-    private val items = ConcurrentHashMap<String, LibraryItems>()
+    private val items = PlatformConcurrentMap<String, LibraryItems>()
 
     /** The account's book libraries, in the server's order. */
     suspend fun libraries(remote: AbsRemote, refresh: Refresh?): List<AbsLibraryDto> = librariesLock.withLock {
@@ -53,7 +56,7 @@ internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::no
     suspend fun items(remote: AbsRemote, libraryId: String, refresh: Refresh?): List<AbsItemDto> {
         val library = items.computeIfAbsent(libraryId) { LibraryItems() }
         return library.lock.withLock {
-            val generation = library.generation.get()
+            val generation = library.generation.load()
             library.kept?.takeIf { it.generation == generation }.valueFor(refresh)
                 ?: remote.api.items(libraryId, limit = WholeList, page = 0, sort = WholeListOrder, desc = 0).results
                     .also { library.kept = Kept(it, refresh, now(), generation) }
@@ -65,7 +68,7 @@ internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::no
      * server pages says, once for it: its whole list, kept or being read, is read again the next time it is asked.
      */
     fun markStale(libraryId: String, refresh: Refresh) {
-        if (refresh.stale.add(libraryId)) items[libraryId]?.generation?.incrementAndGet()
+        if (refresh.stale.putIfAbsent(libraryId, Unit) == null) items[libraryId]?.generation?.incrementAndFetch()
     }
 
     private suspend fun readAndKeep(remote: AbsRemote, refresh: Refresh?): List<AbsLibraryDto> =
@@ -76,7 +79,7 @@ internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::no
     /** One pull to refresh of a list, which what it reads is read again for, once. */
     class Refresh {
         /** The libraries whose whole lists it said stale. */
-        internal val stale: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        internal val stale = PlatformConcurrentMap<String, Unit>()
     }
 
     /**
@@ -88,7 +91,7 @@ internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::no
     /** One library's whole list, kept, its lock, and how many times it was said stale ([markStale]). */
     private class LibraryItems {
         val lock = Mutex()
-        val generation = AtomicInteger()
+        val generation = AtomicInt(0)
 
         @Volatile
         var kept: Kept<List<AbsItemDto>>? = null

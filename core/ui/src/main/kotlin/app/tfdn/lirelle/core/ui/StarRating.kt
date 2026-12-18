@@ -71,7 +71,7 @@ fun StarRatingDisplay(
     tint: Color = MaterialTheme.colorScheme.primary,
 ) {
     val locale = currentStarLocale()
-    val formatted = remember(rating, locale) { formatRating(rating, locale) }
+    val formatted = remember(rating, locale) { formatRating(rating, locale.toLanguageTag()) }
     val description = stringResource(R.string.star_rating_description, formatted)
     Row(modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
         for (star in 1..MaxStarRating) {
@@ -175,7 +175,7 @@ private fun StarRatingHeader(
     ) {
         if (showValue) {
             val valueText = shown?.let {
-                stringResource(R.string.star_rating_value, formatRating(it, locale))
+                stringResource(R.string.star_rating_value, formatRating(it, locale.toLanguageTag()))
             } ?: stringResource(R.string.star_rating_unrated)
             Text(
                 text = valueText,
@@ -288,7 +288,7 @@ private fun StarButton(
         (shown == star.toFloat() || (halfStars && shown == star - HalfStep))
     val filled = shown != null && shown >= star - HalfStep
     val actionDescription = target?.let {
-        stringResource(R.string.star_rating_rate_action, formatRating(it, locale))
+        stringResource(R.string.star_rating_rate_action, formatRating(it, locale.toLanguageTag()))
     } ?: stringResource(R.string.star_rating_clear_action)
     IconButton(
         onClick = { onRate(target) },

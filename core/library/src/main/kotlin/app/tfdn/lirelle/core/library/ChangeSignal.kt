@@ -1,6 +1,8 @@
 package app.tfdn.lirelle.core.library
 
-import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -19,12 +21,13 @@ import kotlin.time.Duration.Companion.seconds
  *
  * [settle] may be called from any thread; the rest from the one flush running.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class ChangeSignal(
     private val changes: ReadingChanges,
     private val clock: MonotonicClock,
     private val every: Duration = 60.seconds,
 ) {
-    private val asked = AtomicLong(0)
+    private val asked = AtomicLong(0L)
     private var told = 0L
     private var lastAt: Long? = null
 
@@ -36,11 +39,11 @@ class ChangeSignal(
 
     /** A place settled: to be told once the outbox is drained. */
     fun settle() {
-        asked.incrementAndGet()
+        asked.incrementAndFetch()
     }
 
     /** The settlings asked so far: read before the outbox is, and handed back to [drained]. */
-    fun asked(): Long = asked.get()
+    fun asked(): Long = asked.load()
 
     /** A write was saved: told at most every [every]. */
     fun saved() {

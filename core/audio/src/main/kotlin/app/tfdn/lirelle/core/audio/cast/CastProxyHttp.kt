@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.core.audio.cast
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -8,7 +9,6 @@ import java.io.BufferedInputStream
 import java.io.File
 import java.io.OutputStream
 import java.io.RandomAccessFile
-import java.util.Locale
 
 private const val BufferSize = 16 * 1024
 private const val MaxHeaderLines = 64
@@ -26,7 +26,7 @@ internal data class RelayRequest(
     val rangeHeader: String?,
     val headOnly: Boolean,
     /** Upstream calls in flight, cancelled when the proxy closes. */
-    val activeCalls: MutableSet<Call>? = null,
+    val activeCalls: PlatformConcurrentMap<Call, Unit>? = null,
 )
 
 private data class ByteRange(val start: Long, val end: Long)
@@ -69,7 +69,7 @@ internal fun relayRemote(output: OutputStream, req: RelayRequest) {
         if (req.rangeHeader != null) header("Range", req.rangeHeader)
     }.build()
     val call = req.client.newCall(request)
-    req.activeCalls?.add(call)
+    req.activeCalls?.put(call, Unit)
     try {
         val response = runCatching { call.execute() }.getOrNull()
         if (response == null) {
@@ -93,7 +93,7 @@ internal fun readHttpHeaders(input: BufferedInputStream): Map<String, String>? {
         if (totalBytes > MaxHeaderBytes) return null
         val sep = line.indexOf(':')
         if (sep > 0) {
-            map[line.substring(0, sep).trim().lowercase(Locale.US)] = line.substring(sep + 1).trim()
+            map[line.substring(0, sep).trim().lowercase()] = line.substring(sep + 1).trim()
         }
     }
     return null
@@ -130,7 +130,7 @@ internal fun writeHttpHeaders(output: OutputStream, code: Int, reason: String, h
     output.flush()
 }
 
-internal fun guessImageType(name: String): String = when (name.substringAfterLast('.', "").lowercase(Locale.US)) {
+internal fun guessImageType(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
     "png" -> "image/png"
     "webp" -> "image/webp"
     else -> "image/jpeg"

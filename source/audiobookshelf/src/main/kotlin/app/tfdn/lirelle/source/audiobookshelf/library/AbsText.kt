@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
-import java.text.Normalizer
-import java.util.Locale
+import app.tfdn.lirelle.core.ids.platform.stripDiacritics
 
 /**
  * A text the user typed to narrow a list on the device, looked for inside names as a reader looks: case and accents
@@ -20,8 +19,4 @@ internal class AbsText private constructor(private val folded: String) {
 }
 
 /** This text without its accents, in lower case. */
-private fun String.folded(): String =
-    Normalizer.normalize(this, Normalizer.Form.NFD).replace(Accents, "").lowercase(Locale.ROOT)
-
-/** The marks that decompose from an accented letter. */
-private val Accents = Regex("""\p{Mn}+""")
+private fun String.folded(): String = stripDiacritics(this).lowercase()

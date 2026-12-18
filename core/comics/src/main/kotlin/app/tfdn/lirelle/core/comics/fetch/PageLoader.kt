@@ -3,8 +3,9 @@ package app.tfdn.lirelle.core.comics.fetch
 import app.tfdn.lirelle.core.comics.PageState
 import app.tfdn.lirelle.core.comics.store.Album
 import app.tfdn.lirelle.core.comics.store.ComicStore
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicReference
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.SendChannel
@@ -34,7 +35,7 @@ internal sealed interface Command {
 
 /** What the device has of each page, for those who watch. */
 internal class PageStates {
-    private val flows = ConcurrentHashMap<Int, MutableStateFlow<PageState>>()
+    private val flows = PlatformConcurrentMap<Int, MutableStateFlow<PageState>>()
 
     fun of(index: Int): MutableStateFlow<PageState> = flows.getOrPut(index) { MutableStateFlow(PageState.Loading) }
 
@@ -113,18 +114,19 @@ internal class PageLoader(
         return true
     }
 
+    @OptIn(ExperimentalAtomicApi::class)
     private fun start(index: Int, scope: CoroutineScope) {
         queue = queue.started(index)
         states[index] = PageState.Loading
-        val found = AtomicReference<PageState?>()
+        val found = AtomicReference<PageState?>(null)
         val job = scope.launch {
             val page = source.page(album, index)
             if (page is PageState.Ready) store.trim()
             // A fetch given up says nothing: the page may be on its way again, and that fetch tells its state.
             ensureActive()
-            found.set(page)
+            found.store(page)
         }
         jobs[index] = job
-        job.invokeOnCompletion { commands.trySend(Command.Done(index, job, found.get())) }
+        job.invokeOnCompletion { commands.trySend(Command.Done(index, job, found.load())) }
     }
 }

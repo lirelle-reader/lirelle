@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.history.model.ReadingSummary
 import app.tfdn.lirelle.core.history.model.ReadingTotals
 import app.tfdn.lirelle.core.history.model.SeriesRef
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileSession
@@ -31,7 +32,6 @@ import app.tfdn.lirelle.source.kavita.network.KavitaApis
 import app.tfdn.lirelle.source.kavita.network.KavitaCall
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -79,7 +79,7 @@ internal class KavitaHistory(
     private var loaded: Load? = null
 
     /** The books of each series met, by series id. */
-    private val seriesBooks = ConcurrentHashMap<Int, SeriesBooks>()
+    private val seriesBooks = PlatformConcurrentMap<Int, SeriesBooks>()
 
     /**
      * A page of the reads ended in [period], from [offset]: the first page loads them all again (Kavita has no

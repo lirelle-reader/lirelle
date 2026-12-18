@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.core.comics.panels
 
 import app.tfdn.lirelle.core.comics.settings.Direction
-import java.util.Collections
 
 /** Under this side, in pixels, a picture is no page to cut. */
 private const val LeastSide = 64
@@ -81,7 +80,7 @@ private class PageCut(picture: PagePixels, private val fromRight: Boolean) {
             val around = (aroundRight - aroundLeft) * (aroundBottom - aroundTop)
             if (cover < Cut.LeastTiling * around || cover < Cut.LeastCover) found.clear()
         }
-        Collections.unmodifiableList(found)
+        found.toList()
     }
 
     /** [zone] drawn in to what is not gutter in it; null when nothing is. */

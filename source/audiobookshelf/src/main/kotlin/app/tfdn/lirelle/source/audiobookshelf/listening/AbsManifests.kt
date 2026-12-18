@@ -1,8 +1,8 @@
 package app.tfdn.lirelle.source.audiobookshelf.listening
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsRemote
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
@@ -24,10 +24,10 @@ internal class AbsManifests {
     /** An item as it was read, and its manifest; null for an item without audio. */
     private class Read(val item: AbsItemDto, val manifest: AbsManifest?)
 
-    private val byItem = ConcurrentHashMap<String, AbsManifest>()
+    private val byItem = PlatformConcurrentMap<String, AbsManifest>()
 
     /** By item, the reading of it on its way. */
-    private val reading = ConcurrentHashMap<String, CompletableDeferred<Read>>()
+    private val reading = PlatformConcurrentMap<String, CompletableDeferred<Read>>()
 
     /** Builds and keeps the manifest of [item], or nothing for an item without audio; null for that. */
     fun remember(item: AbsItemDto): AbsManifest? {

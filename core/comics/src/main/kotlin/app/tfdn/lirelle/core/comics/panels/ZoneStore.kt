@@ -4,11 +4,10 @@ import app.tfdn.lirelle.core.comics.ComicKey
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.ids.fileName
 import app.tfdn.lirelle.core.ids.fileNameOf
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
+import app.tfdn.lirelle.core.ids.platform.sha256Hex
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 private const val Albums = 300
 private const val PartPrefix = "zones"
@@ -141,7 +140,7 @@ internal class ZoneStore(
 
     private companion object {
         /** By folder, what its stores take turns on. */
-        val turns = ConcurrentHashMap<String, Any>()
+        val turns = PlatformConcurrentMap<String, Any>()
     }
 }
 
@@ -159,10 +158,7 @@ private fun versionName(version: String?): String = when {
     else -> fileNameOf(version)
 }
 
-private fun hashed(version: String): String {
-    val digest = MessageDigest.getInstance("SHA-256").digest(version.encodeToByteArray())
-    return HashedVersion + digest.joinToString("") { "%02x".format(Locale.ROOT, it) }.take(HashLength)
-}
+private fun hashed(version: String): String = HashedVersion + sha256Hex(version).take(HashLength)
 
 /** What the [file] keeps, by page; the lines that cannot be read are passed over. */
 private fun read(file: File): Map<Int, KeptZones> = try {

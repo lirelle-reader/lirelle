@@ -1,12 +1,12 @@
 package app.tfdn.lirelle.source.audiobookshelf.listening
 
+import app.tfdn.lirelle.core.ids.platform.sha256Hex
 import app.tfdn.lirelle.core.library.model.AudioAsset
 import app.tfdn.lirelle.core.library.model.AudioChapter
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.source.audiobookshelf.library.asItemFileId
 import app.tfdn.lirelle.source.audiobookshelf.library.asBookId
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
-import java.security.MessageDigest
 
 /**
  * An audiobook as the player plays it: the app's [audio] manifest, and the [timeline] that moves a place between
@@ -98,8 +98,7 @@ internal class AbsManifest(val audio: AudioManifest, val timeline: AbsTimeline) 
  */
 internal fun contentVersion(tracks: List<AbsTrack>): String {
     val text = tracks.joinToString("\n") { "${it.ino}|${it.sizeBytes ?: ""}|${it.durationMs ?: ""}" }
-    val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
-    return digest.joinToString("") { "%02x".format(it) }.take(ContentVersionLength)
+    return sha256Hex(text).take(ContentVersionLength)
 }
 
 private const val ContentVersionLength = 16

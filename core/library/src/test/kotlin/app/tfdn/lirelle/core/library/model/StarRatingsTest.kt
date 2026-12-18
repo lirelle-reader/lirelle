@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.core.library.model
 
 import com.google.common.truth.Truth.assertThat
-import java.util.Locale
 import org.junit.Test
 
 class StarRatingsTest {
@@ -43,10 +42,10 @@ class StarRatingsTest {
 
     @Test
     fun `formatRating omits trailing zero and follows locale decimal separator`() {
-        assertThat(formatRating(4f, Locale.FRENCH)).isEqualTo("4")
-        assertThat(formatRating(3.5f, Locale.FRENCH)).isEqualTo("3,5")
-        assertThat(formatRating(3.5f, Locale.US)).isEqualTo("3.5")
-        assertThat(formatRating(0.5f, Locale.FRENCH)).isEqualTo("0,5")
+        assertThat(formatRating(4f, "fr")).isEqualTo("4")
+        assertThat(formatRating(3.5f, "fr")).isEqualTo("3,5")
+        assertThat(formatRating(3.5f, "en-US")).isEqualTo("3.5")
+        assertThat(formatRating(0.5f, "fr")).isEqualTo("0,5")
     }
 
     @Test

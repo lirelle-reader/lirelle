@@ -16,7 +16,9 @@ import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsPlaylistDto
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -63,12 +65,13 @@ internal class AbsShelves(
     }
 
     /** A collection's or a playlist's books as [request] asks. Anything else has none, and nothing is asked. */
+    @OptIn(ExperimentalAtomicApi::class)
     fun books(source: BookListSource, request: BookListRequest): PagedList<BookSummary> {
         val shelf = (source as? BookListSource.Collection)?.id?.absShelf() ?: return emptyPages()
         val total = MutableStateFlow<Int?>(null)
-        val loads = AtomicInteger()
+        val loads = AtomicInt(0)
         val pager = Pager(PagingConfig(pageSize, initialLoadSize = pageSize, enablePlaceholders = true)) {
-            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.getAndIncrement() > 0 }
+            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.fetchAndIncrement() > 0 }
             // The shelf is asked once per load of it (a refresh asks again), then paged here.
             var books: List<BookSummary>? = null
             IndexPagingSource(pageSize, onTotal = { total.value = it }) { page, size ->

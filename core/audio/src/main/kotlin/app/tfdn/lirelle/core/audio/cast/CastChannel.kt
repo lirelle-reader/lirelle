@@ -10,7 +10,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
-import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
@@ -46,7 +45,7 @@ class TlsCastChannel(
 
     override suspend fun connect() = withContext(Dispatchers.IO) {
         val sslContext = SSLContext.getInstance("TLS").apply {
-            init(null, arrayOf(CastSelfSignedTrustManager), SecureRandom())
+            init(null, arrayOf(CastSelfSignedTrustManager), null)
         }
         val target = InetSocketAddress(host, port)
         val tlsSocket = sslContext.socketFactory.createSocket() as SSLSocket

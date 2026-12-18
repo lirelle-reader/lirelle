@@ -3,7 +3,8 @@ package app.tfdn.lirelle.source.bookorbit.network
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.network.dto.AppInfoDto
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,6 +19,7 @@ private val SemverPrefix = Regex("""^v?(\d+)\.(\d+)(?:\.(\d+))?""")
  * Asked once and kept for the profile's session: a server upgraded meanwhile is seen at the next start of the
  * app. A read that failed keeps nothing, so the next question asks again; until then the server has no feature.
  */
+@OptIn(ExperimentalAtomicApi::class)
 internal class ServerFeatures(
     private val api: ApiProvider<AccountApi>,
     private val errors: ErrorMapper,
@@ -48,17 +50,17 @@ internal class ServerFeatures(
      * are not cached and retry on the next call.
      */
     suspend fun supportsAttestedRoutes(): Boolean {
-        val cached = attestedRoutes.get()
+        val cached = attestedRoutes.load()
         if (cached != AttestedState.Unknown) return cached == AttestedState.Unlocked
         return attestedLock.withLock {
-            val current = attestedRoutes.get()
+            val current = attestedRoutes.load()
             if (current != AttestedState.Unknown) return@withLock current == AttestedState.Unlocked
             val probed = probeAttested()
             if (probed != null) {
                 val next = if (probed) AttestedState.Unlocked else AttestedState.Locked
                 attestedRoutes.compareAndSet(AttestedState.Unknown, next)
             }
-            attestedRoutes.get() == AttestedState.Unlocked
+            attestedRoutes.load() == AttestedState.Unlocked
         }
     }
 
@@ -67,7 +69,7 @@ internal class ServerFeatures(
      * mid-session), preventing further calls for this profile session.
      */
     fun markAttestedRoutesLocked() {
-        attestedRoutes.set(AttestedState.Locked)
+        attestedRoutes.store(AttestedState.Locked)
     }
 
     private enum class AttestedState { Unknown, Unlocked, Locked }

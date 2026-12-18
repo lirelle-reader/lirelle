@@ -13,7 +13,8 @@ import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.network.copyBlocksAndClose
 import app.tfdn.lirelle.source.kavita.network.onDevice
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -74,20 +75,21 @@ internal class KavitaPageSource(
  * The answer's bytes, written into what [sink] opens. Reading them blocks, and a coroutine cancelled meanwhile
  * would only see it once bytes came: the call is cancelled with the fetch, which ends the read at once.
  */
+@OptIn(ExperimentalAtomicApi::class)
 private suspend fun Call<ResponseBody>.writeTo(sink: PageSink) = coroutineScope {
     val call = this@writeTo
-    val over = AtomicBoolean()
+    val over = AtomicBoolean(false)
     val watch = launch(start = CoroutineStart.UNDISPATCHED) {
         try {
             awaitCancellation()
         } finally {
-            if (!over.get()) call.cancel()
+            if (!over.load()) call.cancel()
         }
     }
     try {
         call.await().use { it.writeTo(sink) }
     } finally {
-        over.set(true)
+        over.store(true)
         watch.cancel()
     }
 }

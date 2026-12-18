@@ -27,12 +27,12 @@ import app.tfdn.lirelle.source.komga.library.matchesGroup
 import app.tfdn.lirelle.source.komga.library.titleOf
 import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaCall
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.bookFileUrl
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
 import java.io.IOException
 import java.io.OutputStream
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -155,7 +155,7 @@ private class KomgaReadingServer(
     private val api: KomgaApis<KomgaReadingApi>,
     private val pageFormats: KomgaPageFormats,
 ) {
-    private val epubPositions = ConcurrentHashMap<FileId, List<PositionLocatorDto>>()
+    private val epubPositions = PlatformConcurrentMap<FileId, List<PositionLocatorDto>>()
 
     val url: String get() = session.session.value.serverUrl
 

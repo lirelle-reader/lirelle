@@ -3,11 +3,11 @@ package app.tfdn.lirelle.core.audio.cast
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.net.Inet4Address
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
 private const val GoogleCastServiceType = "_googlecast._tcp."
@@ -34,8 +34,8 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
 
     private val lock = Any()
     private var discoveryListener: NsdManager.DiscoveryListener? = null
-    private val serviceCallbacks = ConcurrentHashMap<String, NsdManager.ServiceInfoCallback>()
-    private val resolvedByService = ConcurrentHashMap<String, CastDevice>()
+    private val serviceCallbacks = PlatformConcurrentMap<String, NsdManager.ServiceInfoCallback>()
+    private val resolvedByService = PlatformConcurrentMap<String, CastDevice>()
 
     override fun start() {
         synchronized(lock) {
@@ -73,7 +73,7 @@ class NsdCastDiscovery(context: Context) : CastDiscovery {
                 val key = serviceInfo.serviceName ?: return
                 synchronized(lock) {
                     // A late callback from a discovery already stopped must not register anything.
-                    if (discoveryListener !== this || serviceCallbacks.containsKey(key)) return
+                    if (discoveryListener !== this || key in serviceCallbacks) return
                     val callback = createServiceCallback(key)
                     serviceCallbacks[key] = callback
                     runCatching {

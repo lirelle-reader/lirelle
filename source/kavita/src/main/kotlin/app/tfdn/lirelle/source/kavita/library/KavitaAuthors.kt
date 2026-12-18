@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.kavita.library
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import app.tfdn.lirelle.core.ids.AuthorId
+import app.tfdn.lirelle.core.ids.platform.localeCollator
 import app.tfdn.lirelle.core.library.IndexPagingSource
 import app.tfdn.lirelle.core.library.PageResult
 import app.tfdn.lirelle.core.library.PagedList
@@ -15,7 +16,6 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.kavita.library.dto.BrowsePersonDto
 import app.tfdn.lirelle.source.kavita.library.dto.PersonDto
 import app.tfdn.lirelle.source.kavita.network.answer
-import java.text.Collator
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,7 +90,7 @@ internal class KavitaAuthors(private val server: KavitaProfileServer) {
                 ),
                 or = true,
             )
-            val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+            val collator = localeCollator()
             val series = wholeList { page, size -> calls.limited { remote.api.series(filter, page, size) } }
                 // A series added on the server between two batches shifts the list: one comes twice.
                 .distinctBy { it.id }

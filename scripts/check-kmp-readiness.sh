@@ -45,6 +45,28 @@ check_absent "java.time.* in migrated core and source modules -> use kotlin.time
   source/kavita/src/main \
   source/audiobookshelf/src/main
 
+# Lot 1A-4: atomics, ConcurrentHashMap/CopyOnWriteArrayList/Collections, MessageDigest/SecureRandom, Collator/Normalizer/NumberFormat/Locale
+kmp_core_and_source_dirs=(
+  core/audio/src/main
+  core/comics/src/main
+  core/designsystem/src/main
+  core/downloads/src/main
+  core/history/src/main
+  core/library/src/main
+  core/network/src/main
+  core/reader/src/main
+  core/session/src/main
+  source/audiobookshelf/src/main
+  source/bookorbit/src/main
+  source/kavita/src/main
+  source/komga/src/main
+)
+
+check_absent "java.util.concurrent.atomic.* -> use kotlin.concurrent.atomics.*" '^import java\.util\.concurrent\.atomic\.' "${kmp_core_and_source_dirs[@]}"
+check_absent "ConcurrentHashMap/CopyOnWriteArrayList/Collections -> use PlatformConcurrentMap or stdlib" '^import java\.util\.(concurrent\.(ConcurrentHashMap|CopyOnWriteArrayList)|Collections)\b' "${kmp_core_and_source_dirs[@]}"
+check_absent "MessageDigest/SecureRandom -> use core.ids.platform.PlatformCrypto" '^import java\.security\.(MessageDigest|SecureRandom)\b' "${kmp_core_and_source_dirs[@]}"
+check_absent "Collator/Normalizer/NumberFormat/Locale -> use core.ids.platform.PlatformText or stdlib" '^import java\.(text\.(Collator|Normalizer|NumberFormat)|util\.Locale)\b' "${kmp_core_and_source_dirs[@]}"
+
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi

@@ -18,7 +18,7 @@ import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
-import java.util.Locale
+import app.tfdn.lirelle.core.ids.platform.defaultLocaleTag
 import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -33,7 +33,7 @@ internal class DefaultAchievementsRepository(
     private val features: ServerFeatures,
     private val json: Json,
     private val serverUrl: () -> String?,
-    private val acceptLanguage: () -> String = { Locale.getDefault().toLanguageTag() },
+    private val acceptLanguage: () -> String = ::defaultLocaleTag,
 ) : AchievementsRepository {
 
     @Volatile
@@ -142,7 +142,7 @@ private fun AchievementItemDto.toModel(): AchievementItem = AchievementItem(
     name = name,
     description = description,
     iconName = iconName,
-    rarity = when (rarity.lowercase(Locale.ROOT)) {
+    rarity = when (rarity.lowercase()) {
         "rare" -> AchievementRarity.Rare
         "epic" -> AchievementRarity.Epic
         "legendary" -> AchievementRarity.Legendary

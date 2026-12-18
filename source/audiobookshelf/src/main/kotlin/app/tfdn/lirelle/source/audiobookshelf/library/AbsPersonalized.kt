@@ -1,10 +1,10 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.model.HomeRowExtent
 import app.tfdn.lirelle.core.library.model.HomeRowKind
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsLibraryDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsShelfDto
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -21,7 +21,7 @@ internal data class LibraryShelves(val library: AbsLibraryDto, val shelves: List
 internal class AbsPersonalized(private val clock: () -> Long) {
 
     private val loading = HomeRowExtent.entries.associateWith { Mutex() }
-    private val kept = ConcurrentHashMap<HomeRowExtent, Kept>()
+    private val kept = PlatformConcurrentMap<HomeRowExtent, Kept>()
 
     /**
      * The shelves for [kind]'s row as long as [extent] asks: those the other row loaded less than [SharedFor] ago,

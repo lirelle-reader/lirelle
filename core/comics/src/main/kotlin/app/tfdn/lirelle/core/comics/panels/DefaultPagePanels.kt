@@ -5,9 +5,9 @@ import app.tfdn.lirelle.core.comics.ComicPages
 import app.tfdn.lirelle.core.comics.PageState
 import app.tfdn.lirelle.core.comics.fetch.windowOrder
 import app.tfdn.lirelle.core.comics.settings.Direction
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.model.PagedKind
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
@@ -244,7 +244,7 @@ internal class DefaultPagePanels(
     private val cutter: suspend (File, Direction) -> CutOutcome,
 ) : PagePanels {
     private val asks = Channel<Ask>(Channel.UNLIMITED)
-    private val published = ConcurrentHashMap<Int, MutableStateFlow<PageZones>>()
+    private val published = PlatformConcurrentMap<Int, MutableStateFlow<PageZones>>()
     private val watched = Watched(pages, asks)
 
     private var on = false

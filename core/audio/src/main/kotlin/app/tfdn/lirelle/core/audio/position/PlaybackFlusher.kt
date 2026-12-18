@@ -13,7 +13,8 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.ReadingWrites
 import app.tfdn.lirelle.core.reader.sync.RetryPolicy
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -99,6 +100,7 @@ private fun LocalPlayback.write(base: String?) = PlaybackWrite(
  * Once no position is left to send, the listening [sessions] are declared, with the same rules. The sittings of a
  * book whose positions are held back by a state written elsewhere ([writes]) wait with them, until the answer.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class PlaybackFlusher(
     private val outbox: PlaybackOutbox,
     private val store: PlaybackStore,
@@ -180,13 +182,13 @@ class PlaybackFlusher(
         scope.launch(Quiet) {
             while (true) {
                 kicks.receive()
-                flushing.set(true)
+                flushing.store(true)
                 try {
                     supervisorScope { launch(Quiet) { flush() } }
                 } finally {
-                    flushing.set(false)
+                    flushing.store(false)
                     // A tick queued a position after the queue was last read.
-                    if (ticked.getAndSet(false)) kick()
+                    if (ticked.exchange(false)) kick()
                 }
             }
         }
@@ -203,7 +205,7 @@ class PlaybackFlusher(
      * once the flush is over.
      */
     fun kick(urgent: Boolean = true) {
-        if (!urgent && flushing.get()) ticked.set(true) else kicks.trySend(Unit)
+        if (!urgent && flushing.load()) ticked.store(true) else kicks.trySend(Unit)
     }
 
     /**
@@ -220,7 +222,7 @@ class PlaybackFlusher(
         while (true) {
             // Read before the outbox is: a settling asked later is told by the flush its kick starts.
             val asked = signal.asked()
-            ticked.set(false)
+            ticked.store(false)
             if (!sendAll()) {
                 signal.drained(asked)
                 return

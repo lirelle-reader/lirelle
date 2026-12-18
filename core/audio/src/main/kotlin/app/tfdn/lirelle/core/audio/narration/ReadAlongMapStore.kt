@@ -3,11 +3,11 @@ package app.tfdn.lirelle.core.audio.narration
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.fileName
+import app.tfdn.lirelle.core.ids.platform.sha256Hex
 import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.network.ApiResult
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -175,8 +175,5 @@ class FileReadAlongMapStore(
 private fun idNameOf(name: String): String = name.removeSuffix(Suffix).substringBeforeLast('-')
 
 /** A short name for a content version, safe in a file name. */
-private fun versionTag(contentVersion: String?): String = contentVersion?.let { version ->
-    MessageDigest.getInstance("SHA-256").digest(version.toByteArray())
-        .joinToString("") { "%02x".format(it) }
-        .take(VersionTagLength)
-} ?: NoVersion
+private fun versionTag(contentVersion: String?): String =
+    contentVersion?.let { sha256Hex(it).take(VersionTagLength) } ?: NoVersion

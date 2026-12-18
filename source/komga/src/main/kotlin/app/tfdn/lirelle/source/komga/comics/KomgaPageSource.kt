@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.komga.comics
 import app.tfdn.lirelle.core.comics.PageSink
 import app.tfdn.lirelle.core.comics.PageSource
 import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
@@ -11,8 +12,8 @@ import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -85,10 +86,10 @@ internal class KomgaPageSource(
 ) : PageSource, KomgaPageFormats {
 
     /** The formats of each book's pages, by the app's index, as last listed. */
-    private val formats = ConcurrentHashMap<FileId, List<String>>()
+    private val formats = PlatformConcurrentMap<FileId, List<String>>()
 
     /** One listing of a book's pages at a time: the count and the first pages of an opening share it. */
-    private val listing = ConcurrentHashMap<FileId, Mutex>()
+    private val listing = PlatformConcurrentMap<FileId, Mutex>()
 
     override fun servesByPages(kind: PagedKind): Boolean = kind == PagedKind.Comic
 
@@ -146,20 +147,21 @@ internal class KomgaPageSource(
  * The answer's bytes, written into what [sink] opens. Reading them blocks, and a coroutine cancelled meanwhile
  * would only see it once bytes came: the call is cancelled with the fetch, which ends the read at once.
  */
+@OptIn(ExperimentalAtomicApi::class)
 private suspend fun Call<ResponseBody>.writeTo(sink: PageSink) = coroutineScope {
     val call = this@writeTo
-    val over = AtomicBoolean()
+    val over = AtomicBoolean(false)
     val watch = launch(start = CoroutineStart.UNDISPATCHED) {
         try {
             awaitCancellation()
         } finally {
-            if (!over.get()) call.cancel()
+            if (!over.load()) call.cancel()
         }
     }
     try {
         call.await().use { it.writeTo(sink) }
     } finally {
-        over.set(true)
+        over.store(true)
         watch.cancel()
     }
 }

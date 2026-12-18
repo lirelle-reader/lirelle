@@ -2,6 +2,7 @@ package app.tfdn.lirelle.source.kavita.library
 
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
+import app.tfdn.lirelle.core.ids.platform.localeCollator
 import app.tfdn.lirelle.core.library.PagedList
 import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookSort
@@ -11,7 +12,6 @@ import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.kavita.library.dto.GenreDto
 import app.tfdn.lirelle.source.kavita.network.answer
-import java.text.Collator
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -26,11 +26,11 @@ internal class KavitaGenres(private val server: KavitaProfileServer) {
 
     /** The genres by name, as a reader sorts them, each name once; Kavita does not count their books. */
     suspend fun genres(): ApiResult<List<Genre>> = server.call { remote ->
-        val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+        val collator = localeCollator()
         remote.api.genres()
             .mapNotNull { it.title.orNullIfBlank() }
             .distinct()
-            .sortedWith(collator::compare)
+            .sortedWith(collator)
             .map { Genre(it, bookCount = null) }
     }
 

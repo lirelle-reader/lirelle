@@ -1,6 +1,6 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
-import java.util.concurrent.ConcurrentHashMap
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 
 /**
  * The genres' names as each book library writes them, by the name Lirelle shows: trimmed. Audiobookshelf keeps a
@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal class AbsGenreNames {
 
-    private val byLibrary = ConcurrentHashMap<String, Map<String, Set<String>>>()
+    private val byLibrary = PlatformConcurrentMap<String, Map<String, Set<String>>>()
 
     /** The library [libraryId]'s genres read now, as its filter data writes them, then kept. */
     suspend fun read(remote: AbsRemote, libraryId: String): List<String> =
@@ -21,7 +21,7 @@ internal class AbsGenreNames {
 
     /** The library [libraryId]'s names of the genre [shown] (trimmed), as it writes them; none it does not have. */
     suspend fun of(remote: AbsRemote, libraryId: String, shown: String): Set<String> {
-        if (!byLibrary.containsKey(libraryId)) read(remote, libraryId)
+        if (libraryId !in byLibrary) read(remote, libraryId)
         return byLibrary[libraryId]?.get(shown).orEmpty()
     }
 }

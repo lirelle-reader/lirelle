@@ -1,8 +1,8 @@
 package app.tfdn.lirelle.core.session.profile
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -88,7 +88,7 @@ class FileProfileAvatars(private val folder: File, private val io: CoroutineDisp
     private val changes = MutableStateFlow(0L)
 
     /** For each profile written to in this process, the count at its last picture. */
-    private val versions = ConcurrentHashMap<String, Long>()
+    private val versions = PlatformConcurrentMap<String, Long>()
 
     override fun picture(profileId: String): Flow<File?> =
         changes.map { kept(profileId) }.distinctUntilChanged().flowOn(io)
@@ -122,14 +122,14 @@ class FileProfileAvatars(private val folder: File, private val io: CoroutineDisp
         // Its `.for` first: a picture left without it is not said to be anybody's, and is fetched again.
         forOf(profileId).delete()
         pictureOf(profileId).delete()
-        versions -= profileId
+        versions.remove(profileId)
     }
 
     override suspend fun sweep(listed: Set<String>) = write {
         folder.listFiles().orEmpty()
             .filter { it.name.endsWith(Unfinished) || it.name.substringBefore('.') !in listed }
             .forEach { it.delete() }
-        versions.keys.retainAll(listed)
+        versions.keys.toList().filter { it !in listed }.forEach(versions::remove)
     }
 
     /** Runs [change] alone and off the caller's thread, then tells that the pictures changed. */

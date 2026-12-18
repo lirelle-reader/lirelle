@@ -1,10 +1,10 @@
 package app.tfdn.lirelle.source.audiobookshelf.network
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginDto
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsLoginRequest
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRefreshDto
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsUserDto
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -78,7 +78,7 @@ internal class AbsApis<T : Any>(
     private val json: Json,
     private val service: Class<T>,
 ) {
-    private val cache = ConcurrentHashMap<String, T>()
+    private val cache = PlatformConcurrentMap<String, T>()
 
     /** [serverUrl] is a normalised address without trailing slash. */
     fun forServer(serverUrl: String): T = cache.getOrPut(serverUrl) {

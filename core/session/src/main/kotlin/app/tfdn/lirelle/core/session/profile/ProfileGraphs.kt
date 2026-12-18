@@ -1,14 +1,15 @@
 package app.tfdn.lirelle.core.session.profile
 
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ProfileDataFormats
 import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.session.SessionStore
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,7 @@ internal class GraphMaking(
  * as at a switch, before its objects are built ([ProfileGraphFactory.open]); one whose folders cannot be set
  * aside is not opened at this start, and the profile used before it is opened in its place.
  */
+@OptIn(ExperimentalAtomicApi::class)
 @Singleton
 class ProfileGraphs @Inject constructor(
     private val store: ProfileStore,
@@ -97,7 +99,7 @@ class ProfileGraphs @Inject constructor(
      * the store is asked which profiles are being removed at every change it tells, and folders that could
      * not be deleted are left for the next start, not tried — and logged — again at every renewed token.
      */
-    private val handedOver = ConcurrentHashMap.newKeySet<String>()
+    private val handedOver = PlatformConcurrentMap<String, Unit>()
 
     /**
      * Opens the profiles, blocking: loads the store and builds the current profile's objects before returning,
@@ -124,7 +126,7 @@ class ProfileGraphs @Inject constructor(
             store.load()
             halfMoved = store.beingMoved().isNotEmpty()
             (store.beingRemoved() + nobodys()).also {
-                handedOver += it
+                it.forEach { id -> handedOver[id] = Unit }
                 if (!halfMoved) follow()
             }
         }
@@ -199,7 +201,7 @@ class ProfileGraphs @Inject constructor(
     private suspend fun sweep() {
         val open = mutableCurrent.value?.profileId
         store.beingRemoved()
-            .filter { it != open && handedOver.add(it) }
+            .filter { it != open && handedOver.putIfAbsent(it, Unit) == null }
             .forEach { background.launch(factory.making.io) { factory.discard(it) } }
     }
 
@@ -260,6 +262,6 @@ class ProfileGraphs @Inject constructor(
         // Before the open one is withdrawn, for the same reason.
         lastClosed = graph
         mutableCurrent.value = null
-        if (factory.close(graph, background)) handedOver += graph.profileId
+        if (factory.close(graph, background)) handedOver[graph.profileId] = Unit
     }
 }

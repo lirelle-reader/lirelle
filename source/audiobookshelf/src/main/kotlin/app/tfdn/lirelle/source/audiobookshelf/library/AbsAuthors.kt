@@ -13,10 +13,12 @@ import app.tfdn.lirelle.core.library.model.SeriesRef
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.ids.platform.localeCollator
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsAuthorDetailDto
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsAuthorDto
-import java.text.Collator
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -38,12 +40,13 @@ internal class AbsAuthors(
      * The authors of [library] (of every book library when given none) in [sort]'s order, narrowed to the names
      * holding [text] when given, by pages.
      */
+    @OptIn(ExperimentalAtomicApi::class)
     fun authors(sort: AuthorSort, direction: SortDirection, text: String?, library: ServerLibrary?): PagedList<Author> {
         val total = MutableStateFlow<Int?>(null)
-        val loads = AtomicInteger()
+        val loads = AtomicInt(0)
         val matching = AbsText.of(text)
         val pager = Pager(PagingConfig(pageSize, initialLoadSize = pageSize, enablePlaceholders = true)) {
-            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.getAndIncrement() > 0 }
+            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.fetchAndIncrement() > 0 }
             // The authors are asked once per load of the list (a refresh asks again), then paged here.
             var listed: List<Author>? = null
             IndexPagingSource(pageSize, onTotal = { total.value = it }) { page, size ->
@@ -130,7 +133,7 @@ private val BySeriesThenTitle: Comparator<BookSummary> = readerCollator().let { 
 }
 
 /** Titles and names compared as a reader does, case and accents aside. */
-internal fun readerCollator(): Collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+internal fun readerCollator(): Comparator<String> = localeCollator()
 
 /** How many authors a page of the list holds, as on the other servers. */
 private const val AuthorPageSize = 60

@@ -8,7 +8,9 @@ import app.tfdn.lirelle.core.library.PagedList
 import app.tfdn.lirelle.core.library.model.BookListRequest
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.network.ApiResult
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -37,13 +39,14 @@ internal class AbsBookList(
     private val everywhere = AbsEveryLibraryBooks(server, progress, whole, pageSize)
 
     /** The books [request] asks for, loaded as the list scrolls. */
+    @OptIn(ExperimentalAtomicApi::class)
     fun books(request: BookListRequest): PagedList<BookSummary> {
         val filters = AbsBookFilters.of(request)
         if (!filters.isActive && request.library == null) return everywhere.books(request)
         val total = MutableStateFlow<Int?>(null)
-        val loads = AtomicInteger()
+        val loads = AtomicInt(0)
         val pager = Pager(PagingConfig(pageSize, initialLoadSize = pageSize, enablePlaceholders = true)) {
-            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.getAndIncrement() > 0 }
+            val refresh = AbsWholeLibrary.Refresh().takeIf { loads.fetchAndIncrement() > 0 }
             // A narrowed list is made once per load of the list, then paged.
             var narrowed: List<BookSummary>? = null
             IndexPagingSource(pageSize, onTotal = { total.value = it }) { page, size ->

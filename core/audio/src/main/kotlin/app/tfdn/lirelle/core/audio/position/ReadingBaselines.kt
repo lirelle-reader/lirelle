@@ -2,11 +2,11 @@ package app.tfdn.lirelle.core.audio.position
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /** The newest finished reading of a book before this listening; [readingId] null when there was none. */
@@ -33,10 +33,10 @@ const val BaselineAttempts = 6
  */
 @ProfileScoped
 class ReadingBaselines @Inject constructor(private val repository: ReaderRepository) {
-    private val known = ConcurrentHashMap<BookId, ReadingBaseline>()
+    private val known = PlatformConcurrentMap<BookId, ReadingBaseline>()
 
     /** By book, the failed attempts so far; [BaselineAttempts] once given up. */
-    private val failures = ConcurrentHashMap<BookId, Int>()
+    private val failures = PlatformConcurrentMap<BookId, Int>()
 
     /** The baseline of [bookId]; null when it was not captured. */
     fun of(bookId: BookId): ReadingBaseline? = known[bookId]
@@ -46,11 +46,11 @@ class ReadingBaselines @Inject constructor(private val repository: ReaderReposit
      * to wait: no network, or a failing route not asked [BaselineAttempts] times yet.
      */
     suspend fun capture(bookId: BookId): Boolean {
-        if (known.containsKey(bookId) || (failures[bookId] ?: 0) >= BaselineAttempts) return true
+        if (bookId in known || (failures[bookId] ?: 0) >= BaselineAttempts) return true
         val answer = repository.finishedReadingId(bookId)
         if (answer is ApiResult.Success) {
             known.putIfAbsent(bookId, ReadingBaseline(answer.value))
-            failures -= bookId
+            failures.remove(bookId)
             return true
         }
         val failed = (answer as ApiResult.Failure).error
@@ -61,8 +61,8 @@ class ReadingBaselines @Inject constructor(private val repository: ReaderReposit
     }
 
     fun clear(bookId: BookId) {
-        known -= bookId
-        failures -= bookId
+        known.remove(bookId)
+        failures.remove(bookId)
     }
 
     private companion object {

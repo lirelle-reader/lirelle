@@ -1,9 +1,9 @@
 package app.tfdn.lirelle.source.audiobookshelf.library
 
+import app.tfdn.lirelle.core.ids.platform.localeCollator
 import app.tfdn.lirelle.core.library.model.BookSort
 import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.source.audiobookshelf.library.dto.AbsItemDto
-import java.text.Collator
 
 /**
  * The orders of a library's books, as the server is asked them for its pages and as the device sorts a whole list
@@ -33,7 +33,7 @@ internal object AbsBookSorts {
      * accents aside; a book without a year last whichever way the dates go. Books equal by the sort keep their order.
      */
     fun <T> sorted(items: List<T>, sort: BookSort, direction: SortDirection, itemOf: (T) -> AbsItemDto): List<T> {
-        val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+        val collator = localeCollator()
         val byTitle = compareBy<AbsItemDto, String>(collator) { it.media.metadata.title.orEmpty() }
         val ordered: Comparator<AbsItemDto> = when (sort) {
             BookSort.Added, BookSort.Series -> compareBy { it.addedAt ?: 0L }
