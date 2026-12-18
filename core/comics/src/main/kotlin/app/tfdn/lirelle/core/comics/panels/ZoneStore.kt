@@ -68,11 +68,15 @@ internal class ZoneStore(
 ) {
     private var closed = false
 
-    /** Last written timestamp by album file name in this process; read and changed under [turn] only. */
-    private val lastWritten = mutableMapOf<String, Long>()
+    /** What all the stores on this folder share; found when first needed, as it asks the file system. */
+    private val folderState: FolderState by lazy {
+        states.computeIfAbsent(canonical(fileSystem, directory)) { FolderState() }
+    }
 
-    /** What all the stores on this folder take turns on; found when first needed, as it asks the file system. */
-    private val turn: Any by lazy { turns.computeIfAbsent(canonical(fileSystem, directory)) { Any() } }
+    private val turn: Any get() = folderState.turn
+
+    /** Last written timestamp by album file name in this process; read and changed under [turn] only. */
+    private val lastWritten: MutableMap<String, Long> get() = folderState.lastWritten
 
     /**
      * What is kept of the pages of that album read in that direction, by page; empty when nothing can be read. A
@@ -138,9 +142,7 @@ internal class ZoneStore(
         parts.filter { at - (fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L) > OrphanMillis }
             .forEach { fileSystem.deleteQuietly(it) }
         albums.filter { it != written }
-            .sortedByDescending {
-                maxOf(lastWritten[it.name] ?: 0L, fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L)
-            }
+            .sortedByDescending { lastWritten[it.name] ?: fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L }
             .drop((limit - 1).coerceAtLeast(0))
             .forEach {
                 fileSystem.deleteQuietly(it)
@@ -159,9 +161,14 @@ internal class ZoneStore(
         return directory / if (plain.length <= LongestName) plain else name(hashed(key.contentVersion.orEmpty()))
     }
 
+    private class FolderState {
+        val turn = Any()
+        val lastWritten = mutableMapOf<String, Long>()
+    }
+
     private companion object {
-        /** By folder, what its stores take turns on. */
-        val turns = PlatformConcurrentMap<String, Any>()
+        /** By folder, what its stores take turns on and the timestamps they wrote. */
+        val states = PlatformConcurrentMap<String, FolderState>()
     }
 }
 
