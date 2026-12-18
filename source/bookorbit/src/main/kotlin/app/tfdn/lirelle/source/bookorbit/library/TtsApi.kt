@@ -8,41 +8,62 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.TtsPreferencesDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.TtsProviderDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.TtsVoiceDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.UpdateTtsPreferencesRequest
-import okhttp3.ResponseBody
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
-import retrofit2.http.PUT
-import retrofit2.http.Path
-import retrofit2.http.Query
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
+import app.tfdn.lirelle.source.bookorbit.network.optionalParameter
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.readByteArray
 
 /** BookOrbit server-side captioned TTS endpoints (relative to `<server>/api/v1/`). */
-internal interface TtsApi {
+internal class TtsApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
+    suspend fun providers(): List<TtsProviderDto> =
+        client.get(bookOrbitUrl(serverUrl, "tts", "providers")).bodyOrThrow()
 
-    @GET("tts/providers")
-    suspend fun providers(): List<TtsProviderDto>
+    suspend fun voices(providerId: String? = null): List<TtsVoiceDto> =
+        client.get(bookOrbitUrl(serverUrl, "tts", "voices")) {
+            optionalParameter("providerId", providerId)
+        }.bodyOrThrow()
 
-    @GET("tts/voices")
-    suspend fun voices(@Query("providerId") providerId: String? = null): List<TtsVoiceDto>
+    suspend fun bookPreferences(bookId: Long): TtsPreferencesDto =
+        client.get(bookOrbitUrl(serverUrl, "tts", "preferences", "book", bookId.toString())).bodyOrThrow()
 
-    @GET("tts/preferences/book/{bookId}")
-    suspend fun bookPreferences(@Path("bookId") bookId: Long): TtsPreferencesDto
+    suspend fun saveBookPreferences(bookId: Long, body: UpdateTtsPreferencesRequest): TtsPreferencesDto =
+        client.put(bookOrbitUrl(serverUrl, "tts", "preferences", "book", bookId.toString())) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
 
-    @PUT("tts/preferences/book/{bookId}")
-    suspend fun saveBookPreferences(
-        @Path("bookId") bookId: Long,
-        @Body body: UpdateTtsPreferencesRequest,
-    ): TtsPreferencesDto
+    suspend fun chapterText(bookFileId: Long, chapterIndex: Int): TtsChapterTextDto =
+        client.get(bookOrbitUrl(serverUrl, "tts", "text", bookFileId.toString(), chapterIndex.toString())).bodyOrThrow()
 
-    @GET("tts/text/{bookFileId}/{chapterIndex}")
-    suspend fun chapterText(
-        @Path("bookFileId") bookFileId: Long,
-        @Path("chapterIndex") chapterIndex: Int,
-    ): TtsChapterTextDto
+    suspend fun previewVoice(body: PreviewVoiceRequest): ByteArray =
+        client.preparePost(bookOrbitUrl(serverUrl, "tts", "preview")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.execute { response ->
+            response.ensureSuccess()
+            val channel = response.bodyAsChannel()
+            val bytes = channel.readRemaining().readByteArray()
+            channel.closedCause?.let { throw it }
+            bytes
+        }
 
-    @POST("tts/preview")
-    suspend fun previewVoice(@Body body: PreviewVoiceRequest): ResponseBody
-
-    @POST("tts/synthesize/captioned")
-    suspend fun synthesizeCaptioned(@Body body: SynthesizeTtsRequest): TtsCaptionedSpeechDto
+    suspend fun synthesizeCaptioned(body: SynthesizeTtsRequest): TtsCaptionedSpeechDto =
+        client.post(bookOrbitUrl(serverUrl, "tts", "synthesize", "captioned")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
 }

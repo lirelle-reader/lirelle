@@ -68,7 +68,7 @@ class BookOrbitSignInTest {
         repository = BookOrbitSignIn(
             store = store,
             pendingOidc = pendingOidc,
-            publicApi = ApiProvider(client, ApiJson, PublicApi::class.java),
+            publicApi = ApiProvider(client, ApiJson, create = ::PublicApi),
             errors = ErrorMapper(ApiJson),
             deviceLabel = { "Phone (Lirelle)" },
         )

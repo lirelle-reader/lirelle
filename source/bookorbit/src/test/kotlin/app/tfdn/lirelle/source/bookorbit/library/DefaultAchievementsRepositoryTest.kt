@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.bookorbit.library
 import app.tfdn.lirelle.core.library.model.AchievementRarity
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.bookorbit.library.testing.enqueueJson
 import app.tfdn.lirelle.source.bookorbit.network.AccountApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
@@ -33,11 +34,11 @@ class DefaultAchievementsRepositoryTest {
         val errors = ErrorMapper(json)
         val url = { server.url("/").toString().trimEnd('/') }
         features = ServerFeatures(
-            api = ApiProvider(client, json, AccountApi::class.java),
+            api = ApiProvider(client, json, create = ::AccountApi),
             errors = errors,
             serverUrl = url,
         )
-        val api = ApiProvider(client, json, AchievementsApi::class.java)
+        val api = ApiProvider(client, json, create = ::AchievementsApi)
         repo = DefaultAchievementsRepository(
             api = api,
             errors = errors,
@@ -55,9 +56,8 @@ class DefaultAchievementsRepositoryTest {
 
     @Test
     fun `catalogue sends Accept-Language and parses categories rarities and context book`() = runTest {
-        server.enqueue(
-            MockResponse(
-                body = """
+        server.enqueueJson(
+            """
                 {
                   "totalEarned": 1,
                   "totalAvailable": 2,
@@ -91,8 +91,7 @@ class DefaultAchievementsRepositoryTest {
                     }
                   ]
                 }
-                """.trimIndent(),
-            ),
+            """.trimIndent(),
         )
 
         val result = repo.catalogue() as ApiResult.Success
@@ -107,9 +106,8 @@ class DefaultAchievementsRepositoryTest {
 
     @Test
     fun `hints parses book pairs and scalar values`() = runTest {
-        server.enqueue(
-            MockResponse(
-                body = """
+        server.enqueueJson(
+            """
                 {
                   "hints": [
                     {
@@ -122,8 +120,7 @@ class DefaultAchievementsRepositoryTest {
                     }
                   ]
                 }
-                """.trimIndent(),
-            ),
+            """.trimIndent(),
         )
 
         val result = repo.hints() as ApiResult.Success

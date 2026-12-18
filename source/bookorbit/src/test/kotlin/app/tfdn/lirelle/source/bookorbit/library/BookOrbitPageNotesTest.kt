@@ -38,12 +38,12 @@ class BookOrbitPageNotesTest {
         val client = OkHttpClient()
         val errors = ErrorMapper(ApiJson)
         val features = ServerFeatures(
-            api = ApiProvider(client, ApiJson, AccountApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::AccountApi),
             errors = errors,
             serverUrl = { server.serverUrl },
         )
         repository = DefaultMarksRepository(
-            api = ApiProvider(client, ApiJson, MarksApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::MarksApi),
             errors = errors,
             serverUrl = { server.serverUrl },
             features = features,
@@ -76,11 +76,11 @@ class BookOrbitPageNotesTest {
         val client = OkHttpClient()
         val errors = ErrorMapper(ApiJson)
         val older = DefaultMarksRepository(
-            api = ApiProvider(client, ApiJson, MarksApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::MarksApi),
             errors = errors,
             serverUrl = { server.serverUrl },
             features = ServerFeatures(
-                api = ApiProvider(client, ApiJson, AccountApi::class.java),
+                api = ApiProvider(client, ApiJson, create = ::AccountApi),
                 errors = errors,
                 serverUrl = { server.serverUrl },
             ),
@@ -90,11 +90,11 @@ class BookOrbitPageNotesTest {
 
         // Fresh repository when app-info fails
         val broken = DefaultMarksRepository(
-            api = ApiProvider(client, ApiJson, MarksApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::MarksApi),
             errors = errors,
             serverUrl = { server.serverUrl },
             features = ServerFeatures(
-                api = ApiProvider(client, ApiJson, AccountApi::class.java),
+                api = ApiProvider(client, ApiJson, create = ::AccountApi),
                 errors = errors,
                 serverUrl = { server.serverUrl },
             ),

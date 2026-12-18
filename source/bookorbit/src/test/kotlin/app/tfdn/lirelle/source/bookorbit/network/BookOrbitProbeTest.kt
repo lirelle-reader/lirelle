@@ -31,7 +31,10 @@ class BookOrbitProbeTest {
     fun setUp() {
         server.start()
         url = server.serverUrl
-        probe = BookOrbitProbe(ApiProvider(OkHttpClient(), ApiJson, PublicApi::class.java), ErrorMapper(ApiJson))
+        probe = BookOrbitProbe(
+            ApiProvider(OkHttpClient(), ApiJson, delegateRedirectsToOkHttp = false, create = ::PublicApi),
+            ErrorMapper(ApiJson),
+        )
     }
 
     @After

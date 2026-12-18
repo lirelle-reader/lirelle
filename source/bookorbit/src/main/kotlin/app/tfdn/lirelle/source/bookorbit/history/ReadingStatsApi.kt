@@ -5,23 +5,28 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityDayDetailDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityGenreTimeDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ActivityOverviewDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.YearReviewResponseDto
-import retrofit2.http.GET
-import retrofit2.http.Path
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 
 /** BookOrbit reading activity statistics routes. Paths are relative to `<server>/api/v1/`. */
-internal interface ReadingStatsApi {
-    @GET("user-statistics/activity-overview")
-    suspend fun activityOverview(): ActivityOverviewDto
+internal class ReadingStatsApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
+    suspend fun activityOverview(): ActivityOverviewDto =
+        client.get(bookOrbitUrl(serverUrl, "user-statistics", "activity-overview")).bodyOrThrow()
 
-    @GET("user-statistics/activity-calendar/{year}")
-    suspend fun activityCalendar(@Path("year") year: Int): ActivityCalendarDto
+    suspend fun activityCalendar(year: Int): ActivityCalendarDto =
+        client.get(bookOrbitUrl(serverUrl, "user-statistics", "activity-calendar", year.toString())).bodyOrThrow()
 
-    @GET("user-statistics/activity-days/{day}")
-    suspend fun activityDay(@Path("day") day: String): ActivityDayDetailDto
+    suspend fun activityDay(day: String): ActivityDayDetailDto =
+        client.get(bookOrbitUrl(serverUrl, "user-statistics", "activity-days", day)).bodyOrThrow()
 
-    @GET("user-statistics/activity-details/genre-time")
-    suspend fun genreTime(): ActivityGenreTimeDto
+    suspend fun genreTime(): ActivityGenreTimeDto =
+        client.get(bookOrbitUrl(serverUrl, "user-statistics", "activity-details", "genre-time")).bodyOrThrow()
 
-    @GET("mobile/year-review/{year}")
-    suspend fun yearReview(@Path("year") year: Int): YearReviewResponseDto
+    suspend fun yearReview(year: Int): YearReviewResponseDto =
+        client.get(bookOrbitUrl(serverUrl, "mobile", "year-review", year.toString())).bodyOrThrow()
 }

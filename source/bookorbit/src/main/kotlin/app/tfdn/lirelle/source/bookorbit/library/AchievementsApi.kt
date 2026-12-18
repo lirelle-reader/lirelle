@@ -2,30 +2,32 @@ package app.tfdn.lirelle.source.bookorbit.library
 
 import app.tfdn.lirelle.source.bookorbit.library.dto.AchievementCatalogueDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.AchievementHintsResponseDto
-import okhttp3.ResponseBody
-import retrofit2.Response
-import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.POST
-import retrofit2.http.Path
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
 
-internal interface AchievementsApi {
+internal class AchievementsApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
+    suspend fun catalogue(acceptLanguage: String): AchievementCatalogueDto =
+        client.get(bookOrbitUrl(serverUrl, "achievements")) {
+            header(HttpHeaders.AcceptLanguage, acceptLanguage)
+        }.bodyOrThrow()
 
-    @GET("achievements")
-    suspend fun catalogue(
-        @Header("Accept-Language") acceptLanguage: String,
-    ): AchievementCatalogueDto
+    suspend fun hints(): AchievementHintsResponseDto =
+        client.get(bookOrbitUrl(serverUrl, "achievements", "hints")).bodyOrThrow()
 
-    @GET("achievements/hints")
-    suspend fun hints(): AchievementHintsResponseDto
+    suspend fun claimCelebration(acceptLanguage: String): HttpResponse =
+        client.post(bookOrbitUrl(serverUrl, "achievements", "celebrations", "claim")) {
+            header(HttpHeaders.AcceptLanguage, acceptLanguage)
+        }
 
-    @POST("achievements/celebrations/claim")
-    suspend fun claimCelebration(
-        @Header("Accept-Language") acceptLanguage: String,
-    ): Response<ResponseBody>
-
-    @POST("achievements/celebrations/{claimId}/acknowledge")
-    suspend fun acknowledgeCelebration(
-        @Path("claimId") claimId: String,
-    ): Response<Unit>
+    suspend fun acknowledgeCelebration(claimId: String): HttpResponse =
+        client.post(bookOrbitUrl(serverUrl, "achievements", "celebrations", claimId, "acknowledge"))
 }

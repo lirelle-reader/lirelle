@@ -64,8 +64,8 @@ class AuthenticatedClientConcurrencyTest {
             testSession(server.serverUrl, testTokens(accessTokenExpiresAt = TestNow + 10.seconds)),
         )
         val publicClient = OkHttpClient()
-        val refresher = TokenRefresher(profile, ApiProvider(publicClient, ApiJson, PublicApi::class.java)) { TestNow }
-        val api = ApiProvider(newAuthenticatedClient(publicClient, refresher), ApiJson, AccountApi::class.java)
+        val refresher = TokenRefresher(profile, ApiProvider(publicClient, ApiJson, create = ::PublicApi)) { TestNow }
+        val api = ApiProvider(newAuthenticatedClient(publicClient, refresher), ApiJson, create = ::AccountApi)
             .forServer(server.serverUrl)
 
         // A deadlock must fail the test instead of hanging it.

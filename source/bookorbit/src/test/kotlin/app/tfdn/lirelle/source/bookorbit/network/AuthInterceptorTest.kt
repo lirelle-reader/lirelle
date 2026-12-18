@@ -30,7 +30,6 @@ import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
-import retrofit2.HttpException
 
 class AuthInterceptorTest {
 
@@ -52,9 +51,9 @@ class AuthInterceptorTest {
         profile = FakeProfileSession(testSession(server.serverUrl))
         val publicClient = OkHttpClient()
         val refresher =
-            TokenRefresher(profile, ApiProvider(publicClient, ApiJson, PublicApi::class.java), noRetry) { TestNow }
+            TokenRefresher(profile, ApiProvider(publicClient, ApiJson, create = ::PublicApi), noRetry) { TestNow }
         authenticatedClient = newAuthenticatedClient(publicClient, refresher)
-        api = ApiProvider(authenticatedClient, ApiJson, AccountApi::class.java).forServer(server.serverUrl)
+        api = ApiProvider(authenticatedClient, ApiJson, create = ::AccountApi).forServer(server.serverUrl)
     }
 
     @After
@@ -111,9 +110,9 @@ class AuthInterceptorTest {
         server.enqueueFixture("refresh.json")
         server.enqueueJson(unauthorized, code = 401)
 
-        val exception = assertThrows(HttpException::class.java) { runBlocking { api.me() } }
+        val exception = assertThrows(BookOrbitHttpException::class.java) { runBlocking { api.me() } }
 
-        assertThat(exception.code()).isEqualTo(401)
+        assertThat(exception.code).isEqualTo(401)
         assertThat(server.requestCount).isEqualTo(3)
     }
 
@@ -305,7 +304,7 @@ class AuthInterceptorTest {
     private fun clientOver(failing: ProfileSession): OkHttpClient {
         val publicClient = OkHttpClient()
         val refresher =
-            TokenRefresher(failing, ApiProvider(publicClient, ApiJson, PublicApi::class.java), noRetry) { TestNow }
+            TokenRefresher(failing, ApiProvider(publicClient, ApiJson, create = ::PublicApi), noRetry) { TestNow }
         return newAuthenticatedClient(publicClient, refresher)
     }
 

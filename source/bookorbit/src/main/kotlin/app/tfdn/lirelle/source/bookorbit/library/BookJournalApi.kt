@@ -2,51 +2,51 @@ package app.tfdn.lirelle.source.bookorbit.library
 
 import app.tfdn.lirelle.source.bookorbit.library.dto.BookJournalEntryDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.CreateBookJournalEntryRequest
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
+import app.tfdn.lirelle.source.bookorbit.network.optionalParameter
+import io.ktor.client.HttpClient
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonObject
-import retrofit2.http.Body
-import retrofit2.http.DELETE
-import retrofit2.http.GET
-import retrofit2.http.PATCH
-import retrofit2.http.POST
-import retrofit2.http.Path
-import retrofit2.http.Query
 
 /** BookOrbit per-book reading journal routes. Paths are relative to `<server>/api/v1/`. */
-internal interface BookJournalApi {
-    @GET("books/{bookId}/journal")
-    suspend fun list(
-        @Path("bookId") bookId: Long,
-        @Query("status") status: String? = null,
-    ): List<BookJournalEntryDto>
+internal class BookJournalApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
+    suspend fun list(bookId: Long, status: String? = null): List<BookJournalEntryDto> =
+        client.get(bookOrbitUrl(serverUrl, "books", bookId.toString(), "journal")) {
+            optionalParameter("status", status)
+        }.bodyOrThrow()
 
-    @POST("books/{bookId}/journal")
-    suspend fun create(
-        @Path("bookId") bookId: Long,
-        @Body body: CreateBookJournalEntryRequest,
-    ): BookJournalEntryDto
+    suspend fun create(bookId: Long, body: CreateBookJournalEntryRequest): BookJournalEntryDto =
+        client.post(bookOrbitUrl(serverUrl, "books", bookId.toString(), "journal")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
 
-    @PATCH("books/{bookId}/journal/{clientId}")
-    suspend fun update(
-        @Path("bookId") bookId: Long,
-        @Path("clientId") clientId: String,
-        @Body body: JsonObject,
-    ): BookJournalEntryDto
+    suspend fun update(bookId: Long, clientId: String, body: JsonObject): BookJournalEntryDto =
+        client.patch(bookOrbitUrl(serverUrl, "books", bookId.toString(), "journal", clientId)) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
 
-    @DELETE("books/{bookId}/journal/{clientId}")
-    suspend fun trash(
-        @Path("bookId") bookId: Long,
-        @Path("clientId") clientId: String,
-    )
+    suspend fun trash(bookId: Long, clientId: String) {
+        client.delete(bookOrbitUrl(serverUrl, "books", bookId.toString(), "journal", clientId)).ensureSuccess()
+    }
 
-    @POST("books/{bookId}/journal/{clientId}/restore")
-    suspend fun restore(
-        @Path("bookId") bookId: Long,
-        @Path("clientId") clientId: String,
-    ): BookJournalEntryDto
+    suspend fun restore(bookId: Long, clientId: String): BookJournalEntryDto =
+        client.post(bookOrbitUrl(serverUrl, "books", bookId.toString(), "journal", clientId, "restore")).bodyOrThrow()
 
-    @DELETE("books/{bookId}/journal/{clientId}/permanent")
-    suspend fun purge(
-        @Path("bookId") bookId: Long,
-        @Path("clientId") clientId: String,
-    )
+    suspend fun purge(bookId: Long, clientId: String) {
+        client.delete(bookOrbitUrl(serverUrl, "books", bookId.toString(), "journal", clientId, "permanent"))
+            .ensureSuccess()
+    }
 }

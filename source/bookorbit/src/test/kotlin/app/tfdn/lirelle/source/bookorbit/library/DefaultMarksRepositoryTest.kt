@@ -42,7 +42,7 @@ class DefaultMarksRepositoryTest {
     fun setUp() {
         server.start()
         repository = DefaultMarksRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, MarksApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::MarksApi),
             errors = ErrorMapper(ApiJson),
             serverUrl = { if (signedIn) server.serverUrl else null },
         )

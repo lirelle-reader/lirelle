@@ -34,7 +34,7 @@ internal object ReadAlongModule {
         @SourceOf(ServerKind.BookOrbit) json: Json,
         @LongTransferOf(ServerKind.BookOrbit) patience: Interceptor,
     ): ApiProvider<ReadAlongApi> =
-        ApiProvider(client.newBuilder().addInterceptor(patience).build(), json, ReadAlongApi::class.java)
+        ApiProvider(client.newBuilder().addInterceptor(patience).build(), json, create = ::ReadAlongApi)
 
     @Provides
     @ProfileScoped

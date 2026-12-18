@@ -15,7 +15,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import okio.IOException
-import retrofit2.HttpException
 
 /** Which kind of call failed. The same HTTP status means different things per kind. */
 internal enum class CallKind {
@@ -44,7 +43,7 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
 
     fun map(throwable: Throwable, kind: CallKind): ApiError = when (throwable) {
         is ApiErrorException -> throwable.error
-        is HttpException -> mapHttp(throwable, kind)
+        is BookOrbitHttpException -> mapHttp(throwable, kind)
         // A non-JSON answer to the probe is some other web server.
         is SerializationException -> if (kind == CallKind.Probe) ApiError.UnknownServer else ApiError.Unexpected
         is IOException -> ApiError.ServerUnreachable
@@ -70,8 +69,8 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
      * attestation or API key denied on an attested route).
      */
     fun isAttestationRefused(throwable: Throwable): Boolean =
-        throwable is HttpException && throwable.code() == Forbidden &&
-            isAttestationErrorBody(rawErrorBody(throwable))
+        throwable is BookOrbitHttpException && throwable.code == Forbidden &&
+            isAttestationErrorBody(throwable.rawBody)
 
     /** Whether a raw HTTP `403` JSON body carries a BookOrbit `AppAttestGuard` error code. */
     fun isAttestationErrorBody(rawBody: String?): Boolean {
@@ -90,8 +89,8 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
      */
     fun neverSent(throwable: Throwable): Boolean = throwable.neverReachedServer()
 
-    private fun mapHttp(exception: HttpException, kind: CallKind): ApiError {
-        val code = exception.code()
+    private fun mapHttp(exception: BookOrbitHttpException, kind: CallKind): ApiError {
+        val code = exception.code
         if (code == TooManyRequests) return ApiError.TooManyAttempts
         if (code in ServerErrors) return ApiError.ServerFailed
         return when (kind) {
@@ -124,8 +123,8 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
             ?.let { (it as? JsonPrimitive)?.longOrNull }
             ?.let(::bookIdOf)
 
-    private fun errorBody(exception: HttpException): ApiErrorBody? = try {
-        rawErrorBody(exception)?.let { json.decodeFromString<ApiErrorBody>(it) }
+    private fun errorBody(exception: BookOrbitHttpException): ApiErrorBody? = try {
+        exception.rawBody?.let { json.decodeFromString<ApiErrorBody>(it) }
     } catch (_: SerializationException) {
         null
     }
@@ -150,12 +149,6 @@ internal class ErrorMapper(private val json: Json, private val log: () -> Networ
         /** Sent by the server's guard while a password account still has its default password. */
         const val PasswordChangeRequired = "Password change required"
     }
-}
-
-private fun rawErrorBody(exception: HttpException): String? = try {
-    exception.response()?.errorBody()?.string()
-} catch (_: IOException) {
-    null
 }
 
 private fun ApiErrorBody?.hasMessage(text: String): Boolean =

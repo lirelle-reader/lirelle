@@ -55,7 +55,7 @@ internal object BookOrbitNetworkProfileModule {
             .retryOnConnectionFailure(false)
             .callTimeout(RefreshCallTimeoutSeconds, TimeUnit.SECONDS)
             .build()
-        return TokenRefresher(session, ApiProvider(refreshClient, json, PublicApi::class.java), now = Clock.System::now)
+        return TokenRefresher(session, ApiProvider(refreshClient, json, create = ::PublicApi), now = Clock.System::now)
     }
 
     @Provides
@@ -63,7 +63,7 @@ internal object BookOrbitNetworkProfileModule {
     fun accountApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<AccountApi> = ApiProvider(client, json, AccountApi::class.java)
+    ): ApiProvider<AccountApi> = ApiProvider(client, json, create = ::AccountApi)
 
     @Provides
     @ProfileScoped

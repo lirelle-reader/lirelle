@@ -54,7 +54,7 @@ internal object BookOrbitLibraryModule {
     fun libraryApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<LibraryApi> = ApiProvider(client, json, LibraryApi::class.java)
+    ): ApiProvider<LibraryApi> = ApiProvider(client, json, create = ::LibraryApi)
 
     @Provides
     @ProfileScoped
@@ -81,7 +81,7 @@ internal object BookOrbitLibraryModule {
         @SourceOf(ServerKind.BookOrbit) json: Json,
         @LongTransferOf(ServerKind.BookOrbit) patience: Interceptor,
     ): ApiProvider<ReaderApi> =
-        ApiProvider(client.newBuilder().addInterceptor(patience).build(), json, ReaderApi::class.java)
+        ApiProvider(client.newBuilder().addInterceptor(patience).build(), json, create = ::ReaderApi)
 
     @Provides
     @ProfileScoped
@@ -103,7 +103,7 @@ internal object BookOrbitLibraryModule {
     fun bookJournalApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<BookJournalApi> = ApiProvider(client, json, BookJournalApi::class.java)
+    ): ApiProvider<BookJournalApi> = ApiProvider(client, json, create = ::BookJournalApi)
 
     @Provides
     @ProfileScoped
@@ -129,7 +129,7 @@ internal object BookOrbitLibraryModule {
     ): ApiProvider<TtsApi> = ApiProvider(
         client.newBuilder().addInterceptor(patience).build(),
         json,
-        TtsApi::class.java,
+        create = ::TtsApi,
     )
 
     @Provides
@@ -152,7 +152,7 @@ internal object BookOrbitLibraryModule {
     fun achievementsApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<AchievementsApi> = ApiProvider(client, json, AchievementsApi::class.java)
+    ): ApiProvider<AchievementsApi> = ApiProvider(client, json, create = ::AchievementsApi)
 
     @Provides
     @ProfileScoped
@@ -175,7 +175,7 @@ internal object BookOrbitLibraryModule {
     fun notebookApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<NotebookApi> = ApiProvider(client, json, NotebookApi::class.java)
+    ): ApiProvider<NotebookApi> = ApiProvider(client, json, create = ::NotebookApi)
 
     @Provides
     @ProfileScoped

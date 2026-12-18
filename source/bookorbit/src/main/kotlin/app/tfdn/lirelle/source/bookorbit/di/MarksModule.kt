@@ -28,7 +28,7 @@ internal object MarksModule {
     fun marksApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<MarksApi> = ApiProvider(client, json, MarksApi::class.java)
+    ): ApiProvider<MarksApi> = ApiProvider(client, json, create = ::MarksApi)
 
     @Provides
     @ProfileScoped

@@ -54,7 +54,7 @@ class TokenRefresherTest {
         // As in the app: OkHttp does not retry the refresh itself.
         val client = OkHttpClient.Builder().retryOnConnectionFailure(false).build()
         val retry = RefreshRetry(elapsed = { clock }, pause = { pauses += it; clock += it })
-        refresher = TokenRefresher(profile, ApiProvider(client, ApiJson, PublicApi::class.java), retry) { TestNow }
+        refresher = TokenRefresher(profile, ApiProvider(client, ApiJson, create = ::PublicApi), retry) { TestNow }
     }
 
     /** The server reads the request, so it may have rotated the token, and the answer never comes back. */

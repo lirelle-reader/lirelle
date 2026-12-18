@@ -14,18 +14,19 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.AchievementCelebrationDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.AchievementHintDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.AchievementItemDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
+import app.tfdn.lirelle.source.bookorbit.network.BookOrbitHttpException
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
+import app.tfdn.lirelle.source.bookorbit.network.readErrorBody
 import app.tfdn.lirelle.core.ids.platform.defaultLocaleTag
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
-import okhttp3.ResponseBody
-import okhttp3.ResponseBody.Companion.toResponseBody
-import retrofit2.HttpException
-import retrofit2.Response
 
 internal class DefaultAchievementsRepository(
     private val api: ApiProvider<AchievementsApi>,
@@ -85,10 +86,10 @@ internal class DefaultAchievementsRepository(
         val remote = serverUrl()?.let(api::forServer) ?: return ApiResult.Failure(ApiError.SessionExpired)
         return errors.call(CallKind.Authenticated) {
             val response = remote.claimCelebration(acceptLanguage())
-            if (!response.isSuccessful) {
+            if (!response.status.isSuccess()) {
                 if (handleCelebrationError(response)) return@call null
             }
-            val raw = response.body()?.string()?.trim().orEmpty()
+            val raw = response.bodyAsText().trim()
             if (raw.isEmpty() || raw == "null") return@call null
             val dto = json.decodeFromString<AchievementCelebrationDto>(raw)
             AchievementCelebration(
@@ -103,30 +104,29 @@ internal class DefaultAchievementsRepository(
         val remote = serverUrl()?.let(api::forServer) ?: return ApiResult.Failure(ApiError.SessionExpired)
         return errors.call(CallKind.Authenticated) {
             val response = remote.acknowledgeCelebration(claimId)
-            if (!response.isSuccessful) {
+            if (!response.status.isSuccess()) {
                 handleCelebrationError(response)
             }
         }
     }
 
     /**
-     * Handles non-2xx celebration responses while preserving the one-shot error body for [ErrorMapper].
+     * Handles non-2xx celebration responses while preserving the error body for [ErrorMapper].
      * Returns `true` when the error was handled silently (attestation refused or 404 route missing),
-     * or throws a fresh [HttpException] carrying the original error body.
+     * or throws a [BookOrbitHttpException] carrying the original error body.
      */
-    private fun handleCelebrationError(response: Response<*>): Boolean {
-        val contentType = response.errorBody()?.contentType()
-        val bodyText = response.errorBody()?.string().orEmpty()
-        val checkEx = HttpException(Response.error<ResponseBody>(response.code(), bodyText.toResponseBody(contentType)))
+    private suspend fun handleCelebrationError(response: HttpResponse): Boolean {
+        val bodyText = response.readErrorBody()
+        val checkEx = BookOrbitHttpException(response.status.value, bodyText)
         if (errors.isAttestationRefused(checkEx)) {
             features.markAttestedRoutesLocked()
             return true
         }
-        if (response.code() == HttpNotFound) {
+        if (response.status.value == HttpNotFound) {
             celebrationsRouteMissing = true
             return true
         }
-        throw HttpException(Response.error<ResponseBody>(response.code(), bodyText.toResponseBody(contentType)))
+        throw checkEx
     }
 
     companion object {

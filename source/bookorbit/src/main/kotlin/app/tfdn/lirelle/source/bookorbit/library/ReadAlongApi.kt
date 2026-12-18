@@ -2,16 +2,25 @@ package app.tfdn.lirelle.source.bookorbit.library
 
 import app.tfdn.lirelle.source.bookorbit.library.dto.EpubInfoDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.MediaOverlayMapDto
-import retrofit2.http.GET
-import retrofit2.http.Path
-import retrofit2.http.Query
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 
 /** The read-along routes, relative to `<server>/api/v1/`. None is restricted to the official apps. */
-internal interface ReadAlongApi {
+internal class ReadAlongApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
     /** Large: several megabytes for a long book. */
-    @GET("epub/{bookId}/media-overlay")
-    suspend fun mediaOverlay(@Path("bookId") bookId: Long, @Query("fileId") fileId: Long): MediaOverlayMapDto
+    suspend fun mediaOverlay(bookId: Long, fileId: Long): MediaOverlayMapDto =
+        client.get(bookOrbitUrl(serverUrl, "epub", bookId.toString(), "media-overlay")) {
+            parameter("fileId", fileId)
+        }.bodyOrThrow()
 
-    @GET("epub/{bookId}/info")
-    suspend fun info(@Path("bookId") bookId: Long, @Query("fileId") fileId: Long): EpubInfoDto
+    suspend fun info(bookId: Long, fileId: Long): EpubInfoDto =
+        client.get(bookOrbitUrl(serverUrl, "epub", bookId.toString(), "info")) {
+            parameter("fileId", fileId)
+        }.bodyOrThrow()
 }

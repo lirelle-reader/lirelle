@@ -25,7 +25,7 @@ class BookOrbitDownloadLocationsTest {
     private var signedIn = true
     private val reader = FakeReaderRepository().apply { server = Server }
     private val pages = BookOrbitPageSource(
-        api = ApiProvider(OkHttpClient(), ApiJson, ComicsApi::class.java),
+        api = ApiProvider(OkHttpClient(), ApiJson, create = ::ComicsApi),
         errors = ErrorMapper(ApiJson),
         serverUrl = { Server.takeIf { signedIn } },
     )

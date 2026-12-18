@@ -55,7 +55,7 @@ class BookOrbitPageSourceTest {
         server.start()
         url = server.url("/").toString().trimEnd('/')
         source = BookOrbitPageSource(
-            api = ApiProvider(OkHttpClient(), ApiJson, ComicsApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::ComicsApi),
             errors = ErrorMapper(ApiJson),
             serverUrl = { url.takeIf { signedIn } },
         )

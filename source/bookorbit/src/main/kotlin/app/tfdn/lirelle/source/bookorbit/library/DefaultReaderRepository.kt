@@ -31,10 +31,15 @@ import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
+import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
 import app.tfdn.lirelle.source.bookorbit.network.fileIdOf
 import app.tfdn.lirelle.source.bookorbit.network.ratingJson
 import app.tfdn.lirelle.source.bookorbit.network.readIdOf
 import app.tfdn.lirelle.source.bookorbit.network.wireRating
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.contentLength
+import io.ktor.utils.io.readAvailable
 import java.io.OutputStream
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -47,7 +52,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
-import okhttp3.ResponseBody
 import okio.IOException
 
 private const val CopyBlockBytes = 64 * 1024
@@ -179,8 +183,11 @@ internal class DefaultReaderRepository(
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> = call { api ->
         val number = fileId.bookOrbit()
-        val body = if (audioless) api.audiolessFile(number) else api.file(number)
-        withContext(io) { body.use { copy(it, sink, onProgress) } }
+        val handle: suspend (HttpResponse) -> Unit = { response ->
+            response.ensureSuccess()
+            withContext(io) { copy(response, sink, onProgress) }
+        }
+        if (audioless) api.streamAudiolessFile(number, handle) else api.streamFile(number, handle)
     }
 }
 
@@ -236,19 +243,20 @@ private fun endOfDay(day: String): Instant? =
     runCatching { LocalDate.parse(day).plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC) }.getOrNull()
 
 /** One block at a time, so that memory use does not depend on the size of the book. */
-private suspend fun copy(body: ResponseBody, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
-    val total = body.contentLength().takeIf { it >= 0 }
-    val source = body.byteStream()
+private suspend fun copy(response: HttpResponse, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
+    val total = response.contentLength()?.takeIf { it >= 0 }
+    val channel = response.bodyAsChannel()
     val block = ByteArray(CopyBlockBytes)
     var copied = 0L
     onProgress(DownloadProgress(copied, total))
     while (true) {
         currentCoroutineContext().ensureActive()
-        val read = source.read(block)
+        val read = channel.readAvailable(block)
         if (read < 0) break
         sink.writeBlock(block, read)
         copied += read
         onProgress(DownloadProgress(copied, total))
     }
+    channel.closedCause?.let { throw it }
     sink.writeBlock(block, 0)
 }

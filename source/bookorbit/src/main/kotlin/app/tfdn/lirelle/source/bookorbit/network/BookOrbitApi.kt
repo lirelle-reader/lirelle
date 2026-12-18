@@ -9,52 +9,71 @@ import app.tfdn.lirelle.source.bookorbit.network.dto.OidcCallbackRequest
 import app.tfdn.lirelle.source.bookorbit.network.dto.OidcStateDto
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshDto
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshRequest
-import app.tfdn.lirelle.source.bookorbit.network.dto.ServerIdentityDto
-import okhttp3.ResponseBody
-import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
-import retrofit2.http.Path
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 
 /** Routes that need no access token. Paths are relative to `<server>/api/v1/`. */
-internal interface PublicApi {
+internal class PublicApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
     /** Returns the whole response: the probe needs the URL that answered after redirects. */
-    @GET("server-identity")
-    suspend fun serverIdentity(): Response<ServerIdentityDto>
+    suspend fun serverIdentity(): HttpResponse =
+        client.get(bookOrbitUrl(serverUrl, "server-identity"))
 
-    @GET("auth/login-options")
-    suspend fun loginOptions(): LoginOptionsDto
+    suspend fun loginOptions(): LoginOptionsDto =
+        client.get(bookOrbitUrl(serverUrl, "auth", "login-options")).bodyOrThrow()
 
-    @POST("auth/login")
-    suspend fun login(@Body body: LoginRequest): NativeAuthDto
+    suspend fun login(body: LoginRequest): NativeAuthDto =
+        client.post(bookOrbitUrl(serverUrl, "auth", "login")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
 
-    @POST("auth/refresh")
-    suspend fun refresh(@Body body: RefreshRequest): RefreshDto
+    suspend fun refresh(body: RefreshRequest): RefreshDto =
+        client.post(bookOrbitUrl(serverUrl, "auth", "refresh")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
 
-    @POST("auth/logout")
-    suspend fun logout(@Body body: RefreshRequest)
+    suspend fun logout(body: RefreshRequest) {
+        client.post(bookOrbitUrl(serverUrl, "auth", "logout")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.ensureSuccess()
+    }
 
-    @POST("auth/oidc/{slug}/state")
-    suspend fun oidcState(@Path("slug") slug: String): OidcStateDto
+    suspend fun oidcState(slug: String): OidcStateDto =
+        client.post(bookOrbitUrl(serverUrl, "auth", "oidc", slug, "state")).bodyOrThrow()
 
-    @POST("auth/oidc/callback")
-    suspend fun oidcCallback(@Body body: OidcCallbackRequest): NativeAuthDto
+    suspend fun oidcCallback(body: OidcCallbackRequest): NativeAuthDto =
+        client.post(bookOrbitUrl(serverUrl, "auth", "oidc", "callback")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
 }
 
 /** Routes called with the session's access token. */
-internal interface AccountApi {
-    @GET("auth/me")
-    suspend fun me(): AuthUserDto
+internal class AccountApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
+    suspend fun me(): AuthUserDto =
+        client.get(bookOrbitUrl(serverUrl, "auth", "me")).bodyOrThrow()
 
-    @GET("app-info")
-    suspend fun appInfo(): AppInfoDto
+    suspend fun appInfo(): AppInfoDto =
+        client.get(bookOrbitUrl(serverUrl, "app-info")).bodyOrThrow()
 
     /**
      * Lightweight read-only route guarded by `@RequireAppAttest()` on upstream BookOrbit, used by
      * [ServerFeatures.supportsAttestedRoutes] to detect neutrally whether the connected server accepts
      * unattested JWT calls.
      */
-    @GET("user-preferences/annotation-colors")
-    suspend fun probeAttestedRoutes(): Response<ResponseBody>
+    suspend fun probeAttestedRoutes(): HttpResponse =
+        client.get(bookOrbitUrl(serverUrl, "user-preferences", "annotation-colors"))
 }

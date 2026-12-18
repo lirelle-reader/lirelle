@@ -40,10 +40,10 @@ class DefaultReaderRepositoryComicsTest {
     fun setUp() {
         server.start()
         repository = DefaultReaderRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, ReaderApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::ReaderApi),
             errors = ErrorMapper(ApiJson),
             features = ServerFeatures(
-                api = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+                api = ApiProvider(OkHttpClient(), ApiJson, create = ::AccountApi),
                 errors = ErrorMapper(ApiJson),
                 serverUrl = { server.serverUrl },
             ),

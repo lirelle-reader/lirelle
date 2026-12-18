@@ -32,7 +32,7 @@ internal object BookOrbitHistoryModule {
     fun historyApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<HistoryApi> = ApiProvider(client, json, HistoryApi::class.java)
+    ): ApiProvider<HistoryApi> = ApiProvider(client, json, create = ::HistoryApi)
 
     @Provides
     @ProfileScoped
@@ -56,7 +56,7 @@ internal object BookOrbitHistoryModule {
     fun readingStatsApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<ReadingStatsApi> = ApiProvider(client, json, ReadingStatsApi::class.java)
+    ): ApiProvider<ReadingStatsApi> = ApiProvider(client, json, create = ::ReadingStatsApi)
 
     @Provides
     @ProfileScoped

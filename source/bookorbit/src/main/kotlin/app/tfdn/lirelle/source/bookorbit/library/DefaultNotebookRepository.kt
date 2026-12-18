@@ -19,18 +19,24 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.library.dto.AnnotationColorNamesDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.AnnotationColorNamesPayloadDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookBookLabelDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookBooksResponseDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookEntriesResponseDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookEntryDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookOnThisDayResponseDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookOverviewDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookReviewResponseDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
+import app.tfdn.lirelle.source.bookorbit.network.BookOrbitHttpException
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
+import app.tfdn.lirelle.source.bookorbit.network.readErrorBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.isSuccess
 import kotlin.time.Instant
-import okhttp3.ResponseBody
-import okhttp3.ResponseBody.Companion.toResponseBody
-import retrofit2.HttpException
-import retrofit2.Response
 
 private const val HttpNotFound = 404
 private const val DefaultHighlightHex = "#FACC15"
@@ -54,7 +60,7 @@ internal class DefaultNotebookRepository(
 
     override suspend fun overview(filter: NotebookFilter): ApiResult<NotebookOverview> =
         guardedNotebookCall { remote ->
-            val dto = unwrap(
+            val dto = unwrap<NotebookOverviewDto>(
                 remote.overview(
                     starred = filter.starredOnly.takeIf { it },
                     colors = filter.colors.takeIf { it.isNotEmpty() }?.joinToString(","),
@@ -84,7 +90,7 @@ internal class DefaultNotebookRepository(
         cursor: String?,
         limit: Int,
     ): ApiResult<NotebookEntriesPage> = guardedNotebookCall { remote ->
-        val dto = unwrap(
+        val dto = unwrap<NotebookEntriesResponseDto>(
             remote.entries(
                 kinds = filter.kinds.takeIf { it.isNotEmpty() }?.joinToString(",") { it.apiName },
                 starred = filter.starredOnly.takeIf { it },
@@ -110,7 +116,7 @@ internal class DefaultNotebookRepository(
         cursor: String?,
         limit: Int,
     ): ApiResult<NotebookBooksPage> = guardedNotebookCall { remote ->
-        val dto = unwrap(
+        val dto = unwrap<NotebookBooksResponseDto>(
             remote.books(
                 q = query.trim().takeIf { it.isNotEmpty() },
                 cursor = cursor,
@@ -137,7 +143,7 @@ internal class DefaultNotebookRepository(
 
     override suspend fun dailyReview(dateIso: String): ApiResult<NotebookReviewDeck> =
         guardedNotebookCall { remote ->
-            val dto = unwrap(
+            val dto = unwrap<NotebookReviewResponseDto>(
                 remote.review(date = dateIso),
                 markMissing = { notebookRouteMissing = true },
             )
@@ -149,7 +155,7 @@ internal class DefaultNotebookRepository(
 
     override suspend fun shuffleReview(seed: Int, filter: NotebookFilter): ApiResult<NotebookReviewDeck> =
         guardedNotebookCall { remote ->
-            val dto = unwrap(
+            val dto = unwrap<NotebookReviewResponseDto>(
                 remote.review(
                     seed = seed,
                     starred = filter.starredOnly.takeIf { it },
@@ -168,7 +174,7 @@ internal class DefaultNotebookRepository(
 
     override suspend fun onThisDay(dateIso: String, timeZoneId: String): ApiResult<NotebookOnThisDay> =
         guardedNotebookCall { remote ->
-            val dto = unwrap(
+            val dto = unwrap<NotebookOnThisDayResponseDto>(
                 remote.onThisDay(date = dateIso, timeZone = timeZoneId),
                 markMissing = { notebookRouteMissing = true },
             )
@@ -189,14 +195,13 @@ internal class DefaultNotebookRepository(
         val remote = serverUrl()?.let(api::forServer) ?: return ApiResult.Failure(ApiError.SessionExpired)
         val result = errors.call(CallKind.Authenticated) {
             val response = remote.annotationColorNames()
-            if (!response.isSuccessful) {
+            if (!response.status.isSuccess()) {
                 val handled = checkSilentError(response) { colorsRouteMissing = true }
                 if (handled) return@call emptyMap()
             }
-            response.body()?.settings?.names
-                ?.entries
-                ?.associate { (k, v) -> k.uppercase() to v }
-                .orEmpty()
+            response.bodyOrThrow<AnnotationColorNamesDto>().settings.names
+                .entries
+                .associate { (k, v) -> k.uppercase() to v }
         }
         return result
     }
@@ -214,10 +219,10 @@ internal class DefaultNotebookRepository(
         return errors.call(CallKind.Authenticated) {
             val payload = AnnotationColorNamesDto(settings = AnnotationColorNamesPayloadDto(names = sanitized))
             val response = remote.saveAnnotationColorNames(payload)
-            if (!response.isSuccessful) {
+            if (!response.status.isSuccess()) {
                 val handled = checkSilentError(response) { colorsRouteMissing = true }
                 if (handled) {
-                    throw HttpException(Response.error<ResponseBody>(HttpNotFound, "".toResponseBody()))
+                    throw BookOrbitHttpException(HttpNotFound)
                 }
             }
         }
@@ -231,27 +236,26 @@ internal class DefaultNotebookRepository(
         return errors.call(CallKind.Authenticated) { block(remote) }
     }
 
-    private fun <T> unwrap(response: Response<T>, markMissing: () -> Unit): T {
-        if (!response.isSuccessful) {
+    private suspend inline fun <reified T> unwrap(response: HttpResponse, noinline markMissing: () -> Unit): T {
+        if (!response.status.isSuccess()) {
             val handled = checkSilentError(response, markMissing)
-            if (handled) throw HttpException(Response.error<ResponseBody>(HttpNotFound, "".toResponseBody()))
+            if (handled) throw BookOrbitHttpException(HttpNotFound)
         }
-        return requireNotNull(response.body()) { "Empty body for ${response.raw().request.url}" }
+        return response.bodyOrThrow()
     }
 
-    private fun checkSilentError(response: Response<*>, markMissing: () -> Unit): Boolean {
-        val contentType = response.errorBody()?.contentType()
-        val bodyText = response.errorBody()?.string().orEmpty()
-        val checkEx = HttpException(Response.error<ResponseBody>(response.code(), bodyText.toResponseBody(contentType)))
+    private suspend fun checkSilentError(response: HttpResponse, markMissing: () -> Unit): Boolean {
+        val bodyText = response.readErrorBody()
+        val checkEx = BookOrbitHttpException(response.status.value, bodyText)
         if (errors.isAttestationRefused(checkEx)) {
             features.markAttestedRoutesLocked()
             return true
         }
-        if (response.code() == HttpNotFound) {
+        if (response.status.value == HttpNotFound) {
             markMissing()
             return true
         }
-        throw HttpException(Response.error<ResponseBody>(response.code(), bodyText.toResponseBody(contentType)))
+        throw checkEx
     }
 }
 

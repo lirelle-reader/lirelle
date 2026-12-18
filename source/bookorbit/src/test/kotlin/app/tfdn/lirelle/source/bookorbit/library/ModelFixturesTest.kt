@@ -47,11 +47,11 @@ class ModelFixturesTest {
     @Before
     fun setUp() {
         server.start()
-        audio = DefaultAudioRepository(ApiProvider(OkHttpClient(), ApiJson, AudioApi::class.java), errors, {
+        audio = DefaultAudioRepository(ApiProvider(OkHttpClient(), ApiJson, create = ::AudioApi), errors, {
             server.serverUrl
         })
         readAlong = DefaultReadAlongRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, ReadAlongApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::ReadAlongApi),
             errors = errors,
             serverUrl = { server.serverUrl },
         )

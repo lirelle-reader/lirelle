@@ -70,7 +70,7 @@ class LongTransfersTest {
             api = BookOrbitLibraryModule.readerApi(client, ApiJson, patience),
             errors = ErrorMapper(ApiJson),
             features = ServerFeatures(
-                api = ApiProvider(client, ApiJson, AccountApi::class.java),
+                api = ApiProvider(client, ApiJson, create = ::AccountApi),
                 errors = ErrorMapper(ApiJson),
                 serverUrl = { server.serverUrl },
             ),

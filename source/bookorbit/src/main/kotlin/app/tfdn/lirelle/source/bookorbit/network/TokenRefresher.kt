@@ -19,7 +19,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl
 import okio.IOException
-import retrofit2.HttpException
 
 /**
  * How a renewal whose answer did not come is tried again with the same refresh token: after each of
@@ -159,9 +158,9 @@ internal class TokenRefresher(
             .toTokens(previous = current.tokens)
         session.updateCredential(current.copy(tokens = renewed), replacing = current)
         signedInSince(current) ?: renewed
-    } catch (exception: HttpException) {
-        if (exception.code() != Unauthorized) {
-            throw IOException("Token renewal failed with HTTP ${exception.code()}", exception)
+    } catch (exception: BookOrbitHttpException) {
+        if (exception.code != Unauthorized) {
+            throw IOException("Token renewal failed with HTTP ${exception.code}", exception)
         }
         session.expire(refused = current)
         signedInSince(current)

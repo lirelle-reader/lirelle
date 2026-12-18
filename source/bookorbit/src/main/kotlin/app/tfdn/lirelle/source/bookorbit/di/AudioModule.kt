@@ -27,7 +27,7 @@ internal object AudioModule {
     fun audioApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<AudioApi> = ApiProvider(client, json, AudioApi::class.java)
+    ): ApiProvider<AudioApi> = ApiProvider(client, json, create = ::AudioApi)
 
     @Provides
     @ProfileScoped

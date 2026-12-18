@@ -16,123 +16,173 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.SeriesBooksPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SeriesPageDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SessionsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SmartScopeDto
-import app.tfdn.lirelle.source.bookorbit.library.dto.StoryGuidePayloadDto
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import app.tfdn.lirelle.source.bookorbit.network.optionalParameter
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonObject
-import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.POST
-import retrofit2.http.Path
-import retrofit2.http.Query
 
 /**
  * Library routes, relative to `<server>/api/v1/`. None is restricted to the official apps.
  * Book queries are zero-based pages; `books/{id}/sessions` is one-based.
  */
 @Suppress("TooManyFunctions") // One function per server route.
-internal interface LibraryApi {
-    @GET("libraries")
-    suspend fun libraries(): List<LibraryDto>
+internal class LibraryApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
+    suspend fun libraries(): List<LibraryDto> =
+        client.get(bookOrbitUrl(serverUrl, "libraries")).bodyOrThrow()
 
-    @POST("books/query")
-    suspend fun books(@Body query: JsonObject): BooksPageDto
+    suspend fun books(query: JsonObject): BooksPageDto =
+        client.post(bookOrbitUrl(serverUrl, "books", "query")) {
+            contentType(ContentType.Application.Json)
+            setBody(query)
+        }.bodyOrThrow()
 
-    @POST("collections/{id}/books/query")
-    suspend fun collectionBooks(@Path("id") id: Long, @Body query: JsonObject): BooksPageDto
+    suspend fun collectionBooks(id: Long, query: JsonObject): BooksPageDto =
+        client.post(bookOrbitUrl(serverUrl, "collections", id.toString(), "books", "query")) {
+            contentType(ContentType.Application.Json)
+            setBody(query)
+        }.bodyOrThrow()
 
-    @POST("smart-scopes/{id}/books/query")
-    suspend fun smartListBooks(@Path("id") id: Long, @Body query: JsonObject): BooksPageDto
+    suspend fun smartListBooks(id: Long, query: JsonObject): BooksPageDto =
+        client.post(bookOrbitUrl(serverUrl, "smart-scopes", id.toString(), "books", "query")) {
+            contentType(ContentType.Application.Json)
+            setBody(query)
+        }.bodyOrThrow()
 
     /** [libraryId] narrows the list to one library's series: null sends nothing. */
-    @GET("series")
     suspend fun series(
-        @Query("page") page: Int,
-        @Query("size") size: Int,
-        @Query("q") text: String? = null,
-        @Query("libraryId") libraryId: Long? = null,
-    ): SeriesPageDto
+        page: Int,
+        size: Int,
+        text: String? = null,
+        libraryId: Long? = null,
+    ): SeriesPageDto = client.get(bookOrbitUrl(serverUrl, "series")) {
+        parameter("page", page)
+        parameter("size", size)
+        optionalParameter("q", text)
+        optionalParameter("libraryId", libraryId)
+    }.bodyOrThrow()
 
     /**
      * [unit] (`volume` or `chapter`) exists since 3.11.0 (`series-units`);
      * older servers refuse it, so null omits it.
      */
-    @GET("series/{id}/books?sort=seriesIndex&order=asc")
     suspend fun seriesBooks(
-        @Path("id") id: Long,
-        @Query("page") page: Int,
-        @Query("size") size: Int,
-        @Query("unit") unit: String? = null,
-    ): SeriesBooksPageDto
+        id: Long,
+        page: Int,
+        size: Int,
+        unit: String? = null,
+    ): SeriesBooksPageDto = client.get(bookOrbitUrl(serverUrl, "series", id.toString(), "books")) {
+        parameter("sort", "seriesIndex")
+        parameter("order", "asc")
+        parameter("page", page)
+        parameter("size", size)
+        optionalParameter("unit", unit)
+    }.bodyOrThrow()
 
     /** [libraryId] narrows the list to one library's authors: null sends nothing. */
     @Suppress("LongParameterList") // One parameter per key of the route's query.
-    @GET("authors")
     suspend fun authors(
-        @Query("page") page: Int,
-        @Query("size") size: Int,
-        @Query("sort") sort: String,
-        @Query("order") order: String,
-        @Query("q") text: String? = null,
-        @Query("libraryId") libraryId: Long? = null,
-    ): AuthorsPageDto
+        page: Int,
+        size: Int,
+        sort: String,
+        order: String,
+        text: String? = null,
+        libraryId: Long? = null,
+    ): AuthorsPageDto = client.get(bookOrbitUrl(serverUrl, "authors")) {
+        parameter("page", page)
+        parameter("size", size)
+        parameter("sort", sort)
+        parameter("order", order)
+        optionalParameter("q", text)
+        optionalParameter("libraryId", libraryId)
+    }.bodyOrThrow()
 
-    @GET("authors/{id}")
-    suspend fun author(@Path("id") id: Long): AuthorSummaryDto
+    suspend fun author(id: Long): AuthorSummaryDto =
+        client.get(bookOrbitUrl(serverUrl, "authors", id.toString())).bodyOrThrow()
 
     /** [collapseLinked] exists since 3.10.0 and an older server refuses it: null sends nothing. */
-    @GET("authors/{id}/books?sort=publishedYear&order=desc")
     suspend fun authorBooks(
-        @Path("id") id: Long,
-        @Query("page") page: Int,
-        @Query("size") size: Int,
-        @Query("collapseLinked") collapseLinked: Boolean? = null,
-    ): BooksPageDto
+        id: Long,
+        page: Int,
+        size: Int,
+        collapseLinked: Boolean? = null,
+    ): BooksPageDto = client.get(bookOrbitUrl(serverUrl, "authors", id.toString(), "books")) {
+        parameter("sort", "publishedYear")
+        parameter("order", "desc")
+        parameter("page", page)
+        parameter("size", size)
+        optionalParameter("collapseLinked", collapseLinked)
+    }.bodyOrThrow()
 
-    @GET("collections")
-    suspend fun collections(): List<CollectionDto>
+    suspend fun collections(): List<CollectionDto> =
+        client.get(bookOrbitUrl(serverUrl, "collections")).bodyOrThrow()
 
-    @GET("smart-scopes")
-    suspend fun smartLists(): List<SmartScopeDto>
+    suspend fun smartLists(): List<SmartScopeDto> =
+        client.get(bookOrbitUrl(serverUrl, "smart-scopes")).bodyOrThrow()
 
-    @GET("books/{id}")
-    suspend fun book(@Path("id") id: Long): BookDetailDto
+    suspend fun book(id: Long): BookDetailDto =
+        client.get(bookOrbitUrl(serverUrl, "books", id.toString())).bodyOrThrow()
 
-    @GET("reading-progress")
-    suspend fun readingProgress(@Query("bookId") bookId: Long): ReadingProgressListDto
+    suspend fun readingProgress(bookId: Long): ReadingProgressListDto =
+        client.get(bookOrbitUrl(serverUrl, "reading-progress")) {
+            parameter("bookId", bookId)
+        }.bodyOrThrow()
 
-    @GET("books/{id}/sessions?page=1&pageSize=1")
-    suspend fun sessions(@Path("id") id: Long): SessionsDto
+    suspend fun sessions(id: Long): SessionsDto =
+        client.get(bookOrbitUrl(serverUrl, "books", id.toString(), "sessions")) {
+            parameter("page", 1)
+            parameter("pageSize", 1)
+        }.bodyOrThrow()
 
-    @GET("books/{id}/sessions")
-    suspend fun sessionsPage(
-        @Path("id") id: Long,
-        @Query("page") page: Int,
-        @Query("pageSize") pageSize: Int,
-    ): BookSessionsPageDto
+    suspend fun sessionsPage(id: Long, page: Int, pageSize: Int): BookSessionsPageDto =
+        client.get(bookOrbitUrl(serverUrl, "books", id.toString(), "sessions")) {
+            parameter("page", page)
+            parameter("pageSize", pageSize)
+        }.bodyOrThrow()
 
-    @GET("mobile/books/files/{fileId}/story-guide")
     suspend fun storyGuide(
-        @Path("fileId") fileId: Long,
-        @Query("format") format: Int = 1,
-        @Header("If-None-Match") ifNoneMatch: String? = null,
-    ): Response<StoryGuidePayloadDto>
+        fileId: Long,
+        format: Int = 1,
+        ifNoneMatch: String? = null,
+    ): HttpResponse = client.get(
+        bookOrbitUrl(serverUrl, "mobile", "books", "files", fileId.toString(), "story-guide"),
+    ) {
+        parameter("format", format)
+        if (ifNoneMatch != null) header(HttpHeaders.IfNoneMatch, ifNoneMatch)
+    }
 
-    @GET("books/{id}/series-books")
-    suspend fun seriesBooksOf(@Path("id") id: Long): List<RelatedBookDto>
+    suspend fun seriesBooksOf(id: Long): List<RelatedBookDto> =
+        client.get(bookOrbitUrl(serverUrl, "books", id.toString(), "series-books")).bodyOrThrow()
 
-    @GET("books/{id}/author-books")
-    suspend fun authorBooksOf(@Path("id") id: Long): List<RelatedBookDto>
+    suspend fun authorBooksOf(id: Long): List<RelatedBookDto> =
+        client.get(bookOrbitUrl(serverUrl, "books", id.toString(), "author-books")).bodyOrThrow()
 
-    @GET("books/{id}/recommendations")
-    suspend fun recommendations(@Path("id") id: Long): List<RelatedBookDto>
+    suspend fun recommendations(id: Long): List<RelatedBookDto> =
+        client.get(bookOrbitUrl(serverUrl, "books", id.toString(), "recommendations")).bodyOrThrow()
 
-    @GET("dashboard/scrollers/{type}")
-    suspend fun scroller(@Path("type") type: String, @Query("limit") limit: Int): ScrollerDto
+    suspend fun scroller(type: String, limit: Int): ScrollerDto =
+        client.get(bookOrbitUrl(serverUrl, "dashboard", "scrollers", type)) {
+            parameter("limit", limit)
+        }.bodyOrThrow()
 
-    @GET("search")
-    suspend fun search(@Query("q") text: String, @Query("limit") limit: Int): SearchDto
+    suspend fun search(text: String, limit: Int): SearchDto =
+        client.get(bookOrbitUrl(serverUrl, "search")) {
+            parameter("q", text)
+            parameter("limit", limit)
+        }.bodyOrThrow()
 
-    @GET("statistics/genre-distribution")
-    suspend fun genres(): GenreDistributionDto
+    suspend fun genres(): GenreDistributionDto =
+        client.get(bookOrbitUrl(serverUrl, "statistics", "genre-distribution")).bodyOrThrow()
 }

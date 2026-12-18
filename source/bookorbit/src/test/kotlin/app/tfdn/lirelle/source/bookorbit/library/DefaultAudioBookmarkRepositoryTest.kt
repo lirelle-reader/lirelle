@@ -50,7 +50,7 @@ class DefaultAudioBookmarkRepositoryTest {
     fun setUp() {
         server.start()
         repository = DefaultAudioBookmarkRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, AudioBookmarkApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::AudioBookmarkApi),
             errors = ErrorMapper(ApiJson),
             serverUrl = { if (signedIn) server.serverUrl else null },
         )

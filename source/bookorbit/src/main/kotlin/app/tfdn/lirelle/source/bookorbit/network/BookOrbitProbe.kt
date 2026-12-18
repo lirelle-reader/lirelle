@@ -4,9 +4,11 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.ProbeAnswer
 import app.tfdn.lirelle.core.network.ServerProbe
+import app.tfdn.lirelle.source.bookorbit.network.dto.ServerIdentityDto
+import io.ktor.client.statement.request
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import retrofit2.HttpException
 
 private const val BookOrbitProduct = "bookorbit"
 private const val IdentityPath = "/api/v1/server-identity"
@@ -49,9 +51,9 @@ internal class BookOrbitProbe(
     override suspend fun probe(address: String): ApiResult<ProbeAnswer> {
         val answer = errors.call(CallKind.Probe) {
             val response = publicApi.forServer(address).serverIdentity()
-            if (!response.isSuccessful) throw HttpException(response)
-            val answering = answeringAddress(address, response.raw().request.url)
-            if (response.body()?.product != BookOrbitProduct || answering == null) {
+            val body = response.bodyOrThrow<ServerIdentityDto>()
+            val answering = answeringAddress(address, response.request.url.toString().toHttpUrl())
+            if (body.product != BookOrbitProduct || answering == null) {
                 ProbeAnswer.NotMine
             } else {
                 ProbeAnswer.Mine(answering)

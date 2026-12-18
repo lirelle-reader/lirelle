@@ -82,7 +82,7 @@ internal class DefaultTtsRepository(
     }
 
     override suspend fun previewVoice(providerId: String, voiceId: String): ApiResult<ByteArray> = call { remote ->
-        remote.previewVoice(PreviewVoiceRequest(providerId = providerId, voiceId = voiceId)).use { it.bytes() }
+        remote.previewVoice(PreviewVoiceRequest(providerId = providerId, voiceId = voiceId))
     }
 
     override suspend fun synthesizeCaptioned(

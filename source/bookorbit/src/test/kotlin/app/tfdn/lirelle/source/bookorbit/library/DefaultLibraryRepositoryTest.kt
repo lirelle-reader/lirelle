@@ -56,16 +56,16 @@ class DefaultLibraryRepositoryTest {
     fun setUp() {
         server.start()
         repository = DefaultLibraryRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, LibraryApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::LibraryApi),
             errors = ErrorMapper(ApiJson),
             features = ServerFeatures(
-                api = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+                api = ApiProvider(OkHttpClient(), ApiJson, create = ::AccountApi),
                 errors = ErrorMapper(ApiJson),
                 serverUrl = { if (signedIn) server.serverUrl else null },
             ),
             serverUrl = { if (signedIn) server.serverUrl else null },
             audio = DefaultAudioRepository(
-                api = ApiProvider(OkHttpClient(), ApiJson, AudioApi::class.java),
+                api = ApiProvider(OkHttpClient(), ApiJson, create = ::AudioApi),
                 errors = ErrorMapper(ApiJson),
                 serverUrl = { if (signedIn) server.serverUrl else null },
             ),

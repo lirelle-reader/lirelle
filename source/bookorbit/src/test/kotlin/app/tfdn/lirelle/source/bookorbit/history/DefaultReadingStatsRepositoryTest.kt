@@ -32,12 +32,12 @@ class DefaultReadingStatsRepositoryTest {
         val client = OkHttpClient()
         val errors = ErrorMapper(ApiJson)
         val features = ServerFeatures(
-            api = ApiProvider(client, ApiJson, AccountApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::AccountApi),
             errors = errors,
             serverUrl = { server.serverUrl },
         )
         repository = DefaultReadingStatsRepository(
-            api = ApiProvider(client, ApiJson, ReadingStatsApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::ReadingStatsApi),
             errors = errors,
             features = features,
             serverUrl = { server.serverUrl },

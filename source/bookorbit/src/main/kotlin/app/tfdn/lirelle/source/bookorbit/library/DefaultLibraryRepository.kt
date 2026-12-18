@@ -45,19 +45,22 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.RelatedBookDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SearchSectionDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SeriesInfoDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
+import app.tfdn.lirelle.source.bookorbit.library.dto.StoryGuidePayloadDto
+import app.tfdn.lirelle.source.bookorbit.network.BookOrbitHttpException
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.libraryIdOf
+import io.ktor.http.HttpHeaders
 import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import okio.IOException
-import retrofit2.HttpException
 
 /**
  * @param serverUrl the server of the profile it is made for, read on every call. A profile always has one,
@@ -143,7 +146,7 @@ internal class DefaultLibraryRepository(
     /** A page fetched for the paging, which knows no HTTP: what the server refused comes out as its error. */
     private suspend fun <T> pageOf(fetch: suspend () -> PageResult<T>): PageResult<T> = try {
         fetch()
-    } catch (exception: HttpException) {
+    } catch (exception: BookOrbitHttpException) {
         throw ApiErrorException(errors.map(exception, CallKind.Authenticated))
     }
 
@@ -370,17 +373,16 @@ internal class DefaultLibraryRepository(
                 fileId = numericId,
                 ifNoneMatch = cached?.etag,
             )
-            when (response.code()) {
+            when (response.status.value) {
                 HttpNotModified -> cached?.guide
                 HttpForbidden, HttpNotFound -> {
                     storyGuideCache.remove(cacheKey)
                     null
                 }
                 else -> {
-                    if (!response.isSuccessful) throw HttpException(response)
-                    val body = response.body() ?: return@call null
+                    val body = response.bodyOrThrow<StoryGuidePayloadDto>()
                     val mapped = StoryGuideMapper.map(body)
-                    storyGuideCache[cacheKey] = CachedStoryGuide(response.headers()["ETag"], mapped)
+                    storyGuideCache[cacheKey] = CachedStoryGuide(response.headers[HttpHeaders.ETag], mapped)
                     mapped
                 }
             }

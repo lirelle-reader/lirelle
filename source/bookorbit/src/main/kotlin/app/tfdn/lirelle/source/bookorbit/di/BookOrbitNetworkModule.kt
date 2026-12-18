@@ -41,7 +41,12 @@ internal object BookOrbitNetworkModule {
     fun publicApi(
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<PublicApi> = ApiProvider(client, json, PublicApi::class.java)
+    ): ApiProvider<PublicApi> = ApiProvider(
+        client = client,
+        json = json,
+        delegateRedirectsToOkHttp = false,
+        create = ::PublicApi,
+    )
 
     @Provides
     @Singleton

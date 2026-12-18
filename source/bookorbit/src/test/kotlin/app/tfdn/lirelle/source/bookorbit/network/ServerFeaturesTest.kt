@@ -27,7 +27,7 @@ class ServerFeaturesTest {
     fun setUp() {
         server.start()
         features = ServerFeatures(
-            api = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::AccountApi),
             errors = ErrorMapper(ApiJson),
             serverUrl = { if (signedIn) server.serverUrl else null },
         )

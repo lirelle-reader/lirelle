@@ -7,59 +7,81 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.PositionWritesDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.ReadingAttemptsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.ReadingSessionWriteDto
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonObject
-import okhttp3.ResponseBody
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.PATCH
-import retrofit2.http.POST
-import retrofit2.http.PUT
-import retrofit2.http.Path
-import retrofit2.http.Query
-import retrofit2.http.Streaming
 
 /** The reader's routes, relative to `<server>/api/v1/`. None is restricted to the official apps. */
-internal interface ReaderApi {
-    @GET("reading-progress")
-    suspend fun positions(@Query("fileId") fileId: Long): PositionsDto
+internal class ReaderApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
+    suspend fun positions(fileId: Long): PositionsDto =
+        client.get(bookOrbitUrl(serverUrl, "reading-progress")) {
+            parameter("fileId", fileId)
+        }.bodyOrThrow()
 
-    @PUT("reading-progress")
-    suspend fun savePositions(@Body writes: PositionWritesDto): PositionWriteResultsDto
+    suspend fun savePositions(writes: PositionWritesDto): PositionWriteResultsDto =
+        client.put(bookOrbitUrl(serverUrl, "reading-progress")) {
+            contentType(ContentType.Application.Json)
+            setBody(writes)
+        }.bodyOrThrow()
 
     /** Answers 204. */
-    @POST("books/files/{fileId}/sessions")
-    suspend fun saveSession(@Path("fileId") fileId: Long, @Body session: ReadingSessionWriteDto)
+    suspend fun saveSession(fileId: Long, session: ReadingSessionWriteDto) {
+        client.post(bookOrbitUrl(serverUrl, "books", "files", fileId.toString(), "sessions")) {
+            contentType(ContentType.Application.Json)
+            setBody(session)
+        }.ensureSuccess()
+    }
 
     /** Newest first. */
-    @GET("books/{bookId}/reading-attempts")
-    suspend fun readingAttempts(@Path("bookId") bookId: Long): ReadingAttemptsDto
+    suspend fun readingAttempts(bookId: Long): ReadingAttemptsDto =
+        client.get(bookOrbitUrl(serverUrl, "books", bookId.toString(), "reading-attempts")).bodyOrThrow()
 
     /**
      * [rating] is `{"rating": 0.5..5}` (or `1..5`) or `{"rating": null}`;
      * a JSON object so that the null is written.
      */
-    @PATCH("reading-history/{attemptId}/rating")
-    suspend fun rate(@Path("attemptId") attemptId: Long, @Body rating: JsonObject)
+    suspend fun rate(attemptId: Long, rating: JsonObject) {
+        client.patch(bookOrbitUrl(serverUrl, "reading-history", attemptId.toString(), "rating")) {
+            contentType(ContentType.Application.Json)
+            setBody(rating)
+        }.ensureSuccess()
+    }
 
     /** Since BookOrbit 3.11.0 (`personal-book-rating`): sets or clears the reader's personal rating for a book. */
-    @PATCH("books/{bookId}/personal-rating")
-    suspend fun rateBook(@Path("bookId") bookId: Long, @Body rating: JsonObject): BookRatingDto
+    suspend fun rateBook(bookId: Long, rating: JsonObject): BookRatingDto =
+        client.patch(bookOrbitUrl(serverUrl, "books", bookId.toString(), "personal-rating")) {
+            contentType(ContentType.Application.Json)
+            setBody(rating)
+        }.bodyOrThrow()
 
     /** [formatGroup] is `epub` or `cbx` here; the server also knows `pdf` and `audio`. */
-    @GET("series/{seriesId}/books/{bookId}/next")
-    suspend fun nextVolume(
-        @Path("seriesId") seriesId: Long,
-        @Path("bookId") bookId: Long,
-        @Query("formatGroup") formatGroup: String,
-    ): NextVolumeAnswerDto
+    suspend fun nextVolume(seriesId: Long, bookId: Long, formatGroup: String): NextVolumeAnswerDto =
+        client.get(bookOrbitUrl(serverUrl, "series", seriesId.toString(), "books", bookId.toString(), "next")) {
+            parameter("formatGroup", formatGroup)
+        }.bodyOrThrow()
 
     /** Streamed: a book can be hundreds of megabytes and must never be held in memory. */
-    @Streaming
-    @GET("books/files/{fileId}/serve")
-    suspend fun file(@Path("fileId") fileId: Long): ResponseBody
+    suspend fun <T> streamFile(fileId: Long, block: suspend (HttpResponse) -> T): T =
+        client.prepareGet(bookOrbitUrl(serverUrl, "books", "files", fileId.toString(), "serve")).execute(block)
 
     /** A read-along EPUB without its audio; same chapters and paths as the original. Slow the first time. */
-    @Streaming
-    @GET("books/files/{fileId}/audioless-epub/download")
-    suspend fun audiolessFile(@Path("fileId") fileId: Long): ResponseBody
+    suspend fun <T> streamAudiolessFile(fileId: Long, block: suspend (HttpResponse) -> T): T =
+        client.prepareGet(
+            bookOrbitUrl(serverUrl, "books", "files", fileId.toString(), "audioless-epub", "download"),
+        ).execute(block)
 }

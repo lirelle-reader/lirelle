@@ -17,20 +17,16 @@ import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.IOException
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import retrofit2.HttpException
-import retrofit2.Response
 
 class ErrorMapperTest {
 
     private val mapper = ErrorMapper(ApiJson)
 
-    private fun http(code: Int, body: String = "{}"): HttpException =
-        HttpException(Response.error<Any>(code, body.toResponseBody("application/json".toMediaType())))
+    private fun http(code: Int, body: String = "{}"): BookOrbitHttpException =
+        BookOrbitHttpException(code, body)
 
     @Test
     fun `network failures mean the server is unreachable`() {

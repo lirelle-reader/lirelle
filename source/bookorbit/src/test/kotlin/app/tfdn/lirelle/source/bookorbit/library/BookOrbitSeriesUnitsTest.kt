@@ -39,24 +39,24 @@ class BookOrbitSeriesUnitsTest {
         val client = OkHttpClient()
         val errors = ErrorMapper(ApiJson)
         val features = ServerFeatures(
-            api = ApiProvider(client, ApiJson, AccountApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::AccountApi),
             errors = errors,
             serverUrl = { server.serverUrl },
         )
         audio = DefaultAudioRepository(
-            api = ApiProvider(client, ApiJson, AudioApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::AudioApi),
             errors = errors,
             serverUrl = { server.serverUrl },
         )
         library = DefaultLibraryRepository(
-            api = ApiProvider(client, ApiJson, LibraryApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::LibraryApi),
             errors = errors,
             features = features,
             serverUrl = { server.serverUrl },
             audio = audio,
         )
         reader = DefaultReaderRepository(
-            api = ApiProvider(client, ApiJson, ReaderApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::ReaderApi),
             errors = errors,
             features = features,
             serverUrl = { server.serverUrl },

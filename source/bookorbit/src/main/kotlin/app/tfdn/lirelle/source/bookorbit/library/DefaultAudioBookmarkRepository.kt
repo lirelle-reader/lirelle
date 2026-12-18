@@ -11,12 +11,12 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.AudioBookmarkWriteDto
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import retrofit2.HttpException
 
 private const val Conflict = 409
 private const val TitleMaxLength = 500
@@ -51,17 +51,10 @@ internal class DefaultAudioBookmarkRepository(
             title = title,
             note = bookmark.note?.let { cut(it, NoteMaxLength) }?.takeUnless { it.isEmpty() },
         )
-        val result = call<BookmarkCreateResult?> { api ->
+        return call { api ->
             val response = api.create(bookId.bookOrbit(), body)
-            if (response.code() == Conflict) return@call BookmarkCreateResult.SameSecond
-            if (!response.isSuccessful) throw HttpException(response)
-            response.body()?.let { BookmarkCreateResult.Created(it.toModel()) }
-        }
-        // A 2xx without a bookmark cannot be told from a lost answer.
-        return when (result) {
-            is ApiResult.Failure -> result
-            is ApiResult.Success -> result.value?.let { ApiResult.Success(it) }
-                ?: ApiResult.Failure(ApiError.Unexpected)
+            if (response.status.value == Conflict) return@call BookmarkCreateResult.SameSecond
+            BookmarkCreateResult.Created(response.bodyOrThrow<AudioBookmarkDto>().toModel())
         }
     }
 

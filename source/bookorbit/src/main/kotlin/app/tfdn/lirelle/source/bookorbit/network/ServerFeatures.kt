@@ -2,6 +2,7 @@ package app.tfdn.lirelle.source.bookorbit.network
 
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.network.dto.AppInfoDto
+import io.ktor.http.isSuccess
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CancellationException
@@ -99,19 +100,12 @@ internal class ServerFeatures(
         } catch (_: Exception) {
             return null
         }
-        return try {
-            when {
-                response.isSuccessful -> true
-                response.code() == HttpNotFound -> false
-                response.code() == HttpForbidden &&
-                    errors.isAttestationErrorBody(response.errorBody()?.string()) -> false
-                else -> null
-            }
-        } catch (_: IOException) {
-            null
-        } finally {
-            response.body()?.close()
-            response.errorBody()?.close()
+        return when {
+            response.status.isSuccess() -> true
+            response.status.value == HttpNotFound -> false
+            response.status.value == HttpForbidden &&
+                errors.isAttestationErrorBody(response.readErrorBody()) -> false
+            else -> null
         }
     }
 

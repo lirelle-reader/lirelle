@@ -33,12 +33,12 @@ class DefaultTtsRepositoryTest {
         val client = OkHttpClient()
         val errors = ErrorMapper(ApiJson)
         features = ServerFeatures(
-            api = ApiProvider(client, ApiJson, AccountApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::AccountApi),
             errors = errors,
             serverUrl = { server.serverUrl },
         )
         repository = DefaultTtsRepository(
-            api = ApiProvider(client, ApiJson, TtsApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::TtsApi),
             errors = errors,
             features = features,
             serverUrl = { server.serverUrl },

@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.library.model.NotebookEntryKind
 import app.tfdn.lirelle.core.library.model.NotebookFilter
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.source.bookorbit.library.testing.enqueueJson
 import app.tfdn.lirelle.source.bookorbit.network.AccountApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
@@ -33,10 +34,10 @@ class DefaultNotebookRepositoryTest {
         server.start()
         val client = OkHttpClient()
         val baseUrl = server.url("/").toString().trimEnd('/')
-        val accountApi = ApiProvider(client, json, AccountApi::class.java)
+        val accountApi = ApiProvider(client, json, create = ::AccountApi)
         val errors = ErrorMapper(json)
         val features = ServerFeatures(accountApi, errors) { baseUrl }
-        val notebookApi = ApiProvider(client, json, NotebookApi::class.java)
+        val notebookApi = ApiProvider(client, json, create = ::NotebookApi)
         repository = DefaultNotebookRepository(
             api = notebookApi,
             errors = errors,
@@ -51,31 +52,28 @@ class DefaultNotebookRepositoryTest {
     }
 
     private fun enqueueVersion() {
-        server.enqueue(MockResponse(body = """{"serverVersion":"3.13.0"}"""))
+        server.enqueueJson("""{"serverVersion":"3.13.0"}""")
     }
 
     @Test
     fun `parses overview, entries, books, review, and on-this-day`() = runTest {
         enqueueVersion()
-        server.enqueue(
-            MockResponse(
-                body = """
+        server.enqueueJson(
+            """
                 {
                   "total": 4, "highlights": 2, "journal": 1, "bookmarks": 0, "reviews": 1,
                   "starred": 1, "withNotes": 3, "approximate": 0, "books": 2,
                   "colors": [{"color": "#facc15", "count": 2}],
                   "origins": [{"origin": "kobo", "count": 2}]
                 }
-                """.trimIndent(),
-            ),
+            """.trimIndent(),
         )
         val overview = (repository.overview() as ApiResult.Success).value
         assertEquals(4, overview.total)
         assertEquals("#FACC15", overview.colors.single().color)
 
-        server.enqueue(
-            MockResponse(
-                body = """
+        server.enqueueJson(
+            """
                 {
                   "items": [
                     {
@@ -95,8 +93,7 @@ class DefaultNotebookRepositoryTest {
                   },
                   "nextCursor": "abc123"
                 }
-                """.trimIndent(),
-            ),
+            """.trimIndent(),
         )
         val page = (
             repository.entries(
@@ -117,7 +114,7 @@ class DefaultNotebookRepositoryTest {
     @Test
     fun `reads and saves custom annotation color names`() = runTest {
         enqueueVersion()
-        server.enqueue(MockResponse(body = """{"settings":{"names":{"#facc15":"Quotes","#38bdf8":"Ideas"}}}"""))
+        server.enqueueJson("""{"settings":{"names":{"#facc15":"Quotes","#38bdf8":"Ideas"}}}""")
         val names = (repository.annotationColorNames() as ApiResult.Success).value
         assertEquals(mapOf("#FACC15" to "Quotes", "#38BDF8" to "Ideas"), names)
 

@@ -23,13 +23,13 @@ import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
+import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.fileIdOf
 import app.tfdn.lirelle.source.bookorbit.network.revisionOf
 import app.tfdn.lirelle.source.bookorbit.network.versionOf
 import kotlinx.serialization.json.Json
-import retrofit2.HttpException
 
 /** A write on a revision that is no longer the state's: a newer state stands. */
 private const val StaleRevision = 409
@@ -70,13 +70,13 @@ internal class DefaultAudioRepository(
         serverUrl()?.let { "$it/api/v1/audiobooks/${bookId.bookOrbit()}/assets/$assetId/content" }
 
     override suspend fun playbackState(bookId: BookId): ApiResult<PlaybackState?> = call { api ->
-        val text = api.playbackState(bookId.bookOrbit()).use { it.string() }.trim()
+        val text = api.playbackState(bookId.bookOrbit()).trim()
         // No state: an empty body, or the literal null.
         if (text.isEmpty() || text == "null") null else json.decodeFromString<PlaybackStateDto>(text).toModel()
     }
 
     override suspend fun savePlaybackState(bookId: BookId, write: PlaybackWrite): ApiResult<PlaybackWriteResult> =
-        callOn<PlaybackWriteResult?> { api, _ ->
+        call { api ->
             val body = PlaybackWriteDto(
                 assetId = write.assetId,
                 positionMs = write.positionMs,
@@ -88,20 +88,10 @@ internal class DefaultAudioRepository(
                 manifestRevision = write.contentVersion,
             )
             val response = api.savePlaybackState(bookId.bookOrbit(), body)
-            when (response.code()) {
+            when (response.status.value) {
                 StaleRevision -> PlaybackWriteResult.Overtaken
                 StaleManifest -> PlaybackWriteResult.ContentChanged
-                else -> {
-                    if (!response.isSuccessful) throw HttpException(response)
-                    response.body()?.let { PlaybackWriteResult.Saved(it.toModel()) }
-                }
-            }
-        }.let { result ->
-            // A 2xx without a state cannot be told from a lost write: neither a save nor a conflict.
-            when (result) {
-                is ApiResult.Failure -> result
-                is ApiResult.Success -> result.value?.let { ApiResult.Success(it) }
-                    ?: ApiResult.Failure(ApiError.Unexpected)
+                else -> PlaybackWriteResult.Saved(response.bodyOrThrow<PlaybackStateDto>().toModel())
             }
         }
 

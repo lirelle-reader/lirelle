@@ -1,70 +1,100 @@
 package app.tfdn.lirelle.source.bookorbit.library
 
 import app.tfdn.lirelle.source.bookorbit.library.dto.AnnotationColorNamesDto
-import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookBooksResponseDto
-import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookEntriesResponseDto
-import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookOnThisDayResponseDto
-import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookOverviewDto
-import app.tfdn.lirelle.source.bookorbit.library.dto.NotebookReviewResponseDto
-import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.PUT
-import retrofit2.http.Query
+import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
+import app.tfdn.lirelle.source.bookorbit.network.optionalParameter
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 
-internal interface NotebookApi {
-    @GET("notebook/overview")
+internal class NotebookApi(
+    private val client: HttpClient,
+    private val serverUrl: String,
+) {
     @Suppress("LongParameterList")
     suspend fun overview(
-        @Query("starred") starred: Boolean? = null,
-        @Query("colors") colors: String? = null,
-        @Query("hasNote") hasNote: Boolean? = null,
-        @Query("bookId") bookId: Long? = null,
-        @Query("q") q: String? = null,
-    ): Response<NotebookOverviewDto>
+        starred: Boolean? = null,
+        colors: String? = null,
+        hasNote: Boolean? = null,
+        bookId: Long? = null,
+        q: String? = null,
+    ): HttpResponse = client.get(bookOrbitUrl(serverUrl, "notebook", "overview")) {
+        optionalParameter("starred", starred)
+        optionalParameter("colors", colors)
+        optionalParameter("hasNote", hasNote)
+        optionalParameter("bookId", bookId)
+        optionalParameter("q", q)
+    }
 
-    @GET("notebook/entries")
     @Suppress("LongParameterList")
     suspend fun entries(
-        @Query("kinds") kinds: String? = null,
-        @Query("starred") starred: Boolean? = null,
-        @Query("colors") colors: String? = null,
-        @Query("hasNote") hasNote: Boolean? = null,
-        @Query("bookId") bookId: Long? = null,
-        @Query("q") q: String? = null,
-        @Query("sort") sort: String? = null,
-        @Query("cursor") cursor: String? = null,
-        @Query("limit") limit: Int? = null,
-    ): Response<NotebookEntriesResponseDto>
+        kinds: String? = null,
+        starred: Boolean? = null,
+        colors: String? = null,
+        hasNote: Boolean? = null,
+        bookId: Long? = null,
+        q: String? = null,
+        sort: String? = null,
+        cursor: String? = null,
+        limit: Int? = null,
+    ): HttpResponse = client.get(bookOrbitUrl(serverUrl, "notebook", "entries")) {
+        optionalParameter("kinds", kinds)
+        optionalParameter("starred", starred)
+        optionalParameter("colors", colors)
+        optionalParameter("hasNote", hasNote)
+        optionalParameter("bookId", bookId)
+        optionalParameter("q", q)
+        optionalParameter("sort", sort)
+        optionalParameter("cursor", cursor)
+        optionalParameter("limit", limit)
+    }
 
-    @GET("notebook/books")
     suspend fun books(
-        @Query("q") q: String? = null,
-        @Query("cursor") cursor: String? = null,
-        @Query("limit") limit: Int? = null,
-    ): Response<NotebookBooksResponseDto>
+        q: String? = null,
+        cursor: String? = null,
+        limit: Int? = null,
+    ): HttpResponse = client.get(bookOrbitUrl(serverUrl, "notebook", "books")) {
+        optionalParameter("q", q)
+        optionalParameter("cursor", cursor)
+        optionalParameter("limit", limit)
+    }
 
-    @GET("notebook/review")
     @Suppress("LongParameterList")
     suspend fun review(
-        @Query("date") date: String? = null,
-        @Query("seed") seed: Int? = null,
-        @Query("starred") starred: Boolean? = null,
-        @Query("colors") colors: String? = null,
-        @Query("hasNote") hasNote: Boolean? = null,
-        @Query("bookId") bookId: Long? = null,
-        @Query("q") q: String? = null,
-    ): Response<NotebookReviewResponseDto>
+        date: String? = null,
+        seed: Int? = null,
+        starred: Boolean? = null,
+        colors: String? = null,
+        hasNote: Boolean? = null,
+        bookId: Long? = null,
+        q: String? = null,
+    ): HttpResponse = client.get(bookOrbitUrl(serverUrl, "notebook", "review")) {
+        optionalParameter("date", date)
+        optionalParameter("seed", seed)
+        optionalParameter("starred", starred)
+        optionalParameter("colors", colors)
+        optionalParameter("hasNote", hasNote)
+        optionalParameter("bookId", bookId)
+        optionalParameter("q", q)
+    }
 
-    @GET("notebook/on-this-day")
-    suspend fun onThisDay(
-        @Query("date") date: String,
-        @Query("tz") timeZone: String,
-    ): Response<NotebookOnThisDayResponseDto>
+    suspend fun onThisDay(date: String, timeZone: String): HttpResponse =
+        client.get(bookOrbitUrl(serverUrl, "notebook", "on-this-day")) {
+            parameter("date", date)
+            parameter("tz", timeZone)
+        }
 
-    @GET("user-preferences/annotation-colors")
-    suspend fun annotationColorNames(): Response<AnnotationColorNamesDto>
+    suspend fun annotationColorNames(): HttpResponse =
+        client.get(bookOrbitUrl(serverUrl, "user-preferences", "annotation-colors"))
 
-    @PUT("user-preferences/annotation-colors")
-    suspend fun saveAnnotationColorNames(@Body body: AnnotationColorNamesDto): Response<Unit>
+    suspend fun saveAnnotationColorNames(body: AnnotationColorNamesDto): HttpResponse =
+        client.put(bookOrbitUrl(serverUrl, "user-preferences", "annotation-colors")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
 }

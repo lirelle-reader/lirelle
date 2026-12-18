@@ -33,10 +33,10 @@ class BookOrbitHistoryRepositoryTest {
     fun setUp() {
         server.start()
         repository = BookOrbitHistoryRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, HistoryApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::HistoryApi),
             errors = ErrorMapper(ApiJson),
             features = ServerFeatures(
-                api = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+                api = ApiProvider(OkHttpClient(), ApiJson, create = ::AccountApi),
                 errors = ErrorMapper(ApiJson),
                 serverUrl = { if (signedIn) server.url("/").toString().trimEnd('/') else null },
             ),

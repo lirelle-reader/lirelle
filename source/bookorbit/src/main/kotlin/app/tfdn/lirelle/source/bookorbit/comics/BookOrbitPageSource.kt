@@ -10,18 +10,13 @@ import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.CallKind
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
-import kotlin.concurrent.atomics.AtomicBoolean
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
+import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import okhttp3.ResponseBody
 import okio.IOException
-import retrofit2.Call
-import retrofit2.await
 
 private const val BlockBytes = 64 * 1024
 
@@ -62,7 +57,11 @@ internal class BookOrbitPageSource(
         val routes = routesOf(kind) ?: return ApiResult.Failure(ApiError.NotFound)
         val remote = remote() ?: return ApiResult.Failure(ApiError.SessionExpired)
         // A failure of the sink is a RuntimeException of its own: the error mapper takes it for an unexpected one.
-        return errors.call(CallKind.Authenticated) { remote.page(routes, fileId.bookOrbit(), index).writeTo(sink) }
+        return errors.call(CallKind.Authenticated) {
+            remote.streamPage(routes, fileId.bookOrbit(), index) { response ->
+                response.writeTo(sink)
+            }
+        }
     }
 
     override fun pageUrl(kind: PagedKind, fileId: FileId, index: Int): String? {
@@ -74,32 +73,10 @@ internal class BookOrbitPageSource(
     private fun remote(): ComicsApi? = serverUrl()?.let(api::forServer)
 }
 
-/**
- * The answer's bytes, written into what [sink] opens. Reading them blocks, and a coroutine cancelled meanwhile
- * would only see it once bytes came: the call is cancelled with the fetch, which ends the read at once.
- */
-@OptIn(ExperimentalAtomicApi::class)
-private suspend fun Call<ResponseBody>.writeTo(sink: PageSink) = coroutineScope {
-    val call = this@writeTo
-    val over = AtomicBoolean(false)
-    val watch = launch(start = CoroutineStart.UNDISPATCHED) {
-        try {
-            awaitCancellation()
-        } finally {
-            if (!over.load()) call.cancel()
-        }
-    }
-    try {
-        call.await().use { it.writeTo(sink) }
-    } finally {
-        over.store(true)
-        watch.cancel()
-    }
-}
-
 /** A block at a time: a page is never held whole in memory, and a cancelled fetch stops between two blocks. */
-private suspend fun ResponseBody.writeTo(sink: PageSink) {
-    val source = byteStream()
+private suspend fun HttpResponse.writeTo(sink: PageSink) {
+    ensureSuccess()
+    val channel = bodyAsChannel()
     val block = ByteArray(BlockBytes)
     val out = onDevice { sink.open() }
     var completed = false
@@ -107,7 +84,7 @@ private suspend fun ResponseBody.writeTo(sink: PageSink) {
         while (true) {
             currentCoroutineContext().ensureActive()
             val read = try {
-                source.read(block)
+                channel.readAvailable(block)
             } catch (failure: IOException) {
                 // A read ended by the fetch being given up is not a failure of the server.
                 currentCoroutineContext().ensureActive()
@@ -116,6 +93,7 @@ private suspend fun ResponseBody.writeTo(sink: PageSink) {
             if (read < 0) break
             onDevice { out.write(block, 0, read) }
         }
+        channel.closedCause?.let { throw it }
         onDevice { out.flush() }
         completed = true
     } finally {

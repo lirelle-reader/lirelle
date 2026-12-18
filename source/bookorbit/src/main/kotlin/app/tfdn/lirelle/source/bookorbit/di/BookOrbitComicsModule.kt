@@ -27,7 +27,7 @@ internal object BookOrbitComicsModule {
     fun comicsApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<ComicsApi> = ApiProvider(client, json, ComicsApi::class.java)
+    ): ApiProvider<ComicsApi> = ApiProvider(client, json, create = ::ComicsApi)
 
     /**
      * The server is the profile's own, never that of "whoever is signed in": a fetch that ends after its

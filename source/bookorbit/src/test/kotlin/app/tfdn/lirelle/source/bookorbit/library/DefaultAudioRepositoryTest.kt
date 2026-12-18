@@ -55,7 +55,7 @@ class DefaultAudioRepositoryTest {
     fun setUp() {
         server.start()
         repository = DefaultAudioRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, AudioApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::AudioApi),
             errors = ErrorMapper(ApiJson),
             serverUrl = { if (signedIn) server.serverUrl else null },
         )

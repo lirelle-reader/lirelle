@@ -44,7 +44,7 @@ class PendingOidcAnswerTest {
         repository = BookOrbitSignIn(
             store = store,
             pendingOidc = pendingOidc,
-            publicApi = ApiProvider(OkHttpClient(), ApiJson, PublicApi::class.java),
+            publicApi = ApiProvider(OkHttpClient(), ApiJson, create = ::PublicApi),
             errors = ErrorMapper(ApiJson),
             deviceLabel = { "Phone (Lirelle)" },
             now = { now },

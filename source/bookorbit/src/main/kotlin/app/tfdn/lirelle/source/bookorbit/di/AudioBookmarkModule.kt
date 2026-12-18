@@ -27,7 +27,7 @@ internal object AudioBookmarkModule {
     fun audioBookmarkApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<AudioBookmarkApi> = ApiProvider(client, json, AudioBookmarkApi::class.java)
+    ): ApiProvider<AudioBookmarkApi> = ApiProvider(client, json, create = ::AudioBookmarkApi)
 
     @Provides
     @ProfileScoped

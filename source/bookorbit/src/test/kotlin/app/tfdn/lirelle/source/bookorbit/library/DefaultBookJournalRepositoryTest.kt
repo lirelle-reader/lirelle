@@ -38,12 +38,12 @@ class DefaultBookJournalRepositoryTest {
         val client = OkHttpClient()
         val errors = ErrorMapper(ApiJson)
         features = ServerFeatures(
-            api = ApiProvider(client, ApiJson, AccountApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::AccountApi),
             errors = errors,
             serverUrl = { server.serverUrl },
         )
         repository = DefaultBookJournalRepository(
-            api = ApiProvider(client, ApiJson, BookJournalApi::class.java),
+            api = ApiProvider(client, ApiJson, create = ::BookJournalApi),
             errors = errors,
             features = features,
             serverUrl = { server.serverUrl },

@@ -32,7 +32,7 @@ class DefaultReadAlongRepositoryTest {
     fun setUp() {
         server.start()
         repository = DefaultReadAlongRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, ReadAlongApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::ReadAlongApi),
             errors = ErrorMapper(ApiJson),
             serverUrl = { if (signedIn) server.serverUrl else null },
         )
@@ -59,7 +59,7 @@ class DefaultReadAlongRepositoryTest {
     fun `the answers are turned into the model off the caller's thread`() = runBlocking {
         val compute = CountingDispatcher()
         val offMain = DefaultReadAlongRepository(
-            api = ApiProvider(OkHttpClient(), ApiJson, ReadAlongApi::class.java),
+            api = ApiProvider(OkHttpClient(), ApiJson, create = ::ReadAlongApi),
             errors = ErrorMapper(ApiJson),
             serverUrl = { server.serverUrl },
             compute = compute,

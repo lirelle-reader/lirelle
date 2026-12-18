@@ -35,7 +35,7 @@ class DefaultAccountRepositoryTest {
         profile = FakeProfileSession(testSession(url))
         repository = DefaultAccountRepository(
             session = profile,
-            accountApi = ApiProvider(OkHttpClient(), ApiJson, AccountApi::class.java),
+            accountApi = ApiProvider(OkHttpClient(), ApiJson, create = ::AccountApi),
             errors = ErrorMapper(ApiJson),
         )
     }
