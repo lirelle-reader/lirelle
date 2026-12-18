@@ -12,6 +12,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import okio.IOException
 
 /** The tag of what is told to logcat here. */
 private const val Tag = "Profiles"
@@ -78,8 +79,16 @@ class ProfileGraphFactory internal constructor(
         val failed = CoroutineExceptionHandler { _, failure -> making.warn("A job of a profile failed", failure) }
         val scope = CoroutineScope(SupervisorJob() + making.graph + failed)
         val folders = roots.of(profile.id).also {
-            it.fileSystem.createDirectories(it.files)
-            it.fileSystem.createDirectories(it.cache)
+            try {
+                it.fileSystem.createDirectories(it.files)
+            } catch (_: IOException) {
+                // Best-effort, matching File.mkdirs(): stores create or report errors on use.
+            }
+            try {
+                it.fileSystem.createDirectories(it.cache)
+            } catch (_: IOException) {
+                // Best-effort, matching File.mkdirs(): caches tolerate a missing directory.
+            }
         }
         val component = making.build(StoreProfileSession(profile, store, scope), folders, scope)
         making.lifeOf(component).starters().forEach { it.start(scope) }

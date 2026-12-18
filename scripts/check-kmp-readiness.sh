@@ -91,7 +91,7 @@ okio_migrated_dirs=(
   core/network/src/main
 )
 
-check_absent "java.io.File / java.nio.file.* -> use okio.Path / okio.FileSystem" '^import java\.(io\.File\b|nio\.file\.)' "${okio_migrated_dirs[@]}"
+check_absent "java.io.File* / RandomAccessFile / java.io.* / java.nio.file.* -> use okio.Path / okio.FileSystem" '^import java\.(io\.(\*|File[A-Za-z]*|RandomAccessFile)|nio\.file\.)' "${okio_migrated_dirs[@]}"
 check_absent "java.io.IOException -> use okio.IOException" '^import java\.io\.IOException\b' "${okio_migrated_dirs[@]}"
 
 if [ "$failed" -ne 0 ]; then
