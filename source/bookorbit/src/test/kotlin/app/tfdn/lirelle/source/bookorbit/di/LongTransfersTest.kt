@@ -2,6 +2,7 @@ package app.tfdn.lirelle.source.bookorbit.di
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.library.download
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.library.DefaultReadAlongRepository
 import app.tfdn.lirelle.source.bookorbit.library.DefaultReaderRepository

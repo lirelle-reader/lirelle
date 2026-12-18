@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.source.kavita.reading
 
 import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.library.download
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
