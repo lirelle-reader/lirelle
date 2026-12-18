@@ -30,7 +30,6 @@ import app.tfdn.lirelle.source.komga.library.EmptyKomgaMarks
 import app.tfdn.lirelle.source.komga.library.EmptyKomgaReadAlong
 import app.tfdn.lirelle.source.komga.library.KomgaLibrary
 import app.tfdn.lirelle.source.komga.library.KomgaLibraryApi
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.reading.KomgaFileApi
 import app.tfdn.lirelle.source.komga.reading.KomgaReader
@@ -75,7 +74,7 @@ internal object KomgaLibraryModule {
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Komga)
-    fun library(session: ProfileSession, api: KomgaApis<KomgaLibraryApi>): LibraryRepository =
+    fun library(session: ProfileSession, api: KomgaLibraryApi): LibraryRepository =
         KomgaLibrary(session, api, KomgaErrors())
 
     /** Places written as this device: its name, and the profile's id as its id, the same for the profile's life. */
@@ -84,9 +83,9 @@ internal object KomgaLibraryModule {
     @SourceOf(ServerKind.Komga)
     fun reader(
         session: ProfileSession,
-        api: KomgaApis<KomgaReadingApi>,
+        api: KomgaReadingApi,
         pages: KomgaPageSource,
-        files: KomgaApis<KomgaFileApi>,
+        files: KomgaFileApi,
         deviceLabel: DeviceLabelProvider,
     ): ReaderRepository = KomgaReader(session, api, KomgaErrors(), pages, files, deviceLabel)
 
@@ -115,7 +114,7 @@ internal object KomgaLibraryModule {
     @SourceOf(ServerKind.Komga)
     fun history(
         session: ProfileSession,
-        api: KomgaApis<KomgaLibraryApi>,
+        api: KomgaLibraryApi,
         cache: ReadRecordCache,
     ): HistoryRepository = KomgaHistory(session, api, KomgaErrors(), cache)
 

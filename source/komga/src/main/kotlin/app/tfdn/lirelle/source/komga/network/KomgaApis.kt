@@ -1,39 +1,33 @@
 package app.tfdn.lirelle.source.komga.network
 
-import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
+import app.tfdn.lirelle.core.network.DefaultKtorJson
+import io.ktor.client.call.body
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLBuilder
+import io.ktor.http.appendPathSegments
+import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 /**
  * How Komga's answers are read: a field it adds later is ignored (its answers grow, `notableEntities` came in
  * 1.29.0), and a null it leaves out is no error.
  */
-internal val KomgaJson: Json = Json {
-    ignoreUnknownKeys = true
-    explicitNulls = false
-}
+internal val KomgaJson: Json = DefaultKtorJson
 
 /**
- * A Retrofit [service] for a Komga server whose address is known at run time, one per address. The routes are
- * relative to the server's address, so that a base path (`https://host/komga`) is kept.
+ * Builds an absolute URL from a normalised Komga [serverUrl] (without trailing slash, keeping any base path such as
+ * `https://host/komga`) and [pathSegments] (each segment percent-encoded).
  */
-internal class KomgaApis<T : Any>(
-    private val client: OkHttpClient,
-    private val json: Json,
-    private val service: Class<T>,
-) {
-    private val cache = PlatformConcurrentMap<String, T>()
+internal fun komgaUrl(serverUrl: String, vararg pathSegments: String): String =
+    URLBuilder(serverUrl).apply {
+        appendPathSegments(pathSegments.toList(), encodeSlash = true)
+    }.buildString()
 
-    /** [serverUrl] is a normalised address without trailing slash. */
-    fun forServer(serverUrl: String): T = cache.getOrPut(serverUrl) {
-        Retrofit.Builder()
-            .baseUrl("$serverUrl/")
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(service)
-    }
+/**
+ * Returns the deserialised body of a 2xx answer, or throws [KomgaHttpException] for any non-2xx or empty 204 answer.
+ */
+internal suspend inline fun <reified T> HttpResponse.bodyOrThrow(): T {
+    if (!status.isSuccess() || status == HttpStatusCode.NoContent) throw KomgaHttpException(status.value)
+    return body()
 }

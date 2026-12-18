@@ -12,9 +12,9 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.comics.KomgaPageSource
 import app.tfdn.lirelle.source.komga.comics.KomgaPagesApi
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.testing.enqueueJson
@@ -66,7 +66,7 @@ class KomgaDownloadRefusalsTest {
     @Test
     fun `a page refused during a download fails as not allowed`(): Unit = runBlocking {
         val pages = KomgaPageSource(
-            KomgaApis(OkHttpClient(), KomgaJson, KomgaPagesApi::class.java),
+            KomgaPagesApi(newKtorClient(OkHttpClient(), KomgaJson)),
             KomgaErrors(),
         ) { server.serverUrl }
         val files = DownloadFiles(folder.newFolder("downloads").toOkioPath())

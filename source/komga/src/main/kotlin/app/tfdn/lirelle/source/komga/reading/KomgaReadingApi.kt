@@ -1,37 +1,56 @@
 package app.tfdn.lirelle.source.komga.reading
 
+import app.tfdn.lirelle.source.komga.network.KomgaHttpException
+import app.tfdn.lirelle.source.komga.network.bodyOrThrow
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
+import app.tfdn.lirelle.source.komga.network.komgaUrl
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
-import retrofit2.Response
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.PUT
-import retrofit2.http.Path
 
 /**
  * What a Komga profile reads and writes of its reading of a book, relative to the server's address, with its key.
  * The place is the book's read progress; it is written as a Readium progression, which Komga refuses (409) when it
  * holds a newer one. The answers whose status says something besides success are given whole.
  */
-internal interface KomgaReadingApi {
-    @GET("api/v1/books/{bookId}")
-    suspend fun book(@Path("bookId") bookId: String): BookDto
+internal class KomgaReadingApi(private val client: HttpClient) {
+
+    suspend fun book(serverUrl: String, bookId: String): BookDto =
+        client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId)).bodyOrThrow()
 
     /** 204 when taken, 409 when Komga holds a place read later. */
-    @PUT("api/v1/books/{bookId}/progression")
-    suspend fun saveProgression(@Path("bookId") bookId: String, @Body progression: ProgressionDto): Response<Unit>
+    suspend fun saveProgression(serverUrl: String, bookId: String, progression: ProgressionDto): HttpStatusCode =
+        client.put(komgaUrl(serverUrl, "api", "v1", "books", bookId, "progression")) {
+            contentType(ContentType.Application.Json)
+            setBody(progression)
+        }.status
 
-    /** The place Komga holds, with when it was read; no body (204) when the book was never opened. */
-    @GET("api/v1/books/{bookId}/progression")
-    suspend fun progression(@Path("bookId") bookId: String): Response<StoredProgressionDto>
+    /** The place Komga holds, with when it was read; null (204) when the book was never opened. */
+    suspend fun progression(serverUrl: String, bookId: String): StoredProgressionDto? {
+        val response = client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "progression"))
+        if (response.status == HttpStatusCode.NoContent) return null
+        if (!response.status.isSuccess()) throw KomgaHttpException(response.status.value)
+        return response.body()
+    }
 
     /** The Readium positions of an EPUB; each entry is a valid locator for [saveProgression]. */
-    @GET("api/v1/books/{bookId}/positions")
-    suspend fun positions(@Path("bookId") bookId: String): PositionsDto
+    suspend fun positions(serverUrl: String, bookId: String): PositionsDto =
+        client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "positions")).bodyOrThrow()
 
-    /** The series' next book; 404 after its last. */
-    @GET("api/v1/books/{bookId}/next")
-    suspend fun next(@Path("bookId") bookId: String): Response<BookDto>
+    /** The series' next book; null (404) after its last. */
+    suspend fun next(serverUrl: String, bookId: String): BookDto? {
+        val response = client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "next"))
+        if (response.status == HttpStatusCode.NotFound || response.status == HttpStatusCode.NoContent) return null
+        if (!response.status.isSuccess()) throw KomgaHttpException(response.status.value)
+        return response.body()
+    }
 }
 
 /**

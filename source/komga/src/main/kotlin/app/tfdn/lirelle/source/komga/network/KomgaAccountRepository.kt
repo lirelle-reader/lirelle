@@ -12,18 +12,18 @@ import app.tfdn.lirelle.core.session.profile.ProfileSession
  */
 internal class KomgaAccountRepository(
     private val session: ProfileSession,
-    private val api: KomgaApis<KomgaAccountApi>,
+    private val api: KomgaAccountApi,
     private val errors: KomgaErrors,
 ) : AccountRepository {
 
     override suspend fun account(): ApiResult<AccountInfo> = errors.call(KomgaCall.Authenticated) {
         val serverUrl = session.session.value.serverUrl
-        val user = api.forServer(serverUrl).account().toProfile()
+        val user = api.account(serverUrl).toProfile()
         session.updateUser(user)
         AccountInfo(user.name, user.username, user.email, serverUrl = serverUrl, serverVersion = null)
     }
 
     override suspend fun refreshAccount(): ApiResult<Unit> = errors.call(KomgaCall.Authenticated) {
-        session.updateUser(api.forServer(session.session.value.serverUrl).account().toProfile())
+        session.updateUser(api.account(session.session.value.serverUrl).toProfile())
     }
 }

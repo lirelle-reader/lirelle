@@ -15,8 +15,9 @@ import app.tfdn.lirelle.core.library.model.VolumeGroup
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.DeviceLabelProvider
-import app.tfdn.lirelle.source.komga.network.KomgaApis
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
+import app.tfdn.lirelle.source.komga.network.KomgaHttpException
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.testing.FakeProfileSession
 import app.tfdn.lirelle.source.komga.testing.ReadVolumeJson
@@ -35,13 +36,10 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.OkHttpClient
-import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.IOException
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import retrofit2.HttpException
-import retrofit2.Response
 
 /** A comic of Komga is one file, whose id is the book's. */
 private val Album = FileId("0BK1A")
@@ -85,16 +83,16 @@ class KomgaReaderTest {
         }
         server.start()
         url = server.serverUrl
-        val client = OkHttpClient()
+        val client = newKtorClient(OkHttpClient(), KomgaJson)
         reader = KomgaReader(
             session = FakeProfileSession(komgaSession(url)),
-            api = KomgaApis(client, KomgaJson, KomgaReadingApi::class.java),
+            api = KomgaReadingApi(client),
             errors = KomgaErrors(),
             pageFormats = {
                 formatsAsked++
                 formats()
             },
-            files = KomgaApis(client, KomgaJson, KomgaFileApi::class.java),
+            files = KomgaFileApi(client),
             deviceLabel = DeviceLabelProvider { "Galaxy Tab Test (Lirelle)" },
             now = { Now },
         )
@@ -448,7 +446,7 @@ class KomgaReaderTest {
     @Test
     fun `a place of an album Komga analyses again is not sent, and fails as one to try again later`(): Unit =
         runBlocking {
-            formats = { throw HttpException(Response.error<Any>(404, "".toResponseBody())) }
+            formats = { throw KomgaHttpException(404) }
             answer("GET /api/v1/books/0BK1A", body = ReadingBookJson.replace(""""READY"""", """"OUTDATED""""))
 
             assertThat(reader.savePosition(Album, cfi = null, percent = 20.0, page = 1))
@@ -458,7 +456,7 @@ class KomgaReaderTest {
 
     @Test
     fun `a place of an album Komga could not analyse fails as one to try again later`(): Unit = runBlocking {
-        formats = { throw HttpException(Response.error<Any>(404, "".toResponseBody())) }
+        formats = { throw KomgaHttpException(404) }
         answer("GET /api/v1/books/0BK1A", body = ReadingBookJson.replace(""""READY"""", """"ERROR""""))
 
         assertThat(reader.savePosition(Album, cfi = null, percent = 20.0, page = 1))
@@ -467,7 +465,7 @@ class KomgaReaderTest {
 
     @Test
     fun `a place of an album gone from Komga is not found, and given up`(): Unit = runBlocking {
-        formats = { throw HttpException(Response.error<Any>(404, "".toResponseBody())) }
+        formats = { throw KomgaHttpException(404) }
 
         assertThat(reader.savePosition(Album, cfi = null, percent = 20.0, page = 1))
             .isEqualTo(ApiResult.Failure(ApiError.NotFound))

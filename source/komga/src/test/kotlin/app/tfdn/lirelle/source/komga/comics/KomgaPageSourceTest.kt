@@ -5,7 +5,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import app.tfdn.lirelle.source.komga.network.KomgaApis
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.testing.enqueueJson
@@ -78,7 +78,7 @@ class KomgaPageSourceTest {
         server.start()
         url = server.serverUrl
         source = KomgaPageSource(
-            api = KomgaApis(OkHttpClient(), KomgaJson, KomgaPagesApi::class.java),
+            api = KomgaPagesApi(newKtorClient(OkHttpClient(), KomgaJson)),
             errors = KomgaErrors(),
             serverUrl = { url },
         )

@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.network.ApiResult
-import app.tfdn.lirelle.source.komga.network.KomgaApis
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.testing.DeletedBookJson
@@ -52,7 +52,7 @@ class KomgaSearchResultsTest {
         server.start()
         library = KomgaLibrary(
             FakeProfileSession(komgaSession(server.serverUrl)),
-            KomgaApis(OkHttpClient(), KomgaJson, KomgaLibraryApi::class.java),
+            KomgaLibraryApi(newKtorClient(OkHttpClient(), KomgaJson)),
             KomgaErrors(),
         )
     }

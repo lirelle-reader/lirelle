@@ -6,29 +6,27 @@ import app.tfdn.lirelle.core.downloads.DownloadRefusals
 import app.tfdn.lirelle.core.network.AccountPictures
 import app.tfdn.lirelle.core.network.AccountRepository
 import app.tfdn.lirelle.core.network.SessionAuthorizer
-import app.tfdn.lirelle.core.network.di.AuthenticatedClient
+import app.tfdn.lirelle.core.network.di.AuthenticatedKtorClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileScoped
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
-import app.tfdn.lirelle.source.komga.downloads.KomgaDownloadRefusals
 import app.tfdn.lirelle.source.komga.downloads.KomgaDownloadLocations
+import app.tfdn.lirelle.source.komga.downloads.KomgaDownloadRefusals
 import app.tfdn.lirelle.source.komga.library.KomgaLibraryApi
 import app.tfdn.lirelle.source.komga.network.KomgaAccountApi
 import app.tfdn.lirelle.source.komga.network.KomgaAccountPictures
 import app.tfdn.lirelle.source.komga.network.KomgaAccountRepository
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaFilePatience
 import app.tfdn.lirelle.source.komga.network.KomgaKeyAuthorizer
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import kotlinx.serialization.json.Json
+import io.ktor.client.HttpClient
 import okhttp3.Interceptor
-import okhttp3.OkHttpClient
 
 /**
  * What speaks to the open profile's Komga server as its account: its key, which the authenticated client of
@@ -47,22 +45,16 @@ internal object KomgaNetworkProfileModule {
 
     @Provides
     @ProfileScoped
-    fun accountApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.Komga) json: Json,
-    ): KomgaApis<KomgaAccountApi> = KomgaApis(client, json, KomgaAccountApi::class.java)
+    fun accountApi(@AuthenticatedKtorClient client: HttpClient): KomgaAccountApi = KomgaAccountApi(client)
 
     @Provides
     @ProfileScoped
-    fun libraryApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.Komga) json: Json,
-    ): KomgaApis<KomgaLibraryApi> = KomgaApis(client, json, KomgaLibraryApi::class.java)
+    fun libraryApi(@AuthenticatedKtorClient client: HttpClient): KomgaLibraryApi = KomgaLibraryApi(client)
 
     @Provides
     @ProfileScoped
     @SourceOf(ServerKind.Komga)
-    fun accountRepository(session: ProfileSession, api: KomgaApis<KomgaAccountApi>): AccountRepository =
+    fun accountRepository(session: ProfileSession, api: KomgaAccountApi): AccountRepository =
         KomgaAccountRepository(session, api, KomgaErrors())
 
     @Provides

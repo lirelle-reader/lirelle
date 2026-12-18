@@ -1,12 +1,13 @@
 package app.tfdn.lirelle.source.komga.comics
 
+import app.tfdn.lirelle.source.komga.network.bodyOrThrow
+import app.tfdn.lirelle.source.komga.network.komgaUrl
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.HttpResponse
 import kotlinx.serialization.Serializable
-import okhttp3.ResponseBody
-import retrofit2.Call
-import retrofit2.http.GET
-import retrofit2.http.Path
-import retrofit2.http.Query
-import retrofit2.http.Streaming
 
 /** What Komga asks to convert a page to, for a format the device cannot draw. */
 internal const val JpegConversion = "jpeg"
@@ -16,21 +17,26 @@ internal const val JpegConversion = "jpeg"
  * Komga numbers them from 1; it answers 404 for a book whose media is not ready, and refuses (403) the page itself to
  * an account without the page streaming role.
  */
-internal interface KomgaPagesApi {
-    @GET("api/v1/books/{bookId}/pages")
-    suspend fun pages(@Path("bookId") bookId: String): List<BookPageDto>
+internal class KomgaPagesApi(private val client: HttpClient) {
+
+    suspend fun pages(serverUrl: String, bookId: String): List<BookPageDto> =
+        client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "pages")).bodyOrThrow()
 
     /**
-     * The picture as Komga has it, or converted to [convert] when given. The call itself is given, not its answer:
-     * its bytes come while they are read, and only the call can be cancelled then.
+     * Streams the picture as Komga has it, or converted to [convert] when given, so bytes are never buffered whole in
+     * memory and coroutine cancellation aborts the transfer immediately.
      */
-    @Streaming
-    @GET("api/v1/books/{bookId}/pages/{pageNumber}")
-    fun page(
-        @Path("bookId") bookId: String,
-        @Path("pageNumber") number: Int,
-        @Query("convert") convert: String?,
-    ): Call<ResponseBody>
+    suspend fun streamPage(
+        serverUrl: String,
+        bookId: String,
+        number: Int,
+        convert: String?,
+        block: suspend (HttpResponse) -> Unit,
+    ) {
+        client.prepareGet(komgaUrl(serverUrl, "api", "v1", "books", bookId, "pages", number.toString())) {
+            convert?.let { parameter("convert", it) }
+        }.execute(block)
+    }
 }
 
 /** One page of a book (`PageDto`): its number from 1 and its format; its size and name are not read. */

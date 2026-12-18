@@ -6,11 +6,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-allowed='core/network/src/main/kotlin/app/tfdn/lirelle/core/network/PublicClient.kt'
-# OkHttp clients from scratch (also through an imported Builder); Coil's fetcher with a client of its own; Media3's
-# own HTTP stack, chosen explicitly or by a DefaultDataSource.Factory given no upstream; the JDK's connections.
+allowed='core/network/src/main/kotlin/app/tfdn/lirelle/core/network/(PublicClient|KtorClient)\.kt'
+# OkHttp clients from scratch (also through an imported Builder); standalone Ktor HttpClient; Coil's fetcher with a
+# client of its own; Media3's own HTTP stack, chosen explicitly or by a DefaultDataSource.Factory given no upstream;
+# the JDK's connections.
 pattern='OkHttpClient[[:space:]]*\.[[:space:]]*Builder[[:space:]]*\(|OkHttpClient[[:space:]]*\([[:space:]]*\)'
-pattern+='|import okhttp3\.OkHttpClient\.Builder|OkHttpNetworkFetcherFactory[[:space:]]*\([[:space:]]*\)'
+pattern+='|import okhttp3\.OkHttpClient\.Builder|\bHttpClient[[:space:]]*\('
+pattern+='|OkHttpNetworkFetcherFactory[[:space:]]*\([[:space:]]*\)'
 pattern+='|DefaultHttpDataSource|DefaultDataSourceFactory|DefaultDataSource\.Factory\([^,()]*\)'
 pattern+='|\.openConnection\(|\.openStream\('
 
@@ -24,7 +26,7 @@ if (( ${#roots[@]} == 0 )); then
   exit 1
 fi
 
-hits=$(grep -rnE "$pattern" --include='*.kt' "${roots[@]}" | grep -v "^$allowed:" || true)
+hits=$(grep -rnE "$pattern" --include='*.kt' "${roots[@]}" | grep -vE "^$allowed:" || true)
 if [[ -n "$hits" ]]; then
   echo "$hits" >&2
   echo "error: an HTTP client built from scratch; start from the @PublicClient (or @AuthenticatedClient) client" \

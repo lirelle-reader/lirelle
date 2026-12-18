@@ -3,15 +3,25 @@ package app.tfdn.lirelle.source.komga.network
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.ProbeAnswer
 import app.tfdn.lirelle.core.network.ServerProbe
+import app.tfdn.lirelle.core.network.newKtorClient
+import io.ktor.client.HttpClient
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.request
+import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readBuffer
+import kotlinx.io.readByteArray
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.ResponseBody
-import retrofit2.HttpException
-import retrofit2.Response
+import okhttp3.OkHttpClient
 
 /** The providers' route as the probe's answer arrives at it: what is left of its address is the server's. */
 private const val ProvidersPath = "/$ProvidersRoute"
@@ -21,6 +31,19 @@ private const val MaxProvidersBytes = 64L * 1024
 
 private const val Unauthorized = 401
 private val ServerErrors = 500..599
+
+/**
+ * Ktor client for [KomgaProbe]: disables OkHttp's own redirects so Ktor's `HttpRedirect` follows them and updates
+ * `response.request.url` to the final answering address (keeping any base path a reverse proxy redirects to).
+ */
+internal fun komgaProbeClient(publicClient: OkHttpClient, json: Json = KomgaJson): HttpClient = newKtorClient(
+    okHttp = publicClient.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build(),
+    json = json,
+    followRedirects = true,
+)
 
 /**
  * The address to remember after the probe of [typed] was answered at [answeredAt], or null when that answer gives
@@ -53,20 +76,21 @@ internal fun komgaAnsweringAddress(typed: String, answeredAt: HttpUrl): String? 
  * answer must not make the user wait twice as long.
  */
 internal class KomgaProbe(
-    private val api: KomgaApis<KomgaPublicApi>,
+    private val api: KomgaPublicApi,
     private val errors: KomgaErrors,
 ) : ServerProbe {
 
     override suspend fun probe(address: String): ApiResult<ProbeAnswer> = errors.call(KomgaCall.Probe) {
-        val providers = api.forServer(address).providers().failingOnServerError()
-        val listed = providers.isSuccessful && isProviderList(providers.body())
-        providers.errorBody()?.close()
-        val answering = komgaAnsweringAddress(address, providers.raw().request.url)
-        if (answering == null || !listed) return@call ProbeAnswer.NotMine
-        val account = api.forServer(answering).anonymousAccount().failingOnServerError()
-        account.errorBody()?.close()
-        val challenge = account.headers().values("WWW-Authenticate")
-        if (account.code() == Unauthorized && challenge.any { it.trim().startsWith("Basic", ignoreCase = true) }) {
+        val answering = api.streamProviders(address) { providers ->
+            providers.failingOnServerError()
+            val listed = providers.status.isSuccess() && isProviderList(providers.bodyAsChannel())
+            val resolved = komgaAnsweringAddress(address, providers.request.url.toString().toHttpUrl())
+            if (resolved != null && listed) resolved else null
+        } ?: return@call ProbeAnswer.NotMine
+        val account = api.anonymousAccount(answering).failingOnServerError()
+        val challenge = account.headers.getAll(HttpHeaders.WWWAuthenticate).orEmpty()
+        val basicChallenge = challenge.any { it.trim().startsWith("Basic", ignoreCase = true) }
+        if (account.status.value == Unauthorized && basicChallenge) {
             ProbeAnswer.Mine(answering)
         } else {
             ProbeAnswer.NotMine
@@ -74,20 +98,20 @@ internal class KomgaProbe(
     }
 
     /** The answer, unless the server failed: a failure then, as the errors say it. */
-    private fun <T> Response<T>.failingOnServerError(): Response<T> {
-        if (code() in ServerErrors) throw HttpException(this)
+    private fun HttpResponse.failingOnServerError(): HttpResponse {
+        if (status.value in ServerErrors) throw KomgaHttpException(status.value)
         return this
     }
 
-    /** Whether [body] is a JSON array whose every element names a provider by its id. */
-    private fun isProviderList(body: ResponseBody?): Boolean = body?.use {
-        val source = it.source()
-        if (source.request(MaxProvidersBytes + 1)) return@use false
+    /** Whether [channel] holds a JSON array (within [MaxProvidersBytes]) whose every element names a provider id. */
+    private suspend fun isProviderList(channel: ByteReadChannel): Boolean {
+        val bytes = channel.readBuffer(MaxProvidersBytes + 1).readByteArray()
+        if (bytes.size > MaxProvidersBytes) return false
         val parsed = try {
-            KomgaJson.parseToJsonElement(source.buffer.readUtf8())
+            KomgaJson.parseToJsonElement(bytes.decodeToString())
         } catch (_: SerializationException) {
-            return@use false
+            return false
         }
-        parsed is JsonArray && parsed.all { it is JsonObject && it["registrationId"] is JsonPrimitive }
-    } ?: false
+        return parsed is JsonArray && parsed.all { it is JsonObject && it["registrationId"] is JsonPrimitive }
+    }
 }

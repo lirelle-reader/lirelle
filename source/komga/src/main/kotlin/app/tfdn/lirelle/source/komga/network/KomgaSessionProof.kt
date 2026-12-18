@@ -3,10 +3,9 @@ package app.tfdn.lirelle.source.komga.network
 import app.tfdn.lirelle.source.komga.network.dto.ApiKeyDto
 import app.tfdn.lirelle.source.komga.network.dto.ApiKeyRequest
 import app.tfdn.lirelle.source.komga.network.dto.UserDto
+import io.ktor.client.statement.HttpResponse
 import kotlinx.coroutines.CancellationException
 import okhttp3.Credentials
-import retrofit2.HttpException
-import retrofit2.Response
 
 /**
  * One session on a Komga server, used to make the device's key and ended once it is made. Nothing of it is kept.
@@ -23,6 +22,7 @@ import retrofit2.Response
  */
 internal class KomgaSessionProof private constructor(
     private val api: KomgaPublicApi,
+    private val serverUrl: String,
     private val authorization: String?,
     private var session: String?,
     private val cookie: String?,
@@ -30,11 +30,11 @@ internal class KomgaSessionProof private constructor(
 ) {
 
     /** The account signed in. */
-    suspend fun account(): UserDto = api.account(authorization, session, cookie).kept()
+    suspend fun account(): UserDto = api.account(serverUrl, authorization, session, cookie).kept()
 
     /** Makes a key named [comment] for the account: the server gives the key this once. */
     suspend fun mint(comment: String): ApiKeyDto =
-        api.createKey(authorization, session, cookie, ApiKeyRequest(comment)).kept()
+        api.createKey(serverUrl, authorization, session, cookie, ApiKeyRequest(comment)).kept()
 
     /**
      * Ends the session, at best: whatever the server answers — out of reach, the session already gone — the
@@ -45,7 +45,7 @@ internal class KomgaSessionProof private constructor(
         val session = session?.takeIf { it.isNotEmpty() }
         if (session == null && cookie == null) return
         try {
-            api.logout(session, cookie).errorBody()?.close()
+            api.logout(serverUrl, session, cookie)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -54,16 +54,16 @@ internal class KomgaSessionProof private constructor(
     }
 
     /** The body of a successful answer, the session it names kept; the answer as an exception otherwise. */
-    private fun <T> Response<T>.kept(): T {
-        headers()[SessionHeader]?.takeIf { it.isNotEmpty() }?.let { session = it }
-        if (!isSuccessful) throw HttpException(this)
-        return body() ?: throw HttpException(this)
+    private suspend inline fun <reified T> HttpResponse.kept(): T {
+        headers[SessionHeader]?.takeIf { it.isNotEmpty() }?.let { session = it }
+        return bodyOrThrow()
     }
 
     companion object {
         /** A session opened by [email] and [password], which Komga reads as UTF-8 (OkHttp's default is not). */
-        fun byPassword(api: KomgaPublicApi, email: String, password: String) = KomgaSessionProof(
+        fun byPassword(api: KomgaPublicApi, serverUrl: String, email: String, password: String) = KomgaSessionProof(
             api,
+            serverUrl,
             authorization = Credentials.basic(email, password, Charsets.UTF_8),
             session = "",
             cookie = null,
@@ -71,8 +71,9 @@ internal class KomgaSessionProof private constructor(
         )
 
         /** The session [session], the value of Komga's session cookie a provider's sign-in left in a WebView. */
-        fun ofSession(api: KomgaPublicApi, session: String) = KomgaSessionProof(
+        fun ofSession(api: KomgaPublicApi, serverUrl: String, session: String) = KomgaSessionProof(
             api,
+            serverUrl,
             authorization = null,
             session = null,
             cookie = "$SessionCookie=$session",

@@ -4,16 +4,17 @@ import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.network.ServerProbe
 import app.tfdn.lirelle.core.network.SourceSignIn
 import app.tfdn.lirelle.core.network.di.PublicClient
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.profile.SourceOf
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.network.KomgaProbe
 import app.tfdn.lirelle.source.komga.network.KomgaPublicApi
 import app.tfdn.lirelle.source.komga.network.KomgaRevocation
 import app.tfdn.lirelle.source.komga.network.KomgaSignIn
+import app.tfdn.lirelle.source.komga.network.komgaProbeClient
 import app.tfdn.lirelle.source.komga.network.komgaSignInClient
 import dagger.Module
 import dagger.Provides
@@ -53,14 +54,16 @@ internal object KomgaNetworkModule {
     fun publicApi(
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.Komga) json: Json,
-    ): KomgaApis<KomgaPublicApi> = KomgaApis(komgaSignInClient(client), json, KomgaPublicApi::class.java)
+    ): KomgaPublicApi = KomgaPublicApi(
+        newKtorClient(komgaSignInClient(client), json, delegateRedirectsToOkHttp = true),
+    )
 
     @Provides
     @Singleton
     @SourceOf(ServerKind.Komga)
     fun probe(@PublicClient client: OkHttpClient, @SourceOf(ServerKind.Komga) json: Json): ServerProbe {
         val brief = client.newBuilder().callTimeout(ProbeCallTimeoutSeconds, TimeUnit.SECONDS).build()
-        return KomgaProbe(KomgaApis(brief, json, KomgaPublicApi::class.java), KomgaErrors())
+        return KomgaProbe(KomgaPublicApi(komgaProbeClient(brief, json)), KomgaErrors())
     }
 
     /** Signing in, and revoking the keys the app lets go of, soon given up when the server does not answer. */
@@ -69,7 +72,7 @@ internal object KomgaNetworkModule {
     @SourceOf(ServerKind.Komga)
     fun signIn(
         store: SessionStore,
-        publicApi: KomgaApis<KomgaPublicApi>,
+        publicApi: KomgaPublicApi,
         deviceLabel: DeviceLabelProvider,
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.Komga) json: Json,

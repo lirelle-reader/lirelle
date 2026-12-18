@@ -33,7 +33,7 @@ class KomgaProbeTest {
     fun setUp() {
         server.start()
         url = server.serverUrl
-        probe = KomgaProbe(KomgaApis(OkHttpClient(), KomgaJson, KomgaPublicApi::class.java), KomgaErrors())
+        probe = KomgaProbe(KomgaPublicApi(komgaProbeClient(OkHttpClient(), KomgaJson)), KomgaErrors())
     }
 
     @After

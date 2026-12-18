@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.network.formatDeviceLabel
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.Session
@@ -53,7 +54,9 @@ class KomgaProviderSignInTest {
         url = server.serverUrl
         signIn = KomgaSignIn(
             store = store,
-            api = KomgaApis(komgaSignInClient(OkHttpClient()), KomgaJson, KomgaPublicApi::class.java),
+            api = KomgaPublicApi(
+                newKtorClient(komgaSignInClient(OkHttpClient()), KomgaJson, delegateRedirectsToOkHttp = true),
+            ),
             errors = KomgaErrors(),
             deviceLabel = DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
             revocation = KomgaRevocation(OkHttpClient(), KomgaJson),

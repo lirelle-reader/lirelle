@@ -32,8 +32,6 @@ dependencies {
     implementation(project(":core:history"))
     implementation(project(":core:comics"))
     implementation(project(":core:downloads"))
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

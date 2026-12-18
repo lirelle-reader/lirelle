@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.komga.network
 
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.testing.enqueueNoContent
 import app.tfdn.lirelle.source.komga.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
@@ -27,8 +28,9 @@ class KomgaSignInClientTest {
     fun setUp() {
         komga.start()
         elsewhere.start()
-        api = KomgaApis(komgaSignInClient(OkHttpClient()), KomgaJson, KomgaPublicApi::class.java)
-            .forServer(komga.serverUrl)
+        api = KomgaPublicApi(
+            newKtorClient(komgaSignInClient(OkHttpClient()), KomgaJson, delegateRedirectsToOkHttp = true),
+        )
     }
 
     @After
@@ -46,7 +48,7 @@ class KomgaSignInClientTest {
         komga.redirectTo(elsewhere, "/api/logout")
         elsewhere.enqueueNoContent()
 
-        api.logout("5e5510n")
+        api.logout(komga.serverUrl, "5e5510n")
 
         assertThat(komga.takeRequest().headers["X-Auth-Token"]).isEqualTo("5e5510n")
         val followed = elsewhere.takeRequest()
@@ -59,7 +61,7 @@ class KomgaSignInClientTest {
         komga.redirectTo(elsewhere, "/api/v2/users/me/api-keys/k1")
         elsewhere.enqueueNoContent()
 
-        api.revokeKey("the-key", "k1")
+        api.revokeKey(komga.serverUrl, "the-key", "k1")
 
         assertThat(komga.takeRequest().headers["X-API-Key"]).isEqualTo("the-key")
         assertThat(elsewhere.takeRequest().headers["X-API-Key"]).isNull()
@@ -70,7 +72,7 @@ class KomgaSignInClientTest {
         komga.redirectTo(elsewhere, "/api/v2/users/me")
         elsewhere.enqueueNoContent()
 
-        api.account(authorization = null, session = null, cookie = "KOMGA-SESSION=c00k1e")
+        api.account(komga.serverUrl, authorization = null, session = null, cookie = "KOMGA-SESSION=c00k1e")
 
         assertThat(komga.takeRequest().headers["Cookie"]).isEqualTo("KOMGA-SESSION=c00k1e")
         assertThat(elsewhere.takeRequest().headers["Cookie"]).isNull()
@@ -81,7 +83,7 @@ class KomgaSignInClientTest {
         komga.redirectTo(elsewhere, "/api/v2/users/me")
         elsewhere.enqueueNoContent()
 
-        api.account("Basic YW5uOnNlY3JldA==", "")
+        api.account(komga.serverUrl, "Basic YW5uOnNlY3JldA==", "")
 
         val followed = elsewhere.takeRequest()
         assertThat(followed.headers["Authorization"]).isNull()
@@ -93,7 +95,7 @@ class KomgaSignInClientTest {
         komga.redirectTo(komga, "/api/logout")
         komga.enqueueNoContent()
 
-        api.logout("5e5510n")
+        api.logout(komga.serverUrl, "5e5510n")
 
         komga.takeRequest()
         assertThat(komga.takeRequest().headers["X-Auth-Token"]).isEqualTo("5e5510n")

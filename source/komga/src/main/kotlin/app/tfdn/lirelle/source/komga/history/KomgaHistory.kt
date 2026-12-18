@@ -21,7 +21,6 @@ import app.tfdn.lirelle.source.komga.library.KomgaLibraryApi
 import app.tfdn.lirelle.source.komga.library.KomgaMapper
 import app.tfdn.lirelle.source.komga.library.historyOrder
 import app.tfdn.lirelle.source.komga.library.historySearch
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import kotlin.time.Duration
@@ -36,7 +35,7 @@ import kotlinx.datetime.toLocalDateTime
  */
 internal class KomgaHistory(
     private val session: ProfileSession,
-    private val apis: KomgaApis<KomgaLibraryApi>,
+    private val api: KomgaLibraryApi,
     private val errors: KomgaErrors,
     private val cache: ReadRecordCache,
     private val zone: () -> TimeZone = TimeZone::currentSystemDefault,
@@ -71,8 +70,13 @@ internal class KomgaHistory(
         return errors.call(KomgaCall.Content) {
             val serverUrl = session.session.value.serverUrl
             val mapper = KomgaMapper(serverUrl)
-            val dto = apis.forServer(serverUrl)
-                .books(historySearch(), page = offset / limit, size = limit, sort = historyOrder(newestFirst))
+            val dto = api.books(
+                serverUrl,
+                historySearch(),
+                page = offset / limit,
+                size = limit,
+                sort = historyOrder(newestFirst),
+            )
             // The server already left the trash out; every book it sent is kept, so the next offset follows the page.
             val records = dto.content.drop(offset % limit).map { record(mapper.summary(it)) }
             cache.put(records)

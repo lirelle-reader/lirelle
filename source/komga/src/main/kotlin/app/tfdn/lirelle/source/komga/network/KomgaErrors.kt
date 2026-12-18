@@ -10,7 +10,9 @@ import app.tfdn.lirelle.core.network.neverReachedServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import okio.IOException
-import retrofit2.HttpException
+
+/** A non-2xx HTTP answer from Komga, carrying its status [code] for [KomgaErrors] and callers. */
+internal class KomgaHttpException(val code: Int, message: String = "HTTP $code") : Exception(message)
 
 /** Which kind of call failed: the same status means different things for each. */
 internal enum class KomgaCall {
@@ -65,7 +67,7 @@ internal class KomgaErrors(private val log: () -> NetworkLog = { NetworkDiagnost
 
     fun map(throwable: Throwable, kind: KomgaCall): ApiError = when (throwable) {
         is ApiErrorException -> throwable.error
-        is HttpException -> status(throwable.code(), kind)
+        is KomgaHttpException -> status(throwable.code, kind)
         is SerializationException -> ApiError.Unexpected
         is IOException -> ApiError.ServerUnreachable
         else -> ApiError.Unexpected

@@ -3,6 +3,7 @@ package app.tfdn.lirelle.source.komga.network
 import app.tfdn.lirelle.core.network.AccountInfo
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.UserProfile
 import app.tfdn.lirelle.source.komga.testing.AnnJson
 import app.tfdn.lirelle.source.komga.testing.FakeProfileSession
@@ -40,7 +41,7 @@ class KomgaAccountRepositoryTest {
         )
         account = KomgaAccountRepository(
             session,
-            KomgaApis(OkHttpClient(), KomgaJson, KomgaAccountApi::class.java),
+            KomgaAccountApi(newKtorClient(OkHttpClient(), KomgaJson)),
             KomgaErrors(),
         )
     }

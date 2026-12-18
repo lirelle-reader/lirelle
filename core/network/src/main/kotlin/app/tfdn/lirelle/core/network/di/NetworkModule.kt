@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.network.AndroidDeviceLabelProvider
 import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.network.UserAgent
 import app.tfdn.lirelle.core.network.formatUserAgent
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.network.newPublicClient
 import app.tfdn.lirelle.core.session.ServerKind
 import dagger.Module
@@ -13,6 +14,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
@@ -24,6 +26,11 @@ import okhttp3.OkHttpClient
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class PublicClient
+
+/** Ktor [HttpClient] backed by [PublicClient], sharing its [UserAgent] and connection pool. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class PublicKtorClient
 
 /** The app's version name (`BuildConfig.VERSION_NAME`), which the `app` module binds: the [UserAgent] names it. */
 @Qualifier
@@ -37,6 +44,11 @@ annotation class AppVersion
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class AuthenticatedClient
+
+/** Ktor [HttpClient] backed by [AuthenticatedClient], scoped to one profile. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AuthenticatedKtorClient
 
 /**
  * The interceptor, an [okhttp3.Interceptor], that waits longer for the first bytes of a long transfer than for an
@@ -75,6 +87,11 @@ internal object NetworkModule {
     @Singleton
     @PublicClient
     fun publicClient(agent: UserAgent): OkHttpClient = newPublicClient(agent)
+
+    @Provides
+    @Singleton
+    @PublicKtorClient
+    fun publicKtorClient(@PublicClient client: OkHttpClient): HttpClient = newKtorClient(client)
 
     @Provides
     @Singleton

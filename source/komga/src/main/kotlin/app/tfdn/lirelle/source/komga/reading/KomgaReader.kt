@@ -25,12 +25,13 @@ import app.tfdn.lirelle.source.komga.library.filesUnavailable
 import app.tfdn.lirelle.source.komga.library.isEpub
 import app.tfdn.lirelle.source.komga.library.matchesGroup
 import app.tfdn.lirelle.source.komga.library.titleOf
-import app.tfdn.lirelle.source.komga.network.KomgaApis
-import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
+import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
+import app.tfdn.lirelle.source.komga.network.KomgaHttpException
 import app.tfdn.lirelle.source.komga.network.bookFileUrl
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
+import io.ktor.http.isSuccess
 import java.io.OutputStream
 import kotlin.math.abs
 import kotlin.time.Clock
@@ -38,7 +39,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.serialization.SerializationException
 import okio.IOException
-import retrofit2.HttpException
 
 private const val Percent = 100.0
 private const val Conflict = 409
@@ -77,10 +77,10 @@ private val NotFound = ApiResult.Failure(ApiError.NotFound)
  */
 internal class KomgaReader(
     session: ProfileSession,
-    api: KomgaApis<KomgaReadingApi>,
+    api: KomgaReadingApi,
     private val errors: KomgaErrors,
     private val pageFormats: KomgaPageFormats,
-    private val files: KomgaApis<KomgaFileApi>,
+    private val files: KomgaFileApi,
     deviceLabel: DeviceLabelProvider,
     now: () -> Instant = Clock.System::now,
 ) : ReaderRepository {
@@ -89,7 +89,7 @@ internal class KomgaReader(
     private val progressions = KomgaProgressions(server, DevicePrefix + session.profileId, deviceLabel, now)
 
     override suspend fun position(fileId: FileId): ApiResult<ReadingPosition> = errors.call(KomgaCall.Content) {
-        val book = server.api().book(fileId.value)
+        val book = server.book(fileId.value)
         if (isEpub(book)) epubPositionOf(fileId, book, progressions) else pagedPositionOf(fileId, book)
     }
 
@@ -129,12 +129,7 @@ internal class KomgaReader(
     /** The series' next book on Komga matching [group]; none after the last or when the next book is another kind. */
     override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
         errors.call(KomgaCall.Content) {
-            val answer = server.api().next(bookId.value)
-            when {
-                answer.code() == Absent -> null
-                !answer.isSuccessful -> throw HttpException(answer)
-                else -> answer.body()?.takeIf { matchesGroup(it, group) }?.let(::nextVolumeOf)
-            }
+            server.next(bookId.value)?.takeIf { matchesGroup(it, group) }?.let(::nextVolumeOf)
         }
 
     override fun fileUrl(fileId: FileId, audioless: Boolean): String = bookFileUrl(server.url, fileId)
@@ -145,21 +140,28 @@ internal class KomgaReader(
         sink: OutputStream,
         onProgress: (DownloadProgress) -> Unit,
     ): ApiResult<Unit> = errors.call(KomgaCall.Content) {
-        KomgaFileDownload.fetch(files.forServer(server.url), fileId.value, sink, onProgress)
+        KomgaFileDownload.fetch(files, server.url, fileId.value, sink, onProgress)
     }
 }
 
 /** The profile's own server, read at each call, with its cached EPUB positions and page formats. */
 private class KomgaReadingServer(
     private val session: ProfileSession,
-    private val api: KomgaApis<KomgaReadingApi>,
+    private val api: KomgaReadingApi,
     private val pageFormats: KomgaPageFormats,
 ) {
     private val epubPositions = PlatformConcurrentMap<FileId, List<PositionLocatorDto>>()
 
     val url: String get() = session.session.value.serverUrl
 
-    fun api(): KomgaReadingApi = api.forServer(url)
+    suspend fun book(bookId: String): BookDto = api.book(url, bookId)
+
+    suspend fun saveProgression(bookId: String, progression: ProgressionDto) =
+        api.saveProgression(url, bookId, progression)
+
+    suspend fun progression(bookId: String): StoredProgressionDto? = api.progression(url, bookId)
+
+    suspend fun next(bookId: String): BookDto? = api.next(url, bookId)
 
     /**
      * The formats of a comic's or PDF's pages. When Komga lists none (`/pages` answers 404 while the book's media is
@@ -171,8 +173,8 @@ private class KomgaReadingServer(
     suspend fun formatsOf(fileId: FileId): List<String> {
         val formats = try {
             pageFormats.formats(fileId)
-        } catch (refused: HttpException) {
-            if (refused.code() != Absent) throw refused
+        } catch (refused: KomgaHttpException) {
+            if (refused.code != Absent) throw refused
             emptyList()
         }
         if (formats.isNotEmpty()) return formats
@@ -183,9 +185,9 @@ private class KomgaReadingServer(
     suspend fun positionsOf(fileId: FileId): List<PositionLocatorDto> {
         epubPositions[fileId]?.let { return it }
         val loaded = try {
-            api().positions(fileId.value).positions
-        } catch (refused: HttpException) {
-            if (refused.code() != Absent) throw refused
+            api.positions(url, fileId.value).positions
+        } catch (refused: KomgaHttpException) {
+            if (refused.code != Absent) throw refused
             emptyList()
         }
         if (loaded.isNotEmpty()) {
@@ -196,7 +198,7 @@ private class KomgaReadingServer(
     }
 
     private suspend fun unavailableOrMissing(fileId: FileId): ApiErrorException {
-        val book = api().book(fileId.value)
+        val book = book(fileId.value)
         return ApiErrorException(if (filesUnavailable(book)) ApiError.ServerFailed else ApiError.NotFound)
     }
 }
@@ -235,11 +237,10 @@ private class KomgaProgressions(
 
     /** The raw stored progression for [fileId]; null when absent (204) or unreadable. */
     suspend fun readOrNull(fileId: FileId): StoredProgressionDto? = try {
-        val answer = server.api().progression(fileId.value)
-        if (answer.isSuccessful) answer.body() else null
+        server.progression(fileId.value)
     } catch (_: IOException) {
         null
-    } catch (_: HttpException) {
+    } catch (_: KomgaHttpException) {
         null
     } catch (_: SerializationException) {
         null
@@ -250,9 +251,9 @@ private class KomgaProgressions(
      * cannot say what it holds, the save fails, for the outbox to try again. A late one is simply set aside.
      */
     private suspend fun write(place: KomgaPlace, modified: Instant, live: Boolean): SavedPosition {
-        val answer = server.api().saveProgression(place.fileId.value, progression(place, modified))
-        if (answer.isSuccessful) return SavedPosition(SaveOutcome.Saved, modified)
-        if (answer.code() != Conflict) throw HttpException(answer)
+        val status = server.saveProgression(place.fileId.value, progression(place, modified))
+        if (status.isSuccess()) return SavedPosition(SaveOutcome.Saved, modified)
+        if (status.value != Conflict) throw KomgaHttpException(status.value)
         val stored = if (live) {
             stored(place.fileId) ?: throw ApiErrorException(ApiError.Unexpected)
         } else {
@@ -278,9 +279,7 @@ private class KomgaProgressions(
 
     /** What Komga holds now; null when it holds nothing, or says it in a way the app cannot read. */
     private suspend fun stored(fileId: FileId): StoredPlace? {
-        val answer = server.api().progression(fileId.value)
-        if (!answer.isSuccessful) throw HttpException(answer)
-        val dto = answer.body() ?: return null
+        val dto = server.progression(fileId.value) ?: return null
         val at = instantOf(dto.modified) ?: return null
         val loc = dto.locator
         return StoredPlace(at, dto.device?.id, loc?.locations?.position, loc?.href, loc?.locations?.progression)
@@ -291,7 +290,7 @@ private class KomgaProgressions(
         stored(fileId)
     } catch (_: IOException) {
         null
-    } catch (_: HttpException) {
+    } catch (_: KomgaHttpException) {
         null
     } catch (_: SerializationException) {
         null

@@ -35,7 +35,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.newAuthenticatedClient
-import app.tfdn.lirelle.source.komga.network.KomgaApis
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.network.KomgaKeyAuthorizer
@@ -92,7 +92,7 @@ class KomgaLibraryTest {
         url = server.serverUrl
         library = KomgaLibrary(
             FakeProfileSession(komgaSession(url)),
-            KomgaApis(OkHttpClient(), KomgaJson, KomgaLibraryApi::class.java),
+            KomgaLibraryApi(newKtorClient(OkHttpClient(), KomgaJson)),
             KomgaErrors(),
         )
     }
@@ -771,7 +771,7 @@ class KomgaLibraryTest {
         val session = FakeProfileSession(komgaSession(url))
         // The profile's own authenticated client, its key and what a refusal of it does included.
         val client = newAuthenticatedClient(OkHttpClient(), KomgaKeyAuthorizer(session))
-        val keyed = KomgaLibrary(session, KomgaApis(client, KomgaJson, KomgaLibraryApi::class.java), KomgaErrors())
+        val keyed = KomgaLibrary(session, KomgaLibraryApi(newKtorClient(client, KomgaJson)), KomgaErrors())
 
         val answer = keyed.book(BookId("0BK1A"))
 

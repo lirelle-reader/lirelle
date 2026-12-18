@@ -2,8 +2,11 @@ package app.tfdn.lirelle.source.komga.network
 
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.kindAndFrames
+import io.ktor.client.statement.request
+import io.ktor.http.isSuccess
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -34,13 +37,15 @@ internal class KomgaRevocation(
     private val log: () -> NetworkLog = { NetworkDiagnostics.log },
 ) {
 
-    private val api = KomgaApis(
-        komgaSignInClient(publicClient)
-            .newBuilder()
-            .callTimeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .build(),
-        json,
-        KomgaPublicApi::class.java,
+    private val api = KomgaPublicApi(
+        newKtorClient(
+            komgaSignInClient(publicClient)
+                .newBuilder()
+                .callTimeout(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                .build(),
+            json,
+            delegateRedirectsToOkHttp = true,
+        ),
     )
 
     /**
@@ -55,10 +60,9 @@ internal class KomgaRevocation(
         if (!key.ownedByApp) return
         withContext(NonCancellable) {
             try {
-                val answer = api.forServer(serverUrl).revokeKey(with, key.keyId)
-                answer.errorBody()?.close()
-                if (!answer.isSuccessful) {
-                    log().warn("Komga key not revoked: ${answer.code()} on ${answer.raw().request.url.encodedPath}")
+                val answer = api.revokeKey(serverUrl, with, key.keyId)
+                if (!answer.status.isSuccess()) {
+                    log().warn("Komga key not revoked: ${answer.status.value} on ${answer.request.url.encodedPath}")
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation

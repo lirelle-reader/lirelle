@@ -8,25 +8,20 @@ import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
-import kotlin.concurrent.atomics.AtomicBoolean
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
+import app.tfdn.lirelle.source.komga.network.KomgaHttpException
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.ResponseBody
 import okio.IOException
-import retrofit2.Call
-import retrofit2.await
 
 private const val BlockBytes = 64 * 1024
 
@@ -80,7 +75,7 @@ private class SinkFailure(cause: IOException) : RuntimeException(cause)
  * @param serverUrl the profile's server, without a trailing slash. Read on every call.
  */
 internal class KomgaPageSource(
-    private val api: KomgaApis<KomgaPagesApi>,
+    private val api: KomgaPagesApi,
     private val errors: KomgaErrors,
     private val serverUrl: () -> String,
 ) : PageSource, KomgaPageFormats {
@@ -107,7 +102,9 @@ internal class KomgaPageSource(
             // A page past the end is not asked: Komga may refuse it as a bad request rather than as not found.
             val format = pages.getOrNull(index) ?: throw ApiErrorException(ApiError.NotFound)
             val convert = JpegConversion.takeIf { needsJpeg(format) }
-            api.forServer(serverUrl()).page(fileId.value, index + 1, convert).writeTo(sink)
+            api.streamPage(serverUrl(), fileId.value, index + 1, convert) { response ->
+                response.writeTo(sink)
+            }
         }
     }
 
@@ -139,36 +136,14 @@ internal class KomgaPageSource(
 
     /** The formats of the book's pages, asked of Komga, and kept. */
     private suspend fun list(fileId: FileId): List<String> =
-        api.forServer(serverUrl()).pages(fileId.value).sortedBy { it.number }.map { it.mediaType }
+        api.pages(serverUrl(), fileId.value).sortedBy { it.number }.map { it.mediaType }
             .also { formats[fileId] = it }
 }
 
-/**
- * The answer's bytes, written into what [sink] opens. Reading them blocks, and a coroutine cancelled meanwhile
- * would only see it once bytes came: the call is cancelled with the fetch, which ends the read at once.
- */
-@OptIn(ExperimentalAtomicApi::class)
-private suspend fun Call<ResponseBody>.writeTo(sink: PageSink) = coroutineScope {
-    val call = this@writeTo
-    val over = AtomicBoolean(false)
-    val watch = launch(start = CoroutineStart.UNDISPATCHED) {
-        try {
-            awaitCancellation()
-        } finally {
-            if (!over.load()) call.cancel()
-        }
-    }
-    try {
-        call.await().use { it.writeTo(sink) }
-    } finally {
-        over.store(true)
-        watch.cancel()
-    }
-}
-
 /** A block at a time: a page is never held whole in memory, and a cancelled fetch stops between two blocks. */
-private suspend fun ResponseBody.writeTo(sink: PageSink) {
-    val source = byteStream()
+private suspend fun HttpResponse.writeTo(sink: PageSink) {
+    if (!status.isSuccess()) throw KomgaHttpException(status.value)
+    val channel = bodyAsChannel()
     val block = ByteArray(BlockBytes)
     val out = onDevice { sink.open() }
     var completed = false
@@ -176,7 +151,7 @@ private suspend fun ResponseBody.writeTo(sink: PageSink) {
         while (true) {
             currentCoroutineContext().ensureActive()
             val read = try {
-                source.read(block)
+                channel.readAvailable(block)
             } catch (failure: IOException) {
                 // A read ended by the fetch being given up is not a failure of the server.
                 currentCoroutineContext().ensureActive()

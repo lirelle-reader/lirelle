@@ -16,6 +16,8 @@ import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.awaitLoaded
 import app.tfdn.lirelle.source.komga.network.dto.OAuth2ProviderDto
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
@@ -25,7 +27,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import retrofit2.HttpException
 
 private const val YearDigits = 4
 private const val TwoDigits = 2
@@ -44,7 +45,7 @@ private const val TwoDigits = 2
  */
 internal class KomgaSignIn(
     private val store: SessionStore,
-    private val api: KomgaApis<KomgaPublicApi>,
+    private val api: KomgaPublicApi,
     private val errors: KomgaErrors,
     deviceLabel: DeviceLabelProvider,
     private val revocation: KomgaRevocation,
@@ -60,9 +61,9 @@ internal class KomgaSignIn(
      * the user made in Komga's settings and pastes here.
      */
     override suspend fun loginOptions(serverUrl: String): ApiResult<LoginOptions> = errors.call(KomgaCall.Other) {
-        val answer = api.forServer(serverUrl).providers()
-        if (!answer.isSuccessful) throw HttpException(answer)
-        val providers = answer.body()?.use { KomgaJson.decodeFromString(Providers, it.string()) }.orEmpty()
+        val answer = api.providers(serverUrl)
+        if (!answer.status.isSuccess()) throw KomgaHttpException(answer.status.value)
+        val providers = KomgaJson.decodeFromString(Providers, answer.bodyAsText())
         LoginOptions(
             passwordEnabled = true,
             oidcProviders = providers.map {
@@ -74,7 +75,7 @@ internal class KomgaSignIn(
     }
 
     override suspend fun signInWithPassword(serverUrl: String, identifier: String, password: String): ApiResult<Unit> =
-        keys.signInWith(serverUrl, KomgaSessionProof.byPassword(api.forServer(serverUrl), identifier, password))
+        keys.signInWith(serverUrl, KomgaSessionProof.byPassword(api, serverUrl, identifier, password))
 
     /**
      * The provider's page reached Komga's own, signed in: the session it opened is Komga's session cookie among
@@ -82,7 +83,7 @@ internal class KomgaSignIn(
      */
     override suspend fun completeWithSession(serverUrl: String, cookies: String): ApiResult<Unit> {
         val session = sessionIn(cookies) ?: return ApiResult.Failure(ApiError.SignInRefused)
-        return keys.signInWith(serverUrl, KomgaSessionProof.ofSession(api.forServer(serverUrl), session))
+        return keys.signInWith(serverUrl, KomgaSessionProof.ofSession(api, serverUrl, session))
     }
 
     /**

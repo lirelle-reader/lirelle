@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.network.OidcStart
 import app.tfdn.lirelle.core.network.ProviderFlow
 import app.tfdn.lirelle.core.network.SignInIdentifier
 import app.tfdn.lirelle.core.network.formatDeviceLabel
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ServerKind
@@ -73,7 +74,7 @@ class KomgaSignInTest {
         url = server.serverUrl
         signIn = KomgaSignIn(
             store = store,
-            api = KomgaApis(OkHttpClient(), KomgaJson, KomgaPublicApi::class.java),
+            api = KomgaPublicApi(newKtorClient(OkHttpClient(), KomgaJson)),
             errors = KomgaErrors(),
             deviceLabel = DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
             revocation = KomgaRevocation(OkHttpClient(), KomgaJson),
@@ -141,7 +142,7 @@ class KomgaSignInTest {
         var now = Instant.parse("2026-11-22T09:15:30Z")
         val later = KomgaSignIn(
             store,
-            KomgaApis(OkHttpClient(), KomgaJson, KomgaPublicApi::class.java),
+            KomgaPublicApi(newKtorClient(OkHttpClient(), KomgaJson)),
             KomgaErrors(),
             DeviceLabelProvider { formatDeviceLabel("Pixel 9") },
             KomgaRevocation(OkHttpClient(), KomgaJson),

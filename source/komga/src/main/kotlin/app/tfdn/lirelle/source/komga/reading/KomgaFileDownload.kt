@@ -1,12 +1,17 @@
 package app.tfdn.lirelle.source.komga.reading
 
 import app.tfdn.lirelle.core.library.model.DownloadProgress
+import app.tfdn.lirelle.source.komga.network.KomgaHttpException
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.contentLength
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import okhttp3.ResponseBody
 import okio.IOException
 
 private const val BlockBytes = 64 * 1024
@@ -24,23 +29,27 @@ internal object KomgaFileDownload {
     /** The file of [bookId], asked through [api], the profile's client for long transfers. */
     suspend fun fetch(
         api: KomgaFileApi,
+        serverUrl: String,
         bookId: String,
         sink: OutputStream,
         onProgress: (DownloadProgress) -> Unit,
     ) {
-        api.file(bookId).use { body -> withContext(Dispatchers.IO) { copy(body, sink, onProgress) } }
+        api.streamFile(serverUrl, bookId) { response ->
+            if (!response.status.isSuccess()) throw KomgaHttpException(response.status.value)
+            withContext(Dispatchers.IO) { copy(response, sink, onProgress) }
+        }
     }
 
     /** [onProgress] counts the bytes of the body as they come, against its length when the server says it. */
-    private suspend fun copy(body: ResponseBody, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
-        val total = body.contentLength().takeIf { it >= 0 }
-        val source = body.byteStream()
+    private suspend fun copy(response: HttpResponse, sink: OutputStream, onProgress: (DownloadProgress) -> Unit) {
+        val total = response.contentLength()?.takeIf { it >= 0 }
+        val channel = response.bodyAsChannel()
         val block = ByteArray(BlockBytes)
         var copied = 0L
         onProgress(DownloadProgress(copied, total))
         while (true) {
             currentCoroutineContext().ensureActive()
-            val read = source.read(block)
+            val read = channel.readAvailable(block)
             if (read < 0) break
             onDevice { sink.write(block, 0, read) }
             copied += read

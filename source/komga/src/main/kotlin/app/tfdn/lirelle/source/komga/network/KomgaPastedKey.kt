@@ -5,9 +5,9 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.PastedKeySignIn
 import app.tfdn.lirelle.core.session.Credential
+import app.tfdn.lirelle.source.komga.network.dto.UserDto
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import retrofit2.HttpException
 
 /** How the name of a pasted key begins: Komga redacts keys after creation, so the server's id is never known. */
 private const val PastedKeyPrefix = "pasted-"
@@ -38,7 +38,7 @@ internal fun canBeKomgaKey(key: String): Boolean = key.isNotEmpty() && key.all {
  * made for that profile, which stays the app's ([KomgaProfiles.save]).
  */
 internal class KomgaPastedKey(
-    private val api: KomgaApis<KomgaPublicApi>,
+    private val api: KomgaPublicApi,
     private val errors: KomgaErrors,
     private val profiles: KomgaProfiles,
 ) : PastedKeySignIn {
@@ -50,11 +50,8 @@ internal class KomgaPastedKey(
     override suspend fun signInWithKey(serverUrl: String, key: String): ApiResult<Unit> {
         val pasted = key.trim()
         if (!canBeKomgaKey(pasted)) return ApiResult.Failure(ApiError.KeyRefused)
-        val server = api.forServer(serverUrl)
         return errors.call(KomgaCall.Key) {
-            val answer = server.accountWithKey(pasted)
-            val account = if (answer.isSuccessful) answer.body() else null
-            if (account == null) throw HttpException(answer)
+            val account: UserDto = api.accountWithKey(serverUrl, pasted).bodyOrThrow()
             val credential = Credential.ApiKey(key = pasted, keyId = pastedKeyId(pasted), ownedByApp = false)
             withContext(NonCancellable) { profiles.save(serverUrl, credential, account) }
         }

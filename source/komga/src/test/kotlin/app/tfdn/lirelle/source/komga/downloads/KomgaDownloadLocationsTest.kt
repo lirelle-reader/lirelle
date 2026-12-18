@@ -5,9 +5,9 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.comics.KomgaPageSource
 import app.tfdn.lirelle.source.komga.comics.KomgaPagesApi
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.testing.enqueueJson
@@ -41,7 +41,7 @@ class KomgaDownloadLocationsTest {
     fun setUp() {
         server.start()
         url = server.serverUrl
-        pages = KomgaPageSource(KomgaApis(OkHttpClient(), KomgaJson, KomgaPagesApi::class.java), KomgaErrors()) { url }
+        pages = KomgaPageSource(KomgaPagesApi(newKtorClient(OkHttpClient(), KomgaJson)), KomgaErrors()) { url }
         locations = KomgaDownloadLocations(pages) { url }
     }
 

@@ -12,8 +12,8 @@ import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.newAuthenticatedClient
+import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.source.komga.library.KomgaLibraryApi
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
 import app.tfdn.lirelle.source.komga.network.KomgaKeyAuthorizer
@@ -72,7 +72,7 @@ class KomgaHistoryTest {
         val client = newAuthenticatedClient(OkHttpClient(), KomgaKeyAuthorizer(session))
         history = KomgaHistory(
             session,
-            KomgaApis(client, KomgaJson, KomgaLibraryApi::class.java),
+            KomgaLibraryApi(newKtorClient(client, KomgaJson)),
             KomgaErrors(),
             cache,
             zone = { zone },

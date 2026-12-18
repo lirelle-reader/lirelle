@@ -33,15 +33,14 @@ import app.tfdn.lirelle.core.network.ApiErrorException
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.ids.platform.localeCollator
-import app.tfdn.lirelle.source.komga.network.KomgaApis
 import app.tfdn.lirelle.source.komga.network.KomgaCall
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
+import app.tfdn.lirelle.source.komga.network.KomgaHttpException
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
 import app.tfdn.lirelle.source.komga.network.dto.PageDto
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import retrofit2.HttpException
 
 /**
  * A Komga profile's library: its series, books and read lists (as collections), asked of its server with its key,
@@ -51,15 +50,15 @@ import retrofit2.HttpException
 @Suppress("TooManyFunctions") // One function per repository operation, plus their helpers.
 internal class KomgaLibrary(
     private val session: ProfileSession,
-    private val apis: KomgaApis<KomgaLibraryApi>,
+    private val api: KomgaLibraryApi,
     private val errors: KomgaErrors,
 ) : LibraryRepository by EmptyKomgaLibrary() {
 
-    private class Remote(val api: KomgaLibraryApi, val mapper: KomgaMapper)
+    private class Remote(val url: String, val api: KomgaLibraryApi, val mapper: KomgaMapper)
 
     private fun remote(): Remote {
         val serverUrl = session.session.value.serverUrl
-        return Remote(apis.forServer(serverUrl), KomgaMapper(serverUrl))
+        return Remote(serverUrl, api, KomgaMapper(serverUrl))
     }
 
     private suspend fun <T> call(block: suspend (Remote) -> T): ApiResult<T> =
@@ -82,6 +81,7 @@ internal class KomgaLibrary(
                             libraryBooks(remote, request, seriesIds, page, size)
                         }
                         is BookListSource.Collection -> remote.api.books(
+                            remote.url,
                             readListBookSearch(source.id.value, request),
                             page,
                             size,
@@ -118,29 +118,38 @@ internal class KomgaLibrary(
         if (seriesIds?.isEmpty() == true) {
             PageDto()
         } else {
-            remote.api.books(bookSearch(request, seriesIds), page, size, bookSorts(request.sort, request.direction))
+            remote.api.books(
+                remote.url,
+                bookSearch(request, seriesIds),
+                page,
+                size,
+                bookSorts(request.sort, request.direction),
+            )
         }
 
     /** In [library] only when one is chosen: the books asked next are its own, and the list read is no longer. */
     private suspend fun seriesOfGenre(remote: Remote, genre: String, library: ServerLibrary?): List<String> {
         val search = seriesSearch(text = null, genre, library)
-        return wholeList { page -> remote.api.series(search, page, BatchSize, listOf(SeriesOrder)) }.map { it.id }
+        return wholeList { page -> remote.api.series(remote.url, search, page, BatchSize, listOf(SeriesOrder)) }
+            .map { it.id }
     }
 
     /** A page fetched for the paging, which knows no HTTP: what the server refused comes out as its error. */
     private suspend fun <T> pageOf(fetch: suspend () -> PageResult<T>): PageResult<T> = try {
         fetch()
-    } catch (exception: HttpException) {
+    } catch (exception: KomgaHttpException) {
         throw ApiErrorException(errors.map(exception, KomgaCall.Content))
     }
 
     override suspend fun libraries(): ApiResult<List<ServerLibrary>> = call { remote ->
-        remote.api.libraries().filter { it.name.isNotBlank() }.map { ServerLibrary(LibraryId(it.id), it.name) }
+        remote.api.libraries(remote.url)
+            .filter { it.name.isNotBlank() }
+            .map { ServerLibrary(LibraryId(it.id), it.name) }
     }
 
     override suspend fun series(text: String?, library: ServerLibrary?): ApiResult<List<Series>> = call { remote ->
         val search = seriesSearch(text, library = library)
-        wholeList { page -> remote.api.series(search, page, BatchSize, listOf(SeriesOrder)) }
+        wholeList { page -> remote.api.series(remote.url, search, page, BatchSize, listOf(SeriesOrder)) }
             .filterNot { it.deleted }
             // A series added on the server between two batches shifts the list: one comes twice.
             .distinctBy { it.id }
@@ -150,10 +159,16 @@ internal class KomgaLibrary(
     override suspend fun seriesBooks(seriesId: SeriesId, unit: SeriesUnitClass?): ApiResult<SeriesBooks> =
         call { remote ->
         coroutineScope {
-            val series = async { remote.api.oneSeries(seriesId.value) }
+            val series = async { remote.api.oneSeries(remote.url, seriesId.value) }
             val books = async {
                 wholeList { page ->
-                    remote.api.books(seriesBooksSearch(seriesId.value), page, BatchSize, listOf(VolumeOrder))
+                    remote.api.books(
+                        remote.url,
+                        seriesBooksSearch(seriesId.value),
+                        page,
+                        BatchSize,
+                        listOf(VolumeOrder),
+                    )
                 }
             }
             val dto = series.await()
@@ -163,20 +178,20 @@ internal class KomgaLibrary(
     }
 
     override suspend fun shelves(): ApiResult<Shelves> = call { remote ->
-        val readLists = wholeList { page -> remote.api.readLists(page, BatchSize) }
+        val readLists = wholeList { page -> remote.api.readLists(remote.url, page, BatchSize) }
         Shelves(smartLists = emptyList(), collections = readLists.distinctBy { it.id }.map(remote.mapper::readList))
     }
 
     override suspend fun book(bookId: BookId): ApiResult<BookDetail> = call { remote ->
-        val dto = remote.api.book(bookId.value)
+        val dto = remote.api.book(remote.url, bookId.value)
         if (dto.deleted) throw ApiErrorException(ApiError.NotFound)
         // The series gives the book its genres and publisher; a book whose series cannot be read shows without.
-        val series = dto.seriesId?.let { id -> errors.call(KomgaCall.Content) { remote.api.oneSeries(id) } }
+        val series = dto.seriesId?.let { id -> errors.call(KomgaCall.Content) { remote.api.oneSeries(remote.url, id) } }
         remote.mapper.detail(dto, (series as? ApiResult.Success)?.value)
     }
 
     override suspend fun bookReading(bookId: BookId): ApiResult<BookReading> = call { remote ->
-        remote.mapper.reading(remote.api.book(bookId.value))
+        remote.mapper.reading(remote.api.book(remote.url, bookId.value))
     }
 
     /**
@@ -185,13 +200,13 @@ internal class KomgaLibrary(
      */
     override suspend fun relatedBooks(bookId: BookId): RelatedBooks {
         val inSeries = call { remote ->
-            val book = remote.api.book(bookId.value)
+            val book = remote.api.book(remote.url, bookId.value)
             val seriesId = book.seriesId?.takeUnless { book.oneshot }
             if (seriesId == null) {
                 emptyList()
             } else {
                 wholeList { page ->
-                    remote.api.books(seriesBooksSearch(seriesId), page, BatchSize, listOf(VolumeOrder))
+                    remote.api.books(remote.url, seriesBooksSearch(seriesId), page, BatchSize, listOf(VolumeOrder))
                 }.kept().filter { it.id != bookId.value }.map(remote.mapper::related)
             }
         }
@@ -210,9 +225,16 @@ internal class KomgaLibrary(
         val size = extent.size
         return call { remote ->
             val dto = when (kind) {
-                HomeRowKind.Continue -> remote.api.books(continueSearch(), page = 0, size, listOf(ContinueOrder))
-                HomeRowKind.UpNext -> remote.api.onDeck(page = 0, size)
+                HomeRowKind.Continue -> remote.api.books(
+                    remote.url,
+                    continueSearch(),
+                    page = 0,
+                    size,
+                    listOf(ContinueOrder),
+                )
+                HomeRowKind.UpNext -> remote.api.onDeck(remote.url, page = 0, size)
                 HomeRowKind.RecentlyAdded -> remote.api.books(
+                    remote.url,
                     bookSearch(BookListRequest()),
                     page = 0,
                     size,
@@ -237,9 +259,17 @@ internal class KomgaLibrary(
         if (text.isBlank()) return ApiResult.Success(SearchResults(text))
         return call { remote ->
             coroutineScope {
-                val series = async { remote.api.series(seriesSearch(text), page = 0, SearchSectionSize, emptyList()) }
+                val series = async {
+                    remote.api.series(remote.url, seriesSearch(text), page = 0, SearchSectionSize, emptyList())
+                }
                 val books = async {
-                    remote.api.books(bookSearch(BookListRequest(text = text)), page = 0, SearchSectionSize, emptyList())
+                    remote.api.books(
+                        remote.url,
+                        bookSearch(BookListRequest(text = text)),
+                        page = 0,
+                        SearchSectionSize,
+                        emptyList(),
+                    )
                 }
                 val seriesDto = series.await()
                 val booksDto = books.await()
@@ -262,10 +292,10 @@ internal class KomgaLibrary(
     override suspend fun genres(): ApiResult<List<Genre>> = call { remote ->
         val collator = localeCollator()
         val names = try {
-            remote.api.genres().content
-        } catch (exception: HttpException) {
-            if (exception.code() != HttpNotFound) throw exception
-            remote.api.genresV1()
+            remote.api.genres(remote.url).content
+        } catch (exception: KomgaHttpException) {
+            if (exception.code != HttpNotFound) throw exception
+            remote.api.genresV1(remote.url)
         }
         names
             .map { it.trim() }
