@@ -63,7 +63,7 @@ internal class ReadingTraces(private val device: ProfileView) : Traces {
         searches().record("mars")
         comics().setDirection(series, Direction.RightToLeft)
         // A page of an album seen in the comics reader, where its store keeps them.
-        val cache = device.profile<ProfileDataOnDevice>().profileFolders().cache
+        val cache = device.profile<ProfileDataOnDevice>().profileFolders().cache.toFile()
         File(cache, "comics/31-v1/0").apply { parentFile?.mkdirs() }.writeText("page")
         val covers = covers()
         checkNotNull(covers.openEditor(CoverKey)).apply {

@@ -15,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import okio.Path.Companion.toOkioPath
 
 /**
  * A device of its own inside the test's: its files and its cache under [root], so that a test has several,
@@ -56,8 +57,8 @@ internal class MigrationStart(device: Context, cipher: TokenCipher, reached: (St
 
     val migration = ProfileMigration(
         device,
-        registry.adoption(device.preferencesDataStoreFile("session"), registryFile),
-        ProfileRoots(device.filesDir, device.cacheDir),
+        registry.adoption(device.preferencesDataStoreFile("session").toOkioPath(), registryFile.toOkioPath()),
+        ProfileRoots(device.filesDir.toOkioPath(), device.cacheDir.toOkioPath()),
         reached,
     )
 

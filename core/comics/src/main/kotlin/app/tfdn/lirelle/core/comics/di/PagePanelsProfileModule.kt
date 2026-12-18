@@ -26,7 +26,7 @@ internal object PagePanelsProfileModule {
      */
     @Provides
     @ProfileScoped
-    fun zoneStore(folders: ProfileFolders): ZoneStore = ZoneStore(File(folders.cache, ComicsFiles.Panels))
+    fun zoneStore(folders: ProfileFolders): ZoneStore = ZoneStore(File(folders.cache.toFile(), ComicsFiles.Panels))
 
     /**
      * A reader open when the profile closes may still be cutting a page: its zones are not to make the

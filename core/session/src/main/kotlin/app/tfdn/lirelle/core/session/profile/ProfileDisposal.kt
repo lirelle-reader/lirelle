@@ -1,12 +1,12 @@
 package app.tfdn.lirelle.core.session.profile
 
 import app.tfdn.lirelle.core.session.ProfileStore
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import okio.IOException
 
 /**
  * How long a closer, and then what a profile was still doing, is waited for before the closing goes on

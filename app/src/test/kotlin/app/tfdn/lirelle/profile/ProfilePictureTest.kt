@@ -130,7 +130,8 @@ class ProfilePictureTest {
         return checkNotNull(device.data.openProfiles().current.value).profileId
     }
 
-    private suspend fun kept(profileId: String) = avatars.picture(profileId).first()?.readBytes()?.toList()
+    private suspend fun kept(profileId: String) =
+        avatars.picture(profileId).first()?.path?.toFile()?.readBytes()?.toList()
 
     @Test
     fun `the open profile fetches its picture as its account, from its own server only`(): Unit = runBlocking {

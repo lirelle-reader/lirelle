@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -27,8 +28,10 @@ class ProfileGraphsPicturesTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val roots by lazy { ProfileRoots(folder.newFolder("files"), folder.newFolder("cache")) }
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars"), Dispatchers.Unconfined) }
+    private val roots by lazy {
+        ProfileRoots(folder.newFolder("files").toOkioPath(), folder.newFolder("cache").toOkioPath())
+    }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath(), Dispatchers.Unconfined) }
 
     private class Built(val session: ProfileSession, val scope: CoroutineScope) : ProfileComponent
 

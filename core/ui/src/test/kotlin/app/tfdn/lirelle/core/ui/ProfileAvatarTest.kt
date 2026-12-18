@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.session.profile.FileProfileAvatars
+import app.tfdn.lirelle.core.session.profile.KeptPicture
 import coil3.EventListener
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -45,6 +46,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -91,7 +93,7 @@ class ProfileAvatarTest {
     private var fontScale by mutableStateOf(1f)
     private lateinit var scheme: ColorScheme
 
-    private fun model(seed: String, picture: File? = null, signInNeeded: Boolean = false) =
+    private fun model(seed: String, picture: KeptPicture? = null, signInNeeded: Boolean = false) =
         ProfileAvatarModel(seed, initial = "C", kindLetter = "B", Badge, BadgeLetter, picture, signInNeeded)
 
     /** A profile id that gets the colour [colour] of the six. */
@@ -154,8 +156,8 @@ class ProfileAvatarTest {
 
     private fun PixelMap.centre() = this[width / 2, height / 2]
 
-    private fun pictureFile(name: String, colour: Color): File =
-        File(folder.root, name).apply { writeBytes(png(colour)) }
+    private fun pictureFile(name: String, colour: Color): KeptPicture =
+        KeptPicture(File(folder.root, name).apply { writeBytes(png(colour)) }.toOkioPath())
 
     private fun png(colour: Color): ByteArray {
         val bitmap = Bitmap.createBitmap(PictureSide, PictureSide, Bitmap.Config.ARGB_8888)
@@ -232,7 +234,10 @@ class ProfileAvatarTest {
 
     @Test
     fun `a picture that cannot be read leaves the initial`() = countingFailedLoads { failed ->
-        model = model(seedOf(colour = 0), File(folder.root, "broken").apply { writeText("not a picture") })
+        model = model(
+            seedOf(colour = 0),
+            KeptPicture(File(folder.root, "broken").apply { writeText("not a picture") }.toOkioPath()),
+        )
         show()
 
         // Until the load has failed, the initial is there anyway: only then does the avatar say what it does of it.
@@ -245,7 +250,7 @@ class ProfileAvatarTest {
 
     @Test
     fun `a picture that replaced another at the same place is the one drawn`(): Unit = runBlocking {
-        val kept = FileProfileAvatars(folder.newFolder("avatars"))
+        val kept = FileProfileAvatars(folder.newFolder("avatars").toOkioPath())
         kept.keep("p0", "/avatar?v=1", png(PictureColor))
         model = model("p0", kept.picture("p0").first())
         show()

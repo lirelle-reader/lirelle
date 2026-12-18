@@ -48,7 +48,7 @@ internal object ComicStoreProfileModule {
      */
     @Provides
     @ComicsDirectory
-    fun directory(folders: ProfileFolders): File = File(folders.cache, ComicsFiles.Pages)
+    fun directory(folders: ProfileFolders): File = File(folders.cache.toFile(), ComicsFiles.Pages)
 
     @Provides
     @ProfileScoped

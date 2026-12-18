@@ -40,6 +40,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -114,7 +115,7 @@ class ProfileButtonNavigationTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val store = ListedProfiles(profile("p0", "camille"), profile("p1", "sacha"))
     private val viewModel by lazy {
-        ProfilesSwitcherViewModel(store, FileProfileAvatars(folder.newFolder()), context)
+        ProfilesSwitcherViewModel(store, FileProfileAvatars(folder.newFolder().toOkioPath()), context)
     }
     private var added = 0
     private val entrances = ProfileEntrances(addProfile = { added++ }, signInAgain = {})

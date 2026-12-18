@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -21,8 +22,10 @@ class ProfileGraphFactoryTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val roots by lazy { ProfileRoots(folder.newFolder("files"), folder.newFolder("cache")) }
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars"), Dispatchers.Unconfined) }
+    private val roots by lazy {
+        ProfileRoots(folder.newFolder("files").toOkioPath(), folder.newFolder("cache").toOkioPath())
+    }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath(), Dispatchers.Unconfined) }
     private val started = mutableListOf<CoroutineScope>()
     private val closed = mutableListOf<String>()
 
@@ -53,7 +56,7 @@ class ProfileGraphFactoryTest {
     /** The objects of [profile], of the current format: there is nothing to start again, it always opens. */
     private suspend fun ProfileGraphFactory.opened(profile: Profile) = checkNotNull(open(profile))
 
-    private fun foldersExist(id: String) = roots.of(id).let { it.files.exists() && it.cache.exists() }
+    private fun foldersExist(id: String) = roots.of(id).let { it.files.toFile().exists() && it.cache.toFile().exists() }
 
     /** A registry that lists two ready profiles, p0 and p1 the current one: what several profiles will leave. */
     private suspend fun twoListed() = FakeRegistry(

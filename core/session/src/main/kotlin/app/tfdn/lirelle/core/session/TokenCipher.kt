@@ -3,7 +3,6 @@ package app.tfdn.lirelle.core.session
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import kotlin.io.encoding.Base64
@@ -12,6 +11,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import okio.IOException
 
 interface TokenCipher {
     fun encrypt(plainText: String): String

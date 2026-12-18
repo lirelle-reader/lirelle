@@ -42,9 +42,9 @@ internal fun MovedPlace.old(context: Context): File = when (root) {
 
 /** Where the profile of [folders] keeps it. */
 internal fun MovedPlace.new(folders: ProfileFolders): File = when (root) {
-    OldRoot.Preferences -> folders.dataStore(name)
-    OldRoot.Files -> File(folders.files, name)
-    OldRoot.Cache -> File(folders.cache, name)
+    OldRoot.Preferences -> folders.dataStore(name).toFile()
+    OldRoot.Files -> File(folders.files.toFile(), name)
+    OldRoot.Cache -> File(folders.cache.toFile(), name)
 }
 
 /**
@@ -121,8 +121,8 @@ internal fun discard(place: MovedPlace, context: Context, roots: ProfileRoots) {
     val old = place.old(context)
     when (place.root) {
         OldRoot.Preferences -> delete(old)
-        OldRoot.Files -> setAside(old, OldFiles, roots::asideOfFiles)
-        OldRoot.Cache -> setAside(old, OldCache, roots::aside)
+        OldRoot.Files -> setAside(old, OldFiles) { roots.asideOfFiles(it).toFile() }
+        OldRoot.Cache -> setAside(old, OldCache) { roots.aside(it).toFile() }
     }
 }
 
@@ -137,7 +137,7 @@ internal fun discard(place: MovedPlace, context: Context, roots: ProfileRoots) {
  * @throws IOException when it could neither be renamed nor, the slow way, deleted.
  */
 internal fun setOldAudioCacheAside(context: Context, roots: ProfileRoots) {
-    setAside(File(context.cacheDir, ListeningFiles.Cache), OldAudio, roots::aside)
+    setAside(File(context.cacheDir, ListeningFiles.Cache), OldAudio) { roots.aside(it).toFile() }
 }
 
 /** The index of the old audio cache, which names what was listened to: Media3's database of before. */

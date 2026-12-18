@@ -185,7 +185,9 @@ class ProfileIsolationTest {
 
         profiles.close(closing)
 
-        until("the folders of the closed profile are deleted") { !gone.files.exists() && !gone.cache.exists() }
+        until("the folders of the closed profile are deleted") {
+            !gone.files.toFile().exists() && !gone.cache.toFile().exists()
+        }
         traces(second).forEach { it.assertLeft() }
         second.profile<ReaderCoreProfileEntry>().readingPositionStore().put(place("after"))
         assertThat(second.profile<ReaderCoreProfileEntry>().readingPositionStore().get(OwnFile)?.cfi)
@@ -206,13 +208,13 @@ class ProfileIsolationTest {
             val gone = first.folders
             // It sleeps from here on, whole in its folders, as a profile the app has left.
             profiles.close(first)
-            assertThat(gone.files.exists()).isTrue()
+            assertThat(gone.files.toFile().exists()).isTrue()
             val shown = device.data.openProfiles().current.value
 
             assertThat(device.data.profileStore().removeSleeping(first.id)).isTrue()
 
             until("the folders of the sleeping profile are deleted and its record dropped") {
-                !gone.files.exists() && !gone.cache.exists() && device.listed() == setOf(second.id)
+                !gone.files.toFile().exists() && !gone.cache.toFile().exists() && device.listed() == setOf(second.id)
             }
             assertThat(device.data.openProfiles().current.value).isSameInstanceAs(shown)
             assertThat(device.data.openProfiles().shown.value.profileId).isEqualTo(second.id)
@@ -288,7 +290,7 @@ class ProfileIsolationTest {
             assertThat(device.data.profileStore().profile(SecondProfile)).isNotNull()
             assertThat(device.data.profileStore().profile(FirstProfile)).isNotNull()
             assertThat(device.data.profileStore().beingRemoved()).isEmpty()
-            assertWithMessage("the folders of the profile left").that(kept.files.exists()).isTrue()
+            assertWithMessage("the folders of the profile left").that(kept.files.toFile().exists()).isTrue()
             assertThat(device.data.profileStore().profiles.value.map { it.id })
                 .containsExactly(third.id, SecondProfile, FirstProfile).inOrder()
             listOf(ReadingTraces(third), ListeningTraces(third)).forEach { it.assertNone() }

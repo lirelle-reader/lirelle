@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -180,18 +181,21 @@ class LibraryChoiceTest {
 
     @Test
     fun `the choice is kept in the profile's folder, and is gone with it`() = runBlocking<Unit> {
-        val folders = ProfileFolders(File(folder.root, "files/p1"), File(folder.root, "cache/p1"))
+        val folders = ProfileFolders(
+            File(folder.root, "files/p1").toOkioPath(),
+            File(folder.root, "cache/p1").toOkioPath(),
+        )
         val life = CoroutineScope(SupervisorJob()).also { scopes += it }
         val choice = LibraryProfileModule.libraryChoice(folders, life)
         choice.libraries(listOf(novels, comics))
         choice.choose(comics)
-        val kept = folders.dataStore(LibraryFiles.Choice)
+        val kept = folders.dataStore(LibraryFiles.Choice).toFile()
         assertThat(kept.isFile).isTrue()
-        assertThat(kept.startsWith(folders.files)).isTrue()
+        assertThat(kept.startsWith(folders.files.toFile())).isTrue()
 
         // The profile is removed: closed, then its folder deleted.
         closeAll()
-        assertThat(folders.files.deleteRecursively()).isTrue()
+        assertThat(folders.files.toFile().deleteRecursively()).isTrue()
 
         val again = LibraryProfileModule.libraryChoice(folders, CoroutineScope(SupervisorJob()).also { scopes += it })
         assertThat(again.state.first()).isEqualTo(LibraryChoiceState())

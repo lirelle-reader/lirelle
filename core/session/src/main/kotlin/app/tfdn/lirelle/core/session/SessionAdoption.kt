@@ -4,14 +4,15 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 
 /**
  * A profile the migration is still filling. Its id names its folders; its server and user say whose the old
@@ -45,16 +46,17 @@ internal fun StoredRegistry.moving(): MovingProfile? = profiles.firstOrNull { it
  * that exists beside the old file, without such a profile, has nothing left to do but [finish].
  */
 class SessionAdoption internal constructor(
-    private val sessionFile: File,
-    private val registryFile: File,
+    private val sessionFile: Path,
+    private val registryFile: Path,
     private val ledger: ProfileLedger,
     private val newId: () -> String,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
     /** Whether the old file is still there: a migration has to start, or to end. */
-    fun due(): Boolean = sessionFile.exists()
+    fun due(): Boolean = fileSystem.exists(sessionFile)
 
     /** Whether the old session was taken already, by an earlier start. */
-    fun started(): Boolean = registryFile.exists()
+    fun started(): Boolean = fileSystem.exists(registryFile)
 
     /**
      * The profile an earlier start left being moved in; null when it left none.
@@ -80,7 +82,7 @@ class SessionAdoption internal constructor(
     suspend fun read(): OldSession {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
-            val stored = PreferenceDataStoreFactory.create(
+            val stored = PreferenceDataStoreFactory.createWithPath(
                 corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
                 scope = scope,
             ) { sessionFile }.data.first()
@@ -118,9 +120,24 @@ class SessionAdoption internal constructor(
      */
     fun finish() {
         val scratch = "${sessionFile.name}."
-        sessionFile.parentFile?.listFiles { sibling -> sibling.name.startsWith(scratch) }
-            ?.forEach { it.deleteRecursively() }
-        if (sessionFile.exists() && !sessionFile.delete()) throw IOException("The old session file is still there")
+        sessionFile.parent?.let(fileSystem::listOrNull)
+            .orEmpty()
+            .filter { it.name.startsWith(scratch) }
+            .forEach { sibling ->
+                try {
+                    fileSystem.deleteRecursively(sibling, mustExist = false)
+                } catch (_: IOException) {
+                    // Best-effort cleanup for scratch files.
+                }
+            }
+        if (fileSystem.exists(sessionFile)) {
+            try {
+                fileSystem.delete(sessionFile, mustExist = false)
+            } catch (_: IOException) {
+                // Checked right below.
+            }
+            if (fileSystem.exists(sessionFile)) throw IOException("The old session file is still there")
+        }
     }
 
     private companion object {

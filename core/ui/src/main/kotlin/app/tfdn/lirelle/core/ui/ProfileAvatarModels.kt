@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.ui
 import androidx.compose.ui.graphics.Color
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ServerKind
-import java.io.File
+import app.tfdn.lirelle.core.session.profile.KeptPicture
 
 /** Shown for an account whose username is empty: an avatar always has an initial. */
 private const val NoInitial = "?"
@@ -13,7 +13,7 @@ private const val NoInitial = "?"
  * account, if any. Apart from the avatar itself, which knows nothing of the registry: whoever lists profiles
  * — the profile button, the list, the Profiles page, the sign-in bar — maps them here, the same way.
  */
-fun Profile.avatarModel(picture: File?): ProfileAvatarModel =
+fun Profile.avatarModel(picture: KeptPicture?): ProfileAvatarModel =
     profileAvatarModel(id, initialOf(session.user.username), kind, picture, signInNeeded)
 
 /**
@@ -24,7 +24,7 @@ fun profileAvatarModel(
     seed: String,
     initial: String,
     kind: ServerKind,
-    picture: File?,
+    picture: KeptPicture?,
     signInNeeded: Boolean,
 ): ProfileAvatarModel = ProfileAvatarModel(
     seed = seed,

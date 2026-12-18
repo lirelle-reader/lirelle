@@ -50,7 +50,7 @@ internal object DownloadsStoreModule {
     @Provides
     @ProfileScoped
     fun downloadFiles(folders: ProfileFolders): DownloadFiles =
-        DownloadFiles(File(folders.files, DownloadsFiles.Folder))
+        DownloadFiles(File(folders.files.toFile(), DownloadsFiles.Folder))
 
     /**
      * A download, or a book's page kept beside it, may end a moment after the profile: once it has closed no

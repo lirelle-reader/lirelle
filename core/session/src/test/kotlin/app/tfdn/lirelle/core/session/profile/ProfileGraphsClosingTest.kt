@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import okio.Path.Companion.toOkioPath
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,8 +42,10 @@ class ProfileGraphsClosingTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val roots by lazy { ProfileRoots(folder.newFolder("files"), folder.newFolder("cache")) }
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars"), Dispatchers.Unconfined) }
+    private val roots by lazy {
+        ProfileRoots(folder.newFolder("files").toOkioPath(), folder.newFolder("cache").toOkioPath())
+    }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath(), Dispatchers.Unconfined) }
 
     private val events = mutableListOf<String>()
     private val warnings = mutableListOf<String>()
@@ -78,11 +81,11 @@ class ProfileGraphsClosingTest {
         registry,
     )
 
-    private fun foldersExist(id: String) = roots.of(id).let { it.files.exists() || it.cache.exists() }
+    private fun foldersExist(id: String) = roots.of(id).let { it.files.toFile().exists() || it.cache.toFile().exists() }
 
     /** Makes the folders of [id] impossible to delete, until the returned function is called. */
     private fun stick(id: String): () -> Unit {
-        val files = roots.of(id).files.apply { mkdirs() }
+        val files = roots.of(id).files.toFile().apply { mkdirs() }
         File(files, "kept").writeText("kept")
         // Whoever runs the tests as root deletes it all the same: nothing can be told then.
         assumeTrue(files.setWritable(false) && !files.canWrite())
@@ -232,8 +235,8 @@ class ProfileGraphsClosingTest {
         val registry = FakeRegistry(leftBeingRemoved = listOf("full", "gone"))
         // The registry's file cannot be written: no room left on the device.
         registry.onForget = { if (it == "full") throw IOException("No space left on device") }
-        roots.of("full").cache.mkdirs()
-        roots.of("gone").cache.mkdirs()
+        roots.of("full").cache.toFile().mkdirs()
+        roots.of("gone").cache.toFile().mkdirs()
 
         graphs(registry).open(backgroundScope)
 
@@ -247,7 +250,7 @@ class ProfileGraphsClosingTest {
         UnconfinedTestDispatcher(),
     ) {
         val registry = FakeRegistry(leftBeingRemoved = listOf("stuck", "gone"))
-        roots.of("gone").cache.mkdirs()
+        roots.of("gone").cache.toFile().mkdirs()
         val unstick = stick("stuck")
 
         graphs(registry).open(backgroundScope)

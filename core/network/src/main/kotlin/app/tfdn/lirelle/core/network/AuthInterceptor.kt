@@ -1,6 +1,5 @@
 package app.tfdn.lirelle.core.network
 
-import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ProtocolException
 import kotlinx.coroutines.runBlocking
@@ -12,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
+import okio.IOException
 
 private const val Unauthorized = 401
 

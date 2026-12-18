@@ -18,6 +18,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -40,7 +41,9 @@ class ClosedProfileReadingTest {
     private val session =
         ReadingSessionReport("s-1", at, (at + 600.seconds), 540, 3.5, 16.0)
 
-    private val folders by lazy { ProfileFolders(File(folder.root, "files/p1"), File(folder.root, "cache/p1")) }
+    private val folders by lazy {
+        ProfileFolders(File(folder.root, "files/p1").toOkioPath(), File(folder.root, "cache/p1").toOkioPath())
+    }
     private val life = CoroutineScope(SupervisorJob())
     private val dataStore by lazy { folders.newDataStore("reading", life) }
 
@@ -50,9 +53,9 @@ class ClosedProfileReadingTest {
 
     /** The profile closes, then is removed: its folder is deleted. */
     private suspend fun closeAndRemove() {
-        assertThat(folders.dataStore("reading").isFile).isTrue()
+        assertThat(folders.dataStore("reading").toFile().isFile).isTrue()
         life.coroutineContext.job.cancelAndJoin()
-        assertThat(folders.files.deleteRecursively()).isTrue()
+        assertThat(folders.files.toFile().deleteRecursively()).isTrue()
     }
 
     /** Each of [writes] in the scope that outlives the screen, one after the other. */
@@ -80,7 +83,7 @@ class ClosedProfileReadingTest {
             )
 
             assertThat(failures).isEmpty()
-            assertThat(folders.files.exists()).isFalse()
+            assertThat(folders.files.toFile().exists()).isFalse()
         }
 
     @Test
@@ -98,6 +101,6 @@ class ClosedProfileReadingTest {
             )
 
             assertThat(failures).isEmpty()
-            assertThat(folders.files.exists()).isFalse()
+            assertThat(folders.files.toFile().exists()).isFalse()
         }
 }

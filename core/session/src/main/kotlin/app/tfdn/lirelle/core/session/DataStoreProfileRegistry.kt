@@ -2,8 +2,9 @@ package app.tfdn.lirelle.core.session
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import java.io.File
 import kotlinx.coroutines.flow.StateFlow
+import okio.FileSystem
+import okio.Path
 
 /**
  * The profiles of this device, kept in DataStore, and the session of the current one: for the rest of the
@@ -79,7 +80,8 @@ class DataStoreProfileRegistry private constructor(
      * @param sessionFile where that installation kept its one session.
      * @param registryFile this registry's own file: once it exists, the old session has been taken.
      */
-    fun adoption(sessionFile: File, registryFile: File) = SessionAdoption(sessionFile, registryFile, ledger, newId)
+    fun adoption(sessionFile: Path, registryFile: Path, fileSystem: FileSystem = FileSystem.SYSTEM) =
+        SessionAdoption(sessionFile, registryFile, ledger, newId, fileSystem)
 }
 
 /** What the registry lists beside the profiles that may be opened, as the file has it. */

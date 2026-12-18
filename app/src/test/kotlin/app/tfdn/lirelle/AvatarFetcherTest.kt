@@ -28,6 +28,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okio.Buffer
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -75,7 +76,7 @@ class AvatarFetcherTest {
     private val elsewhere = MockWebServer()
     private val life = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val device = MutableStateFlow(NetworkState(online = true, unmetered = true))
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars")) }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath()) }
     private lateinit var session: TestProfileSession
     private lateinit var fetcher: AvatarFetcher
 
@@ -123,7 +124,7 @@ class AvatarFetcherTest {
     private suspend fun follow(avatarUrl: String?, online: Boolean = true) =
         fetcher.follow(session(avatarUrl), online)
 
-    private suspend fun keptBytes() = avatars.picture(Me).first()?.readBytes()?.toList()
+    private suspend fun keptBytes() = avatars.picture(Me).first()?.path?.toFile()?.readBytes()?.toList()
 
     @Test
     fun `the picture is fetched from the profile's server and kept`(): Unit = runBlocking {

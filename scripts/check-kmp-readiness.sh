@@ -85,6 +85,15 @@ check_absent_excluding_platform "ConcurrentHashMap/CopyOnWriteArrayList/Collecti
 check_absent_excluding_platform "MessageDigest/SecureRandom -> use core.ids.platform.PlatformCrypto" '^import java\.security\.(MessageDigest|SecureRandom)\b' "${kmp_core_and_source_dirs[@]}"
 check_absent_excluding_platform "Collator/Normalizer/NumberFormat/Locale -> use core.ids.platform.PlatformText or stdlib" '^import java\.(text\.(Collator|Normalizer|NumberFormat)|util\.Locale)\b' "${kmp_core_and_source_dirs[@]}"
 
+# Lot 1B-1: Okio file I/O migrated in core:session and core:network.
+okio_migrated_dirs=(
+  core/session/src/main
+  core/network/src/main
+)
+
+check_absent "java.io.File / java.nio.file.* -> use okio.Path / okio.FileSystem" '^import java\.(io\.File\b|nio\.file\.)' "${okio_migrated_dirs[@]}"
+check_absent "java.io.IOException -> use okio.IOException" '^import java\.io\.IOException\b' "${okio_migrated_dirs[@]}"
+
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi

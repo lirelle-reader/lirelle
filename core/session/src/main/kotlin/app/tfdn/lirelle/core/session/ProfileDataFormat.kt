@@ -22,7 +22,7 @@ interface ProfileDataFormats {
      * The folders of the profile [id] were emptied: from now on they hold data of the current format. Nothing
      * else of the profile changes, and nothing at all when it is gone, or already of the current format.
      *
-     * @throws java.io.IOException when the registry's file could not be written: the profile is then still of
+     * @throws okio.IOException when the registry's file could not be written: the profile is then still of
      *   its older format, and must not be opened at this start.
      */
     suspend fun dataStartedAgain(id: String)

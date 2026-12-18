@@ -78,8 +78,8 @@ class ProfileGraphFactory internal constructor(
         val failed = CoroutineExceptionHandler { _, failure -> making.warn("A job of a profile failed", failure) }
         val scope = CoroutineScope(SupervisorJob() + making.graph + failed)
         val folders = roots.of(profile.id).also {
-            it.files.mkdirs()
-            it.cache.mkdirs()
+            it.fileSystem.createDirectories(it.files)
+            it.fileSystem.createDirectories(it.cache)
         }
         val component = making.build(StoreProfileSession(profile, store, scope), folders, scope)
         making.lifeOf(component).starters().forEach { it.start(scope) }

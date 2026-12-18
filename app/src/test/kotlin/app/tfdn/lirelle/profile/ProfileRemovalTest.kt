@@ -73,7 +73,7 @@ class ProfileRemovalTest {
             avatars.keep(FirstProfile, PictureAddress, PictureBytes)
             val shown = device.switchesTo(SecondProfile)
             ReadingTraces(shown).leave()
-            assertThat(gone.files.exists() && gone.cache.exists()).isTrue()
+            assertThat(gone.files.toFile().exists() && gone.cache.toFile().exists()).isTrue()
             assertThat(avatars.picture(FirstProfile).first()).isNotNull()
             val positions = shown.profile<ReaderCoreProfileEntry>().readingPositionStore()
 
@@ -82,8 +82,8 @@ class ProfileRemovalTest {
             assertThat(store.removeSleeping(FirstProfile)).isTrue()
 
             until("the folders and the picture of the sleeping profile are deleted, and its record dropped") {
-                !gone.files.exists() && !gone.cache.exists() && device.listed() == setOf(SecondProfile) &&
-                    avatars.keptFor(FirstProfile) == null
+                !gone.files.toFile().exists() && !gone.cache.toFile().exists() &&
+                    device.listed() == setOf(SecondProfile) && avatars.keptFor(FirstProfile) == null
             }
             assertThat(avatars.picture(FirstProfile).first()).isNull()
             assertThat(store.profiles.value.map { it.id }).containsExactly(SecondProfile)
@@ -112,7 +112,8 @@ class ProfileRemovalTest {
 
             device.shows(FirstProfile)
             until("what the removed profile kept is deleted, and its record dropped") {
-                !left.files.exists() && !left.cache.exists() && device.listed() == setOf(FirstProfile)
+                !left.files.toFile().exists() && !left.cache.toFile().exists() &&
+                    device.listed() == setOf(FirstProfile)
             }
             // The screens are recorded by their own collector, which may still be on its way to the last one.
             until("the other profile is recorded as shown") { told.lastOrNull() == "profile $FirstProfile" }

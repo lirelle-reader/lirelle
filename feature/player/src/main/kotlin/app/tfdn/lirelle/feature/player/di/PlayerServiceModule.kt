@@ -89,7 +89,8 @@ internal object PlayerServiceModule {
      * folder: there is nothing to read first, even in a process that has just started for the button.
      */
     @Provides
-    fun lastBookMark(folders: ProfileFolders): LastBookMark = LastBookMark(File(folders.files, LastBookFiles.Mark))
+    fun lastBookMark(folders: ProfileFolders): LastBookMark =
+        LastBookMark(File(folders.files.toFile(), LastBookFiles.Mark))
 
     /** A file of its own: one store for the profile, as a DataStore's file is opened once. */
     @Provides

@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -36,8 +37,10 @@ class ProfileGraphsSwitchTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val roots by lazy { ProfileRoots(folder.newFolder("files"), folder.newFolder("cache")) }
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars"), Dispatchers.Unconfined) }
+    private val roots by lazy {
+        ProfileRoots(folder.newFolder("files").toOkioPath(), folder.newFolder("cache").toOkioPath())
+    }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath(), Dispatchers.Unconfined) }
 
     /** What happened, in order. */
     private val events = mutableListOf<String>()
@@ -78,7 +81,7 @@ class ProfileGraphsSwitchTest {
     /** What the screens are told, in a few words: the wait of a change of profile is not any other wait. */
     private fun ShownSession.told() = if (switching) "switching" else "${state.name()} $profileId"
 
-    private fun foldersExist(id: String) = roots.of(id).let { it.files.exists() || it.cache.exists() }
+    private fun foldersExist(id: String) = roots.of(id).let { it.files.toFile().exists() || it.cache.toFile().exists() }
 
     /** Three profiles on the device: p7 is the current one, p8 and p9 sleep. */
     private fun three() = FakeRegistry(
@@ -109,7 +112,7 @@ class ProfileGraphsSwitchTest {
         assertThat(graphs.current.value?.profileId).isEqualTo("p8")
         // The profile left is kept whole: it sleeps.
         assertThat(registry.profile("p7")).isNotNull()
-        assertThat(roots.of("p7").files.isDirectory).isTrue()
+        assertThat(roots.of("p7").files.toFile().isDirectory).isTrue()
     }
 
     @Test
@@ -260,8 +263,8 @@ class ProfileGraphsSwitchTest {
     fun `a sleeping profile removed loses its folders and its record at once, and the open one is untouched`() =
         runTest(UnconfinedTestDispatcher()) {
             val registry = three()
-            roots.of("p8").files.resolve("datastore").mkdirs()
-            roots.of("p8").cache.mkdirs()
+            roots.of("p8").files.toFile().resolve("datastore").mkdirs()
+            roots.of("p8").cache.toFile().mkdirs()
             val graphs = graphs(registry, io = StandardTestDispatcher(testScheduler))
             graphs.open(backgroundScope)
             runCurrent()
@@ -282,7 +285,7 @@ class ProfileGraphsSwitchTest {
             assertThat(built).hasSize(1)
             assertThat(started).isEqualTo(1)
             assertThat(built.single().scope.isActive).isTrue()
-            assertThat(roots.of("p7").files.isDirectory).isTrue()
+            assertThat(roots.of("p7").files.toFile().isDirectory).isTrue()
             assertThat(seen).containsExactly("SignedIn p7")
             // Still usable: its session takes a renewal.
             val renewed = credential(access = "access-renewed")

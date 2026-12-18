@@ -26,10 +26,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import java.io.File
 import kotlin.uuid.Uuid
 import javax.inject.Qualifier
 import javax.inject.Singleton
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 
 /** Long enough that two profiles of one device never draw the same; the registry draws again if they do. */
 private const val ProfileIdLength = 8
@@ -51,10 +52,10 @@ internal object SessionModule {
     @Singleton
     @SessionDataStore
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(
+        PreferenceDataStoreFactory.createWithPath(
             // A file that cannot be parsed is replaced: the user signs in again instead of crashing at every start.
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-        ) { context.preferencesDataStoreFile(RegistryFile) }
+        ) { context.preferencesDataStoreFile(RegistryFile).toOkioPath() }
 
     @Provides
     @Singleton
@@ -79,30 +80,34 @@ internal object SessionModule {
 
     @Provides
     @Singleton
-    fun profileRoots(@ApplicationContext context: Context): ProfileRoots =
-        ProfileRoots(context.filesDir, context.cacheDir)
+    fun profileRoots(@ApplicationContext context: Context, fileSystem: FileSystem): ProfileRoots =
+        ProfileRoots(context.filesDir.toOkioPath(), context.cacheDir.toOkioPath(), fileSystem)
 
     /** The accounts' pictures: the device's, beside the registry, so that a sleeping profile's can be shown. */
     @Provides
     @Singleton
-    fun profileAvatars(@ApplicationContext context: Context): ProfileAvatars =
-        FileProfileAvatars(File(context.filesDir, AvatarsFolder))
+    fun profileAvatars(@ApplicationContext context: Context, fileSystem: FileSystem): ProfileAvatars =
+        FileProfileAvatars(context.filesDir.toOkioPath() / AvatarsFolder, fileSystem = fileSystem)
 
     @Provides
     fun openProfiles(graphs: ProfileGraphs): OpenProfiles = graphs
 
     /** For the migration of an installation from before the profiles, whose one session was in `session`. */
     @Provides
-    fun sessionAdoption(@ApplicationContext context: Context, registry: DataStoreProfileRegistry): SessionAdoption =
-        registry.adoption(
-            sessionFile = context.preferencesDataStoreFile(OldSessionFile),
-            registryFile = context.preferencesDataStoreFile(RegistryFile),
-        )
+    fun sessionAdoption(
+        @ApplicationContext context: Context,
+        registry: DataStoreProfileRegistry,
+        fileSystem: FileSystem,
+    ): SessionAdoption = registry.adoption(
+        sessionFile = context.preferencesDataStoreFile(OldSessionFile).toOkioPath(),
+        registryFile = context.preferencesDataStoreFile(RegistryFile).toOkioPath(),
+        fileSystem = fileSystem,
+    )
 }
 
 /**
- * The registry seen as what is told of the format of a profile's data by whoever opens the profile. Apart from
- * [SessionModule], which has as many providers as one object should.
+ * The registry seen as what is told of the format of a profile's data by whoever opens the profile, and the
+ * device's file system. Apart from [SessionModule], which has as many providers as one object should.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -110,4 +115,8 @@ internal object ProfileFormatsModule {
 
     @Provides
     fun profileDataFormats(registry: DataStoreProfileRegistry): ProfileDataFormats = registry
+
+    @Provides
+    @Singleton
+    fun fileSystem(): FileSystem = FileSystem.SYSTEM
 }

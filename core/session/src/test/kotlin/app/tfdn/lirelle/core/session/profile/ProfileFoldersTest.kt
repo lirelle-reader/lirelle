@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -25,19 +26,23 @@ class ProfileFoldersTest {
 
     private val files by lazy { folder.newFolder("files") }
     private val cache by lazy { folder.newFolder("cache") }
-    private val roots by lazy { ProfileRoots(files, cache) }
+    private val roots by lazy { ProfileRoots(files.toOkioPath(), cache.toOkioPath()) }
     private val key = stringPreferencesKey("recent")
 
     @Test
     fun `a profile lives under profiles and its id, in the files and in the cache`() {
-        assertThat(roots.of("ab12cd34"))
-            .isEqualTo(ProfileFolders(File(files, "profiles/ab12cd34"), File(cache, "profiles/ab12cd34")))
+        assertThat(roots.of("ab12cd34")).isEqualTo(
+            ProfileFolders(
+                File(files, "profiles/ab12cd34").toOkioPath(),
+                File(cache, "profiles/ab12cd34").toOkioPath(),
+            ),
+        )
     }
 
     @Test
     fun `a store keeps its name inside the profile's files`() {
         assertThat(roots.of("p1").dataStore("searches"))
-            .isEqualTo(File(files, "profiles/p1/datastore/searches.preferences_pb"))
+            .isEqualTo(File(files, "profiles/p1/datastore/searches.preferences_pb").toOkioPath())
     }
 
     @Test
@@ -47,8 +52,8 @@ class ProfileFoldersTest {
 
     @Test
     fun `a profile is present when it has a folder in either root`() {
-        roots.of("kept").files.mkdirs()
-        roots.of("made-again").cache.mkdirs()
+        roots.of("kept").files.toFile().mkdirs()
+        roots.of("made-again").cache.toFile().mkdirs()
 
         assertThat(roots.present()).containsExactly("kept", "made-again")
     }
@@ -56,14 +61,14 @@ class ProfileFoldersTest {
     @Test
     fun `deleting a profile takes both its folders and what they hold, and no other's`() {
         val gone = roots.of("gone")
-        File(gone.files, "downloads/7").apply { parentFile?.mkdirs() }.writeText("book")
-        File(gone.cache, "covers/7").apply { parentFile?.mkdirs() }.writeText("cover")
-        roots.of("stays").files.mkdirs()
+        File(gone.files.toFile(), "downloads/7").apply { parentFile?.mkdirs() }.writeText("book")
+        File(gone.cache.toFile(), "covers/7").apply { parentFile?.mkdirs() }.writeText("cover")
+        roots.of("stays").files.toFile().mkdirs()
 
         roots.delete("gone")
 
-        assertThat(gone.files.exists()).isFalse()
-        assertThat(gone.cache.exists()).isFalse()
+        assertThat(gone.files.toFile().exists()).isFalse()
+        assertThat(gone.cache.toFile().exists()).isFalse()
         assertThat(roots.present()).containsExactly("stays")
     }
 

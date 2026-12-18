@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -46,7 +47,7 @@ class ProfilesPageViewModelTest {
 
     /** A view model whose state is followed, as the page follows it, for the length of the test. */
     private fun TestScope.followed(store: FakeProfiles): ProfilesPageViewModel {
-        val avatars = FileProfileAvatars(folder.newFolder(), UnconfinedTestDispatcher(testScheduler))
+        val avatars = FileProfileAvatars(folder.newFolder().toOkioPath(), UnconfinedTestDispatcher(testScheduler))
         val viewModel = ProfilesPageViewModel(store, auth, avatars, context)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         return viewModel
@@ -91,7 +92,12 @@ class ProfilesPageViewModelTest {
     @Test
     fun `the profiles are there at once, before anything follows them`() {
         val store = FakeProfiles(camille, sacha)
-        val state = ProfilesPageViewModel(store, auth, FileProfileAvatars(folder.newFolder()), context).state.value
+        val state = ProfilesPageViewModel(
+            store,
+            auth,
+            FileProfileAvatars(folder.newFolder().toOkioPath()),
+            context,
+        ).state.value
 
         assertThat(state.current?.row?.id).isEqualTo("p0")
         assertThat(state.others.map { it.id }).containsExactly("p1")
@@ -178,7 +184,7 @@ class ProfilesPageViewModelTest {
                 auth.endCredential(kind, serverUrl, credential)
             }
         }
-        val avatars = FileProfileAvatars(folder.newFolder(), UnconfinedTestDispatcher(testScheduler))
+        val avatars = FileProfileAvatars(folder.newFolder().toOkioPath(), UnconfinedTestDispatcher(testScheduler))
         val viewModel = ProfilesPageViewModel(logged, ending, avatars, context)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         auth.gate = CompletableDeferred()

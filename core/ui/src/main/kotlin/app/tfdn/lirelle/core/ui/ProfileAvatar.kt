@@ -29,11 +29,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.core.session.profile.KeptPicture
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
-import java.io.File
 
 /**
  * The four places an avatar is drawn in: beside a line of text — the bar of the sign-in screens shown over a
@@ -52,8 +52,7 @@ enum class ProfileAvatarSize(val diameter: Dp) { Small(28.dp), Button(36.dp), Ro
  *   and in the dark theme.
  * @property badgeContent the colour of [kindLetter] on [badgeGround].
  * @property picture the account's picture as the device keeps it, or null. A picture that replaced another
- *   must be a file that does not equal the one before, even at the same path: an equal file is not loaded
- *   again.
+ *   carries a different [KeptPicture.version], even at the same path: an equal picture is not loaded again.
  * @property signInNeeded the profile waits for its account to sign in again.
  */
 data class ProfileAvatarModel(
@@ -62,7 +61,7 @@ data class ProfileAvatarModel(
     val kindLetter: String,
     val badgeGround: Color,
     val badgeContent: Color,
-    val picture: File?,
+    val picture: KeptPicture?,
     val signInNeeded: Boolean,
 )
 
@@ -186,15 +185,14 @@ private fun BoxScope.Disc(model: ProfileAvatarModel, diameter: Dp) {
  * @param onShown told whether the picture is drawn: not while it loads, nor when it cannot be read.
  */
 @Composable
-private fun Picture(picture: File, diameter: Dp, onShown: (Boolean) -> Unit) {
+private fun Picture(picture: KeptPicture, diameter: Dp, onShown: (Boolean) -> Unit) {
     val context = LocalPlatformContext.current
     val request = remember(picture, diameter, context) {
         ImageRequest.Builder(context)
-            // A plain file: what is kept may be told as a file of a kind of its own, which a loader need not know.
-            .data(File(picture.path))
+            .data(picture.path.toFile())
             // The loader would tell two pictures of one path apart by the file's date alone; a picture that
-            // replaced another is a file that does not equal it, and neither does its hash.
-            .memoryCacheKey("profile-avatar:${picture.path}:${picture.hashCode()}:$diameter")
+            // replaced another carries a new version.
+            .memoryCacheKey("profile-avatar:${picture.path}:${picture.version}:$diameter")
             .build()
     }
     AsyncImage(

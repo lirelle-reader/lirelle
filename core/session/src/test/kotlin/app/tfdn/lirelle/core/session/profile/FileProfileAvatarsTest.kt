@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -24,11 +25,11 @@ class FileProfileAvatarsTest {
 
     private val avatars by lazy { File(folder.root, "avatars") }
 
-    private fun TestScope.store() = FileProfileAvatars(avatars, UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.store() = FileProfileAvatars(avatars.toOkioPath(), UnconfinedTestDispatcher(testScheduler))
 
     /** Every picture told for [profileId] from now on, in order. */
-    private fun TestScope.told(store: ProfileAvatars, profileId: String): List<File?> {
-        val told = mutableListOf<File?>()
+    private fun TestScope.told(store: ProfileAvatars, profileId: String): List<KeptPicture?> {
+        val told = mutableListOf<KeptPicture?>()
         backgroundScope.launch { store.picture(profileId).collect { told += it } }
         return told
     }
@@ -47,7 +48,7 @@ class FileProfileAvatarsTest {
 
         store.keep("p0", First, byteArrayOf(1, 2, 3))
 
-        assertThat(store.picture("p0").first()?.readBytes()).isEqualTo(byteArrayOf(1, 2, 3))
+        assertThat(store.picture("p0").first()?.path?.toFile()?.readBytes()).isEqualTo(byteArrayOf(1, 2, 3))
         assertThat(store.keptFor("p0")).isEqualTo(First)
         assertThat(store.picture("p1").first()).isNull()
         assertThat(avatars.list()?.toList()).containsExactly("p0", "p0.for")
@@ -59,7 +60,7 @@ class FileProfileAvatarsTest {
 
         val later = store()
 
-        assertThat(later.picture("p0").first()?.readBytes()).isEqualTo(byteArrayOf(1))
+        assertThat(later.picture("p0").first()?.path?.toFile()?.readBytes()).isEqualTo(byteArrayOf(1))
         assertThat(later.keptFor("p0")).isEqualTo(First)
     }
 
@@ -73,7 +74,7 @@ class FileProfileAvatarsTest {
 
         assertThat(told).hasSize(3)
         assertThat(told[0]).isNull()
-        assertThat(told[2]?.readBytes()).isEqualTo(byteArrayOf(2, 2))
+        assertThat(told[2]?.path?.toFile()?.readBytes()).isEqualTo(byteArrayOf(2, 2))
         // The same place, and yet not an equal file: who shows the picture loads it again.
         assertThat(told[2]?.path).isEqualTo(told[1]?.path)
         assertThat(told[2]).isNotEqualTo(told[1])
@@ -152,7 +153,7 @@ class FileProfileAvatarsTest {
         assertThat(failure).isInstanceOf(IOException::class.java)
 
         assertThat(told).hasSize(1)
-        assertThat(told.single()?.readBytes()).isEqualTo(byteArrayOf(1))
+        assertThat(told.single()?.path?.toFile()?.readBytes()).isEqualTo(byteArrayOf(1))
         assertThat(store.keptFor("p0")).isEqualTo(First)
     }
 
@@ -170,7 +171,7 @@ class FileProfileAvatarsTest {
 
             assertThat(failure).isInstanceOf(IOException::class.java)
             assertThat(told).hasSize(2)
-            assertThat(told.last()?.readBytes()).isEqualTo(byteArrayOf(2, 2))
+            assertThat(told.last()?.path?.toFile()?.readBytes()).isEqualTo(byteArrayOf(2, 2))
             assertThat(told.last()).isNotEqualTo(told.first())
             // Not said to be the new one's: it is fetched again.
             assertThat(store.keptFor("p0")).isNull()

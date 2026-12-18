@@ -35,6 +35,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -81,7 +82,12 @@ class ProfilesRouteTest {
     }
     private val profiles by lazy {
         // The pictures are read where they are asked for: nothing of the page waits for another thread.
-        ProfilesPageViewModel(store, auth, FileProfileAvatars(folder.newFolder(), Dispatchers.Unconfined), context)
+        ProfilesPageViewModel(
+            store,
+            auth,
+            FileProfileAvatars(folder.newFolder().toOkioPath(), Dispatchers.Unconfined),
+            context,
+        )
     }
 
     private fun text(id: Int) = context.getString(id)

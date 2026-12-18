@@ -196,7 +196,7 @@ internal class ProfileCodec(private val cipher: TokenCipher) {
      *
      * @param certain for who deletes what an unreadable session owned — the migration: null then means that
      *   the session can never be read again ([TokenCipher.decryptOrThrow]).
-     * @throws java.io.IOException with [certain], when the credential could not be decrypted for now.
+     * @throws okio.IOException with [certain], when the credential could not be decrypted for now.
      */
     fun decode(stored: StoredSession, format: CredentialFormat, certain: Boolean = false): Session? {
         val encrypted = stored.encryptedTokens
@@ -227,7 +227,7 @@ internal class ProfileCodec(private val cipher: TokenCipher) {
      * ([decode]'s `certain`), then read as its kind says or, failing that, as any other sort — on the same text,
      * so that the keystore is asked once, as for any other entry.
      *
-     * @throws java.io.IOException when the credential could not be decrypted for now: the entry is not to be
+     * @throws okio.IOException when the credential could not be decrypted for now: the entry is not to be
      *   judged at this start.
      */
     fun decodeReady(stored: StoredProfile): ReadyEntry {

@@ -41,7 +41,7 @@ internal object ImageModule {
         @ApplicationContext context: Context,
         @AuthenticatedClient client: OkHttpClient,
         folders: ProfileFolders,
-    ): ImageLoader = newCoverImageLoader(context, client, File(folders.cache, CoversFolder))
+    ): ImageLoader = newCoverImageLoader(context, client, File(folders.cache.toFile(), CoversFolder))
 
     /**
      * Lets go of the disk cache, so that its folder can be deleted and the same profile opened again. The

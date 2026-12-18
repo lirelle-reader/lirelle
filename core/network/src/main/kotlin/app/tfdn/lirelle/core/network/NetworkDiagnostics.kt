@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.core.network
 
 import android.util.Log
-import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -9,6 +8,7 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLHandshakeException
 import okhttp3.Interceptor
 import okhttp3.Response
+import okio.IOException
 
 /** How deep the causes of a failure are listed. */
 private const val CausesListed = 8

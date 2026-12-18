@@ -40,7 +40,9 @@ internal class ListeningTraces(private val device: ProfileView) : Traces {
         kept().playerSettingsStore().setSpeed(TracedBook, BookSpeed)
         kept().lastBookStore().put(lastBook)
         // The map of a read-along book, where its store keeps them: it holds the text of the book.
-        File(kept().profileFolders().files, "readalong/7-none.map.gz").apply { parentFile?.mkdirs() }.writeText("map")
+        File(kept().profileFolders().files.toFile(), "readalong/7-none.map.gz")
+            .apply { parentFile?.mkdirs() }
+            .writeText("map")
         // The player's cache, opened as playing a book opens it: its folder and its index are made. It makes
         // them on a thread of its own; asking it anything waits for that.
         kept().audioCache().cache.cacheSpace

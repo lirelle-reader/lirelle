@@ -13,6 +13,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -30,17 +31,20 @@ class ClosedProfileListeningTest {
     @Test
     fun `what is written once the profile closed is dropped quietly, and its folder is not made again`() =
         runBlocking<Unit> {
-            val folders = ProfileFolders(File(folder.root, "files/p1"), File(folder.root, "cache/p1"))
+            val folders = ProfileFolders(
+                File(folder.root, "files/p1").toOkioPath(),
+                File(folder.root, "cache/p1").toOkioPath(),
+            )
             val life = CoroutineScope(SupervisorJob())
             val dataStore = folders.newDataStore("listening", life)
             val store = DataStorePlaybackStore(dataStore)
             val outbox = DataStorePlaybackOutbox(dataStore)
             val sessions = DataStoreListeningSessionQueue(dataStore)
             store.put(samplePlayback())
-            assertThat(folders.dataStore("listening").isFile).isTrue()
+            assertThat(folders.dataStore("listening").toFile().isFile).isTrue()
 
             life.coroutineContext.job.cancelAndJoin()
-            assertThat(folders.files.deleteRecursively()).isTrue()
+            assertThat(folders.files.toFile().deleteRecursively()).isTrue()
 
             val failures = mutableListOf<Throwable>()
             val lasting =
@@ -53,6 +57,6 @@ class ClosedProfileListeningTest {
             }
 
             assertThat(failures).isEmpty()
-            assertThat(folders.files.exists()).isFalse()
+            assertThat(folders.files.toFile().exists()).isFalse()
         }
 }

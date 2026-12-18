@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.ServerKind
+import app.tfdn.lirelle.core.session.profile.KeptPicture
 import app.tfdn.lirelle.core.session.profile.ProfileAvatars
 import app.tfdn.lirelle.core.ui.ProfileAvatarModel
 import app.tfdn.lirelle.core.ui.avatarModel
@@ -15,7 +16,6 @@ import app.tfdn.lirelle.core.ui.nameRes
 import app.tfdn.lirelle.core.ui.profileLine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -76,7 +76,7 @@ data class SwitcherState(val rows: List<ProfileRow> = emptyList()) {
 internal fun serverShown(address: String): String = address.trim().replace(Scheme, "").trimEnd('/')
 
 /** What the list shows of [profile], with the [picture] the device keeps of its account. */
-internal fun Profile.row(resources: Resources, picture: File?, current: Boolean) = ProfileRow(
+internal fun Profile.row(resources: Resources, picture: KeptPicture?, current: Boolean) = ProfileRow(
     id = id,
     line = profileLine(resources, session.user.username, kind),
     username = session.user.username,

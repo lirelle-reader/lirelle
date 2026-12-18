@@ -1,8 +1,8 @@
 package app.tfdn.lirelle.core.network
 
-import java.io.IOException
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okio.IOException
 
 /**
  * A header that proves the profile's account to its server, as its source sends it: `Authorization: Bearer …` for

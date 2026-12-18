@@ -26,7 +26,7 @@ internal object NarrationModule {
     @Provides
     @ProfileScoped
     fun fileReadAlongMapStore(folders: ProfileFolders, repository: ReadAlongRepository): FileReadAlongMapStore =
-        FileReadAlongMapStore(File(folders.files, ListeningFiles.ReadAlong), repository)
+        FileReadAlongMapStore(File(folders.files.toFile(), ListeningFiles.ReadAlong), repository)
 
     @Provides
     fun readAlongMapStore(store: FileReadAlongMapStore): ReadAlongMapStore = store

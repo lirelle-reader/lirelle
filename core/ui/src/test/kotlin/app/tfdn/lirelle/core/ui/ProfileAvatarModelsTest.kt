@@ -7,12 +7,13 @@ import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.Session
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
+import app.tfdn.lirelle.core.session.profile.KeptPicture
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.io.File
 import kotlin.time.Instant
 import kotlin.math.pow
+import okio.Path.Companion.toPath
 import org.junit.Test
 
 private val BookOrbitGround = Color(0xFFFAFAF8)
@@ -48,7 +49,7 @@ class ProfileAvatarModelsTest {
 
     @Test
     fun `a profile is drawn by its id, the initial of its username and the letter of its kind`() {
-        val picture = File("/kept/3fa9c1d2")
+        val picture = KeptPicture("/kept/3fa9c1d2".toPath())
 
         assertThat(profile("camille").avatarModel(picture))
             .isEqualTo(ProfileAvatarModel("3fa9c1d2", "C", "B", BookOrbitGround, BookOrbitLetter, picture, false))

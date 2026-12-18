@@ -37,7 +37,7 @@ internal object ReaderCacheModule {
         holds: BookHolds,
     ): DefaultReaderCache = DefaultReaderCache(
         repository = repository,
-        directory = File(folders.cache, ReadingFiles.Cache),
+        directory = File(folders.cache.toFile(), ReadingFiles.Cache),
         limitBytes = CacheLimitBytes,
         io = Dispatchers.IO,
         downloaded = downloaded,

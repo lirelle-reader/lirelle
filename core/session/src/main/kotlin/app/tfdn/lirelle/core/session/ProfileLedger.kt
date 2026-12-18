@@ -4,7 +4,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import java.io.IOException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.IOException
 
 /**
  * The registry as it stands: what is stored, and what could be read of it.
@@ -121,7 +121,7 @@ internal data class RegistrySnapshot(
      * The profile [id] has all its files: it is ready, and the current one. One whose session can never be
      * read again is, like any other such profile, to be removed. Null when [id] is not being moved in.
      *
-     * @throws java.io.IOException when its credential could not be decrypted for now: it stays being moved in,
+     * @throws okio.IOException when its credential could not be decrypted for now: it stays being moved in,
      *   with the files just given to it, for a start whose keystore answers.
      */
     fun settling(id: String, codec: ProfileCodec): RegistrySnapshot? {

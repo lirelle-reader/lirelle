@@ -31,5 +31,5 @@ internal object AudioCacheModule {
     @Provides
     @ProfileScoped
     fun audioCache(@ApplicationContext context: Context, folders: ProfileFolders): AudioCache =
-        AudioCache(context, File(folders.cache, ListeningFiles.Cache))
+        AudioCache(context, File(folders.cache.toFile(), ListeningFiles.Cache))
 }

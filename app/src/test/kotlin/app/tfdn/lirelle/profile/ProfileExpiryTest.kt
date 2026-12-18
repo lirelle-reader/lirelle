@@ -150,7 +150,7 @@ class ProfileExpiryTest {
             assertThat(device.data.openProfiles().shown.value.profileId).isEqualTo(open.profileId)
             assertThat(store.profiles.value.map { it.id }).containsExactly(open.profileId)
             assertThat(store.beingRemoved()).isEmpty()
-            assertThat(folders.files.exists() && folders.cache.exists()).isTrue()
+            assertThat(folders.files.toFile().exists() && folders.cache.toFile().exists()).isTrue()
             until("the profile has no network of its own") { !open.online() }
 
             // Whatever it asks from now on fails on the device: the server hears nothing, a renewal least of all.
@@ -189,7 +189,7 @@ class ProfileExpiryTest {
         assertThat(store.current.value?.id).isEqualTo(second.profileId)
         assertThat(store.profiles.value.map { it.id to it.signInNeeded })
             .containsExactly(second.profileId to false, first.profileId to true).inOrder()
-        assertThat(folders.files.exists()).isTrue()
+        assertThat(folders.files.toFile().exists()).isTrue()
         assertThat(second.online()).isTrue()
     }
 }

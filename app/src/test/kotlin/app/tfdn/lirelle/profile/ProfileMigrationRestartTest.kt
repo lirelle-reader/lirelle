@@ -14,6 +14,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -49,7 +50,7 @@ class ProfileMigrationRestartTest {
         "files/datastore/$name.preferences_pb" to values.toSortedMap().toString()
     }
 
-    private fun OldDevice.profile() = ProfileRoots(filesDir, cacheDir).of("p0")
+    private fun OldDevice.profile() = ProfileRoots(filesDir.toOkioPath(), cacheDir.toOkioPath()).of("p0")
 
     private fun OldDevice.old(name: String) = preferencesDataStoreFile(name)
 
@@ -192,7 +193,7 @@ class ProfileMigrationRestartTest {
         assumeFoldersCanBeLocked()
         val whole = device().also { it.start() }
         val device = device()
-        val folder = device.profile().files
+        val folder = device.profile().files.toFile()
         // The mark's file cannot be made: the book is in the profile's store, and the migration stops there.
         val failure = runCatching {
             device.start(cipher) { part -> if (part == "deleted audio index") folder.setWritable(false) }
@@ -200,7 +201,7 @@ class ProfileMigrationRestartTest {
         folder.setWritable(true)
 
         assertThat(failure).isInstanceOf(IOException::class.java)
-        assertThat(readPreferences(device.profile().dataStore("last_book"))).containsKey("book")
+        assertThat(readPreferences(device.profile().dataStore("last_book").toFile())).containsKey("book")
         assertThat(File(folder, "last_book.kept").exists()).isFalse()
         assertThat(device.getSharedPreferences("player_last_book", Context.MODE_PRIVATE).all).isNotEmpty()
 
@@ -281,7 +282,7 @@ class ProfileMigrationRestartTest {
 
         device.start()
 
-        assertThat(readPreferences(device.profile().dataStore("reading")).keys)
+        assertThat(readPreferences(device.profile().dataStore("reading").toFile()).keys)
             .containsExactly("narrations", "outbox", "marks2", "other")
     }
 
@@ -303,7 +304,7 @@ class ProfileMigrationRestartTest {
         device.start()
 
         // Kept, the stores would read them as the profile's own once they stop looking at the owner.
-        assertThat(readPreferences(device.profile().dataStore("reading")).keys).containsExactly("marks2")
+        assertThat(readPreferences(device.profile().dataStore("reading").toFile()).keys).containsExactly("marks2")
     }
 
     @Test
@@ -312,7 +313,7 @@ class ProfileMigrationRestartTest {
             val whole = device().also { it.start() }
             val device = device()
             // Something is where the downloads go, which the system will not rename a folder over.
-            val blocker = File(device.profile().files, "downloads/in the way").apply { parentFile?.mkdirs() }
+            val blocker = File(device.profile().files.toFile(), "downloads/in the way").apply { parentFile?.mkdirs() }
             blocker.writeText("x")
             val start = MigrationStart(device, cipher)
 

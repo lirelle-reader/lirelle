@@ -22,6 +22,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -118,17 +119,20 @@ class ComicSettingsHalvesTest {
     @Test
     fun `a direction set once the profile closed is dropped quietly, and its folder is not made again`() =
         runBlocking<Unit> {
-            val folders = ProfileFolders(File(folder.root, "files/p1"), File(folder.root, "cache/p1"))
+            val folders = ProfileFolders(
+                File(folder.root, "files/p1").toOkioPath(),
+                File(folder.root, "cache/p1").toOkioPath(),
+            )
             val life = CoroutineScope(SupervisorJob())
             val store = DataStoreComicSettingsStore(
                 DataStoreComicDeviceSettings(device),
                 folders.newDataStore("comic_directions", life),
             )
             store.setDirection(series, Direction.RightToLeft)
-            assertThat(folders.dataStore("comic_directions").isFile).isTrue()
+            assertThat(folders.dataStore("comic_directions").toFile().isFile).isTrue()
 
             life.coroutineContext.job.cancelAndJoin()
-            assertThat(folders.files.deleteRecursively()).isTrue()
+            assertThat(folders.files.toFile().deleteRecursively()).isTrue()
 
             val failures = mutableListOf<Throwable>()
             val lasting =
@@ -140,7 +144,7 @@ class ComicSettingsHalvesTest {
             }
 
             assertThat(failures).isEmpty()
-            assertThat(folders.files.exists()).isFalse()
+            assertThat(folders.files.toFile().exists()).isFalse()
             // The device's half is no profile's: it is still written.
             assertThat(device.stored()).containsExactly("background", "White")
         }

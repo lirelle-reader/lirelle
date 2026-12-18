@@ -37,5 +37,5 @@ internal class GraphView(val graph: ProfileGraph) : ProfileView {
     override fun <T : Any> entry(type: Class<T>): T = EntryPoints.get(graph.component, type)
 
     override fun stores(): List<File> =
-        folders.let { listOf(it.files, it.cache) }.flatMap { it.listFiles().orEmpty().asList() }
+        folders.let { listOf(it.files.toFile(), it.cache.toFile()) }.flatMap { it.listFiles().orEmpty().asList() }
 }

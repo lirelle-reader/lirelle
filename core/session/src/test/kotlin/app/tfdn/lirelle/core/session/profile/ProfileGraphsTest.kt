@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -32,8 +33,10 @@ class ProfileGraphsTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val roots by lazy { ProfileRoots(folder.newFolder("files"), folder.newFolder("cache")) }
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars"), Dispatchers.Unconfined) }
+    private val roots by lazy {
+        ProfileRoots(folder.newFolder("files").toOkioPath(), folder.newFolder("cache").toOkioPath())
+    }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath(), Dispatchers.Unconfined) }
 
     /** What happened, in order. */
     private val events = mutableListOf<String>()
@@ -78,7 +81,7 @@ class ProfileGraphsTest {
     /** What the screens are told, in a few words: the wait of a change of profile is not any other wait. */
     private fun ShownSession.told() = if (switching) "switching" else "${state.name()} $profileId"
 
-    private fun foldersExist(id: String) = roots.of(id).let { it.files.exists() || it.cache.exists() }
+    private fun foldersExist(id: String) = roots.of(id).let { it.files.toFile().exists() || it.cache.toFile().exists() }
 
     @Test
     fun `opening with a current profile builds its objects in its folders and starts them once`() = runTest(
@@ -91,8 +94,8 @@ class ProfileGraphsTest {
         assertThat(built).hasSize(1)
         assertThat(built.single().session.profileId).isEqualTo("p7")
         assertThat(built.single().folders).isEqualTo(roots.of("p7"))
-        assertThat(roots.of("p7").files.isDirectory).isTrue()
-        assertThat(roots.of("p7").cache.isDirectory).isTrue()
+        assertThat(roots.of("p7").files.toFile().isDirectory).isTrue()
+        assertThat(roots.of("p7").cache.toFile().isDirectory).isTrue()
         assertThat(started).isEqualTo(1)
         assertThat(graphs.current.value?.profileId).isEqualTo("p7")
         assertThat(graphs.current.value?.component).isSameInstanceAs(built.single())
@@ -406,8 +409,8 @@ class ProfileGraphsTest {
         assertThat(graphs.current.value).isNull()
         assertThat(built.single().scope.isActive).isFalse()
         assertThat(registry.profile("p7")).isNotNull()
-        assertThat(roots.of("p7").files.isDirectory).isTrue()
-        assertThat(roots.of("p7").cache.isDirectory).isTrue()
+        assertThat(roots.of("p7").files.toFile().isDirectory).isTrue()
+        assertThat(roots.of("p7").cache.toFile().isDirectory).isTrue()
     }
 
     @Test
@@ -433,8 +436,8 @@ class ProfileGraphsTest {
     ) {
         val registry = FakeRegistry(stored = profile("p7"), leftBeingRemoved = listOf("gone"))
         // A profile whose removal was interrupted, and a folder that no profile owns.
-        roots.of("gone").files.mkdirs()
-        roots.of("stray").cache.mkdirs()
+        roots.of("gone").files.toFile().mkdirs()
+        roots.of("stray").cache.toFile().mkdirs()
         val graphs = graphs(registry, io = StandardTestDispatcher(testScheduler))
 
         graphs.open(backgroundScope)
@@ -489,8 +492,8 @@ class ProfileGraphsTest {
     @Test
     fun `a registry that could not be read costs no profile its folders`() = runTest(UnconfinedTestDispatcher()) {
         // The file lists these profiles still; it could only not be read at this start.
-        roots.of("p7").files.mkdirs()
-        roots.of("p8").cache.mkdirs()
+        roots.of("p7").files.toFile().mkdirs()
+        roots.of("p8").cache.toFile().mkdirs()
         val graphs = graphs(FakeRegistry(unreadable = true))
 
         graphs.open(backgroundScope)
@@ -503,9 +506,9 @@ class ProfileGraphsTest {
     fun `what was set aside in the cache goes in the background, with what is nobody's`() = runTest(
         UnconfinedTestDispatcher(),
     ) {
-        val aside = roots.aside("old-audio").apply { resolve("0").mkdirs() }
+        val aside = roots.aside("old-audio").toFile().apply { resolve("0").mkdirs() }
         aside.resolve("0/stream.exo").writeText("audio")
-        roots.of("p7").cache.mkdirs()
+        roots.of("p7").cache.toFile().mkdirs()
         val graphs = graphs(FakeRegistry(stored = profile("p7")), io = StandardTestDispatcher(testScheduler))
 
         graphs.open(backgroundScope)
@@ -523,7 +526,7 @@ class ProfileGraphsTest {
     fun `what was set aside is left for the next start when the registry could not be read`() = runTest(
         UnconfinedTestDispatcher(),
     ) {
-        val aside = roots.aside("old-audio").apply { mkdirs() }
+        val aside = roots.aside("old-audio").toFile().apply { mkdirs() }
 
         graphs(FakeRegistry(unreadable = true)).open(backgroundScope)
 
@@ -569,17 +572,17 @@ class ProfileGraphsTest {
     fun `the folders of a profile still being moved in are kept, and what is nobody's goes all the same`() = runTest(
         UnconfinedTestDispatcher(),
     ) {
-        roots.of("half").files.mkdirs()
-        roots.of("half").cache.mkdirs()
-        roots.of("stray").cache.mkdirs()
+        roots.of("half").files.toFile().mkdirs()
+        roots.of("half").cache.toFile().mkdirs()
+        roots.of("stray").cache.toFile().mkdirs()
         val graphs = graphs(FakeRegistry(leftBeingMoved = listOf("half"), leftBeingRemoved = listOf("gone")))
-        roots.of("gone").files.mkdirs()
+        roots.of("gone").files.toFile().mkdirs()
 
         graphs.open(backgroundScope)
 
         assertThat(roots.present()).containsExactly("half")
-        assertThat(roots.of("half").files.isDirectory).isTrue()
-        assertThat(roots.of("half").cache.isDirectory).isTrue()
+        assertThat(roots.of("half").files.toFile().isDirectory).isTrue()
+        assertThat(roots.of("half").cache.toFile().isDirectory).isTrue()
     }
 
     @Test
@@ -587,9 +590,9 @@ class ProfileGraphsTest {
         UnconfinedTestDispatcher(),
     ) {
         val registry = FakeRegistry()
-        roots.of("stray").cache.mkdirs()
+        roots.of("stray").cache.toFile().mkdirs()
         // Signed in from another thread just after the ids were read: its folder is made, its id not seen.
-        registry.onListedIds = { roots.of("late").files.mkdirs() }
+        registry.onListedIds = { roots.of("late").files.toFile().mkdirs() }
         val graphs = graphs(registry)
 
         graphs.open(backgroundScope)

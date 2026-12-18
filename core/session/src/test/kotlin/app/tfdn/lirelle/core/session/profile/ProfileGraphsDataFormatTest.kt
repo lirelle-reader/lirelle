@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -29,8 +30,8 @@ class ProfileGraphsDataFormatTest {
     val folder = TemporaryFolder()
 
     private val filesRoot by lazy { folder.newFolder("files") }
-    private val roots by lazy { ProfileRoots(filesRoot, folder.newFolder("cache")) }
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars"), Dispatchers.Unconfined) }
+    private val roots by lazy { ProfileRoots(filesRoot.toOkioPath(), folder.newFolder("cache").toOkioPath()) }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath(), Dispatchers.Unconfined) }
 
     /** What each profile's folders held when its objects were built, by profile. */
     private val heldWhenBuilt = mutableMapOf<String, List<String>>()
@@ -66,15 +67,17 @@ class ProfileGraphsDataFormatTest {
     @After
     fun unlockFolders() = unlock()
 
-    private fun held(folders: ProfileFolders): List<String> = listOf(folders.files, folders.cache)
+    private fun held(folders: ProfileFolders): List<String> = listOf(folders.files.toFile(), folders.cache.toFile())
         .flatMap { root -> root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).path }.toList() }
 
     /** Data in both folders of [id], in stores and files, as a profile that was used leaves them. */
     private fun dataIn(id: String) {
         val folders = roots.of(id)
-        File(folders.files, "datastore/reading.preferences_pb").apply { parentFile?.mkdirs() }.writeText("positions")
-        File(folders.files, "downloads/41/audiobook/a1").apply { parentFile?.mkdirs() }.writeText("audio")
-        File(folders.cache, "covers/41").apply { parentFile?.mkdirs() }.writeText("cover")
+        File(folders.files.toFile(), "datastore/reading.preferences_pb")
+            .apply { parentFile?.mkdirs() }
+            .writeText("positions")
+        File(folders.files.toFile(), "downloads/41/audiobook/a1").apply { parentFile?.mkdirs() }.writeText("audio")
+        File(folders.cache.toFile(), "covers/41").apply { parentFile?.mkdirs() }.writeText("cover")
     }
 
     /** The names under the profiles' roots, either of them: the profiles' folders, and what was set aside. */
@@ -120,7 +123,7 @@ class ProfileGraphsDataFormatTest {
     ) {
         // The folders were renamed aside, and the format not written yet: what an interruption leaves.
         val registry = FakeRegistry(stored = profile("p7", dataFormat = OldDataFormat))
-        File(roots.asideOfFiles("old-data-p7"), "downloads/41").mkdirs()
+        File(roots.asideOfFiles("old-data-p7").toFile(), "downloads/41").mkdirs()
         val graphs = graphs(registry)
 
         graphs.open(backgroundScope)

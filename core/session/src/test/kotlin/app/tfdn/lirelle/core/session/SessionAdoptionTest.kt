@@ -16,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -39,7 +40,7 @@ class SessionAdoptionTest {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
         val dataStore = wrap(PreferenceDataStoreFactory.create(scope = scope) { registryFile })
         val registry = DataStoreProfileRegistry(dataStore, cipher) { "p${counter++}" }
-        val adoption = registry.adoption(sessionFile, registryFile)
+        val adoption = registry.adoption(sessionFile.toOkioPath(), registryFile.toOkioPath())
 
         /** The process ends: the registry's file is let go of. */
         fun end(): Unit = runBlocking { scope.coroutineContext.job.cancelAndJoin() }

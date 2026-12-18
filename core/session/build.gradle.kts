@@ -25,6 +25,7 @@ kotlin {
 dependencies {
     implementation(project(":core:ids"))
     api(libs.kotlinx.coroutines.android)
+    api(libs.okio)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.hilt.android)
@@ -33,4 +34,5 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okio.fakefilesystem)
 }

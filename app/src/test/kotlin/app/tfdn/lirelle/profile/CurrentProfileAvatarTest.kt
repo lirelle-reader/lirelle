@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -39,7 +40,8 @@ class CurrentProfileAvatarTest {
         signInNeeded = signInNeeded,
     )
 
-    private fun TestScope.avatars() = FileProfileAvatars(folder.newFolder(), UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.avatars() =
+        FileProfileAvatars(folder.newFolder().toOkioPath(), UnconfinedTestDispatcher(testScheduler))
 
     /** What each picture told held when it was: a later one takes its place on the disk. */
     private val pictures = mutableListOf<Byte?>()
@@ -50,7 +52,7 @@ class CurrentProfileAvatarTest {
         backgroundScope.launch {
             currentAvatar(current, avatars).collect {
                 told += it
-                pictures += it?.picture?.readBytes()?.single()
+                pictures += it?.picture?.path?.toFile()?.readBytes()?.single()
             }
         }
         return told

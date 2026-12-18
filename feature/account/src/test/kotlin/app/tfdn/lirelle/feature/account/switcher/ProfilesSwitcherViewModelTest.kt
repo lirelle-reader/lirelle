@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -33,7 +34,8 @@ class ProfilesSwitcherViewModelTest {
     private val tester = profile("p2", "test", "http://nas.local/books/", signInNeeded = true)
     private val store = FakeProfiles(camille, sacha, tester)
 
-    private fun TestScope.avatars() = FileProfileAvatars(folder.newFolder(), UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.avatars() =
+        FileProfileAvatars(folder.newFolder().toOkioPath(), UnconfinedTestDispatcher(testScheduler))
 
     /** A view model whose state is followed, as a screen follows it, for the length of the test. */
     private fun TestScope.followed(avatars: FileProfileAvatars = avatars()): ProfilesSwitcherViewModel {
@@ -55,7 +57,11 @@ class ProfilesSwitcherViewModelTest {
 
     @Test
     fun `the profiles are there at once, before anything follows them`() {
-        val state = ProfilesSwitcherViewModel(store, FileProfileAvatars(folder.newFolder()), context).state.value
+        val state = ProfilesSwitcherViewModel(
+            store,
+            FileProfileAvatars(folder.newFolder().toOkioPath()),
+            context,
+        ).state.value
 
         assertThat(state.rows.map { it.id }).containsExactly("p0", "p1", "p2").inOrder()
         assertThat(state.current?.id).isEqualTo("p0")
@@ -115,7 +121,7 @@ class ProfilesSwitcherViewModelTest {
 
         val pictures = viewModel.state.value.rows.map { it.avatar.picture }
         assertThat(pictures[0]).isNull()
-        assertThat(pictures[1]?.readBytes()).isEqualTo(byteArrayOf(1))
+        assertThat(pictures[1]?.path?.toFile()?.readBytes()).isEqualTo(byteArrayOf(1))
         assertThat(viewModel.state.value.rows[1].avatar.initial).isEqualTo("S")
     }
 

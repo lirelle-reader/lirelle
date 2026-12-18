@@ -64,7 +64,7 @@ private fun RecordingServer.positionsSentAs() = authorizationsForPathsEnding(Pos
 
 /** The files a profile keeps of its downloads, under its own folder, as the disk has them. */
 private fun ProfileFolders.downloadPaths(): List<String> =
-    File(files, "downloads").walkTopDown().filter { it.isFile }.map { it.path }.toList()
+    File(files.toFile(), "downloads").walkTopDown().filter { it.isFile }.map { it.path }.toList()
 
 /**
  * What one account leaves that the other must never read: the place it is at in a book both have, a text it

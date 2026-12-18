@@ -3,11 +3,12 @@ package app.tfdn.lirelle.core.session.profile
 import app.tfdn.lirelle.core.session.CurrentDataFormat
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ProfileDataFormats
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 
 /**
  * What the folders of a profile are renamed to when they are set aside, followed by its id: a name no profile's
@@ -73,16 +74,24 @@ internal class ProfileDataReset(
      * @return where they went.
      * @throws IOException when one could not be renamed. One already renamed stays aside: it is nobody's.
      */
-    private fun setAside(id: String): List<File> {
+    private fun setAside(id: String): List<Path> {
         val folders = roots.of(id)
         return listOfNotNull(
-            setAside(folders.files, "$OldDataPrefix$id", roots::asideOfFiles),
-            setAside(folders.cache, "$OldDataPrefix$id", roots::aside),
+            setAside(folders.files, "$OldDataPrefix$id", roots.fileSystem, roots::asideOfFiles),
+            setAside(folders.cache, "$OldDataPrefix$id", roots.fileSystem, roots::aside),
         )
     }
 
-    private fun delete(aside: List<File>) {
-        if (!aside.map { it.deleteRecursively() }.all { it }) {
+    private fun delete(aside: List<Path>) {
+        val allDeleted = aside.map { path ->
+            try {
+                roots.fileSystem.deleteRecursively(path, mustExist = false)
+            } catch (_: IOException) {
+                // Left for the start's sweep.
+            }
+            !roots.fileSystem.exists(path)
+        }.all { it }
+        if (!allDeleted) {
             making.warn("Data set aside could not all be deleted: left for the start's sweep", null)
         }
     }
@@ -95,11 +104,15 @@ internal class ProfileDataReset(
  * @return where it went; null when it was not there.
  * @throws IOException when it could not be renamed. The message names no path.
  */
-private fun setAside(folder: File, name: String, aside: (String) -> File): File? {
-    if (!folder.exists()) return null
+private fun setAside(folder: Path, name: String, fileSystem: FileSystem, aside: (String) -> Path): Path? {
+    if (!fileSystem.exists(folder)) return null
     val free = generateSequence(1) { it + 1 }
         .map { aside(if (it == 1) name else "$name-$it") }
-        .first { !it.exists() }
-    if (!folder.renameTo(free)) throw IOException("A folder of a profile could not be set aside")
+        .first { !fileSystem.exists(it) }
+    try {
+        fileSystem.atomicMove(folder, free)
+    } catch (_: IOException) {
+        throw IOException("A folder of a profile could not be set aside")
+    }
     return free
 }

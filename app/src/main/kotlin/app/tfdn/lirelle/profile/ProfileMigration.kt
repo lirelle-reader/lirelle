@@ -98,7 +98,7 @@ class ProfileMigration internal constructor(
         moveFiles(folders, account)
         Splits.forEach { split -> part("split ${split.profile}") { split.run(context, folders) } }
         OwnedStores.forEach { (store, dropped) ->
-            part("owner of $store") { keepOnlyOf(account, folders.dataStore(store), dropped) }
+            part("owner of $store") { keepOnlyOf(account, folders.dataStore(store).toFile(), dropped) }
         }
         part("settled") { adoption.settle(profile.id) }
     }

@@ -19,6 +19,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -37,8 +38,10 @@ class ProfileDataResetKeystoreTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val registryFile by lazy { File(folder.root, "profiles.preferences_pb") }
     private val dataStore by lazy { PreferenceDataStoreFactory.create(scope = scope) { registryFile } }
-    private val roots by lazy { ProfileRoots(folder.newFolder("files"), folder.newFolder("cache")) }
-    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars"), Dispatchers.Unconfined) }
+    private val roots by lazy {
+        ProfileRoots(folder.newFolder("files").toOkioPath(), folder.newFolder("cache").toOkioPath())
+    }
+    private val avatars by lazy { FileProfileAvatars(folder.newFolder("avatars").toOkioPath(), Dispatchers.Unconfined) }
     private val cipher = FakeTokenCipher()
     private val warnings = mutableListOf<String>()
 
@@ -79,7 +82,7 @@ class ProfileDataResetKeystoreTest {
     fun `a keystore that will not encrypt does not keep a profile of the old format from opening at the start`() =
         runBlocking {
             written(profile("p7", dataFormat = OldDataFormat))
-            File(roots.of("p7").files, "datastore/reading.preferences_pb").apply { parentFile?.mkdirs() }
+            File(roots.of("p7").files.toFile(), "datastore/reading.preferences_pb").apply { parentFile?.mkdirs() }
                 .writeText("positions")
             cipher.failingToEncrypt = true
             val registry = registry()
@@ -90,7 +93,7 @@ class ProfileDataResetKeystoreTest {
             assertThat(graphs.current.value?.profileId).isEqualTo("p7")
             assertThat(graphs.shown.value.updateUnfinished).isFalse()
             assertThat(registry.profile("p7")?.dataFormat).isEqualTo(CurrentDataFormat)
-            assertThat(roots.of("p7").files.walkTopDown().filter { it.isFile }.toList()).isEmpty()
+            assertThat(roots.of("p7").files.toFile().walkTopDown().filter { it.isFile }.toList()).isEmpty()
             assertThat(warnings).isEmpty()
             // Written as it was, with the format beside it: the next start reads the same tokens.
             cipher.failingToEncrypt = false

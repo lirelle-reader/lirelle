@@ -71,7 +71,7 @@ internal suspend fun Split.run(context: Context, folders: ProfileFolders?) {
     val old = context.preferencesDataStoreFile(device)
     if (!old.exists()) return
     old.opened { settings ->
-        if (folders == null) move(settings, null) else folders.dataStore(profile).opened { move(settings, it) }
+        if (folders == null) move(settings, null) else folders.dataStore(profile).toFile().opened { move(settings, it) }
     }
 }
 
@@ -84,8 +84,8 @@ internal suspend fun Split.run(context: Context, folders: ProfileFolders?) {
  */
 internal suspend fun moveOldLastBook(context: Context, folders: ProfileFolders, account: StoredOwner) {
     val old = context.getSharedPreferences(LastBookFiles.OldPreferences, Context.MODE_PRIVATE)
-    val mark = LastBookMark(File(folders.files, LastBookFiles.Mark))
-    folders.dataStore(LastBookFiles.Store).opened {
+    val mark = LastBookMark(File(folders.files.toFile(), LastBookFiles.Mark))
+    folders.dataStore(LastBookFiles.Store).toFile().opened {
         moveLastBook(old, it, mark, account.serverUrl, account.userId)
     }
 }

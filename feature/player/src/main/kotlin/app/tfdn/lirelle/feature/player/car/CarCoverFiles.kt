@@ -81,7 +81,7 @@ class CarCoverFiles(
         @AuthenticatedClient client: OkHttpClient,
         folders: ProfileFolders,
         fetches: CarCoverFetches,
-    ) : this(kept, urls, library, client, File(folders.cache, CoverFolder), fetches)
+    ) : this(kept, urls, library, client, File(folders.cache.toFile(), CoverFolder), fetches)
 
     /**
      * The cover of [bookId] as a file to read; null when it has none, or when it cannot be had. It may block on

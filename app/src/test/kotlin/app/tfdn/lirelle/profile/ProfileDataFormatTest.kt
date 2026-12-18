@@ -23,6 +23,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +35,7 @@ private const val BookSpeed = 1.5f
 
 /** The folders of the profile [id] on this device. */
 private fun Context.foldersOf(id: String) =
-    ProfileFolders(File(filesDir, "profiles/$id"), File(cacheDir, "profiles/$id"))
+    ProfileFolders(File(filesDir, "profiles/$id").toOkioPath(), File(cacheDir, "profiles/$id").toOkioPath())
 
 /** Where the device keeps the picture of the profile [id]'s account. */
 private fun Context.pictureOf(id: String) = File(filesDir, "avatars/$id")
@@ -74,21 +75,24 @@ private suspend fun Context.useProfile(
     reading: Map<String, String> = OldValues.reading(owner()),
     downloads: Map<String, String> = OldValues.downloads(owner()),
 ) {
-    suspend fun preferences(name: String, values: Map<String, String>) = folders.dataStore(name).opened { store ->
-        store.edit { stored -> values.forEach { (key, value) -> stored[stringPreferencesKey(key)] = value } }
-    }
+    suspend fun preferences(name: String, values: Map<String, String>) =
+        folders.dataStore(name).toFile().opened { store ->
+            store.edit { stored -> values.forEach { (key, value) -> stored[stringPreferencesKey(key)] = value } }
+        }
     preferences("reading", reading)
     preferences("downloads", downloads)
     preferences("searches", mapOf("recent_searches" to """["mars","dune"]"""))
     preferences("book_speeds", mapOf("book_speeds" to """{${OldValues.Speeds}}"""))
-    folders.dataStore("last_book").opened { store ->
+    folders.dataStore("last_book").toFile().opened { store ->
         store.edit {
             it[stringPreferencesKey("book")] = OldBookId.value
             it[stringPreferencesKey("title")] = "Mars"
         }
     }
-    File(folders.files, "downloads/$OldBook/audiobook/a1").apply { parentFile?.mkdirs() }.writeBytes(ByteArray(1))
-    File(folders.cache, "covers/cover").apply { parentFile?.mkdirs() }.writeText("cover")
+    File(folders.files.toFile(), "downloads/$OldBook/audiobook/a1")
+        .apply { parentFile?.mkdirs() }
+        .writeBytes(ByteArray(1))
+    File(folders.cache.toFile(), "covers/cover").apply { parentFile?.mkdirs() }.writeText("cover")
     pictureOf(id).apply { parentFile?.mkdirs() }.writeText("picture")
     File(pictureOf(id).path + ".for").writeText(pictureUrlOf(accountOf.getValue(id)))
 }
@@ -134,7 +138,10 @@ internal class InterruptedResetApplication : TwoListedProfilesApplication() {
 
     override suspend fun prepare() {
         val aside = "profiles/old-data-$SecondProfile"
-        useProfile(SecondProfile, ProfileFolders(File(filesDir, aside), File(cacheDir, aside)))
+        useProfile(
+            SecondProfile,
+            ProfileFolders(File(filesDir, aside).toOkioPath(), File(cacheDir, aside).toOkioPath()),
+        )
     }
 }
 
@@ -173,7 +180,8 @@ class ProfileDataFormatTest {
     }
 
     /** What the device holds in the folders of the profile [id]. */
-    private fun held(id: String): List<File> = application.foldersOf(id).let { listOf(it.files, it.cache) }
+    private fun held(id: String): List<File> =
+        application.foldersOf(id).let { listOf(it.files.toFile(), it.cache.toFile()) }
         .flatMap { root -> root.walkTopDown().filter { it.isFile }.toList() }
 
     private fun setAside(): List<String> = device.profileFolders().map { it.name }.filter { it.startsWith("old-") }
