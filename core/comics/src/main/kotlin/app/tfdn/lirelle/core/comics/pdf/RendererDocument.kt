@@ -5,14 +5,14 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import app.tfdn.lirelle.core.comics.fetch.ImageSize
-import java.io.File
+import okio.Path
 
 /**
  * The PDF in [file], drawn by the system's renderer. Opening it fails as [PdfDocuments.open] says: the
- * renderer throws a [SecurityException] for a protected document and an [java.io.IOException] for a file it
+ * renderer throws a [SecurityException] for a protected document and an [okio.IOException] for a file it
  * cannot read.
  */
-internal class RendererDocument(file: File) : PdfDocument {
+internal class RendererDocument(file: Path) : PdfDocument {
     private val renderer: PdfRenderer = open(file)
 
     override val pageCount: Int get() = renderer.pageCount
@@ -39,8 +39,8 @@ internal class RendererDocument(file: File) : PdfDocument {
 }
 
 /** A renderer that could not be made leaves no file open. */
-private fun open(file: File): PdfRenderer {
-    val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+private fun open(file: Path): PdfRenderer {
+    val descriptor = ParcelFileDescriptor.open(file.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
     var opened = false
     try {
         return PdfRenderer(descriptor).also { opened = true }

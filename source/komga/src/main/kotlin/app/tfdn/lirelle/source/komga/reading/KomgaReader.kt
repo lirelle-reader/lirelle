@@ -31,13 +31,13 @@ import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.bookFileUrl
 import app.tfdn.lirelle.source.komga.network.dto.BookDto
-import java.io.IOException
 import java.io.OutputStream
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.serialization.SerializationException
+import okio.IOException
 import retrofit2.HttpException
 
 private const val Percent = 100.0

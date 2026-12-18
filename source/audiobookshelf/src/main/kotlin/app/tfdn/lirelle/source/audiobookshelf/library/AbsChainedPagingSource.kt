@@ -4,8 +4,8 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.network.ApiErrorException
-import java.io.IOException
 import kotlinx.serialization.SerializationException
+import okio.IOException
 
 /** Where a list made of several libraries' lists is: the page [page] (from 0) of the library [part] (from 0). */
 internal data class AbsChainKey(val part: Int, val page: Int)

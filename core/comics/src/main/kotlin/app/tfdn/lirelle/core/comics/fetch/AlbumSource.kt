@@ -2,18 +2,19 @@ package app.tfdn.lirelle.core.comics.fetch
 
 import app.tfdn.lirelle.core.comics.PageSource
 import app.tfdn.lirelle.core.comics.PageState
+import app.tfdn.lirelle.core.comics.deleteQuietly
 import app.tfdn.lirelle.core.comics.store.Album
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.File
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.buffer
 
 private const val PartSuffix = ".part"
 
@@ -34,27 +35,29 @@ internal class AlbumSource(private val source: PageSource, private val kind: Pag
      * place; nor does one that ends after the album's profile closed.
      */
     suspend fun page(album: Album, index: Int): PageState {
+        val fileSystem = album.fileSystem
         val place = album.page(index)
-        val part = File(place.parentFile, "${place.name}.${Uuid.random()}$PartSuffix")
+        val parent = place.parent ?: return PageState.Failed(ApiError.Unexpected)
+        val part = parent / "${place.name}.${Uuid.random()}$PartSuffix"
         return try {
             val fetched = source.page(kind, album.fileId, index) {
                 if (!album.makeFolder()) throw IOException("The album's folder is not there")
-                part.outputStream()
+                fileSystem.sink(part).buffer().outputStream()
             }
             currentCoroutineContext().ensureActive()
-            if (fetched is ApiResult.Failure) PageState.Failed(fetched.error) else putInPlace(part, place)
+            if (fetched is ApiResult.Failure) PageState.Failed(fetched.error) else putInPlace(fileSystem, part, place)
         } catch (_: IOException) {
             // The device's side: the album's folder went while the page was put in place.
             PageState.Failed(ApiError.Unexpected)
         } finally {
-            part.delete()
+            fileSystem.deleteQuietly(part)
         }
     }
 
     /** What came is kept only if it is a picture. */
-    private fun putInPlace(part: File, place: File): PageState {
+    private fun putInPlace(fileSystem: FileSystem, part: Path, place: Path): PageState {
         val size = imageSize(part) ?: return PageState.Failed(ApiError.Unexpected)
-        Files.move(part.toPath(), place.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        fileSystem.atomicMove(part, place)
         return PageState.Ready(place, size.width, size.height)
     }
 }

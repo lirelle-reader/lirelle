@@ -41,6 +41,7 @@ import app.tfdn.lirelle.feature.comics.page.RecordingNavigation
 import app.tfdn.lirelle.feature.comics.page.drawn
 import app.tfdn.lirelle.feature.comics.page.pageImage
 import com.google.common.truth.Truth.assertThat
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -622,7 +623,7 @@ class ComicStripViewTest {
 
     @Test
     fun `a tall page found unreadable in parts from its last rows leaves the strip where it is`() {
-        val unreadable = folder.newFile("no-picture").apply { writeText("not a picture") }
+        val unreadable = folder.newFile("no-picture").apply { writeText("not a picture") }.toOkioPath()
         val pages = ready(1 until 5) + (0 to PageState.Ready(unreadable, width = 400, height = 6000))
         show(strip(page = 1, pageCount = 5, pages = pages))
 
@@ -678,7 +679,7 @@ class ComicStripViewTest {
 
     @Test
     fun `a tall page that cannot be read in parts is drawn whole`() {
-        val unreadable = folder.newFile("no-picture").apply { writeText("not a picture") }
+        val unreadable = folder.newFile("no-picture").apply { writeText("not a picture") }.toOkioPath()
         val pages = ready(listOf(1)) + (0 to PageState.Ready(unreadable, width = 400, height = 6000))
         show(strip(pageCount = 2, pages = pages))
 

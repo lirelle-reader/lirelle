@@ -9,13 +9,14 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.cache.CacheState
 import app.tfdn.lirelle.core.reader.cache.CachedBookKey
 import app.tfdn.lirelle.core.reader.cache.ReaderCache
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okio.FileSystem
+import okio.Path
 
 /**
  * A document's file as the cache gave it.
@@ -24,13 +25,16 @@ import kotlinx.coroutines.sync.withLock
  * @property version what tells this document from another of the same file: the version the server said for a
  *   file fetched from it; for a kept copy, which is opened whatever its version, what the copy itself is.
  */
-internal class GivenFile(val file: File, val kept: Boolean, val version: String?)
+internal class GivenFile(val file: Path, val kept: Boolean, val version: String?)
 
 /**
  * What tells one kept copy of a file from the one that replaces it: its size and the moment it was written. The
  * downloads write a new file for a new version, and never touch one that is whole.
  */
-private fun keptVersion(copy: File): String = "kept-${copy.length()}-${copy.lastModified()}"
+private fun keptVersion(copy: Path, fileSystem: FileSystem): String {
+    val metadata = fileSystem.metadataOrNull(copy)
+    return "kept-${metadata?.size ?: 0L}-${metadata?.lastModifiedAtMillis ?: 0L}"
+}
 
 /**
  * Where a PDF's whole file comes from: the reader's cache of whole files. It hands out the copy the downloads
@@ -39,7 +43,11 @@ private fun keptVersion(copy: File): String = "kept-${copy.length()}-${copy.last
  * a deletion asked meanwhile waits for the reader to leave. Once the reader left ([close]) no file is held any
  * more, one that comes after it included.
  */
-internal class DocumentSource(private val key: ComicKey, private val cache: ReaderCache) {
+internal class DocumentSource(
+    private val key: ComicKey,
+    private val cache: ReaderCache,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+) {
     private val cacheKey = CachedBookKey(key.fileId, key.contentVersion)
     private var held = false
     private var left = false
@@ -68,8 +76,8 @@ internal class DocumentSource(private val key: ComicKey, private val cache: Read
     }
 
     private fun given(state: CacheState.Ready): GivenFile {
-        val file = state.file.toFile()
-        return GivenFile(file, state.kept, if (state.kept) keptVersion(file) else key.contentVersion)
+        val file = state.file
+        return GivenFile(file, state.kept, if (state.kept) keptVersion(file, fileSystem) else key.contentVersion)
     }
 
     /** Holds the file just given; false when the reader left, and there is nobody to give it back. */

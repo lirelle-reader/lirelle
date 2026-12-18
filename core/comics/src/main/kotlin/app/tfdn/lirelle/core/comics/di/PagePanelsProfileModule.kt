@@ -12,7 +12,6 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.multibindings.IntoSet
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 
 /** The zones found on the pages one profile reads panel by panel, and what finds them. */
@@ -26,7 +25,7 @@ internal object PagePanelsProfileModule {
      */
     @Provides
     @ProfileScoped
-    fun zoneStore(folders: ProfileFolders): ZoneStore = ZoneStore(File(folders.cache.toFile(), ComicsFiles.Panels))
+    fun zoneStore(folders: ProfileFolders): ZoneStore = ZoneStore(folders.cache / ComicsFiles.Panels)
 
     /**
      * A reader open when the profile closes may still be cutting a page: its zones are not to make the

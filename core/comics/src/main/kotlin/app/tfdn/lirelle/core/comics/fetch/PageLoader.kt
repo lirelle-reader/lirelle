@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.core.comics.fetch
 
 import app.tfdn.lirelle.core.comics.PageState
+import app.tfdn.lirelle.core.comics.isRegularFile
 import app.tfdn.lirelle.core.comics.store.Album
 import app.tfdn.lirelle.core.comics.store.ComicStore
 import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
@@ -107,7 +108,7 @@ internal class PageLoader(
      */
     private fun onDevice(index: Int): Boolean {
         val file = album.page(index)
-        if (index in queue.inFlight || !file.isFile) return false
+        if (index in queue.inFlight || !album.fileSystem.isRegularFile(file)) return false
         if (states.of(index).value is PageState.Ready) return true
         val size = imageSize(file) ?: return false
         states[index] = PageState.Ready(file, size.width, size.height)

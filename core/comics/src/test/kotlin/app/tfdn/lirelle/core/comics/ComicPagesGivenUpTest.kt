@@ -44,7 +44,7 @@ class ComicPagesGivenUpTest {
         pages.ready(15)
         pages.jump(0)
 
-        assertThat(pages.ready(0).file.readBytes()).isEqualTo(PortraitPage)
+        assertThat(pages.ready(0).file.toFile().readBytes()).isEqualTo(PortraitPage)
         awaitParts(some = false)
     }
 

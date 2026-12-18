@@ -3,7 +3,7 @@ package app.tfdn.lirelle.feature.comics.strip
 import androidx.compose.ui.unit.IntSize
 import app.tfdn.lirelle.core.comics.PageState
 import com.google.common.truth.Truth.assertThat
-import java.io.File
+import okio.Path.Companion.toPath
 import org.junit.Test
 
 /** The strip laid out from what the reader has of its pages, in a window of 400 by 800 pixels. */
@@ -11,7 +11,7 @@ class StripFrameTest {
     private val window = IntSize(400, 800)
     private val pictures = StripPictures()
 
-    private fun page(width: Int, height: Int) = PageState.Ready(File("page"), width, height)
+    private fun page(width: Int, height: Int) = PageState.Ready("page".toPath(), width, height)
 
     @Test
     fun `a page is as high as its shape gives, as wide as the strip`() {

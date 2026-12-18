@@ -7,9 +7,9 @@ import app.tfdn.lirelle.source.komga.testing.TheKey
 import app.tfdn.lirelle.source.komga.testing.TheKeyId
 import app.tfdn.lirelle.source.komga.testing.komgaSession
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okio.IOException
 import org.junit.Test
 
 private const val Server = "https://bd.example.com"

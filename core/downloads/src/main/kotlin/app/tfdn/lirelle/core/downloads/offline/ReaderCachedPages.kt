@@ -10,7 +10,6 @@ import javax.inject.Inject
 import okio.FileSystem
 import okio.IOException
 import okio.Path
-import okio.Path.Companion.toOkioPath
 import okio.Path.Companion.toPath
 
 private const val PartSuffix = ".part"
@@ -29,7 +28,7 @@ internal class ReaderCachedPages(
 
     override fun copyOf(file: PlannedFile, into: Path): Boolean {
         val page = pageOf(file) ?: return false
-        val source = served.cached(page.fileId, file.version, page.index)?.toOkioPath() ?: return false
+        val source = served.cached(page.fileId, file.version, page.index) ?: return false
         // Whole or not at all: written beside its place, then moved onto it.
         val part = (into.toString() + PartSuffix).toPath()
         return try {

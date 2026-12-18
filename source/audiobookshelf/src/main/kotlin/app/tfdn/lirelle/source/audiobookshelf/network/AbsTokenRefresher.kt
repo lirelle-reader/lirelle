@@ -9,7 +9,6 @@ import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRefreshDto
 import app.tfdn.lirelle.source.audiobookshelf.network.dto.AbsRenewedDto
-import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import java.util.concurrent.TimeUnit
@@ -20,6 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
+import okio.IOException
 import retrofit2.Response
 
 /** How long one attempt of a renewal may take, from its connection to its last byte. */

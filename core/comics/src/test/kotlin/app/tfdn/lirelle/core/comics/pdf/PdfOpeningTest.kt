@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,8 +40,8 @@ class PdfOpeningTest {
         assertThat(pages.pageCount()).isEqualTo(PageCountResult.Known(3))
 
         assertThat(bench.server.downloads).containsExactly(PdfFileId to false)
-        assertThat(bench.documents.opened).containsExactly(bench.cache.cached(key)?.toFile())
-        assertThat(bench.documents.opened.single().readBytes()).isEqualTo(fixture("three-pages.pdf"))
+        assertThat(bench.documents.opened).containsExactly(bench.cache.cached(key))
+        assertThat(bench.documents.opened.single().toFile().readBytes()).isEqualTo(fixture("three-pages.pdf"))
     }
 
     @Test
@@ -142,7 +143,7 @@ class PdfOpeningTest {
 
             assertThat(pages.pageCount()).isEqualTo(PageCountResult.Known(3))
 
-            assertThat(bench.documents.opened).containsExactly(copy)
+            assertThat(bench.documents.opened).containsExactly(copy.toOkioPath())
             assertThat(bench.server.downloads).isEmpty()
             assertThat(bench.cache.cached(CachedBookKey(PdfFileId, "what the server has now"))).isNull()
             copy.delete()

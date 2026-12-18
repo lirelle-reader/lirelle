@@ -22,6 +22,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.Path
+import okio.Path.Companion.toOkioPath
 
 private val Patience = 10.seconds
 
@@ -38,7 +39,7 @@ internal class ComicsBench(limitBytes: Long = Long.MAX_VALUE) {
 
     /** The time the store reads when an album is opened. */
     var time = 10_000L
-    val store = ComicStore(directory, limitBytes, now = { time })
+    val store = ComicStore(directory.toOkioPath(), limitBytes, now = { time })
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The keys handed to the opener of PDF documents, which is not the one under test here. */

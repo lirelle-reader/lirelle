@@ -11,7 +11,6 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.json.Json
@@ -20,6 +19,8 @@ import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okio.Buffer
+import okio.FileSystem
+import okio.Path
 
 /** The file the test albums are the pages of. */
 internal val AlbumFile = FileId("7")
@@ -38,15 +39,16 @@ internal class FakeServedPages : ServedPages {
     val asked = mutableListOf<Pair<PagedKind, FileId>>()
 
     /** The pages the reader has seen, by file, version and index. */
-    val seen = mutableMapOf<Triple<FileId, String?, Int>, File>()
+    val seen = mutableMapOf<Triple<FileId, String?, Int>, Path>()
 
     /** As the source of the tests: comics and DjVus by pages, a PDF whole. */
     override fun servesByPages(kind: PagedKind): Boolean = kind != PagedKind.Pdf
 
     override suspend fun count(kind: PagedKind, fileId: FileId): ApiResult<Int> = count.also { asked += kind to fileId }
 
-    override fun cached(fileId: FileId, contentVersion: String?, index: Int): File? =
-        seen[Triple(fileId, contentVersion, index)]?.takeIf { it.isFile }
+    override fun cached(fileId: FileId, contentVersion: String?, index: Int): Path? =
+        seen[Triple(fileId, contentVersion, index)]
+            ?.takeIf { FileSystem.SYSTEM.metadataOrNull(it)?.isRegularFile == true }
 }
 
 /** [size] bytes that start as a JPEG does; [seed] tells one picture from another. */

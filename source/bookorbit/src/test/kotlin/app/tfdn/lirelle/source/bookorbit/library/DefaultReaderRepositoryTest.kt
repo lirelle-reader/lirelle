@@ -26,7 +26,6 @@ import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.time.Instant
@@ -42,6 +41,7 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
 import okio.Buffer
+import okio.IOException
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

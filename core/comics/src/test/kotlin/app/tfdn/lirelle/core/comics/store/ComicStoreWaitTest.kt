@@ -8,6 +8,7 @@ import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Test
 
@@ -21,11 +22,15 @@ class ComicStoreWaitTest {
     /** The store is at work on the disk from [atWork] until [goOn]: the time is read in the middle of it. */
     private val atWork = CountDownLatch(1)
     private val goOn = CountDownLatch(1)
-    private val store = ComicStore(directory, limitBytes = Long.MAX_VALUE) {
-        atWork.countDown()
-        goOn.await(WaitSeconds, TimeUnit.SECONDS)
-        0L
-    }
+    private val store = ComicStore(
+        directory = directory.toOkioPath(),
+        limitBytes = Long.MAX_VALUE,
+        now = {
+            atWork.countDown()
+            goOn.await(WaitSeconds, TimeUnit.SECONDS)
+            0L
+        },
+    )
 
     @After
     fun tearDown() {
@@ -56,11 +61,15 @@ class ComicStoreWaitTest {
         val pages = "x".repeat(100)
         val old = File(directory, "2-v1").apply { mkdirs() }
         File(old, "0").writeText(pages)
-        val small = ComicStore(directory, limitBytes = 1) {
-            atWork.countDown()
-            goOn.await(WaitSeconds, TimeUnit.SECONDS)
-            0L
-        }
+        val small = ComicStore(
+            directory = directory.toOkioPath(),
+            limitBytes = 1,
+            now = {
+                atWork.countDown()
+                goOn.await(WaitSeconds, TimeUnit.SECONDS)
+                0L
+            },
+        )
         val first = small.hold(ComicKey(FileId("1"), "v1"))
         val working = thread { small.prepare(first) }
         assertThat(atWork.await(WaitSeconds, TimeUnit.SECONDS)).isTrue()

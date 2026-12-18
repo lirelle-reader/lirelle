@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -28,12 +30,12 @@ class SliceDecodersTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun tallPage(name: String = "page.png"): File {
+    private fun tallPage(name: String = "page.png"): Path {
         val pixels = IntArray(Width * Height) { if (it / Width < Height / 2) Color.RED else Color.BLUE }
         val picture = Bitmap.createBitmap(pixels, Width, Height, Bitmap.Config.ARGB_8888)
         return folder.newFile(name).also { file ->
             file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
+        }.toOkioPath()
     }
 
     @Test
@@ -63,8 +65,8 @@ class SliceDecodersTest {
     @Test
     fun `a file that is no picture, or that is gone, has no slice`() = runTest {
         val decoders = SliceDecoders(UnconfinedTestDispatcher(testScheduler))
-        val text = folder.newFile("page.txt").apply { writeText("not a picture") }
-        val gone = File(folder.root, "gone.png")
+        val text = folder.newFile("page.txt").apply { writeText("not a picture") }.toOkioPath()
+        val gone = File(folder.root, "gone.png").toOkioPath()
 
         assertThat(decoders.decode(text, StripSlice(0, 100), sample = 1)).isNull()
         assertThat(decoders.decode(gone, StripSlice(0, 100), sample = 1)).isNull()

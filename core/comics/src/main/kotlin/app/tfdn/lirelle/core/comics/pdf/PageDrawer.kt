@@ -2,18 +2,19 @@ package app.tfdn.lirelle.core.comics.pdf
 
 import android.graphics.Bitmap
 import app.tfdn.lirelle.core.comics.PageState
+import app.tfdn.lirelle.core.comics.deleteQuietly
 import app.tfdn.lirelle.core.comics.fetch.PageStates
 import app.tfdn.lirelle.core.comics.fetch.imageSize
 import app.tfdn.lirelle.core.comics.fetch.windowOrder
 import app.tfdn.lirelle.core.comics.store.Album
 import app.tfdn.lirelle.core.comics.store.ComicStore
 import app.tfdn.lirelle.core.network.ApiError
-import java.io.File
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.buffer
 
 private const val JpegQuality = 90
 private const val PartSuffix = ".part"
@@ -120,7 +121,7 @@ internal class PageDrawer(
             drawn != null -> {
                 val replaced = kept.keep(drawing)
                 states[index] = drawn
-                replaced?.delete()
+                replaced?.let { album.fileSystem.deleteQuietly(it) }
                 store.trim()
             }
             sharper -> tooLarge[index] = minOf(tooLarge[index] ?: drawing.longSide, drawing.longSide)
@@ -139,7 +140,7 @@ internal class PageDrawer(
         val size = pixelSize(opened.document.pageSize(drawing.index), drawing.longSide)
         val picture = opened.document.render(drawing.index, size)
         try {
-            picture.writeTo(place, album)
+            picture.writeTo(place, album, album.fileSystem)
         } finally {
             picture.recycle()
         }
@@ -158,14 +159,16 @@ internal class PageDrawer(
  * always a whole picture. A JPEG: the page is opaque, and no other format the system writes is as quick to
  * make and to read by regions. Nothing is written once the [album]'s profile closed.
  */
-private fun Bitmap.writeTo(place: File, album: Album) {
-    val part = File(place.parentFile, "${place.name}.${Uuid.random()}$PartSuffix")
+private fun Bitmap.writeTo(place: Path, album: Album, fileSystem: FileSystem) {
+    val parent = place.parent?.takeIf { album.makeFolder() } ?: throw IOException("The album's folder is not there")
+    val part = parent / "${place.name}.${Uuid.random()}$PartSuffix"
     try {
-        if (!album.makeFolder()) throw IOException("The album's folder is not there")
-        val written = part.outputStream().use { compress(Bitmap.CompressFormat.JPEG, JpegQuality, it) }
+        val written = fileSystem.sink(part).buffer().outputStream().use {
+            compress(Bitmap.CompressFormat.JPEG, JpegQuality, it)
+        }
         if (!written) throw IOException("The page's picture could not be written")
-        Files.move(part.toPath(), place.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        fileSystem.atomicMove(part, place)
     } finally {
-        part.delete()
+        fileSystem.deleteQuietly(part)
     }
 }

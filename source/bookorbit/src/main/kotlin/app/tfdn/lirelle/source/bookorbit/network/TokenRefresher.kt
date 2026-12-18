@@ -9,7 +9,6 @@ import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshDto
 import app.tfdn.lirelle.source.bookorbit.network.dto.RefreshRequest
-import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
@@ -19,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl
+import okio.IOException
 import retrofit2.HttpException
 
 /**

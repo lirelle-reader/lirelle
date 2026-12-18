@@ -65,7 +65,7 @@ class ComicStoreTest {
         read(fileId = FileId("3"), time = 30_000)
 
         assertThat(bench.albums()).containsExactly("1-v1", "3-v1")
-        assertThat(open.ready(0).file.isFile).isTrue()
+        assertThat(open.ready(0).file.toFile().isFile).isTrue()
     }
 
     @Test
@@ -125,7 +125,7 @@ class ComicStoreTest {
         val pages = bench.open(fileId = FileId("1"), version = null)
         pages.show(0)
 
-        assertThat(pages.ready(0).file.parentFile?.name).isEqualTo("1-none")
+        assertThat(pages.ready(0).file.parent?.name).isEqualTo("1-none")
     }
 
     /**

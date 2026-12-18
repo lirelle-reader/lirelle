@@ -5,7 +5,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.File
+import okio.Path
 
 /**
  * The books the server serves by pages, for who keeps them on the device: whether a book is, how many pages there
@@ -24,7 +24,7 @@ interface ServedPages {
      * seen; null otherwise. Nothing is held: the file may go at any moment, the cache being the reader's. It
      * reads the disk: call it off the main thread.
      */
-    fun cached(fileId: FileId, contentVersion: String?, index: Int): File?
+    fun cached(fileId: FileId, contentVersion: String?, index: Int): Path?
 }
 
 /** @param source the profile's source, which serves the pages. */
@@ -33,6 +33,6 @@ internal class DefaultServedPages(private val store: ComicStore, private val sou
 
     override suspend fun count(kind: PagedKind, fileId: FileId): ApiResult<Int> = source.pageCount(kind, fileId)
 
-    override fun cached(fileId: FileId, contentVersion: String?, index: Int): File? =
+    override fun cached(fileId: FileId, contentVersion: String?, index: Int): Path? =
         store.cached(fileId, contentVersion, index)
 }

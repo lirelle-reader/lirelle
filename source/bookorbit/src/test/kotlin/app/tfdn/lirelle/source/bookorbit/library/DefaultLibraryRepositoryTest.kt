@@ -33,7 +33,6 @@ import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
@@ -41,6 +40,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
+import okio.IOException
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

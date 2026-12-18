@@ -11,6 +11,8 @@ import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 private const val PictureBytes = 10
 private const val PictureWidth = 800
@@ -25,7 +27,7 @@ internal class PanelsBench {
     private val pictures: File = Files.createTempDirectory("pictures").toFile()
     val key = ComicKey(FileId("7"), "v1")
     val pages = FakeComicPages()
-    val store = ZoneStore(directory)
+    val store = ZoneStore(directory.toOkioPath())
     val dispatcher = StandardTestDispatcher()
 
     /** What every page is cut into, unless [answer] says otherwise. */
@@ -35,23 +37,23 @@ internal class PanelsBench {
     )
 
     /** The files the cutter was given, and the direction of each, in order. */
-    val cut = mutableListOf<Pair<File, Direction>>()
+    val cut = mutableListOf<Pair<Path, Direction>>()
 
     /** What the cutter's next call waits for before it answers; that call alone. */
     var gate: CompletableDeferred<Unit>? = null
 
     /** What the cutter makes of a file. */
-    var answer: (File) -> CutOutcome = { CutOutcome.Zones(zones) }
+    var answer: (Path) -> CutOutcome = { CutOutcome.Zones(zones) }
 
     /** The files the cutter was given, in order. */
-    val cutFiles: List<File> get() = cut.map { it.first }
+    val cutFiles: List<Path> get() = cut.map { it.first }
 
     /** Where the picture of the page [index] is. */
-    fun file(index: Int): File = File(pictures, index.toString())
+    fun file(index: Int): Path = File(pictures, index.toString()).toOkioPath()
 
     /** The picture of the page [index] is on the device; each page's is of another length. */
     fun ready(index: Int) {
-        file(index).writeBytes(ByteArray(PictureBytes + index))
+        file(index).toFile().writeBytes(ByteArray(PictureBytes + index))
         pages.set(index, PageState.Ready(file(index), PictureWidth, PictureHeight))
     }
 

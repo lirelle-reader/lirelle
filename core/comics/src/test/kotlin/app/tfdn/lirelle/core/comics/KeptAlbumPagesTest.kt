@@ -45,7 +45,7 @@ class KeptAlbumPagesTest {
         bench.kept = KeptPages(KeptCount) { page(it).toOkioPath() }
     }
 
-    private fun portrait(index: Int) = PageState.Ready(page(index), PortraitWidth, PortraitHeight)
+    private fun portrait(index: Int) = PageState.Ready(page(index).toOkioPath(), PortraitWidth, PortraitHeight)
 
     @Test
     fun `a kept album is read with the server shut down, its count and its pages the kept ones`(): Unit =
@@ -105,7 +105,7 @@ class KeptAlbumPagesTest {
         assertThat(pages.pageCount()).isEqualTo(PageCountResult.Known(KeptCount))
         pages.show(KeptCount - 1)
 
-        assertThat(pages.ready(KeptCount - 1).file.readBytes()).isEqualTo(WebpPage)
+        assertThat(pages.ready(KeptCount - 1).file.toFile().readBytes()).isEqualTo(WebpPage)
         assertThat(web.paths).isEmpty()
     }
 
@@ -130,7 +130,7 @@ class KeptAlbumPagesTest {
         assertThat(pages.pageCount()).isEqualTo(PageCountResult.Known(8))
         pages.show(1)
 
-        assertThat(pages.ready(1).file).isEqualTo(File(bench.directory, "$AlbumFileId-v1/1"))
+        assertThat(pages.ready(1).file).isEqualTo(File(bench.directory, "$AlbumFileId-v1/1").toOkioPath())
         assertThat(web.paths)
             .containsExactly("/comic/$AlbumFileId/pages", "/comic/$AlbumFileId/pages/1")
         assertThat(bench.keptAsked.get()).isEqualTo(1)

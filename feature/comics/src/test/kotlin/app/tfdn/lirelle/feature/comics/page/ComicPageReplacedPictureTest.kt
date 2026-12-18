@@ -16,6 +16,7 @@ import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -63,9 +64,10 @@ class ComicPageReplacedPictureTest {
     /** A picture of the [colour] in the kept place, moved there in one step as an update's is, written [at]. */
     private fun keep(place: File, colour: Int, at: Long): PageState.Ready {
         val fetched = pageImage(folder.newFolder(), Page, Width, Height, colour)
-        fetched.file.setLastModified(at)
-        Files.move(fetched.file.toPath(), place.toPath(), StandardCopyOption.ATOMIC_MOVE)
-        return fetched.copy(file = place)
+        val fetchedFile = fetched.file.toFile()
+        fetchedFile.setLastModified(at)
+        Files.move(fetchedFile.toPath(), place.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        return fetched.copy(file = place.toOkioPath())
     }
 
     @Test

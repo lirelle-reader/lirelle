@@ -68,7 +68,7 @@ class ServedPagesTest {
         pages.close()
 
         assertThat(served.cached(AlbumFileId, "v1", 2)).isEqualTo(seen)
-        assertThat(served.cached(AlbumFileId, "v1", 2)?.readBytes()).isEqualTo(PortraitPage)
+        assertThat(served.cached(AlbumFileId, "v1", 2)?.toFile()?.readBytes()).isEqualTo(PortraitPage)
         assertThat(served.cached(AlbumFileId, "v1", 3)).isNull()
         assertThat(served.cached(AlbumFileId, "v2", 2)).isNull()
         assertThat(served.cached(FileId("8"), "v1", 2)).isNull()

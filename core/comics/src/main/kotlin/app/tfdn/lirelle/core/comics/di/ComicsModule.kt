@@ -11,8 +11,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
-import java.io.File
 import javax.inject.Qualifier
+import okio.Path
 
 private const val StoreLimitBytes = 500L * 1024 * 1024
 
@@ -48,11 +48,11 @@ internal object ComicStoreProfileModule {
      */
     @Provides
     @ComicsDirectory
-    fun directory(folders: ProfileFolders): File = File(folders.cache.toFile(), ComicsFiles.Pages)
+    fun directory(folders: ProfileFolders): Path = folders.cache / ComicsFiles.Pages
 
     @Provides
     @ProfileScoped
-    fun store(@ComicsDirectory directory: File, @ComicsLimit limitBytes: Long): ComicStore =
+    fun store(@ComicsDirectory directory: Path, @ComicsLimit limitBytes: Long): ComicStore =
         ComicStore(directory, limitBytes)
 
     /**

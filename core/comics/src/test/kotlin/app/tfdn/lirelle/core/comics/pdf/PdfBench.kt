@@ -76,7 +76,7 @@ internal class FakePdfDocuments : PdfDocuments {
 
     /** What opening a document throws, when it is to throw what the renderer does not say it throws. */
     @Volatile var refusal: (() -> Throwable)? = null
-    val opened = CopyOnWriteArrayList<File>()
+    val opened = CopyOnWriteArrayList<Path>()
     val closed = AtomicInteger()
     val drawn = CopyOnWriteArrayList<Drawn>()
     val mostAtOnce = AtomicInteger()
@@ -84,9 +84,9 @@ internal class FakePdfDocuments : PdfDocuments {
     private val asked = LinkedBlockingQueue<Int>()
     private val gates = ConcurrentHashMap<Int, CountDownLatch>()
 
-    override fun open(file: File): PdfDocument {
+    override fun open(file: Path): PdfDocument {
         refusal?.let { throw it() }
-        val text = file.readBytes().toString(Charsets.ISO_8859_1)
+        val text = file.toFile().readBytes().toString(Charsets.ISO_8859_1)
         if ("%%EOF" !in text) throw IOException("file not in PDF format or corrupted")
         if ("/Encrypt" in text) throw SecurityException("password required or incorrect password")
         opened += file
@@ -196,7 +196,7 @@ internal class PdfBench(limitBytes: Long = Long.MAX_VALUE) {
     val cache = WatchedCache(shelf)
     val documents = FakePdfDocuments()
     var time = 10_000L
-    val store = ComicStore(directory, limitBytes, now = { time })
+    val store = ComicStore(directory.toOkioPath(), limitBytes, now = { time })
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val opener = PdfPagesOpener(PdfParts(store, cache, documents, Dispatchers.IO))
 

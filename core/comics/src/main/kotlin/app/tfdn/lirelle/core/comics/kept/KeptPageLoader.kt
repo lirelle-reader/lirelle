@@ -4,8 +4,10 @@ import app.tfdn.lirelle.core.comics.PageState
 import app.tfdn.lirelle.core.comics.fetch.Command
 import app.tfdn.lirelle.core.comics.fetch.PageStates
 import app.tfdn.lirelle.core.comics.fetch.imageSize
+import app.tfdn.lirelle.core.comics.isRegularFile
 import app.tfdn.lirelle.core.library.offline.KeptPages
 import app.tfdn.lirelle.core.network.ApiError
+import okio.FileSystem
 
 /**
  * Tells what the device has of the pages of an album the downloads keep whole: each is its kept file, read
@@ -17,7 +19,11 @@ import app.tfdn.lirelle.core.network.ApiError
  *
  * It is told one [Command] at a time by a single coroutine, where files may be read.
  */
-internal class KeptPageLoader(private val pages: KeptPages, private val states: PageStates) {
+internal class KeptPageLoader(
+    private val pages: KeptPages,
+    private val states: PageStates,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+) {
     fun handle(command: Command) {
         when (command) {
             is Command.Show -> look(command.index, again = true)
@@ -31,7 +37,7 @@ internal class KeptPageLoader(private val pages: KeptPages, private val states: 
     private fun look(index: Int, again: Boolean) {
         val known = states.of(index).value
         val stands = when (known) {
-            is PageState.Ready -> known.file.isFile
+            is PageState.Ready -> fileSystem.isRegularFile(known.file)
             is PageState.Failed -> !again
             PageState.Loading -> false
         }
@@ -40,7 +46,7 @@ internal class KeptPageLoader(private val pages: KeptPages, private val states: 
 
     private fun read(index: Int): PageState {
         if (index !in 0 until pages.count) return PageState.Failed(ApiError.NotFound)
-        val file = pages.file(index).toFile()
+        val file = pages.file(index)
         val size = imageSize(file) ?: return PageState.Failed(ApiError.Unexpected)
         return PageState.Ready(file, size.width, size.height)
     }

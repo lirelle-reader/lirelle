@@ -4,8 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
-import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +11,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 
 /** How many pictures are kept open at once: the pages on screen and their neighbours. */
 private const val OpenAtOnce = 4
@@ -31,7 +32,10 @@ private const val OpenAtOnce = 4
  * Once [close]d it decodes nothing more: a slice still on its way then gives null and opens no picture, so that
  * none is left open behind the strip.
  */
-internal class SliceDecoders(private val dispatcher: CoroutineDispatcher = Dispatchers.IO) {
+internal class SliceDecoders(
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+) {
     private data class Key(val path: String, val written: Long)
 
     private val open = LinkedHashMap<Key, BitmapRegionDecoder>(OpenAtOnce, 1f, true)
@@ -48,14 +52,14 @@ internal class SliceDecoders(private val dispatcher: CoroutineDispatcher = Dispa
      * be read in parts (a format the device does not cut, a file that is gone or is no picture, rows the device
      * has no memory for) or has no such rows, and once the decoders are [close]d.
      */
-    suspend fun decode(file: File, slice: StripSlice, sample: Int): Bitmap? = withContext(dispatcher) {
+    suspend fun decode(file: Path, slice: StripSlice, sample: Int): Bitmap? = withContext(dispatcher) {
         ensureActive()
         val options = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
         // A slice nobody waits for any more is not kept until the memory is collected.
         region(file, slice, options).also { if (!isActive) it?.recycle() }
     }
 
-    private fun region(file: File, slice: StripSlice, options: BitmapFactory.Options): Bitmap? {
+    private fun region(file: Path, slice: StripSlice, options: BitmapFactory.Options): Bitmap? {
         while (true) {
             val decoder = decoder(file) ?: return null
             // One region at a time for a picture: its decoder is not made for more.
@@ -87,8 +91,9 @@ internal class SliceDecoders(private val dispatcher: CoroutineDispatcher = Dispa
      * The picture of [file], opened if it is not; null when it cannot be, and once the decoders are closed. Those
      * it takes the place of are closed.
      */
-    private fun decoder(file: File): BitmapRegionDecoder? {
-        val key = Key(file.path, file.lastModified())
+    private fun decoder(file: Path): BitmapRegionDecoder? {
+        val written = fileSystem.metadataOrNull(file)?.lastModifiedAtMillis ?: 0L
+        val key = Key(file.toString(), written)
         val replaced = mutableListOf<BitmapRegionDecoder>()
         val found = synchronized(open) {
             if (closed) return null
@@ -105,8 +110,8 @@ internal class SliceDecoders(private val dispatcher: CoroutineDispatcher = Dispa
     }
 }
 
-private fun open(file: File): BitmapRegionDecoder? = try {
-    BitmapRegionDecoder.newInstance(file.path)
+private fun open(file: Path): BitmapRegionDecoder? = try {
+    BitmapRegionDecoder.newInstance(file.toString())
 } catch (_: IOException) {
     null
 }

@@ -8,10 +8,10 @@ import app.tfdn.lirelle.source.kavita.testing.TheKey
 import app.tfdn.lirelle.source.kavita.testing.TheKeyId
 import app.tfdn.lirelle.source.kavita.testing.kavitaSession
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okio.IOException
 import org.junit.Test
 
 private const val Server = "https://kavita.example.com"

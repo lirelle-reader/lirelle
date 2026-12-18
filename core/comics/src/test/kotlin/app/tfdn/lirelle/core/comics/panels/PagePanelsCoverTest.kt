@@ -31,7 +31,8 @@ class PagePanelsCoverTest {
     @Test
     fun `zones kept of the first page from before are not used`() = runTest(bench.dispatcher) {
         bench.ready(0)
-        bench.store.keep(bench.key, Direction.LeftToRight, 0, pictureBytes = bench.file(0).length(), bench.zones)
+        val bytes = bench.file(0).toFile().length()
+        bench.store.keep(bench.key, Direction.LeftToRight, 0, pictureBytes = bytes, bench.zones)
         val panels = bench.open(backgroundScope)
 
         panels.cutting(true)

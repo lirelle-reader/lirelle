@@ -27,7 +27,6 @@ import app.tfdn.lirelle.source.komga.testing.komgaSession
 import app.tfdn.lirelle.source.komga.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
@@ -37,6 +36,7 @@ import mockwebserver3.RecordedRequest
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.IOException
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

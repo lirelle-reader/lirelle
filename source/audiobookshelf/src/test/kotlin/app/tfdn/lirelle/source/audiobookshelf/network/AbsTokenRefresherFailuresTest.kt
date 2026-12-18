@@ -11,7 +11,6 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.lostAnswer
 import app.tfdn.lirelle.source.audiobookshelf.testing.refreshJson
 import app.tfdn.lirelle.source.audiobookshelf.testing.tokens
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -22,6 +21,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okio.IOException
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before

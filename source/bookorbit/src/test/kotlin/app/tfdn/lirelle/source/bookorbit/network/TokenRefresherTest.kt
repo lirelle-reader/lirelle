@@ -14,7 +14,6 @@ import app.tfdn.lirelle.source.bookorbit.network.testing.testSession
 import app.tfdn.lirelle.source.bookorbit.network.testing.testTokens
 import app.tfdn.lirelle.source.bookorbit.network.testing.tokens
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import java.util.concurrent.CountDownLatch
@@ -31,6 +30,7 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
+import okio.IOException
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before

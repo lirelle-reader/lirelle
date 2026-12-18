@@ -8,7 +8,6 @@ import app.tfdn.lirelle.core.network.NetworkLog
 import app.tfdn.lirelle.source.bookorbit.network.testing.Fixtures
 import com.google.common.truth.Truth.assertThat
 import java.io.EOFException
-import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketException
@@ -20,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.IOException
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import retrofit2.HttpException

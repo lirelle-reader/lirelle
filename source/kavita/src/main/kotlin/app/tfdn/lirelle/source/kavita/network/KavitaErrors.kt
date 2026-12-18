@@ -7,9 +7,9 @@ import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
 import app.tfdn.lirelle.core.network.diagnosis
 import app.tfdn.lirelle.core.network.neverReachedServer
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
+import okio.IOException
 import retrofit2.HttpException
 
 /** Which kind of call failed: the same status means different things for each. */

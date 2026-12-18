@@ -5,17 +5,20 @@ import app.tfdn.lirelle.core.comics.PageState
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.library.model.PagedKind
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Test
 
-/** A folder that cannot say where it is: every read and every write of a store on it throws. */
-private class BrokenFolder(path: String) : File(path) {
-    override fun getCanonicalPath(): String = error("no folder")
+/** A file system that cannot say where a folder is: every read and every write of a store on it throws. */
+private object BrokenFileSystem : ForwardingFileSystem(FileSystem.SYSTEM) {
+    override fun canonicalize(path: Path): Path = error("no folder")
 }
 
 /** What the cuts leave alone, and what does not stop them: a store or a page that fails. */
@@ -52,7 +55,10 @@ class PagePanelsSafeTest {
     @Test
     fun `a store that cannot be read keeps nothing, and the pages are cut`() = runTest(bench.dispatcher) {
         (1..2).forEach(bench::ready)
-        val panels = bench.open(backgroundScope, zoneStore = ZoneStore(BrokenFolder(bench.directory.path)))
+        val panels = bench.open(
+            backgroundScope,
+            zoneStore = ZoneStore(bench.directory.toOkioPath(), fileSystem = BrokenFileSystem),
+        )
 
         panels.cutting(true)
         panels.show(1, 3)
@@ -67,7 +73,7 @@ class PagePanelsSafeTest {
     fun `a store that cannot be written leaves the page cut, and the next pages are cut`() =
         runTest(bench.dispatcher) {
             (1..2).forEach(bench::ready)
-            val store = ZoneStore(bench.directory, now = { error("no clock") })
+            val store = ZoneStore(bench.directory.toOkioPath(), now = { error("no clock") })
             val panels = bench.open(backgroundScope, zoneStore = store)
 
             panels.cutting(true)

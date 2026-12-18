@@ -85,14 +85,21 @@ check_absent_excluding_platform "ConcurrentHashMap/CopyOnWriteArrayList/Collecti
 check_absent_excluding_platform "MessageDigest/SecureRandom -> use core.ids.platform.PlatformCrypto" '^import java\.security\.(MessageDigest|SecureRandom)\b' "${kmp_core_and_source_dirs[@]}"
 check_absent_excluding_platform "Collator/Normalizer/NumberFormat/Locale -> use core.ids.platform.PlatformText or stdlib" '^import java\.(text\.(Collator|Normalizer|NumberFormat)|util\.Locale)\b' "${kmp_core_and_source_dirs[@]}"
 
-# Lot 1B-1 & 1B-2: Okio file I/O migrated in core:session, core:network, core:library, core:reader, core:audio, core:downloads.
+# Lot 1B (complete): Okio file I/O migrated across all core/* (except core:ui) and source/*.
 okio_migrated_dirs=(
+  core/ids/src/main
   core/session/src/main
   core/network/src/main
+  core/history/src/main
   core/library/src/main
   core/reader/src/main
   core/audio/src/main
+  core/comics/src/main
   core/downloads/src/main
+  source/audiobookshelf/src/main
+  source/bookorbit/src/main
+  source/kavita/src/main
+  source/komga/src/main
 )
 
 check_absent "java.io.File* / RandomAccessFile / java.io.* / java.nio.file.* -> use okio.Path / okio.FileSystem" '^import java\.(io\.(\*|File[A-Za-z]*|RandomAccessFile)|nio\.file\.)' "${okio_migrated_dirs[@]}"

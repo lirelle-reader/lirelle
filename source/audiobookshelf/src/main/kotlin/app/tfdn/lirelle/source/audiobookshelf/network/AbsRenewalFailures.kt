@@ -1,10 +1,10 @@
 package app.tfdn.lirelle.source.audiobookshelf.network
 
 import app.tfdn.lirelle.core.session.Credential
-import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import okio.IOException
 
 /** How long after a renewal failed the callers that waited behind it are given its failure instead of asking again. */
 private val WaitedWindow: Duration = 10.seconds

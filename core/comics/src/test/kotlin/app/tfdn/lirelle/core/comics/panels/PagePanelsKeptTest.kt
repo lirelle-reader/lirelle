@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toOkioPath
 import org.junit.Test
 
 /** What the cuts take from the store of zones and leave there, and what comes of a cut that fails. */
@@ -30,12 +31,14 @@ class PagePanelsKeptTest {
         return panels
     }
 
-    private fun kept() = ZoneStore(bench.directory).of(bench.key, Direction.LeftToRight)
+    private fun kept() = ZoneStore(bench.directory.toOkioPath()).of(bench.key, Direction.LeftToRight)
+
+    private fun bytes(index: Int) = bench.file(index).toFile().length()
 
     @Test
     fun `a page already kept is not cut again`() = runTest(bench.dispatcher) {
         bench.ready(1)
-        bench.store.keep(bench.key, Direction.LeftToRight, 1, pictureBytes = bench.file(1).length(), other)
+        bench.store.keep(bench.key, Direction.LeftToRight, 1, pictureBytes = bytes(1), other)
 
         val panels = cutAll()
 
@@ -46,20 +49,20 @@ class PagePanelsKeptTest {
     @Test
     fun `zones kept for a picture of another length are not used`() = runTest(bench.dispatcher) {
         bench.ready(1)
-        bench.store.keep(bench.key, Direction.LeftToRight, 1, pictureBytes = bench.file(1).length() + 1, other)
+        bench.store.keep(bench.key, Direction.LeftToRight, 1, pictureBytes = bytes(1) + 1, other)
 
         val panels = cutAll()
 
         assertThat(bench.cutFiles).containsExactly(bench.file(1))
         assertThat((panels.zones(1).value as PageZones.Cut).zones).isEqualTo(bench.zones)
-        assertThat(kept()[1]).isEqualTo(KeptZones(bench.file(1).length(), bench.zones))
+        assertThat(kept()[1]).isEqualTo(KeptZones(bytes(1), bench.zones))
     }
 
     @Test
     fun `what is cut is kept`() = runTest(bench.dispatcher) {
         cutAll()
 
-        assertThat(kept()[1]).isEqualTo(KeptZones(bench.file(1).length(), bench.zones))
+        assertThat(kept()[1]).isEqualTo(KeptZones(bytes(1), bench.zones))
     }
 
     @Test
@@ -69,7 +72,7 @@ class PagePanelsKeptTest {
         val panels = cutAll()
 
         assertThat(panels.zones(1).value).isEqualTo(PageZones.Whole(WholePage.NoPicture))
-        assertThat(kept()[1]).isEqualTo(KeptZones(bench.file(1).length(), emptyList()))
+        assertThat(kept()[1]).isEqualTo(KeptZones(bytes(1), emptyList()))
     }
 
     @Test
@@ -88,7 +91,7 @@ class PagePanelsKeptTest {
         val panels = cutAll()
 
         assertThat(panels.zones(1).value).isEqualTo(noPanels)
-        assertThat(kept()[1]).isEqualTo(KeptZones(bench.file(1).length(), emptyList()))
+        assertThat(kept()[1]).isEqualTo(KeptZones(bytes(1), emptyList()))
     }
 
     @Test
@@ -98,15 +101,15 @@ class PagePanelsKeptTest {
         val panels = cutAll()
 
         assertThat(panels.zones(1).value).isEqualTo(noPanels)
-        assertThat(kept()[1]).isEqualTo(KeptZones(bench.file(1).length(), other.take(1)))
+        assertThat(kept()[1]).isEqualTo(KeptZones(bytes(1), other.take(1)))
     }
 
     @Test
     fun `a page kept with no zone, or with one, is read whole for want of panels and not cut again`() =
         runTest(bench.dispatcher) {
             (1..2).forEach(bench::ready)
-            bench.store.keep(bench.key, Direction.LeftToRight, 1, bench.file(1).length(), emptyList())
-            bench.store.keep(bench.key, Direction.LeftToRight, 2, bench.file(2).length(), other.take(1))
+            bench.store.keep(bench.key, Direction.LeftToRight, 1, bytes(1), emptyList())
+            bench.store.keep(bench.key, Direction.LeftToRight, 2, bytes(2), other.take(1))
 
             val panels = cutAll(last = 2)
 
@@ -137,7 +140,7 @@ class PagePanelsKeptTest {
         val panels = cutAll()
 
         assertThat((panels.zones(1).value as PageZones.Cut).zones).isEqualTo(bench.zones)
-        assertThat(kept()[1]).isEqualTo(KeptZones(bench.file(1).length(), bench.zones))
+        assertThat(kept()[1]).isEqualTo(KeptZones(bytes(1), bench.zones))
     }
 
     @Test
@@ -175,6 +178,6 @@ class PagePanelsKeptTest {
 
         assertThat(bench.cutFiles).containsExactly(bench.file(1), bench.file(1))
         assertThat((panels.zones(1).value as PageZones.Cut).zones).isEqualTo(bench.zones)
-        assertThat(kept()[1]).isEqualTo(KeptZones(bench.file(1).length(), bench.zones))
+        assertThat(kept()[1]).isEqualTo(KeptZones(bytes(1), bench.zones))
     }
 }

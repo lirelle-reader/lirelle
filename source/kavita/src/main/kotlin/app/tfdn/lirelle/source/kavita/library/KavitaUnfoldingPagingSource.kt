@@ -4,8 +4,8 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.network.ApiErrorException
-import java.io.IOException
 import kotlinx.serialization.SerializationException
+import okio.IOException
 
 /** The books of one page of series, unfolded, and whether that page of series was the last. */
 internal data class UnfoldedPage(val books: List<BookSummary>, val isLast: Boolean)

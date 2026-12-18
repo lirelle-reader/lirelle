@@ -1,13 +1,13 @@
 package app.tfdn.lirelle.source.audiobookshelf.reading
 
 import app.tfdn.lirelle.core.library.model.DownloadProgress
-import java.io.IOException
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
+import okio.IOException
 
 private const val BlockBytes = 64 * 1024
 

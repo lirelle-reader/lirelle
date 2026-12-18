@@ -6,8 +6,8 @@ import app.tfdn.lirelle.core.network.isOnServer
 import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.Session
 import app.tfdn.lirelle.core.session.profile.ProfileSession
-import java.io.IOException
 import okhttp3.HttpUrl
+import okio.IOException
 
 /** The parameter a key goes in, on the routes that take it in their address: Kavita's images and PDF files. */
 internal const val ApiKeyParameter = "apiKey"

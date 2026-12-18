@@ -2,12 +2,12 @@ package app.tfdn.lirelle.source.bookorbit.network
 
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.network.dto.AppInfoDto
-import java.io.IOException
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okio.IOException
 
 private val SemverPrefix = Regex("""^v?(\d+)\.(\d+)(?:\.(\d+))?""")
 

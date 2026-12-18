@@ -3,8 +3,8 @@ package app.tfdn.lirelle.core.comics.pdf
 import android.graphics.Bitmap
 import app.tfdn.lirelle.core.comics.fetch.ImageSize
 import java.io.Closeable
-import java.io.File
-import java.io.IOException
+import okio.IOException
+import okio.Path
 
 /**
  * A PDF open on the device, as the pages need it. It is asked one thing at a time, by whoever draws: the
@@ -31,5 +31,5 @@ internal fun interface PdfDocuments {
      * @throws SecurityException when the document asks for a password.
      * @throws IOException when the file is not a PDF, or not a whole one.
      */
-    fun open(file: File): PdfDocument
+    fun open(file: Path): PdfDocument
 }

@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,9 +36,10 @@ class ComicPagesTest {
         pages.show(1)
 
         assertThat(pages.ready(0))
-            .isEqualTo(PageState.Ready(File(bench.directory, "$album/0"), PortraitWidth, PortraitHeight))
-        assertThat(pages.ready(1)).isEqualTo(PageState.Ready(File(bench.directory, "$album/1"), WideWidth, WideHeight))
-        assertThat(pages.ready(0).file.length()).isEqualTo(PortraitPage.size)
+            .isEqualTo(PageState.Ready(File(bench.directory, "$album/0").toOkioPath(), PortraitWidth, PortraitHeight))
+        assertThat(pages.ready(1))
+            .isEqualTo(PageState.Ready(File(bench.directory, "$album/1").toOkioPath(), WideWidth, WideHeight))
+        assertThat(pages.ready(0).file.toFile().length()).isEqualTo(PortraitPage.size)
         assertThat(bench.kept(album).filter { it.endsWith(".part") }).isEmpty()
     }
 
@@ -104,7 +106,7 @@ class ComicPagesTest {
 
         assertThat(web.nextAsked()).isEqualTo(6)
         assertThat(web.askedSoon()).isNull()
-        assertThat(again.ready(1).file).isEqualTo(File(bench.directory, "$album/1"))
+        assertThat(again.ready(1).file).isEqualTo(File(bench.directory, "$album/1").toOkioPath())
     }
 
     @Test
@@ -145,11 +147,11 @@ class ComicPagesTest {
     fun `a page whose file went from the device is fetched again`(): Unit = runBlocking {
         val pages = bench.open()
         pages.show(0)
-        pages.ready(0).file.delete()
+        pages.ready(0).file.toFile().delete()
 
         pages.show(0)
 
         assertThat(listOf(web.nextAsked(), web.nextAsked())).containsExactly(0, 0)
-        assertThat(pages.ready(0).file.isFile).isTrue()
+        assertThat(pages.ready(0).file.toFile().isFile).isTrue()
     }
 }

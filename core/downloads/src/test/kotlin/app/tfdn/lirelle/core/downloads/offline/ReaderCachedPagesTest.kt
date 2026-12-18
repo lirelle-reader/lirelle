@@ -34,7 +34,7 @@ class ReaderCachedPagesTest {
     /** The page reader has seen the page 2 of the file 12, in the version v1. */
     private fun seen(bytes: ByteArray = picture): File = folder.newFile("12-v1-2").also {
         it.writeBytes(bytes)
-        served.seen[Triple(FileId("12"), "v1", 2)] = it
+        served.seen[Triple(FileId("12"), "v1", 2)] = it.toOkioPath()
     }
 
     @Test

@@ -41,7 +41,7 @@ class PdfKeptVersionTest {
         val pages = bench.open(version = ServerVersion)
         pages.pageCount()
         pages.show(0)
-        val folder = pages.drawnAt(0, FirstLongSidePx).file.parentFile.name
+        val folder = checkNotNull(pages.drawnAt(0, FirstLongSidePx).file.parent).name
         pages.close()
         awaitThat { documents.closed.get() == documents.opened.size }
         folder

@@ -9,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +36,7 @@ class PdfPagesTest {
         pages.show(0)
 
         val page = pages.drawnAt(0, 2048)
-        assertThat(page).isEqualTo(PageState.Ready(File(bench.directory, "$album/0-2048"), 1365, 2048))
+        assertThat(page).isEqualTo(PageState.Ready(File(bench.directory, "$album/0-2048").toOkioPath(), 1365, 2048))
         assertThat(imageSize(page.file)).isEqualTo(ImageSize(1365, 2048))
         assertThat(documents.drawn).containsExactly(Drawn(0, 1365, 2048))
         assertThat(bench.kept(album).filter { it.endsWith(".part") }).isEmpty()
@@ -114,7 +115,7 @@ class PdfPagesTest {
         val again = bench.open()
         again.pageCount()
         // Before the reader says which page it shows.
-        assertThat(again.drawnAt(0, 2048).file).isEqualTo(File(bench.directory, "$album/0-2048"))
+        assertThat(again.drawnAt(0, 2048).file).isEqualTo(File(bench.directory, "$album/0-2048").toOkioPath())
         again.show(0)
         again.show(1)
         again.drawnAt(1, 2048)
@@ -135,7 +136,7 @@ class PdfPagesTest {
         newer.pageCount()
         newer.show(0)
 
-        assertThat(newer.drawnAt(0, 2048).file).isEqualTo(File(bench.directory, "$PdfFileId-v2/0-2048"))
+        assertThat(newer.drawnAt(0, 2048).file).isEqualTo(File(bench.directory, "$PdfFileId-v2/0-2048").toOkioPath())
         assertThat(documents.drawn).hasSize(2)
         assertThat(bench.albums()).containsExactly("$PdfFileId-v2")
     }
@@ -145,7 +146,7 @@ class PdfPagesTest {
         val pages = bench.open()
         pages.pageCount()
         pages.show(0)
-        pages.drawnAt(0, 2048).file.delete()
+        pages.drawnAt(0, 2048).file.toFile().delete()
 
         pages.show(0)
 
@@ -163,9 +164,9 @@ class PdfPagesTest {
         pages.sharpen(0, 3000)
 
         val large = pages.drawnAt(0, 3000)
-        assertThat(large).isEqualTo(PageState.Ready(File(bench.directory, "$album/0-3000"), 2000, 3000))
+        assertThat(large).isEqualTo(PageState.Ready(File(bench.directory, "$album/0-3000").toOkioPath(), 2000, 3000))
         assertThat(imageSize(large.file)?.height).isEqualTo(3000)
-        awaitThat { !small.file.exists() }
+        awaitThat { !small.file.toFile().exists() }
         assertThat(bench.kept(album)).contains("0-3000")
         assertThat(bench.kept(album)).doesNotContain("0-2048")
     }

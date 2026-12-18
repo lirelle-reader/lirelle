@@ -7,8 +7,8 @@ import app.tfdn.lirelle.core.session.Session
 import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
-import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
+import okio.IOException
 
 /** The registry as a sign-in sees it: what was saved, with its kind, and a save that can be made to fail. */
 class MemoryStore : SessionStore {

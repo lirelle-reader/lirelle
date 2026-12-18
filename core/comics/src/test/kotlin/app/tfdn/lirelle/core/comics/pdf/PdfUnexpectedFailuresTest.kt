@@ -79,7 +79,7 @@ class PdfUnexpectedFailuresTest {
             pages.drawnAt(2, 2048)
 
             assertThat(pages.page(0).first()).isEqualTo(small)
-            assertThat(small.file.isFile).isTrue()
+            assertThat(small.file.toFile().isFile).isTrue()
             assertThat(documents.drawn)
                 .containsExactly(Drawn(0, 1365, 2048), Drawn(0, 2667, 4000), Drawn(2, 1365, 2048))
                 .inOrder()

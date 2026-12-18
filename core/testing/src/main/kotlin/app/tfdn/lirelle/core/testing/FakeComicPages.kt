@@ -6,10 +6,10 @@ import app.tfdn.lirelle.core.comics.ComicPagesOpener
 import app.tfdn.lirelle.core.comics.OpeningProgress
 import app.tfdn.lirelle.core.comics.PageCountResult
 import app.tfdn.lirelle.core.comics.PageState
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import okio.Path.Companion.toPath
 
 private const val DefaultPageCount = 48
 
@@ -44,7 +44,7 @@ class FakeComicPages(
 
     /** The page [index] is on the device, [width] by [height] pixels. */
     fun ready(index: Int, width: Int = 800, height: Int = 1200) =
-        set(index, PageState.Ready(File("page-$index.jpg"), width, height))
+        set(index, PageState.Ready("page-$index.jpg".toPath(), width, height))
 
     override suspend fun pageCount(): PageCountResult {
         countAsked++

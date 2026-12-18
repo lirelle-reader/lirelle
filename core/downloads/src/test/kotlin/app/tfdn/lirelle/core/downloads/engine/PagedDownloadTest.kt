@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -184,9 +185,10 @@ class PagedDownloadTest {
     fun `a page the page reader has seen, of the same file and version, is copied and not asked`() = httpTest {
         val album = serve()
         val served = FakeServedPages()
-        served.seen[Triple(AlbumFile, "v1", 1)] = folder.newFile("seen-1").apply { writeBytes(pictures[1]) }
+        served.seen[Triple(AlbumFile, "v1", 1)] =
+            folder.newFile("seen-1").apply { writeBytes(pictures[1]) }.toOkioPath()
         // Of another version of the file: not the page planned.
-        served.seen[Triple(AlbumFile, "v0", 2)] = folder.newFile("seen-2").apply { writeBytes(jpeg(50)) }
+        served.seen[Triple(AlbumFile, "v0", 2)] = folder.newFile("seen-2").apply { writeBytes(jpeg(50)) }.toOkioPath()
         caches += ReaderCachedPages(served)
         queue.ask(bookOne, setOf(Text))
 

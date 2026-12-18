@@ -4,8 +4,8 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import java.io.IOException
 import java.io.OutputStream
+import okio.IOException
 
 /**
  * Where the pages of the books the profile's server serves by pages come from: the profile's source, which alone

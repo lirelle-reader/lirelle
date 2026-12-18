@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.network.ApiError
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,8 +48,8 @@ class DjvuPagesTest {
         pages.show(3)
 
         assertThat(pages.ready(3))
-            .isEqualTo(PageState.Ready(File(bench.directory, "$album/3"), PortraitWidth, PortraitHeight))
-        assertThat(pages.ready(3).file.readBytes()).isEqualTo(WebpPage)
+            .isEqualTo(PageState.Ready(File(bench.directory, "$album/3").toOkioPath(), PortraitWidth, PortraitHeight))
+        assertThat(pages.ready(3).file.toFile().readBytes()).isEqualTo(WebpPage)
         assertThat(web.paths).containsExactly("$djvu/pages/3")
     }
 

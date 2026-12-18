@@ -1,10 +1,10 @@
 package app.tfdn.lirelle.source.kavita.network
 
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import okio.IOException
 
 // The bytes Kavita sends (a page, a whole file), copied to the device a block at a time.
 

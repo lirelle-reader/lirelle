@@ -10,12 +10,12 @@ import app.tfdn.lirelle.source.kavita.testing.KavitaRoutes
 import app.tfdn.lirelle.source.kavita.testing.TheKey
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.io.OutputStream
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okio.Buffer
+import okio.IOException
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

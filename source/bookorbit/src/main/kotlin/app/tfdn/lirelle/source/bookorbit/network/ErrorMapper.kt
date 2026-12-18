@@ -9,12 +9,12 @@ import app.tfdn.lirelle.core.network.NetworkLog
 import app.tfdn.lirelle.core.network.diagnosis
 import app.tfdn.lirelle.core.network.neverReachedServer
 import app.tfdn.lirelle.source.bookorbit.network.dto.ApiErrorBody
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import okio.IOException
 import retrofit2.HttpException
 
 /** Which kind of call failed. The same HTTP status means different things per kind. */

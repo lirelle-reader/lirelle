@@ -8,6 +8,7 @@ import android.media.ExifInterface
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.nio.file.Files
+import okio.Path.Companion.toOkioPath
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,7 +49,7 @@ class PagePictureTest {
         return bitmap
     }
 
-    private fun decoded(file: File): PagePixels = (decodeForCut(file) as PageDecoding.Picture).pixels
+    private fun decoded(file: File): PagePixels = (decodeForCut(file.toOkioPath()) as PageDecoding.Picture).pixels
 
     private fun PagePixels.rgb(x: Int, y: Int): Int = argb[y * width + x] and Rgb
 
@@ -160,14 +161,14 @@ class PagePictureTest {
     fun `a file that is no picture is no picture`() {
         val file = Files.createTempFile("page", ".bin").toFile().apply { writeText("no picture") }
 
-        assertThat(decodeForCut(file)).isEqualTo(PageDecoding.NoPicture)
+        assertThat(decodeForCut(file.toOkioPath())).isEqualTo(PageDecoding.NoPicture)
     }
 
     @Test
     fun `a file that is gone is for another time`() {
         val file = File(Files.createTempDirectory("pages").toFile(), "gone")
 
-        assertThat(decodeForCut(file)).isEqualTo(PageDecoding.NotNow)
+        assertThat(decodeForCut(file.toOkioPath())).isEqualTo(PageDecoding.NotNow)
     }
 
     @Test
@@ -175,15 +176,15 @@ class PagePictureTest {
         val plain = file(quarters(300, 400), Bitmap.CompressFormat.JPEG)
         val normal = file(quarters(300, 400), Bitmap.CompressFormat.JPEG).oriented(ExifInterface.ORIENTATION_NORMAL)
 
-        assertThat(decodeForCut(plain)).isInstanceOf(PageDecoding.Picture::class.java)
-        assertThat(decodeForCut(normal)).isInstanceOf(PageDecoding.Picture::class.java)
+        assertThat(decodeForCut(plain.toOkioPath())).isInstanceOf(PageDecoding.Picture::class.java)
+        assertThat(decodeForCut(normal.toOkioPath())).isInstanceOf(PageDecoding.Picture::class.java)
     }
 
     @Test
     fun `a picture to be turned before it is shown is not cut`() {
         val turned = file(quarters(300, 400), Bitmap.CompressFormat.JPEG).oriented(ExifInterface.ORIENTATION_ROTATE_90)
 
-        assertThat(decodeForCut(turned)).isEqualTo(PageDecoding.NoPicture)
+        assertThat(decodeForCut(turned.toOkioPath())).isEqualTo(PageDecoding.NoPicture)
     }
 
     @Test

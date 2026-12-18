@@ -1,8 +1,9 @@
 package app.tfdn.lirelle.core.comics.store
 
 import app.tfdn.lirelle.core.ids.FileId
-import java.io.File
-import java.io.IOException
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 
 private const val CountName = "count"
 
@@ -12,7 +13,7 @@ private const val CountName = "count"
  * is being deleted: once [close] has returned no folder is made, and what is written there fails as a page
  * that could not be kept.
  */
-internal class AlbumFolders {
+internal class AlbumFolders(private val fileSystem: FileSystem = FileSystem.SYSTEM) {
     private var closed = false
 
     /** Waits for a folder being made: none is made after this returns. */
@@ -23,7 +24,15 @@ internal class AlbumFolders {
 
     /** Makes [directory] if it is not there; false when it is not there after that. */
     @Synchronized
-    fun make(directory: File): Boolean = !closed && (directory.mkdirs() || directory.isDirectory)
+    fun make(directory: Path): Boolean {
+        if (closed) return false
+        return try {
+            fileSystem.createDirectories(directory)
+            fileSystem.metadataOrNull(directory)?.isDirectory == true
+        } catch (_: IOException) {
+            false
+        }
+    }
 }
 
 /**
@@ -31,7 +40,12 @@ internal class AlbumFolders {
  *
  * @param folders what makes the folder, which is the store's to allow.
  */
-internal class Album(val fileId: FileId, val directory: File, private val folders: AlbumFolders = AlbumFolders()) {
+internal class Album(
+    val fileId: FileId,
+    val directory: Path,
+    private val folders: AlbumFolders = AlbumFolders(),
+    val fileSystem: FileSystem = FileSystem.SYSTEM,
+) {
     val name: String get() = directory.name
 
     /**
@@ -40,11 +54,11 @@ internal class Album(val fileId: FileId, val directory: File, private val folder
      */
     fun makeFolder(): Boolean = folders.make(directory)
 
-    fun page(index: Int): File = File(directory, index.toString())
+    fun page(index: Int): Path = directory / index.toString()
 
     /** The page count noted at an earlier opening, or null. */
     fun rememberedCount(): Int? = try {
-        File(directory, CountName).readText().trim().toIntOrNull()
+        fileSystem.read(directory / CountName) { readUtf8() }.trim().toIntOrNull()
     } catch (_: IOException) {
         null
     }
@@ -53,7 +67,7 @@ internal class Album(val fileId: FileId, val directory: File, private val folder
     fun rememberCount(count: Int) {
         try {
             if (!makeFolder()) return
-            File(directory, CountName).writeText(count.toString())
+            fileSystem.write(directory / CountName) { writeUtf8(count.toString()) }
         } catch (_: IOException) {
             // Not remembered: the server is asked the next time.
         }

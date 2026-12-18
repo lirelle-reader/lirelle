@@ -3,8 +3,10 @@ package app.tfdn.lirelle.core.comics.panels
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
-import java.io.File
-import java.io.IOException
+import app.tfdn.lirelle.core.comics.isRegularFile
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 
 private const val AlphaShift = 24
 private const val RedShift = 16
@@ -18,18 +20,18 @@ private const val Half = Full / 2
  * that will never give a picture to cut from one that gave none this time (see [PageDecoding]). Not for the main
  * thread.
  */
-internal fun decodeForCut(file: File): PageDecoding {
-    if (!file.isFile) return PageDecoding.NotNow
+internal fun decodeForCut(file: Path, fileSystem: FileSystem = FileSystem.SYSTEM): PageDecoding {
+    if (!fileSystem.isRegularFile(file)) return PageDecoding.NotNow
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.path, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return unreadable(file)
+    BitmapFactory.decodeFile(file.toString(), bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return unreadable(file, fileSystem)
     if (!cutsWithOrientation(orientationOf(file))) return PageDecoding.NoPicture
     val longSide = maxOf(bounds.outWidth, bounds.outHeight)
     // Halved while what is left is still at least the working size: the scaling after that is the smaller part.
     var sample = 1
     while (longSide / (sample * 2) >= WorkingSide) sample *= 2
     return try {
-        val decoded = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        val decoded = BitmapFactory.decodeFile(file.toString(), BitmapFactory.Options().apply { inSampleSize = sample })
         // Its size was read, so it is a picture: none now is a want of room, or a file cut short while it is
         // written, which the system tells by giving nothing. Tried again another time, not kept as never cut.
         if (decoded == null) PageDecoding.NotNow else PageDecoding.Picture(pixelsOf(decoded))
@@ -48,14 +50,15 @@ internal fun cutsWithOrientation(orientation: Int): Boolean =
     orientation == ExifInterface.ORIENTATION_NORMAL || orientation == ExifInterface.ORIENTATION_UNDEFINED
 
 /** The orientation the [file] says its picture is to be shown in; undefined when it says none or cannot be read. */
-private fun orientationOf(file: File): Int = try {
-    ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+private fun orientationOf(file: Path): Int = try {
+    ExifInterface(file.toString()).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
 } catch (_: IOException) {
     ExifInterface.ORIENTATION_UNDEFINED
 }
 
 /** What a [file] that gave no picture is: no picture when it is there, to be read another time when it is gone. */
-private fun unreadable(file: File): PageDecoding = if (file.isFile) PageDecoding.NoPicture else PageDecoding.NotNow
+private fun unreadable(file: Path, fileSystem: FileSystem): PageDecoding =
+    if (fileSystem.isRegularFile(file)) PageDecoding.NoPicture else PageDecoding.NotNow
 
 /** The pixels of the [decoded] picture at the working size; the picture is given back to the system. */
 private fun pixelsOf(decoded: Bitmap): PagePixels {

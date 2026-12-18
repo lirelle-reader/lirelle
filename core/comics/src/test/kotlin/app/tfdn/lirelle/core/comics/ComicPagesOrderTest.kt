@@ -2,6 +2,7 @@ package app.tfdn.lirelle.core.comics
 
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import okio.Path.Companion.toOkioPath
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -141,7 +142,8 @@ class ComicPagesOrderTest {
         assertThat(web.askedSoon()).isNull()
         web.release(1)
         assertThat(web.nextAsked()).isEqualTo(4)
-        assertThat(runBlocking { pages.ready(0) }.file).isEqualTo(File(bench.directory, "$AlbumFileId-v1/0"))
+        assertThat(runBlocking { pages.ready(0) }.file)
+            .isEqualTo(File(bench.directory, "$AlbumFileId-v1/0").toOkioPath())
     }
 
     @Test

@@ -35,7 +35,6 @@ import app.tfdn.lirelle.source.bookorbit.network.fileIdOf
 import app.tfdn.lirelle.source.bookorbit.network.ratingJson
 import app.tfdn.lirelle.source.bookorbit.network.readIdOf
 import app.tfdn.lirelle.source.bookorbit.network.wireRating
-import java.io.IOException
 import java.io.OutputStream
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -49,6 +48,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import okhttp3.ResponseBody
+import okio.IOException
 
 private const val CopyBlockBytes = 64 * 1024
 private const val Superseded = "superseded"

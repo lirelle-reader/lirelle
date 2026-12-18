@@ -1,13 +1,17 @@
 package app.tfdn.lirelle.core.comics.panels
 
 import app.tfdn.lirelle.core.comics.ComicKey
+import app.tfdn.lirelle.core.comics.deleteQuietly
+import app.tfdn.lirelle.core.comics.isRegularFile
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.ids.fileName
 import app.tfdn.lirelle.core.ids.fileNameOf
 import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.ids.platform.sha256Hex
-import java.io.File
-import java.io.IOException
+import kotlin.uuid.Uuid
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 
 private const val Albums = 300
 private const val PartPrefix = "zones"
@@ -56,21 +60,26 @@ internal data class KeptZones(val pictureBytes: Long, val zones: List<Zone>)
  * @param now the time, in milliseconds, an album's file is said written at.
  */
 internal class ZoneStore(
-    private val directory: File,
+    private val directory: Path,
     private val cutVersion: Int = CutVersion,
     private val limit: Int = Albums,
     private val now: () -> Long = System::currentTimeMillis,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
     private var closed = false
 
+    /** Last written timestamp by album file name in this process; read and changed under [turn] only. */
+    private val lastWritten = mutableMapOf<String, Long>()
+
     /** What all the stores on this folder take turns on; found when first needed, as it asks the file system. */
-    private val turn: Any by lazy { turns.computeIfAbsent(canonical(directory)) { Any() } }
+    private val turn: Any by lazy { turns.computeIfAbsent(canonical(fileSystem, directory)) { Any() } }
 
     /**
      * What is kept of the pages of that album read in that direction, by page; empty when nothing can be read. A
      * line that is not a page's, or that holds a zone that cannot be one, is passed over: the other pages stay.
      */
-    fun of(key: ComicKey, direction: Direction): Map<Int, KeptZones> = synchronized(turn) { read(file(key, direction)) }
+    fun of(key: ComicKey, direction: Direction): Map<Int, KeptZones> =
+        synchronized(turn) { read(fileSystem, file(key, direction)) }
 
     /**
      * The profile closes: nothing is kept from now on, and the folder is not made again. A reader outlives its
@@ -89,10 +98,11 @@ internal class ZoneStore(
         synchronized(turn) {
             if (closed) return
             try {
-                if (!directory.mkdirs() && !directory.isDirectory) return
+                fileSystem.createDirectories(directory)
+                if (fileSystem.metadataOrNull(directory)?.isDirectory != true) return
                 val target = file(key, direction)
                 val at = now()
-                write(target, read(target) + (index to KeptZones(pictureBytes, zones)), at)
+                write(target, read(fileSystem, target) + (index to KeptZones(pictureBytes, zones)), at)
                 trim(target, at)
             } catch (_: IOException) {
                 // Not kept: the page is cut again the next time.
@@ -104,14 +114,16 @@ internal class ZoneStore(
      * Written whole beside its place, under a name of its own, then put there: a file half written is never read,
      * and two writers never share one.
      */
-    private fun write(target: File, pages: Map<Int, KeptZones>, at: Long) {
-        val part = File.createTempFile(PartPrefix, PartSuffix, directory)
+    private fun write(target: Path, pages: Map<Int, KeptZones>, at: Long) {
+        val part = directory / "$PartPrefix.${Uuid.random()}$PartSuffix"
         try {
-            part.writeText(pages.toSortedMap().entries.joinToString("\n") { (page, kept) -> line(page, kept) })
-            if (part.renameTo(target)) target.setLastModified(at)
+            val content = pages.toSortedMap().entries.joinToString("\n") { (page, kept) -> line(page, kept) }
+            fileSystem.write(part) { writeUtf8(content) }
+            fileSystem.atomicMove(part, target)
+            lastWritten[target.name] = at
         } finally {
             // Gone already when it was put in its place.
-            part.delete()
+            fileSystem.deleteQuietly(part)
         }
     }
 
@@ -119,15 +131,22 @@ internal class ZoneStore(
      * Only the [limit] albums last written stay, the one just [written] among them whatever its time; and what a
      * crash left of a file being written goes, once old enough at the time [at] not to be one being written.
      */
-    private fun trim(written: File, at: Long) {
-        val (parts, albums) = directory.listFiles().orEmpty().filter { it.isFile }
+    private fun trim(written: Path, at: Long) {
+        val (parts, albums) = fileSystem.listOrNull(directory).orEmpty()
+            .filter { fileSystem.isRegularFile(it) }
             .partition { it.name.endsWith(PartSuffix) }
-        parts.filter { at - it.lastModified() > OrphanMillis }.forEach { it.delete() }
-        albums.filter { it != written }.sortedByDescending { it.lastModified() }
-            .drop((limit - 1).coerceAtLeast(0)).forEach { it.delete() }
+        parts.filter { at - (fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L) > OrphanMillis }
+            .forEach { fileSystem.deleteQuietly(it) }
+        albums.filter { it != written }
+            .sortedByDescending { lastWritten[it.name] ?: fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L }
+            .drop((limit - 1).coerceAtLeast(0))
+            .forEach {
+                fileSystem.deleteQuietly(it)
+                lastWritten.remove(it.name)
+            }
     }
 
-    private fun file(key: ComicKey, direction: Direction): File {
+    private fun file(key: ComicKey, direction: Direction): Path {
         val way = when (direction) {
             Direction.LeftToRight, Direction.Vertical -> "ltr"
             Direction.RightToLeft -> "rtl"
@@ -135,7 +154,7 @@ internal class ZoneStore(
         fun name(version: String) = listOf(key.fileId.fileName, version, way, "c$cutVersion").joinToString(Separator)
         val plain = name(versionName(key.contentVersion))
         // A hash stands for a version too long to be written: a name the file system does not take keeps nothing.
-        return File(directory, if (plain.length <= LongestName) plain else name(hashed(key.contentVersion.orEmpty())))
+        return directory / if (plain.length <= LongestName) plain else name(hashed(key.contentVersion.orEmpty()))
     }
 
     private companion object {
@@ -145,10 +164,13 @@ internal class ZoneStore(
 }
 
 /** The folder under the one name all its stores know it by. */
-private fun canonical(directory: File): String = try {
-    directory.canonicalPath
-} catch (_: IOException) {
-    directory.absolutePath
+private fun canonical(fileSystem: FileSystem, directory: Path): String {
+    val normalized = directory.normalized()
+    return try {
+        fileSystem.canonicalize(normalized).toString()
+    } catch (_: IOException) {
+        normalized.toString()
+    }
 }
 
 /** The [version] of a content as a part of a file's name, two versions never sharing one. */
@@ -161,8 +183,12 @@ private fun versionName(version: String?): String = when {
 private fun hashed(version: String): String = HashedVersion + sha256Hex(version).take(HashLength)
 
 /** What the [file] keeps, by page; the lines that cannot be read are passed over. */
-private fun read(file: File): Map<Int, KeptZones> = try {
-    if (file.isFile) file.readLines().mapNotNull(::parse).toMap() else emptyMap()
+private fun read(fileSystem: FileSystem, file: Path): Map<Int, KeptZones> = try {
+    if (fileSystem.isRegularFile(file)) {
+        fileSystem.read(file) { readUtf8() }.lineSequence().mapNotNull(::parse).toMap()
+    } else {
+        emptyMap()
+    }
 } catch (_: IOException) {
     emptyMap()
 }

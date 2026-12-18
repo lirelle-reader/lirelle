@@ -19,7 +19,6 @@ import app.tfdn.lirelle.source.audiobookshelf.testing.profileClient
 import app.tfdn.lirelle.source.audiobookshelf.testing.serverUrl
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
@@ -28,6 +27,7 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Headers.Companion.headersOf
+import okio.IOException
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

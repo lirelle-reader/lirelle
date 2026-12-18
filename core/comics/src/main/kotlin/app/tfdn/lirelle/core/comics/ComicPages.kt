@@ -4,9 +4,9 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import okio.Path
 
 /**
  * A paged book's file as the server has it: its pages are kept for that version only. Its [kind] says where
@@ -57,7 +57,7 @@ sealed interface PageState {
     data object Loading : PageState
 
     /** The picture is in [file]; [width] and [height] are its size in pixels. */
-    data class Ready(val file: File, val width: Int, val height: Int) : PageState
+    data class Ready(val file: Path, val width: Int, val height: Int) : PageState
 
     /** The fetch failed; [ComicPages.retry] asks again. */
     data class Failed(val error: ApiError) : PageState

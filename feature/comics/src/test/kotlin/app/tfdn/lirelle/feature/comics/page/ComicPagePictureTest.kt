@@ -19,6 +19,7 @@ import coil3.request.transitionFactory
 import coil3.transition.Transition
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -87,10 +88,10 @@ class ComicPagePictureTest {
         assertThat(middle().red).isGreaterThan(0.8f)
 
         // As the drawer does: the sharper picture is told, the file of the smaller one goes at once.
-        red.file.delete()
+        red.file.toFile().delete()
         images.requests.clear()
         // A sharper picture that cannot be decoded yet: its file is not there.
-        replaceBy(PageState.Ready(File(folder.root, "not-there"), Width * 2, Height * 2))
+        replaceBy(PageState.Ready(File(folder.root, "not-there").toOkioPath(), Width * 2, Height * 2))
 
         assertThat(middle().red).isGreaterThan(0.8f)
         assertThat(middle().blue).isLessThan(0.2f)

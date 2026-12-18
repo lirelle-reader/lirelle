@@ -4,10 +4,10 @@ import app.tfdn.lirelle.core.comics.ComicKey
 import app.tfdn.lirelle.core.comics.ComicPages
 import app.tfdn.lirelle.core.comics.PageState
 import app.tfdn.lirelle.core.comics.fetch.windowOrder
+import app.tfdn.lirelle.core.comics.fileSize
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.model.PagedKind
-import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,12 +15,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import okio.FileSystem
+import okio.Path
 
 /**
  * Cuts with the cut itself, on the picture decoded for it alone: the picture is let go as soon as its zones are
@@ -88,7 +90,7 @@ private sealed interface Ask {
     data class Way(val direction: Direction) : Ask
 
     /** The page says what the device has of it: its picture's [file], or null when it has none. */
-    data class Told(val index: Int, val file: File?) : Ask
+    data class Told(val index: Int, val file: Path?) : Ask
 }
 
 /** The first page of an album: its cover, which is not cut. */
@@ -106,7 +108,7 @@ private fun pageZones(zones: List<Zone>, millis: Long): PageZones =
     if (zones.size < FewestPanels) PageZones.Whole(WholePage.NoPanels) else PageZones.Cut(zones, millis)
 
 /** A page to cut, and the [file] its picture is in. */
-private class Picture(val index: Int, val file: File)
+private class Picture(val index: Int, val file: Path)
 
 /**
  * The pages looked at for their pictures: those of the window around the page shown. Looking at a page asks
@@ -118,7 +120,7 @@ private class Watched(private val pages: ComicPages, private val asks: SendChann
     private val watchers = mutableMapOf<Int, Job>()
 
     /** What each page said last; a page that said nothing yet is not there. */
-    private val told = mutableMapOf<Int, File?>()
+    private val told = mutableMapOf<Int, Path?>()
 
     /** The pages of [window] are looked at, in [scope]; the others no longer, and what they said is forgotten. */
     fun watch(window: List<Int>, scope: CoroutineScope) {
@@ -147,7 +149,7 @@ private class Watched(private val pages: ComicPages, private val asks: SendChann
     }
 
     /** A page no longer looked at may still have said something on its way out: it is not heard. */
-    fun told(index: Int, file: File?) {
+    fun told(index: Int, file: Path?) {
         if (index in watchers) told[index] = file
     }
 
@@ -241,7 +243,8 @@ internal class DefaultPagePanels(
     store: ZoneStore,
     scope: CoroutineScope,
     work: CoroutineDispatcher,
-    private val cutter: suspend (File, Direction) -> CutOutcome,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+    private val cutter: suspend (Path, Direction) -> CutOutcome,
 ) : PagePanels {
     private val asks = Channel<Ask>(Channel.UNLIMITED)
     private val published = PlatformConcurrentMap<Int, MutableStateFlow<PageZones>>()
@@ -319,7 +322,7 @@ internal class DefaultPagePanels(
     }
 
     private suspend fun cut(picture: Picture) {
-        val bytes = picture.file.length()
+        val bytes = fileSystem.fileSize(picture.file)
         val before = kept.zones(direction, picture.index, bytes)
         zonesOf(picture.index).value = if (before != null) {
             pageZones(before, millis = 0)
@@ -350,7 +353,7 @@ internal class DefaultPagePanels(
      * it among them, is one to do another time: that is not to end the app, and says nothing lasting of the page.
      */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun found(file: File): CutOutcome = try {
+    private suspend fun found(file: Path): CutOutcome = try {
         cutter(file, direction)
     } catch (stopped: CancellationException) {
         throw stopped

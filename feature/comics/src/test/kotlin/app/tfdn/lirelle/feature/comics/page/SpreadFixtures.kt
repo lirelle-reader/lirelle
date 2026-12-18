@@ -17,6 +17,7 @@ import app.tfdn.lirelle.feature.comics.ComicNavigation
 import app.tfdn.lirelle.feature.comics.ComicPhase
 import app.tfdn.lirelle.feature.comics.ComicReaderUiState
 import java.io.File
+import okio.Path.Companion.toOkioPath
 
 internal const val AlbumPages = 48
 
@@ -83,7 +84,7 @@ internal fun pageImage(folder: File, index: Int, width: Int, height: Int, colour
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     colour?.let(bitmap::eraseColor)
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 80, it) }
-    return PageState.Ready(file, width, height)
+    return PageState.Ready(file.toOkioPath(), width, height)
 }
 
 /** Where the node is drawn in the window, the zoom and the place of the spread counted, nothing cut away. */

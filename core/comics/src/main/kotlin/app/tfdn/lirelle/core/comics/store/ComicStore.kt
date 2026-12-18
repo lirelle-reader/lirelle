@@ -1,10 +1,15 @@
 package app.tfdn.lirelle.core.comics.store
 
 import app.tfdn.lirelle.core.comics.ComicKey
+import app.tfdn.lirelle.core.comics.deleteQuietly
+import app.tfdn.lirelle.core.comics.deleteRecursivelyQuietly
+import app.tfdn.lirelle.core.comics.fileSize
+import app.tfdn.lirelle.core.comics.isRegularFile
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.fileName
-import java.io.File
-import java.io.IOException
+import okio.FileSystem
+import okio.IOException
+import okio.Path
 
 private const val OpenedName = "opened"
 private const val PartSuffix = ".part"
@@ -22,9 +27,10 @@ private const val NoVersion = "none"
  * @param now the time in milliseconds, kept on each album as the moment it was last opened.
  */
 internal class ComicStore(
-    private val directory: File,
+    private val directory: Path,
     private val limitBytes: Long,
     private val now: () -> Long = System::currentTimeMillis,
+    private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
     /** How many readers have each album open, by folder name. Read and changed under its own lock only. */
     private val holds = mutableMapOf<String, Int>()
@@ -32,12 +38,20 @@ internal class ComicStore(
     /** Held by whoever works on the disk; never by [hold] or [release]. */
     private val disk = Any()
 
+    /** Last opened timestamp by album folder name in this process; read and changed under [disk] only. */
+    private val lastOpened = mutableMapOf<String, Long>()
+
     /** Makes the albums' folders, for as long as the profile is open. */
-    private val albumFolders = AlbumFolders()
+    private val albumFolders = AlbumFolders(fileSystem)
 
     /** Holds the album of [key] for a reader, without touching the device: [prepare] does that. */
     fun hold(key: ComicKey): Album {
-        val album = Album(key.fileId, File(directory, folderName(key.fileId, key.contentVersion)), albumFolders)
+        val album = Album(
+            key.fileId,
+            directory / folderName(key.fileId, key.contentVersion),
+            albumFolders,
+            fileSystem,
+        )
         synchronized(holds) { holds[album.name] = (holds[album.name] ?: 0) + 1 }
         return album
     }
@@ -53,8 +67,10 @@ internal class ComicStore(
      * the last one opened, and no lock is waited for: the page may go while it is read, which its reader
      * takes as a page that was not there.
      */
-    fun cached(fileId: FileId, contentVersion: String?, index: Int): File? =
-        Album(fileId, File(directory, folderName(fileId, contentVersion))).page(index).takeIf { it.isFile }
+    fun cached(fileId: FileId, contentVersion: String?, index: Int): Path? =
+        Album(fileId, directory / folderName(fileId, contentVersion), fileSystem = fileSystem)
+            .page(index)
+            .takeIf { fileSystem.isRegularFile(it) }
 
     /**
      * Makes the folder of an [album] just held: the other versions of its file go, it becomes the last one
@@ -65,10 +81,14 @@ internal class ComicStore(
         if (!album.makeFolder()) return
         // What a fetch cut by the end of the process left, unless another reader of the album is fetching.
         if (readers(album.name) == 1) {
-            album.directory.listFiles().orEmpty().filter { it.name.endsWith(PartSuffix) }.forEach { it.delete() }
+            fileSystem.listOrNull(album.directory).orEmpty()
+                .filter { it.name.endsWith(PartSuffix) }
+                .forEach { fileSystem.deleteQuietly(it) }
         }
+        val openedAt = now()
+        lastOpened[album.name] = openedAt
         try {
-            File(album.directory, OpenedName).apply { createNewFile() }.setLastModified(now())
+            fileSystem.write(album.directory / OpenedName) {}
         } catch (_: IOException) {
             // An album without the mark is the first to go.
         }
@@ -78,10 +98,13 @@ internal class ComicStore(
     /** Brings the store back under its limit. */
     fun trim(): Unit = synchronized(disk) {
         val albums = folders().map { folder ->
-            val bytes = folder.listFiles().orEmpty().sumOf { it.length() }
-            KeptAlbum(folder.name, bytes, File(folder, OpenedName).lastModified(), held = readers(folder.name) > 0)
+            val bytes = fileSystem.listOrNull(folder).orEmpty().sumOf { fileSystem.fileSize(it) }
+            val opened = lastOpened[folder.name]
+                ?: fileSystem.metadataOrNull(folder / OpenedName)?.lastModifiedAtMillis
+                ?: 0L
+            KeptAlbum(folder.name, bytes, opened, held = readers(folder.name) > 0)
         }
-        albumsToDrop(albums, limitBytes).forEach { drop(File(directory, it)) }
+        albumsToDrop(albums, limitBytes).forEach { drop(directory / it) }
     }
 
     /**
@@ -95,13 +118,17 @@ internal class ComicStore(
      * The album in [folder] goes, unless a reader has it open: it may have been opened since it was listed.
      * One opened while it goes is made again by its [prepare], which waits for this to end.
      */
-    private fun drop(folder: File) {
-        if (readers(folder.name) == 0) folder.deleteRecursively()
+    private fun drop(folder: Path) {
+        if (readers(folder.name) == 0) {
+            fileSystem.deleteRecursivelyQuietly(folder)
+            lastOpened.remove(folder.name)
+        }
     }
 
     private fun readers(name: String): Int = synchronized(holds) { holds[name] ?: 0 }
 
-    private fun folders(): List<File> = directory.listFiles().orEmpty().filter { it.isDirectory }
+    private fun folders(): List<Path> =
+        fileSystem.listOrNull(directory).orEmpty().filter { fileSystem.metadataOrNull(it)?.isDirectory == true }
 }
 
 /** The id, then the version with only its letters and digits: a name any file system takes. */
