@@ -32,8 +32,9 @@ fun newKtorClient(
 ): HttpClient = HttpClient(OkHttp) {
     engine {
         preconfigured = okHttp
-        if (delegateRedirectsToOkHttp) {
-            config {
+        config {
+            retryOnConnectionFailure(okHttp.retryOnConnectionFailure)
+            if (delegateRedirectsToOkHttp) {
                 followRedirects(okHttp.followRedirects)
                 followSslRedirects(okHttp.followSslRedirects)
             }

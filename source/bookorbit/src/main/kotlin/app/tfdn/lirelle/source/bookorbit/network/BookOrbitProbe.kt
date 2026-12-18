@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.network.ProbeAnswer
 import app.tfdn.lirelle.core.network.ServerProbe
 import app.tfdn.lirelle.source.bookorbit.network.dto.ServerIdentityDto
 import io.ktor.client.statement.request
+import io.ktor.http.HttpStatusCode
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -51,6 +52,7 @@ internal class BookOrbitProbe(
     override suspend fun probe(address: String): ApiResult<ProbeAnswer> {
         val answer = errors.call(CallKind.Probe) {
             val response = publicApi.forServer(address).serverIdentity()
+            if (response.status == HttpStatusCode.NoContent) return@call ProbeAnswer.NotMine
             val body = response.bodyOrThrow<ServerIdentityDto>()
             val answering = answeringAddress(address, response.request.url.toString().toHttpUrl())
             if (body.product != BookOrbitProduct || answering == null) {

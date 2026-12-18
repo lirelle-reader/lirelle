@@ -13,6 +13,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -67,6 +68,8 @@ internal class MarksApi(
 
     /** Answers 200 with a hub item, which is not read. */
     suspend fun restoreHighlight(id: Long) {
-        client.post(bookOrbitUrl(serverUrl, "annotations", id.toString(), "restore")).ensureSuccess()
+        client.preparePost(bookOrbitUrl(serverUrl, "annotations", id.toString(), "restore")).execute { response ->
+            response.ensureSuccess()
+        }
     }
 }
