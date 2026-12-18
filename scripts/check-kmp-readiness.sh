@@ -88,6 +88,7 @@ check_absent_excluding_platform "Collator/Normalizer/NumberFormat/Locale -> use 
 # Lot 1B (complete): Okio file I/O migrated across all core/* (except core:ui) and source/*.
 okio_migrated_dirs=(
   core/ids/src/main
+  core/designsystem/src/main
   core/session/src/main
   core/network/src/main
   core/history/src/main

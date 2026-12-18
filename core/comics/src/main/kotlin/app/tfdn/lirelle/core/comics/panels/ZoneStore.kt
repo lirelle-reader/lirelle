@@ -138,7 +138,9 @@ internal class ZoneStore(
         parts.filter { at - (fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L) > OrphanMillis }
             .forEach { fileSystem.deleteQuietly(it) }
         albums.filter { it != written }
-            .sortedByDescending { lastWritten[it.name] ?: fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L }
+            .sortedByDescending {
+                maxOf(lastWritten[it.name] ?: 0L, fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: 0L)
+            }
             .drop((limit - 1).coerceAtLeast(0))
             .forEach {
                 fileSystem.deleteQuietly(it)
@@ -163,14 +165,25 @@ internal class ZoneStore(
     }
 }
 
-/** The folder under the one name all its stores know it by. */
+/** The folder under the one name all its stores know it by, even before it exists on disk. */
 private fun canonical(fileSystem: FileSystem, directory: Path): String {
     val normalized = directory.normalized()
-    return try {
-        fileSystem.canonicalize(normalized).toString()
-    } catch (_: IOException) {
-        normalized.toString()
+    val missing = ArrayDeque<String>()
+    var current: Path? = normalized
+    while (current != null && !fileSystem.exists(current)) {
+        missing.addFirst(current.name)
+        current = current.parent
     }
+    val base = if (current != null) {
+        try {
+            fileSystem.canonicalize(current)
+        } catch (_: IOException) {
+            current
+        }
+    } else {
+        return normalized.toString()
+    }
+    return missing.fold(base) { acc, segment -> acc / segment }.toString()
 }
 
 /** The [version] of a content as a part of a file's name, two versions never sharing one. */

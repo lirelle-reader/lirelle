@@ -101,7 +101,9 @@ private suspend fun Call<ResponseBody>.writeTo(sink: PageSink) = coroutineScope 
 private suspend fun ResponseBody.writeTo(sink: PageSink) {
     val source = byteStream()
     val block = ByteArray(BlockBytes)
-    onDevice { sink.open() }.use { out ->
+    val out = onDevice { sink.open() }
+    var completed = false
+    try {
         while (true) {
             currentCoroutineContext().ensureActive()
             val read = try {
@@ -114,6 +116,10 @@ private suspend fun ResponseBody.writeTo(sink: PageSink) {
             if (read < 0) break
             onDevice { out.write(block, 0, read) }
         }
+        onDevice { out.flush() }
+        completed = true
+    } finally {
+        if (completed) onDevice { out.close() } else runCatching { out.close() }
     }
 }
 
