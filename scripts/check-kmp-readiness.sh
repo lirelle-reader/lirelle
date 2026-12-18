@@ -39,7 +39,7 @@ check_absent "java.time.* in migrated core and source modules -> use kotlin.time
   core/reader/src/main \
   core/audio/src/main \
   core/library/src/main \
-  core/history/src/main \
+  core/history/src/commonMain \
   source/bookorbit/src/main \
   source/komga/src/main \
   source/kavita/src/main \
@@ -68,10 +68,10 @@ kmp_core_and_source_dirs=(
   core/comics/src/main
   core/designsystem/src/main
   core/downloads/src/main
-  core/history/src/main
+  core/history/src/commonMain
   core/ids/src/commonMain
   core/library/src/main
-  core/network/src/main
+  core/network/src/commonMain
   core/reader/src/main
   core/session/src/commonMain
   source/audiobookshelf/src/main
@@ -90,8 +90,8 @@ okio_migrated_dirs=(
   core/ids/src/commonMain
   core/designsystem/src/main
   core/session/src/commonMain
-  core/network/src/main
-  core/history/src/main
+  core/network/src/commonMain
+  core/history/src/commonMain
   core/library/src/main
   core/reader/src/main
   core/audio/src/main

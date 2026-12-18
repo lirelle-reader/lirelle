@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-allowed='core/network/src/main/kotlin/app/tfdn/lirelle/core/network/(PublicClient|KtorClient)\.kt'
+allowed='core/network/src/(main|androidMain|iosMain)/kotlin/app/tfdn/lirelle/core/network/(PublicClient|KtorClient)(\.(android|ios))?\.kt'
 # OkHttp clients from scratch (also through an imported Builder); standalone Ktor HttpClient; Coil's fetcher with a
 # client of its own; Media3's own HTTP stack, chosen explicitly or by a DefaultDataSource.Factory given no upstream;
 # the JDK's connections.
@@ -19,7 +19,7 @@ pattern+='|\.openConnection\(|\.openStream\('
 # core/testing is test support only (sample data and fakes, never shipped), so it is not scanned.
 roots=()
 while IFS= read -r root; do roots+=("$root"); done < <(
-  find app core feature source -type d -path '*/src/main' -not -path '*/build/*' -not -path 'core/testing/*' 2>/dev/null
+  find app core feature source -type d \( -path '*/src/main' -o -path '*/src/commonMain' -o -path '*/src/androidMain' -o -path '*/src/iosMain' \) -not -path '*/build/*' -not -path 'core/testing/*' 2>/dev/null
 )
 if (( ${#roots[@]} == 0 )); then
   echo "error: no production sources found (*/src/main under app, core, feature, source)." >&2

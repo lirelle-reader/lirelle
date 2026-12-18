@@ -1,0 +1,33 @@
+package app.tfdn.lirelle.core.network
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.plugins.DefaultRequest
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.header
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+
+private const val DefaultRequestTimeoutMs = 30_000L
+
+/**
+ * Builds a Ktor [HttpClient] backed by Apple's `NSURLSession` ([Darwin]) carrying Lirelle's [UserAgent].
+ */
+fun newIosKtorClient(
+    agent: UserAgent,
+    json: Json = DefaultKtorJson,
+    followRedirects: Boolean = true,
+): HttpClient = HttpClient(Darwin) {
+    this.followRedirects = followRedirects
+    expectSuccess = false
+    install(DefaultRequest) {
+        header(UserAgentHeader, agent.value)
+    }
+    install(HttpTimeout) {
+        requestTimeoutMillis = DefaultRequestTimeoutMs
+    }
+    install(ContentNegotiation) {
+        json(json)
+    }
+}

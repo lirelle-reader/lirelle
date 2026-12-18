@@ -6,7 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Bundle
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
-import app.tfdn.lirelle.core.network.NetworkLog
+import app.tfdn.lirelle.core.network.PlatformNetworkLog
 import app.tfdn.lirelle.core.session.profile.AppGraphProvider
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
 import app.tfdn.lirelle.core.session.profile.ProfileGraphs
@@ -41,7 +41,7 @@ open class LirelleApplication : Application(), AppGraphProvider {
     override fun onCreate() {
         super.onCreate()
         // Why a call could not reach the server, in logcat: debug builds only.
-        if (BuildConfig.DEBUG) NetworkDiagnostics.log = NetworkLog.Logcat
+        if (BuildConfig.DEBUG) NetworkDiagnostics.log = PlatformNetworkLog
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         // Before anything else, and not left for later: the current profile's objects exist when this returns,
         // for whatever the system starts next, a service in a fresh process as well as the first screen. What
