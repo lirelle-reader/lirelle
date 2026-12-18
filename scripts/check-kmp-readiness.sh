@@ -35,7 +35,7 @@ check_absent "java.util.UUID -> use kotlin.uuid.Uuid" '^import java\.util\.UUID\
 check_absent "java.util.Base64 -> use kotlin.io.encoding.Base64" '^import java\.util\.Base64\b' "${main_dirs[@]}"
 check_absent "java.time.* in migrated core and source modules -> use kotlin.time / kotlinx.datetime" '^import java\.time\.' \
   core/session/src/commonMain \
-  core/downloads/src/main \
+  core/downloads/src/commonMain \
   core/reader/src/commonMain \
   core/audio/src/commonMain \
   core/library/src/commonMain \
@@ -67,13 +67,14 @@ kmp_core_and_source_dirs=(
   core/audio/src/commonMain
   core/comics/src/commonMain
   core/designsystem/src/main
-  core/downloads/src/main
+  core/downloads/src/commonMain
   core/history/src/commonMain
   core/ids/src/commonMain
   core/library/src/commonMain
   core/network/src/commonMain
   core/reader/src/commonMain
   core/session/src/commonMain
+  core/testing/src/commonMain
   source/audiobookshelf/src/main
   source/bookorbit/src/main
   source/kavita/src/main
@@ -96,7 +97,8 @@ okio_migrated_dirs=(
   core/reader/src/commonMain
   core/audio/src/commonMain
   core/comics/src/commonMain
-  core/downloads/src/main
+  core/downloads/src/commonMain
+  core/testing/src/commonMain
   source/audiobookshelf/src/main
   source/bookorbit/src/main
   source/kavita/src/main

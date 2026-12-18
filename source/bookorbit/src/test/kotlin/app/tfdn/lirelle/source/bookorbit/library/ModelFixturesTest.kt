@@ -19,7 +19,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** Where `core:testing` keeps the model fixtures, from this module's folder (where a unit test runs). */
-private const val ModelFixturesFolder = "../../core/testing/src/main/resources/fixtures/models"
+private const val ModelFixturesFolder = "../../core/testing/src/androidMain/resources/fixtures/models"
 
 /** The audiobooks recorded on a server whose manifests are model fixtures. */
 private val Manifests = listOf("m4b", "mp3")
