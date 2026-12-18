@@ -47,7 +47,10 @@ class PlatformHelpersTest {
         val collator = localeCollator()
         assertEquals(0, collator.compare("Été", "ete"))
         assertTrue(collator.compare("alpha", "beta") < 0)
-        assertTrue(defaultLocaleTag().isNotBlank())
+        val tag = defaultLocaleTag()
+        assertTrue(tag.isNotBlank())
+        assertFalse('@' in tag)
+        assertFalse('_' in tag)
     }
 
     @Test

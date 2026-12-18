@@ -33,7 +33,8 @@ actual fun defaultLocaleCollator(): Comparator<String> = Comparator { a, b ->
     a.asNsString().localizedCompare(b).toInt()
 }
 
-actual fun defaultLocaleTag(): String = NSLocale.currentLocale.localeIdentifier.replace('_', '-')
+actual fun defaultLocaleTag(): String =
+    NSLocale.currentLocale.localeIdentifier.substringBefore('@').replace('_', '-')
 
 actual fun stripDiacritics(text: String): String =
     text.asNsString().stringByFoldingWithOptions(NSDiacriticInsensitiveSearch, locale = null)
