@@ -57,10 +57,17 @@ internal fun sourceLines(source: String, own: List<Regex> = Sources.map { it.own
 private fun projectRoot(): File =
     generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").exists() }
 
+/** Source-set directories that hold shipped Kotlin/Java code (Android and KMP). */
+private val MainSourceSets = listOf("/src/main/", "/src/commonMain/", "/src/androidMain/", "/src/iosMain/")
+
 /** The sources that are shipped, of every module, by their path from [root]; what a build left is not looked at. */
 private fun mainSources(root: File): Map<String, File> = ModuleGroups.flatMap { group ->
     File(root, group).walkTopDown().onEnter { it.name != "build" }
-        .filter { it.isFile && it.extension in setOf("kt", "java") && "/src/main/" in it.invariantSeparatorsPath }
+        .filter { file ->
+            file.isFile &&
+                file.extension in setOf("kt", "java") &&
+                MainSourceSets.any { it in file.invariantSeparatorsPath }
+        }
         .toList()
 }.associateBy { it.relativeTo(root).invariantSeparatorsPath }
 

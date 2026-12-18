@@ -39,10 +39,15 @@ internal fun deviceFoldersOfProfileSource(source: String): Set<String> =
 private fun projectRoot(): File =
     generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").exists() }
 
+/** Source-set directories that hold shipped Kotlin code (Android and KMP). */
+private val MainSourceSets = listOf("/src/main/", "/src/commonMain/", "/src/androidMain/", "/src/iosMain/")
+
 /** The Kotlin sources that are shipped, of every module; what a build left is not looked at. */
 private fun mainSources(root: File): List<File> = ModuleGroups.flatMap { group ->
     File(root, group).walkTopDown().onEnter { it.name != "build" }
-        .filter { it.isFile && it.extension == "kt" && "/src/main/" in it.invariantSeparatorsPath }
+        .filter { file ->
+            file.isFile && file.extension == "kt" && MainSourceSets.any { it in file.invariantSeparatorsPath }
+        }
 }
 
 /**

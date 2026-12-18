@@ -77,9 +77,9 @@ private val Allowed: Map<String, String> = mapOf(
         "maps BookOrbit's notebook book ids, numbered, to and from opaque BookId",
     "source/bookorbit/src/main/kotlin/app/tfdn/lirelle/source/bookorbit/comics/BookOrbitPageSource.kt" to
         "asks BookOrbit for an album's pages, and writes their addresses, by its file's number",
-    "source/kavita/src/main/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaIds.kt" to
+    "source/kavita/src/commonMain/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaIds.kt" to
         "makes the ids of series, libraries and shelves from Kavita's numbers, and turns them back",
-    "source/kavita/src/main/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaBooks.kt" to
+    "source/kavita/src/commonMain/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaBooks.kt" to
         "makes a book's id, `v12` or `c34`, from the number of its Kavita volume or chapter, and reads it back",
     "core/testing/src/commonMain/kotlin/app/tfdn/lirelle/core/testing/FakeMarksRepository.kt" to
         "plays a BookOrbit server in the tests: counts the ids of the marks it makes, as BookOrbit does",

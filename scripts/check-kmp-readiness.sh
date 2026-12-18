@@ -41,8 +41,8 @@ check_absent "java.time.* in migrated core and source modules -> use kotlin.time
   core/library/src/commonMain \
   core/history/src/commonMain \
   source/bookorbit/src/main \
-  source/komga/src/main \
-  source/kavita/src/main \
+  source/komga/src/commonMain \
+  source/kavita/src/commonMain \
   source/audiobookshelf/src/main
 
 check_absent_excluding_platform() {
@@ -77,8 +77,8 @@ kmp_core_and_source_dirs=(
   core/testing/src/commonMain
   source/audiobookshelf/src/main
   source/bookorbit/src/main
-  source/kavita/src/main
-  source/komga/src/main
+  source/kavita/src/commonMain
+  source/komga/src/commonMain
 )
 
 check_absent_excluding_platform "java.util.concurrent.atomic.* -> use kotlin.concurrent.atomics.*" '^import java\.util\.concurrent\.atomic\.' "${kmp_core_and_source_dirs[@]}"
@@ -101,8 +101,8 @@ okio_migrated_dirs=(
   core/testing/src/commonMain
   source/audiobookshelf/src/main
   source/bookorbit/src/main
-  source/kavita/src/main
-  source/komga/src/main
+  source/kavita/src/commonMain
+  source/komga/src/commonMain
 )
 
 check_absent "java.io.File* / RandomAccessFile / java.io.* / java.nio.file.* -> use okio.Path / okio.FileSystem" '^import java\.(io\.(\*|File[A-Za-z]*|RandomAccessFile)|nio\.file\.)' "${okio_migrated_dirs[@]}"
