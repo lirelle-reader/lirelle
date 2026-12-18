@@ -649,11 +649,13 @@ class ComicStripViewTest {
         // Its first slice: the rows a slice may have at most, not the whole page.
         assertThat(page(0).drawn().height).isEqualTo(2048f)
         list().performScrollToIndex(3)
+        compose.waitUntil(SliceWait) { reader.shows.lastOrNull() == "stripShows 0 1 end scrolled" }
         compose.waitForIdle()
         // Three slices, then the next page, right under the 6000 rows of the first.
         assertThat(page(1).drawn().height).isEqualTo(600f)
         assertThat(reader.shows.last()).isEqualTo("stripShows 0 1 end scrolled")
         scrollBy(-10f)
+        compose.waitUntil(SliceWait) { reader.shows.lastOrNull() == "stripShows 0 1 scrolled" }
         assertThat(reader.shows.last()).isEqualTo("stripShows 0 1 scrolled")
     }
 
