@@ -2,6 +2,7 @@ package app.tfdn.lirelle.core.network
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -38,7 +39,13 @@ fun newKtorClient(
             }
         }
     }
-    this.followRedirects = followRedirects && !delegateRedirectsToOkHttp
+    val ktorRedirects = followRedirects && !delegateRedirectsToOkHttp
+    this.followRedirects = ktorRedirects
+    if (ktorRedirects && okHttp.callTimeoutMillis > 0) {
+        install(HttpTimeout) {
+            requestTimeoutMillis = okHttp.callTimeoutMillis.toLong()
+        }
+    }
     expectSuccess = false
     install(ContentNegotiation) {
         json(json)

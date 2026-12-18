@@ -1,12 +1,15 @@
 package app.tfdn.lirelle.source.komga.network
 
 import app.tfdn.lirelle.core.network.DefaultKtorJson
+import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
 import io.ktor.http.appendPathSegments
 import io.ktor.http.isSuccess
+import io.ktor.serialization.ContentConvertException
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
@@ -28,6 +31,17 @@ internal fun komgaUrl(serverUrl: String, vararg pathSegments: String): String =
  * Returns the deserialised body of a 2xx answer, or throws [KomgaHttpException] for any non-2xx or empty 204 answer.
  */
 internal suspend inline fun <reified T> HttpResponse.bodyOrThrow(): T {
+    ensureSuccessBody()
+    return try {
+        body()
+    } catch (failure: ContentConvertException) {
+        throw SerializationException("Unexpected response body", failure)
+    } catch (failure: NoTransformationFoundException) {
+        throw SerializationException("Unexpected response content type", failure)
+    }
+}
+
+@PublishedApi
+internal fun HttpResponse.ensureSuccessBody() {
     if (!status.isSuccess() || status == HttpStatusCode.NoContent) throw KomgaHttpException(status.value)
-    return body()
 }
