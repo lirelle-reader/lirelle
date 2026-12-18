@@ -9,7 +9,7 @@ import app.tfdn.lirelle.core.library.offline.KeptPages
  * The pages the downloads keep of the albums, as the page reader takes them: before anything else, and with
  * their book in use for as long as they are read.
  */
-internal class KeptCopies(private val files: DownloadedFiles, private val holds: BookHolds) {
+class KeptCopies internal constructor(private val files: DownloadedFiles, private val holds: BookHolds) {
     /**
      * Hands the kept pages of the album of [key] to [read], or null when the device does not keep it whole.
      * The book is in use from before the look, so that it is not deleted or swapped for a newer one in

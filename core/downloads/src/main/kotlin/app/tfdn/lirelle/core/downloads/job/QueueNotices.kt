@@ -7,9 +7,9 @@ import app.tfdn.lirelle.core.downloads.Downloads
 import app.tfdn.lirelle.core.downloads.QueueState
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.model.WaitReason
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -36,7 +36,7 @@ private fun QueueState.wifiWait(): WifiWait? {
  *
  * One per profile: what closes it is what posts.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class QueueNotices internal constructor(
     private val context: Context,
     private val queue: Flow<QueueState>,
@@ -44,7 +44,7 @@ class QueueNotices internal constructor(
     private val notifications: QueueNotifications,
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context, downloads: Downloads, notifications: QueueNotifications) :
+    constructor(context: Context, downloads: Downloads, notifications: QueueNotifications) :
         this(context, downloads.queue, downloads.books, notifications)
 
     private var closed = false

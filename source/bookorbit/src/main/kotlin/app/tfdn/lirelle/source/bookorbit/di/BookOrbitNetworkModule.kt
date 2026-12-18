@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.session.PendingOidcStore
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.bookorbit.network.ApiJson
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
@@ -14,11 +15,10 @@ import app.tfdn.lirelle.source.bookorbit.network.BookOrbitProbe
 import app.tfdn.lirelle.source.bookorbit.network.BookOrbitSignIn
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.PublicApi
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 
@@ -26,18 +26,18 @@ import okhttp3.OkHttpClient
  * What reaches a BookOrbit server before anyone is signed in: telling its servers from others, and signing in
  * to them — there is no profile yet. The app sends there what is BookOrbit's.
  */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object BookOrbitNetworkModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object BookOrbitNetworkModule {
 
     /** How BookOrbit's answers are read, for every API of the source; another kind reads its own its way. */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun json(): Json = ApiJson
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun publicApi(
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
@@ -49,7 +49,7 @@ internal object BookOrbitNetworkModule {
     )
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun probe(
         publicApi: ApiProvider<PublicApi>,
@@ -57,7 +57,7 @@ internal object BookOrbitNetworkModule {
     ): ServerProbe = BookOrbitProbe(publicApi, ErrorMapper(json))
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun signIn(
         store: SessionStore,

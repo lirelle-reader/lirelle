@@ -7,12 +7,13 @@ import android.net.Network
 import android.os.Bundle
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
+import app.tfdn.lirelle.core.session.profile.AppGraphProvider
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
 import app.tfdn.lirelle.core.session.profile.ProfileGraphs
+import app.tfdn.lirelle.di.AppGraph
 import app.tfdn.lirelle.profile.ProfileMigration
 import app.tfdn.lirelle.profile.warnOfMigration
-import dagger.hilt.android.HiltAndroidApp
-import javax.inject.Inject
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,20 +24,19 @@ import kotlinx.coroutines.runBlocking
  * Open for the tests of the start alone: one of them is the application of a device that already holds an
  * older installation, which only a subclass can write before [onCreate] runs.
  */
-@HiltAndroidApp
-open class LirelleApplication : Application() {
+open class LirelleApplication : Application(), AppGraphProvider {
 
-    @Inject
-    lateinit var migration: ProfileMigration
+    override val appGraph: AppGraph by lazy { createGraphFactory<AppGraph.Factory>().create(this) }
 
-    @Inject
-    lateinit var profileGraphs: ProfileGraphs
+    val metroViewModelFactory by lazy { appGraph.viewModelSubgraphFactory.create().metroViewModelFactory }
 
-    @Inject
-    lateinit var appThemeAtStart: AppThemeAtStart
+    val migration: ProfileMigration get() = appGraph.migration
 
-    @Inject
-    lateinit var signals: DeviceSignals
+    val profileGraphs: ProfileGraphs get() = appGraph.profileGraphs
+
+    val appThemeAtStart: AppThemeAtStart get() = appGraph.appThemeAtStart
+
+    val signals: DeviceSignals get() = appGraph.signals
 
     override fun onCreate() {
         super.onCreate()

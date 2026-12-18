@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.downloads.engine.isKindOf
 import app.tfdn.lirelle.core.downloads.engine.pageOf
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.deleteQuietly
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import okio.FileSystem
 import okio.IOException
 import okio.Path
@@ -19,7 +19,7 @@ private const val PartSuffix = ".part"
  * downloaded, of the version planned, is copied from there. The cache keeps its own, which it may evict
  * whenever it likes.
  */
-internal class ReaderCachedPages(
+class ReaderCachedPages(
     private val served: ServedPages,
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : CachedFiles {

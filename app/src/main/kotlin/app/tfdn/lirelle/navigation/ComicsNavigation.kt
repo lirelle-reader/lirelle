@@ -2,7 +2,6 @@ package app.tfdn.lirelle.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -11,6 +10,7 @@ import androidx.navigation.toRoute
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.feature.comics.ComicReaderScreen
 import app.tfdn.lirelle.feature.comics.ComicReaderViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /**
  * The comics reader, beside the shell as the reader is: shown without the navigation bar or rail, and left
@@ -55,10 +55,9 @@ internal fun ComicsRoute(album: ComicsDestination, onLeave: () -> Unit, onOpenNe
     // An album read again starts over once: a reader made again later goes on where the user got to.
     val first = rememberIsFirstShowing()
     ComicReaderScreen(
-        viewModel = hiltViewModel<ComicReaderViewModel, ComicReaderViewModel.Factory>(
+        viewModel = assistedMetroViewModel<ComicReaderViewModel, ComicReaderViewModel.Factory>(
             key = "comics-${album.bookId}-${album.fromStart}",
-            creationCallback = { it.create(album.bookId, album.fromStart && first) },
-        ),
+        ) { create(album.bookId, album.fromStart && first) },
         onLeave = onLeave,
         onOpenNext = onOpenNext,
     )

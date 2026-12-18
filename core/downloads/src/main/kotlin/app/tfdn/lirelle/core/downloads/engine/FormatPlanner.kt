@@ -21,8 +21,9 @@ import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 
 /**
  * The files of one format of a book.
@@ -63,8 +64,9 @@ suspend fun FormatPlans.plan(bookId: BookId, format: DownloadFormat): ApiResult<
  * What each format of a book is made of, asked to the server. Each file says what it is, not where it is
  * served: that is asked when it is fetched, of the `DownloadLocations`.
  */
-@ProfileScoped
-class FormatPlanner @Inject internal constructor(
+@Inject
+@SingleIn(ProfileScope::class)
+class FormatPlanner(
     private val library: LibraryRepository,
     private val audio: AudioRepository,
     private val readAlong: ReadAlongRepository,

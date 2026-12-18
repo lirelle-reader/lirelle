@@ -2,8 +2,11 @@ package app.tfdn.lirelle.feature.settings.appearance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -12,8 +15,10 @@ import kotlinx.coroutines.launch
 private const val StopWatchingAfterMillis = 5_000L
 
 /** The app's theme as the Appearance page shows it, and the choice of another. */
-@HiltViewModel
-class AppearanceViewModel @Inject constructor(
+@Inject
+@ViewModelKey(AppearanceViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class AppearanceViewModel(
     private val store: AppearanceStore,
     private val nightMode: NightMode,
 ) : ViewModel() {

@@ -6,14 +6,16 @@ import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ProfileStore
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.ProfileAvatars
 import app.tfdn.lirelle.feature.account.switcher.KeepFollowingMillis
 import app.tfdn.lirelle.feature.account.switcher.ProfileRow
 import app.tfdn.lirelle.feature.account.switcher.rows
 import app.tfdn.lirelle.feature.account.switcher.rowsNow
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,12 +72,14 @@ internal fun pageState(rows: List<ProfileRow>, current: Profile?): ProfilesPageS
  * (its session expires, its tokens go with its folders), Audiobookshelf closes the session, Komga revokes the key,
  * as will Kavita one the app made. The removal does not wait for the server: it is done first.
  */
-@HiltViewModel
-class ProfilesPageViewModel @Inject constructor(
+@Inject
+@ViewModelKey(ProfilesPageViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class ProfilesPageViewModel(
     private val store: ProfileStore,
     private val auth: AuthRepository,
     avatars: ProfileAvatars,
-    @ApplicationContext context: Context,
+    context: Context,
 ) : ViewModel() {
 
     private val resources = context.resources

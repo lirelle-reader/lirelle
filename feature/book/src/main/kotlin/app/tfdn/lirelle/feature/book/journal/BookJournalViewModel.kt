@@ -10,11 +10,15 @@ import app.tfdn.lirelle.core.library.model.BookJournalStatus
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.async
@@ -42,14 +46,16 @@ data class BookJournalUiState(
 )
 
 @Suppress("TooManyFunctions")
-@HiltViewModel(assistedFactory = BookJournalViewModel.Factory::class)
-class BookJournalViewModel @AssistedInject constructor(
+@AssistedInject
+class BookJournalViewModel(
     @Assisted bookIdText: String,
     private val repository: BookJournalRepository,
 ) : ViewModel() {
 
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(bookIdText: String): BookJournalViewModel
     }
 

@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.audio.bookmarks.BookmarkFlusher
 import app.tfdn.lirelle.core.audio.position.PlaybackFlusher
 import app.tfdn.lirelle.core.reader.marks.MarksFlusher
 import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /**
  * Has the reading and listening that wait on the device sent whenever sending may work again: when the

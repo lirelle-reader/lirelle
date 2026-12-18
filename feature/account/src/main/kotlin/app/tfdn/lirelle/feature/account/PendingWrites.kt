@@ -8,7 +8,7 @@ import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.reader.marks.MarkChange
 import app.tfdn.lirelle.core.reader.marks.MarkOutbox
 import app.tfdn.lirelle.core.reader.sync.Outbox
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /**
  * What was done on this device and has not reached the server yet, by kind.

@@ -5,10 +5,8 @@ import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ProfileDataFormats
 import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.kindAndFrames
-import dagger.hilt.EntryPoints
-import javax.inject.Inject
-import javax.inject.Provider
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -26,7 +24,7 @@ private const val Tag = "Profiles"
  * Nothing here keeps what it made: whoever opens a profile closes it, and never opens one that is still open —
  * two sets of objects over the same folders would both hold its files.
  */
-@Singleton
+@SingleIn(AppScope::class)
 class ProfileGraphFactory internal constructor(
     private val store: ProfileStore,
     private val roots: ProfileRoots,
@@ -41,16 +39,16 @@ class ProfileGraphFactory internal constructor(
         formats: ProfileDataFormats,
         roots: ProfileRoots,
         avatars: ProfileAvatars,
-        builder: Provider<ProfileComponentBuilder>,
+        factory: ProfileComponent.Factory,
     ) : this(
         store,
         roots,
         avatars,
         GraphMaking(
             build = { session, folders, scope ->
-                builder.get().session(session).folders(folders).scope(scope).build()
+                factory.create(session, folders, scope)
             },
-            lifeOf = { EntryPoints.get(it, ProfileLifeEntry::class.java) },
+            lifeOf = { it as ProfileLifeEntry },
             // The kind of the failure and where it came from, never what it says: a closer's failure may
             // quote the profile's folder or its server.
             warn = { message, failure ->

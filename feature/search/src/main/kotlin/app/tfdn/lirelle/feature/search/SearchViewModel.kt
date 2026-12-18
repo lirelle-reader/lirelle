@@ -2,7 +2,9 @@ package app.tfdn.lirelle.feature.search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import app.tfdn.lirelle.core.library.Freshness
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MonotonicClock
@@ -13,10 +15,16 @@ import app.tfdn.lirelle.core.library.model.SearchKind
 import app.tfdn.lirelle.core.library.model.SearchResults
 import app.tfdn.lirelle.core.library.model.SearchSection
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.toLoadable
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -67,14 +75,22 @@ internal fun SearchResults.offered(capabilities: SourceCapabilities) = copy(
     authors = authors.takeIf { capabilities.authorResults } ?: SearchSection(),
 )
 
-@HiltViewModel
-class SearchViewModel @Inject constructor(
-    private val saved: SavedStateHandle,
+@AssistedInject
+class SearchViewModel(
+    @Assisted private val saved: SavedStateHandle,
     private val repository: LibraryRepository,
     private val recent: RecentSearches,
     clock: MonotonicClock,
     private val capabilities: SourceCapabilities,
 ) : ViewModel() {
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(SearchViewModel::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): SearchViewModel =
+            create(extras.createSavedStateHandle())
+        fun create(saved: SavedStateHandle): SearchViewModel
+    }
     private val attempts = MutableStateFlow(0)
 
     // One flow written in place, not a combination of several: the field reads back what was

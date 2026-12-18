@@ -26,7 +26,7 @@ private const val NoVersion = "none"
  * @param limitBytes what the albums may take together; an album a reader has open stays even above it.
  * @param now the time in milliseconds, kept on each album as the moment it was last opened.
  */
-internal class ComicStore(
+class ComicStore internal constructor(
     private val directory: Path,
     private val limitBytes: Long,
     private val now: () -> Long = System::currentTimeMillis,
@@ -45,7 +45,7 @@ internal class ComicStore(
     private val albumFolders = AlbumFolders(fileSystem)
 
     /** Holds the album of [key] for a reader, without touching the device: [prepare] does that. */
-    fun hold(key: ComicKey): Album {
+    internal fun hold(key: ComicKey): Album {
         val album = Album(
             key.fileId,
             directory / folderName(key.fileId, key.contentVersion),
@@ -56,7 +56,7 @@ internal class ComicStore(
         return album
     }
 
-    fun release(album: Album): Unit = synchronized(holds) {
+    internal fun release(album: Album): Unit = synchronized(holds) {
         val left = (holds[album.name] ?: return) - 1
         if (left > 0) holds[album.name] = left else holds.remove(album.name)
     }
@@ -76,7 +76,7 @@ internal class ComicStore(
      * Makes the folder of an [album] just held: the other versions of its file go, it becomes the last one
      * opened, and the others make room. Nothing is made once the profile closed.
      */
-    fun prepare(album: Album): Unit = synchronized(disk) {
+    internal fun prepare(album: Album): Unit = synchronized(disk) {
         folders().filter { it.name != album.name && fileOf(it.name) == album.fileId.fileName }.forEach(::drop)
         if (!album.makeFolder()) return
         // What a fetch cut by the end of the process left, unless another reader of the album is fetching.

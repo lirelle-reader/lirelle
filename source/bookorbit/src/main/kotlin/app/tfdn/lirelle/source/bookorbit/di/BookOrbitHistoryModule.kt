@@ -5,8 +5,7 @@ import app.tfdn.lirelle.core.history.ReadRecordCache
 import app.tfdn.lirelle.core.history.ReadingStatsRepository
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.bookorbit.history.BookOrbitHistoryRepository
@@ -16,35 +15,29 @@ import app.tfdn.lirelle.source.bookorbit.history.ReadingStatsApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 
 /** The reading history as the open profile's BookOrbit server keeps it. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object BookOrbitHistoryModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object BookOrbitHistoryModule {
 
     @Provides
-    @ProfileScoped
-    fun historyApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<HistoryApi> = ApiProvider(client, json, create = ::HistoryApi)
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun historyRepository(
-        api: ApiProvider<HistoryApi>,
+        @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
         cache: ReadRecordCache,
     ): HistoryRepository = BookOrbitHistoryRepository(
-        api = api,
+        api = ApiProvider(client, json, create = ::HistoryApi),
         errors = ErrorMapper(json),
         features = features,
         serverUrl = { session.session.value.serverUrl },
@@ -52,22 +45,15 @@ internal object BookOrbitHistoryModule {
     )
 
     @Provides
-    @ProfileScoped
-    fun readingStatsApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<ReadingStatsApi> = ApiProvider(client, json, create = ::ReadingStatsApi)
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun readingStatsRepository(
-        api: ApiProvider<ReadingStatsApi>,
+        @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
     ): ReadingStatsRepository = DefaultReadingStatsRepository(
-        api = api,
+        api = ApiProvider(client, json, create = ::ReadingStatsApi),
         errors = ErrorMapper(json),
         features = features,
         serverUrl = { session.session.value.serverUrl },

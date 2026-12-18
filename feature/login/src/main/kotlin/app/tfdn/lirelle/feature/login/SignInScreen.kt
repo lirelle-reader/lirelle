@@ -44,7 +44,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +53,7 @@ import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.network.LoginOptions
 import app.tfdn.lirelle.core.network.OidcProvider
 import app.tfdn.lirelle.core.network.SignInIdentifier
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /**
  * @param onChangeServer leaves for the server step; also asked when there is no server to sign in to.
@@ -144,15 +144,14 @@ internal fun signInViewModel(
     purpose: SignInPurpose,
     again: ProfileLabel?,
     owner: ViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "No view model store" },
-): SignInViewModel = hiltViewModel<SignInViewModel, SignInViewModel.Factory>(
+): SignInViewModel = assistedMetroViewModel<SignInViewModel, SignInViewModel.Factory>(
     viewModelStoreOwner = owner,
-    creationCallback = { factory ->
-        when (purpose) {
-            is SignInPurpose.Again -> factory.create(again?.serverUrl.orEmpty(), again?.kind)
-            else -> factory.create(null, null)
-        }
-    },
-)
+) {
+    when (purpose) {
+        is SignInPurpose.Again -> create(again?.serverUrl.orEmpty(), again?.kind)
+        else -> create(null, null)
+    }
+}
 
 /**
  * @param onKeyChange and [onKeySignIn]: the key the user pastes and its button, on a server that takes one.

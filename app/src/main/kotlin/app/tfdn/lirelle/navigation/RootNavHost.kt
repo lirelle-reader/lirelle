@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +43,8 @@ import app.tfdn.lirelle.shell.MoreViewModel
 import app.tfdn.lirelle.shell.Shell
 import app.tfdn.lirelle.shell.TopLevelDestination
 import app.tfdn.lirelle.shell.select
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -65,14 +66,14 @@ fun RootNavHost(
     startOffline: Boolean,
     marks: StateFlow<Map<BookId, DownloadMark>>,
     signInNeeded: StateFlow<SignInNeeded?>,
-    listening: ListenViewModel = hiltViewModel(),
+    listening: ListenViewModel = metroViewModel(),
 ) {
     RootNavHost(
         // The profile button and the Profiles page open the sign-in screens to add a profile; the page, and
         // Home's notice of an expired session, for one to sign in again.
         shell = { modes, bookRequests, player, profiles ->
             val snackbars = remember { SnackbarHostState() }
-            val celebrations: CelebrationViewModel = hiltViewModel()
+            val celebrations: CelebrationViewModel = metroViewModel()
             val isOnline by online.collectAsStateWithLifecycle()
             LaunchedEffect(isOnline) {
                 if (isOnline) celebrations.checkCelebrations()
@@ -101,13 +102,13 @@ fun RootNavHost(
                 marks = marks,
                 bookRequests = bookRequests,
                 miniPlayer = { modifier ->
-                    MiniPlayer(hiltViewModel(), player.onOpenPlayer, player.onOpenReader, snackbars, modifier)
+                    MiniPlayer(metroViewModel(), player.onOpenPlayer, player.onOpenReader, snackbars, modifier)
                 },
                 snackbars = snackbars,
                 railProfiles = { onManageProfiles -> RailProfileButton(profiles, onManageProfiles) },
-                historyOffered = { hiltViewModel<MoreViewModel>().history },
+                historyOffered = { metroViewModel<MoreViewModel>().history },
                 notebookOffered = {
-                    val moreVm: MoreViewModel = hiltViewModel()
+                    val moreVm: MoreViewModel = metroViewModel()
                     LaunchedEffect(isOnline) {
                         if (isOnline) moreVm.refreshNotebook()
                     }
@@ -117,7 +118,7 @@ fun RootNavHost(
                     moreVm.notebook.collectAsStateWithLifecycle().value
                 },
                 achievementsOffered = {
-                    val moreVm: MoreViewModel = hiltViewModel()
+                    val moreVm: MoreViewModel = metroViewModel()
                     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                         moreVm.refreshAchievements()
                     }
@@ -328,7 +329,7 @@ internal fun rememberIsFirstShowing(): Boolean =
  */
 @Composable
 private fun PlayerRoute(onMinimise: () -> Unit, onOpenBook: (BookId) -> Unit, onOpenSettings: () -> Unit) {
-    val viewModel = hiltViewModel<PlayerViewModel>()
+    val viewModel = metroViewModel<PlayerViewModel>()
     val restored = !rememberIsFirstShowing()
     LaunchedEffect(viewModel) { if (restored) viewModel.leaveIfNothingLoaded() }
     PlayerScreen(viewModel, onMinimise, onOpenBook, onOpenSettings)
@@ -344,10 +345,9 @@ private fun ReaderRoute(book: ReaderDestination, onLeave: () -> Unit, onOpenBook
     // goes on where the user got to.
     val first = rememberIsFirstShowing()
     ReaderScreen(
-        viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory>(
+        viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
             key = "reader-${book.bookId}-${book.fromStart}-${book.narrate}",
-            creationCallback = { it.create(book.bookId, book.fromStart && first, book.narrate && first) },
-        ),
+        ) { create(book.bookId, book.fromStart && first, book.narrate && first) },
         onLeave = onLeave,
         onOpenBook = onOpenBook,
         sheets = { state, actions -> ReaderSheets(state, actions) },

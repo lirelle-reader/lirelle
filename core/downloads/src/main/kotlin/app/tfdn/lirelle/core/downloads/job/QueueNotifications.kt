@@ -7,8 +7,7 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.text.format.Formatter
 import app.tfdn.lirelle.core.downloads.R
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /** The queue waits for Wi-Fi: not the job's own notification, since the job does not run on a metered network. */
 internal const val WaitingNotificationId = 4_003
@@ -17,8 +16,9 @@ internal const val WaitingNotificationId = 4_003
 internal const val DoneNotificationId = 4_004
 
 /** Builds what the queue says of itself as a whole, in the channel of the downloads, where a tap opens them. */
-class QueueNotifications @Inject constructor(
-    @ApplicationContext private val context: Context,
+@Inject
+class QueueNotifications(
+    private val context: Context,
     private val downloads: DownloadNotifications,
 ) {
     /**

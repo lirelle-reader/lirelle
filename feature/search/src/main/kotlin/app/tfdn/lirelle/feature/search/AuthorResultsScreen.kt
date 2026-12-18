@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.tfdn.lirelle.core.ids.AuthorId
@@ -25,6 +24,7 @@ import app.tfdn.lirelle.core.ui.LoadingTag
 import app.tfdn.lirelle.core.ui.NotOffered
 import app.tfdn.lirelle.core.ui.PagedListScaffold
 import app.tfdn.lirelle.core.ui.PagedPhase
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /** The height kept for an author that is not loaded yet, so the list does not jump. */
 private val AuthorRowHeight = 56.dp
@@ -36,10 +36,9 @@ fun AuthorResultsScreen(
     onBack: () -> Unit,
     onOpenAuthor: (AuthorId) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: AuthorResultsViewModel = hiltViewModel<AuthorResultsViewModel, AuthorResultsViewModel.Factory>(
+    viewModel: AuthorResultsViewModel = assistedMetroViewModel<AuthorResultsViewModel, AuthorResultsViewModel.Factory>(
         key = "author-results-$text",
-        creationCallback = { it.create(text) },
-    ),
+    ) { create(text) },
 ) {
     if (!viewModel.offered) {
         NotOffered(onBack, modifier)

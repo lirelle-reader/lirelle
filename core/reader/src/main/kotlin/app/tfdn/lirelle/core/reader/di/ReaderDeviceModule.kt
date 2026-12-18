@@ -9,35 +9,34 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.tfdn.lirelle.core.reader.settings.DataStoreReaderSettingsStore
 import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Qualifier
-import javax.inject.Singleton
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 
 /** How books are shown: the device's, the same for every profile, kept when one is removed. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class ReaderSettingsDataStore
+annotation class ReaderSettingsDataStore
 
 /** What the reader keeps for the device, whoever reads on it. */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object ReaderDeviceModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object ReaderDeviceModule {
 
     /** A file of the application, outside every profile's folder. */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @ReaderSettingsDataStore
-    fun settingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+    fun settingsDataStore(context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { context.preferencesDataStoreFile("reader_settings") }
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun settingsStore(@ReaderSettingsDataStore dataStore: DataStore<Preferences>): ReaderSettingsStore =
         DataStoreReaderSettingsStore(dataStore)
 }

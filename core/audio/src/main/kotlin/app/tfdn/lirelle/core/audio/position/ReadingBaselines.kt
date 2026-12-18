@@ -6,8 +6,9 @@ import app.tfdn.lirelle.core.ids.platform.PlatformConcurrentMap
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 
 /** The newest finished reading of a book before this listening; [readingId] null when there was none. */
 data class ReadingBaseline(val readingId: ReadId?)
@@ -31,8 +32,9 @@ const val BaselineAttempts = 6
  * (its stars given, or it is listened to again), so that the next one captures a fresh baseline. Safe from any
  * thread.
  */
-@ProfileScoped
-class ReadingBaselines @Inject constructor(private val repository: ReaderRepository) {
+@Inject
+@SingleIn(ProfileScope::class)
+class ReadingBaselines(private val repository: ReaderRepository) {
     private val known = PlatformConcurrentMap<BookId, ReadingBaseline>()
 
     /** By book, the failed attempts so far; [BaselineAttempts] once given up. */

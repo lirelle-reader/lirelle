@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 private val BarHeight = 56.dp
 private val BarPadding = 4.dp
@@ -115,9 +115,9 @@ fun SignInOverProfile(
 
 @Composable
 private fun signInOverProfileViewModel(purpose: SignInPurpose): SignInOverProfileViewModel =
-    hiltViewModel<SignInOverProfileViewModel, SignInOverProfileViewModel.Factory>(
-        creationCallback = { it.create(purpose) },
-    )
+    assistedMetroViewModel<SignInOverProfileViewModel, SignInOverProfileViewModel.Factory> {
+        create(purpose)
+    }
 
 /**
  * The bar of the sign-in screens shown over a profile: the arrow that returns to [current], described by the

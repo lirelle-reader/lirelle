@@ -4,15 +4,14 @@ import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.RawRes
 import app.tfdn.lirelle.R
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.feature.settings.about.Licences
 import app.tfdn.lirelle.feature.settings.about.LicencesSource
 import app.tfdn.lirelle.feature.settings.about.appComponent
 import app.tfdn.lirelle.feature.settings.about.licencesOf
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,9 +46,9 @@ class LicencesInResources(
     }
 }
 
-@Module
-@InstallIn(SingletonComponent::class)
+@BindingContainer
+@ContributesTo(AppScope::class)
 object LicencesModule {
     @Provides
-    fun licencesSource(@ApplicationContext context: Context): LicencesSource = LicencesInResources(context.resources)
+    fun licencesSource(context: Context): LicencesSource = LicencesInResources(context.resources)
 }

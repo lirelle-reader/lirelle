@@ -12,16 +12,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.ui.SettingsPageFrame
 import app.tfdn.lirelle.feature.settings.NoteBox
 import app.tfdn.lirelle.feature.settings.R
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** @param onBack null inside a pane: the page then shows its title and no arrow. */
 @Composable
 fun AppearanceRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val viewModel = hiltViewModel<AppearanceViewModel>()
+    val viewModel = metroViewModel<AppearanceViewModel>()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     AppearancePage(theme = theme, onChoose = viewModel::choose, onBack = onBack, modifier = modifier)
 }

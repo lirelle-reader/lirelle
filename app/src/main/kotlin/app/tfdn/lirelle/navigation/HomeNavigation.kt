@@ -2,7 +2,6 @@ package app.tfdn.lirelle.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -16,6 +15,7 @@ import app.tfdn.lirelle.feature.home.HomeRowScreen
 import app.tfdn.lirelle.feature.home.titleRes
 import app.tfdn.lirelle.feature.library.books.BookListDetailScreen
 import app.tfdn.lirelle.feature.library.books.BookListScope
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * Home, the full list behind each of its rows, and the detail screens opened from them.
@@ -56,7 +56,7 @@ fun NavGraphBuilder.homeDestinations(
         val kind = HomeRowKind.valueOf(entry.toRoute<HomeListDestination>().kind)
         val onBack = entry.ifResumed { navController.popBackStack() }
         val onOpenBook = entry.ifResumedWith<BookId> { navController.navigate(BookDestination(it.value)) }
-        val asRow = hiltViewModel<HomeListViewModel>().seesAllAsRow(kind)
+        val asRow = metroViewModel<HomeListViewModel>().seesAllAsRow(kind)
         // Null whenever the row opens its own screen: always for Continue and Up next, for every row when the
         // source cannot list all its books or lists them one library at a time.
         when (kind.takeUnless { asRow }) {

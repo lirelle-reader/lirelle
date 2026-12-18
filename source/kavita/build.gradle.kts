@@ -1,8 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
+    alias(libs.plugins.metro)
 }
 
 android {
@@ -34,8 +33,6 @@ dependencies {
     implementation(project(":core:downloads"))
     implementation(project(":core:reader"))
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.junit)

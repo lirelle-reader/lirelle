@@ -9,9 +9,12 @@ import app.tfdn.lirelle.core.network.AccountRepository
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.AuthRepository
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.ProfileSignIn
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +53,8 @@ data class RemovalQuestion(val profileId: String, val cost: RemovalCost.Counted)
  * @param pending what the removal would lose.
  * @param signIn whose profile this is, and whether its session waits for a sign-in.
  */
-@HiltViewModel
+@ViewModelKey(AccountViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
 class AccountViewModel internal constructor(
     private val auth: AuthRepository,
     private val account: AccountRepository,

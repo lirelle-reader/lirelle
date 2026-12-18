@@ -9,7 +9,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

@@ -33,10 +33,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** Width cap that keeps the form readable on a tablet. */
 internal val FormMaxWidth = 480.dp
@@ -59,7 +59,7 @@ internal val AddressKeyboard = KeyboardOptions(
 fun ServerRoute(
     onConnected: () -> Unit,
     purpose: SignInPurpose = SignInPurpose.First,
-    viewModel: ServerViewModel = hiltViewModel(),
+    viewModel: ServerViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {

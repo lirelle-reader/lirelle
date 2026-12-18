@@ -9,35 +9,34 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.tfdn.lirelle.core.downloads.store.DataStoreDownloadSettingsStore
 import app.tfdn.lirelle.core.downloads.store.DownloadSettingsStore
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Qualifier
-import javax.inject.Singleton
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 
 /** Which networks downloads may use: the device's, the same for every profile and kept when one is removed. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class DownloadSettingsDataStore
+annotation class DownloadSettingsDataStore
 
 /** What the downloads keep for the device, whoever is signed in: their settings. */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object DownloadsDeviceModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object DownloadsDeviceModule {
 
     /** A file of its own, outside every profile's folders. */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @DownloadSettingsDataStore
-    fun downloadSettingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+    fun downloadSettingsDataStore(context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { context.preferencesDataStoreFile("download_settings") }
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun downloadSettingsStore(@DownloadSettingsDataStore dataStore: DataStore<Preferences>): DownloadSettingsStore =
         DataStoreDownloadSettingsStore(dataStore)
 }

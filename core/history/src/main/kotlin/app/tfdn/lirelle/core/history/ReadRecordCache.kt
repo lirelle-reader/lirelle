@@ -2,8 +2,9 @@ package app.tfdn.lirelle.core.history
 
 import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.ids.ReadId
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -17,8 +18,9 @@ data class RatingUpdate(val id: ReadId, val stars: Float?)
  * The records of the last pages loaded, so that a read's detail opens without a request. Bounded. One per
  * profile: what one account read is never there for another.
  */
-@ProfileScoped
-class ReadRecordCache @Inject constructor() {
+@Inject
+@SingleIn(ProfileScope::class)
+class ReadRecordCache {
 
     private val records = object : LinkedHashMap<ReadId, ReadRecord>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ReadId, ReadRecord>?) = size > MaxRecords

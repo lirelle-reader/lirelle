@@ -17,17 +17,16 @@ import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
 import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.SessionStore
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
 import app.tfdn.lirelle.core.session.profile.OpenProfiles
 import app.tfdn.lirelle.core.session.profile.ProfileAvatars
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import app.tfdn.lirelle.core.session.profile.ProfileGraphFactory
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.service.LastBookStore
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
+import dev.zacsweers.metro.ContributesTo
 import okhttp3.OkHttpClient
 
 /**
@@ -35,8 +34,7 @@ import okhttp3.OkHttpClient
  * holds them. Only the tests of what a sign-out leaves behind, and of what two profiles share, read it: they
  * are worth nothing on a graph built for them.
  */
-@EntryPoint
-@InstallIn(SingletonComponent::class)
+@ContributesTo(AppScope::class)
 interface AccountDataOnDevice {
     fun sessions(): SessionStore
 
@@ -76,8 +74,7 @@ interface AccountDataOnDevice {
  * What the open profile keeps that no screen asks for by itself, and where it lives, as the application's own
  * graph holds them. For the same tests, which reach the rest through the entry points the screens' bridges use.
  */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+@ContributesTo(ProfileScope::class)
 interface ProfileDataOnDevice {
     fun profileFolders(): ProfileFolders
 

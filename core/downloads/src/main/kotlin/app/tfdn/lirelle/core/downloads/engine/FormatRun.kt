@@ -19,7 +19,7 @@ import kotlinx.coroutines.CoroutineDispatcher
  * @param io where the disk is read and written.
  * @param freeBytes the room left where the downloads go.
  */
-internal class FormatRun(
+class FormatRun internal constructor(
     private val states: RecordStates,
     private val files: DownloadFiles,
     private val sources: FormatSources,
@@ -35,7 +35,7 @@ internal class FormatRun(
      * Runs [step] for [record]. The format is planned once per run of its book, the answer kept in [plans]:
      * a file already whole in its place, in the version planned, is not fetched again.
      */
-    suspend fun run(
+    internal suspend fun run(
         bookId: BookId,
         record: FormatRecord,
         step: Step,

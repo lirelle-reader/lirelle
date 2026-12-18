@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.Presentation
@@ -15,6 +14,7 @@ import app.tfdn.lirelle.core.ui.DetailScaffold
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadableContent
 import app.tfdn.lirelle.core.ui.bookItemsOf
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /** Every book of a row of Home, as a grid. */
 @Composable
@@ -23,10 +23,9 @@ fun HomeRowScreen(
     onBack: () -> Unit,
     onOpenBook: (BookId) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: HomeRowViewModel = hiltViewModel<HomeRowViewModel, HomeRowViewModel.Factory>(
+    viewModel: HomeRowViewModel = assistedMetroViewModel<HomeRowViewModel, HomeRowViewModel.Factory>(
         key = "home-row-$kind",
-        creationCallback = { it.create(kind) },
-    ),
+    ) { create(kind) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     HomeRowContent(kind, state, onBack, viewModel::load, onOpenBook, modifier)

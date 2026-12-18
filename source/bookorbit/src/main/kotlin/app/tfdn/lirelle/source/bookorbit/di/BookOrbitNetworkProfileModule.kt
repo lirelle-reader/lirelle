@@ -7,8 +7,7 @@ import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.bookorbit.network.AccountApi
@@ -20,9 +19,10 @@ import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.PublicApi
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.TokenRefresher
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
@@ -37,12 +37,12 @@ private const val RefreshCallTimeoutSeconds = 8L
  * authenticated client of `core/network` asks for, what is asked about the account itself, where its picture is,
  * and which of its requests are long transfers.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object BookOrbitNetworkProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object BookOrbitNetworkProfileModule {
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun authorizer(
         session: ProfileSession,
@@ -59,14 +59,14 @@ internal object BookOrbitNetworkProfileModule {
     }
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun accountApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
     ): ApiProvider<AccountApi> = ApiProvider(client, json, create = ::AccountApi)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun accountRepository(
         session: ProfileSession,
@@ -76,7 +76,7 @@ internal object BookOrbitNetworkProfileModule {
 
     /** One for the profile: what its server announces is read once and shared by whoever asks. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun serverFeatures(
         session: ProfileSession,
         api: ApiProvider<AccountApi>,
@@ -90,7 +90,7 @@ internal object BookOrbitNetworkProfileModule {
 
     /** BookOrbit's file routes, told by their paths: one instance for every client that installs it. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @LongTransferOf(ServerKind.BookOrbit)
     fun longTransfer(): Interceptor = DownloadPatience()
 }

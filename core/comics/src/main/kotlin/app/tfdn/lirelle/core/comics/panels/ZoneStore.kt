@@ -59,7 +59,7 @@ internal data class KeptZones(val pictureBytes: Long, val zones: List<Zone>)
  * @param cutVersion the version of the cut whose zones these are.
  * @param now the time, in milliseconds, an album's file is said written at.
  */
-internal class ZoneStore(
+class ZoneStore internal constructor(
     private val directory: Path,
     private val cutVersion: Int = CutVersion,
     private val limit: Int = Albums,
@@ -82,7 +82,7 @@ internal class ZoneStore(
      * What is kept of the pages of that album read in that direction, by page; empty when nothing can be read. A
      * line that is not a page's, or that holds a zone that cannot be one, is passed over: the other pages stay.
      */
-    fun of(key: ComicKey, direction: Direction): Map<Int, KeptZones> =
+    internal fun of(key: ComicKey, direction: Direction): Map<Int, KeptZones> =
         synchronized(turn) { read(fileSystem, file(key, direction)) }
 
     /**
@@ -98,7 +98,7 @@ internal class ZoneStore(
      * Keeps the [zones] of the page [index], with what was kept of the album's other pages; what was kept of that
      * page before is replaced. Nothing is kept once the profile closed.
      */
-    fun keep(key: ComicKey, direction: Direction, index: Int, pictureBytes: Long, zones: List<Zone>) {
+    internal fun keep(key: ComicKey, direction: Direction, index: Int, pictureBytes: Long, zones: List<Zone>) {
         synchronized(turn) {
             if (closed) return
             try {

@@ -13,18 +13,19 @@ import app.tfdn.lirelle.core.reader.marks.MarksFlusher
 import app.tfdn.lirelle.core.reader.marks.MarksRefresher
 import app.tfdn.lirelle.core.reader.marks.MarksStore
 import app.tfdn.lirelle.core.reader.marks.forSource
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Clock
 
 /** Whom the marks flusher tells what it sent, and the life of the profile it sends for. */
-internal class MarksListeners @Inject constructor(
+@Inject
+class MarksListeners(
     @param:ProfileLife val life: CoroutineScope,
     val refresher: MarksRefresher,
 )
@@ -33,13 +34,13 @@ internal class MarksListeners @Inject constructor(
  * Bookmarks and highlights, in the reading data store: one profile's for their whole life, as everything
  * in that file is ([ReadingProfileModule]), and gone with its folder. Nothing in them names an account.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object MarksModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object MarksModule {
 
     /** The store and the outbox are one state: one instance serves both. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun marks(@ReadingDataStore dataStore: DataStore<Preferences>, wall: Clock): DataStoreMarks =
         DataStoreMarks(dataStore, wall)
 
@@ -55,7 +56,7 @@ internal object MarksModule {
 
     /** One per profile: its throttle and its one-at-a-time rule hold for every screen. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun marksRefresher(
         store: MarksStore,
         repository: MarksRepository,
@@ -67,7 +68,7 @@ internal object MarksModule {
      * lists again.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun marksFlusher(
         marks: DataStoreMarks,
         repository: MarksRepository,
@@ -83,7 +84,7 @@ internal object MarksModule {
     )
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun marksFacade(
         marks: DataStoreMarks,
         outbox: MarkOutbox,

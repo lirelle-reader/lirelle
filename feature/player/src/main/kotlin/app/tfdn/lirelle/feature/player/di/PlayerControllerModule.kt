@@ -6,9 +6,9 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.tfdn.lirelle.core.library.TtsRepository
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.controller.MediaControllerConnection
 import app.tfdn.lirelle.feature.player.controller.MediaSessionConnector
 import app.tfdn.lirelle.feature.player.controller.PlayerConnection
@@ -20,11 +20,10 @@ import app.tfdn.lirelle.feature.player.service.PlaybackServiceRunning
 import app.tfdn.lirelle.feature.player.tts.AndroidTtsServiceHost
 import app.tfdn.lirelle.feature.player.tts.ExoTtsAudioEngine
 import app.tfdn.lirelle.feature.player.tts.TtsController
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,13 +40,13 @@ private const val Tag = "PlayerController"
  * The app's side of the player, for one profile: the controller remembers the books of its account, so
  * another profile gets another, and the connection to the service is let go when the profile closes.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object PlayerControllerModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object PlayerControllerModule {
 
     /** As long as the profile, on the main thread, the MediaController's; a failure in it is logged, not fatal. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @PlayerControllerScope
     fun controllerScope(@ProfileLife life: CoroutineScope): CoroutineScope = CoroutineScope(
         life.coroutineContext + SupervisorJob(life.coroutineContext[Job]) + Dispatchers.Main.immediate +
@@ -56,9 +55,9 @@ internal object PlayerControllerModule {
 
     /** One connection to the playback service for the profile's screens. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun playerConnection(
-        @ApplicationContext context: Context,
+        context: Context,
         @PlayerControllerScope scope: CoroutineScope,
     ): PlayerConnection =
         MediaControllerConnection(
@@ -69,9 +68,9 @@ internal object PlayerControllerModule {
         )
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun ttsController(
-        @ApplicationContext context: Context,
+        context: Context,
         repository: TtsRepository,
         playerController: PlayerController,
         @PlayerControllerScope scope: CoroutineScope,
@@ -112,12 +111,12 @@ internal object PlayerControllerModule {
 }
 
 /** What the player takes from the device, whoever is signed in. */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object PlayerDeviceModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object PlayerDeviceModule {
 
     /** A narrated section without a title is named as the notification names it, in the device's language. */
     @Provides
-    fun sectionNames(@ApplicationContext context: Context): SectionNames =
+    fun sectionNames(context: Context): SectionNames =
         SectionNames { NarrationTexts(context.resources).section(it) }
 }

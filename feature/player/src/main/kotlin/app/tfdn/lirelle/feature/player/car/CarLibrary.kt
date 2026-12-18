@@ -13,7 +13,7 @@ import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.HomeRowExtent
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.network.ApiResult
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

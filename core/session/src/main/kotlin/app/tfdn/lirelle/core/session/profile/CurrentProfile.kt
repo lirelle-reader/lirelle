@@ -1,8 +1,7 @@
 package app.tfdn.lirelle.core.session.profile
 
-import dagger.hilt.EntryPoints
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -37,8 +36,9 @@ class OpenEntry<T : Any> internal constructor(
  * profile or nothing ([entryOrNull], [openEntryOrNull]). Asked at the moment of acting; only a service keeps
  * what it is given, with the means to know when its profile closes.
  */
-@Singleton
-class CurrentProfile @Inject constructor(private val profiles: OpenProfiles) {
+@Inject
+@SingleIn(AppScope::class)
+class CurrentProfile(private val profiles: OpenProfiles) {
 
     /**
      * The entry point [type] of the open profile, for the bridges of the view models. While none is open, that
@@ -52,7 +52,9 @@ class CurrentProfile @Inject constructor(private val profiles: OpenProfiles) {
     fun <T : Any> entry(type: Class<T>): T {
         val graph = profiles.current.value ?: profiles.lastClosed
             ?: error("No profile was ever open: ${type.simpleName} was asked too early")
-        return EntryPoints.get(graph.component, type)
+        return checkNotNull(type.cast(graph.component)) {
+            "${type.simpleName} is not contributed to ProfileScope"
+        }
     }
 
     /**
@@ -67,7 +69,12 @@ class CurrentProfile @Inject constructor(private val profiles: OpenProfiles) {
      * given. The profile is read once: the entry and what tells that it closed are of the same one.
      */
     fun <T : Any> openEntryOrNull(type: Class<T>): OpenEntry<T>? =
-        profiles.current.value?.let { OpenEntry(EntryPoints.get(it.component, type), it, profiles) }
+        profiles.current.value?.let {
+            val entry = checkNotNull(type.cast(it.component)) {
+                "${type.simpleName} is not contributed to ProfileScope"
+            }
+            OpenEntry(entry, it, profiles)
+        }
 }
 
 inline fun <reified T : Any> CurrentProfile.openEntryOrNull(): OpenEntry<T>? = openEntryOrNull(T::class.java)

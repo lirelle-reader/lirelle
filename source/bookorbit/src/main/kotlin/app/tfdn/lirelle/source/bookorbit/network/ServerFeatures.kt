@@ -21,7 +21,7 @@ private val SemverPrefix = Regex("""^v?(\d+)\.(\d+)(?:\.(\d+))?""")
  * app. A read that failed keeps nothing, so the next question asks again; until then the server has no feature.
  */
 @OptIn(ExperimentalAtomicApi::class)
-internal class ServerFeatures(
+class ServerFeatures internal constructor(
     private val api: ApiProvider<AccountApi>,
     private val errors: ErrorMapper,
     private val serverUrl: () -> String?,

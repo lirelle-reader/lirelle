@@ -15,15 +15,14 @@ import app.tfdn.lirelle.core.comics.store.ComicStore
 import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.reader.cache.ReaderCache
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.entry
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 
 /**
@@ -31,13 +30,13 @@ import kotlinx.coroutines.Dispatchers
  * cache before the server, the device's own drawing among them. The pages come from the profile's source
  * ([PageSource]), for the reader and for the downloads of that profile.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ComicPagesProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ComicPagesProfileModule {
 
     /** What the downloads ask of the books served by pages; the pages seen are the reader's store's. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun servedPages(store: ComicStore, source: PageSource): ServedPages =
         DefaultServedPages(store = store, source = source)
 
@@ -46,7 +45,7 @@ internal object ComicPagesProfileModule {
     fun keptCopies(downloaded: DownloadedFiles, holds: BookHolds): KeptCopies = KeptCopies(downloaded, holds)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun opener(store: ComicStore, source: PageSource, cache: ReaderCache, kept: KeptCopies): ComicPagesOpener =
         DefaultComicPagesOpener(
             store = store,
@@ -57,9 +56,8 @@ internal object ComicPagesProfileModule {
         )
 }
 
-/** The page reader's objects of the open profile, for what Hilt cannot inject them into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** The page reader's objects of the open profile, for what Metro cannot inject them into directly. */
+@ContributesTo(ProfileScope::class)
 interface ComicPagesProfileEntry {
     fun comicPagesOpener(): ComicPagesOpener
 
@@ -75,9 +73,9 @@ interface ComicPagesProfileEntry {
  * outlives a profile: each view model gets those of the profile open when it is made. View models only: a
  * bridge may answer with the profile closed last, which a service must never act on.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object ComicPagesBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object ComicPagesBridges {
 
     @Provides
     fun opener(current: CurrentProfile): ComicPagesOpener = current.entry<ComicPagesProfileEntry>().comicPagesOpener()

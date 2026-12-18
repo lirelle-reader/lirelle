@@ -4,7 +4,7 @@ import android.content.Context
 import app.tfdn.lirelle.source.kavita.R
 
 /** The titles Lirelle gives a book Kavita knows no title of, in the app's language. */
-internal interface KavitaTitles {
+interface KavitaTitles {
     /** A volume's, with its [number]: "Tome 3". */
     fun volume(number: String): String
 

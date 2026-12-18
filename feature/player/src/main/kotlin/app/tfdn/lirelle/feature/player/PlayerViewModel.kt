@@ -10,14 +10,18 @@ import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.net.DeviceNetwork
 import app.tfdn.lirelle.core.library.net.NetworkState
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarkActions
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarksPart
 import app.tfdn.lirelle.feature.player.controller.PlayerController
 import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 import app.tfdn.lirelle.feature.player.controller.StopWatchingAfter
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -46,7 +50,8 @@ sealed interface PlayerEvent {
  * The screen calls [onShown] each time it comes to the front, which looks for a newer position from
  * elsewhere.
  */
-@HiltViewModel
+@ViewModelKey(PlayerViewModel::class)
+@ContributesIntoMap(ViewModelScope::class, binding = binding<ViewModel>())
 class PlayerViewModel private constructor(
     private val controller: PlayerController,
     private val jumps: JumpsPart,

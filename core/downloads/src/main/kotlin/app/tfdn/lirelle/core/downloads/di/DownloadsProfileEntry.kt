@@ -11,13 +11,19 @@ import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
 import app.tfdn.lirelle.core.library.offline.DownloadMarks
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.CurrentProfile
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.ContributesTo
 
-/** The downloads of the open profile, for what Hilt cannot inject them into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** App-level entry for download services and broadcast receivers to access [CurrentProfile]. */
+@ContributesTo(AppScope::class)
+interface DownloadsAppEntry {
+    val currentProfile: CurrentProfile
+}
+
+/** The downloads of the open profile, for what Metro cannot inject them into directly. */
+@ContributesTo(ProfileScope::class)
 interface DownloadsProfileEntry {
     fun downloadsQueue(): Downloads
 

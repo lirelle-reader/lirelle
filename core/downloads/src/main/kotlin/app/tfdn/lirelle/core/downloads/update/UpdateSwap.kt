@@ -40,7 +40,7 @@ import okio.Path
  *   whether it ran.
  * @param io where the disk is read and written.
  */
-internal class UpdateSwap(
+class UpdateSwap internal constructor(
     private val registry: DownloadRegistry,
     private val files: DownloadFiles,
     private val unlessHeld: (bookId: BookId, block: () -> Unit) -> Boolean,

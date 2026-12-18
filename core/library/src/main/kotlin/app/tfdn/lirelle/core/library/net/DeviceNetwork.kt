@@ -4,9 +4,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,8 +26,9 @@ data class NetworkState(
  * The app's one network observer: whether the device has a network, and an unmetered one, from the system's
  * default network. It watches for as long as the process lives.
  */
-@Singleton
-class DeviceNetwork @Inject constructor(@ApplicationContext context: Context) {
+@Inject
+@SingleIn(AppScope::class)
+class DeviceNetwork(context: Context) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val mutableState =
         MutableStateFlow(stateOf(connectivity.getNetworkCapabilities(connectivity.activeNetwork)))

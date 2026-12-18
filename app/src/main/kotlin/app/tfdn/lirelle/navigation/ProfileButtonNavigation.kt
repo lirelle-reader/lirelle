@@ -3,7 +3,6 @@ package app.tfdn.lirelle.navigation
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
@@ -11,6 +10,7 @@ import app.tfdn.lirelle.feature.account.switcher.ProfileSwitcher
 import app.tfdn.lirelle.feature.account.switcher.ProfilesHost
 import app.tfdn.lirelle.feature.account.switcher.ProfilesSwitcherViewModel
 import app.tfdn.lirelle.shell.openProfilesPage
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * From the rail's button to the menu: the button is centred in a rail 80 dp wide, 16 dp from its edge, and
@@ -32,7 +32,7 @@ private val RailMenuGap = 24.dp
 internal fun TitleProfileButton(
     entrances: ProfileEntrances,
     navController: NavHostController,
-    viewModel: @Composable () -> ProfilesSwitcherViewModel = { hiltViewModel() },
+    viewModel: @Composable () -> ProfilesSwitcherViewModel = { metroViewModel() },
 ) {
     if (LocalWindowWidthClass.current != WindowWidthClass.Compact) return
     ProfileSwitcher(
@@ -53,7 +53,7 @@ internal fun TitleProfileButton(
 internal fun RailProfileButton(
     entrances: ProfileEntrances,
     onManageProfiles: () -> Unit,
-    viewModel: ProfilesSwitcherViewModel = hiltViewModel(),
+    viewModel: ProfilesSwitcherViewModel = metroViewModel(),
 ) {
     ProfileSwitcher(
         host = ProfilesHost.Menu(RailMenuGap),

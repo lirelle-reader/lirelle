@@ -7,13 +7,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.ui.CollectionEdgePadding
 import app.tfdn.lirelle.core.ui.DetailScaffold
 import app.tfdn.lirelle.core.ui.EmptyMessage
 import app.tfdn.lirelle.core.ui.LoadableContent
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /** Every series matching [text], opened from "See all" on the search screen. */
 @Composable
@@ -22,10 +22,9 @@ fun SeriesResultsScreen(
     onBack: () -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SeriesResultsViewModel = hiltViewModel<SeriesResultsViewModel, SeriesResultsViewModel.Factory>(
+    viewModel: SeriesResultsViewModel = assistedMetroViewModel<SeriesResultsViewModel, SeriesResultsViewModel.Factory>(
         key = "series-results-$text",
-        creationCallback = { it.create(text) },
-    ),
+    ) { create(text) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DetailScaffold(title = stringResource(R.string.search_series_title, text), onBack = onBack, modifier = modifier) {

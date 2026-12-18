@@ -1,22 +1,21 @@
 package app.tfdn.lirelle.feature.comics.di
 
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.feature.comics.ComicNetwork
 import app.tfdn.lirelle.feature.comics.ComicTimings
 import app.tfdn.lirelle.feature.comics.ComicsLeaveScope
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
-import dagger.hilt.components.SingletonComponent
-import dagger.multibindings.IntoSet
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,25 +25,25 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.job
 
 /** What the comics reader takes from the device, whoever is signed in. */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object ComicsFeatureModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object ComicsFeatureModule {
 
     @Provides
     fun timings(): ComicTimings = ComicTimings()
 }
 
 /** What the comics reader takes from the open profile. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ComicsProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ComicsProfileModule {
 
     /**
      * On the main thread, where the position and the session clock are used; nothing can fail it. It outlives
      * the reader that leaves, not the profile: the closing waits for what it runs ([waitForLastWrites]).
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @ComicsLeaveScope
     fun leaveScope(@ProfileLife life: CoroutineScope): CoroutineScope = CoroutineScope(
         life.coroutineContext + SupervisorJob(life.coroutineContext[Job]) + Dispatchers.Main.immediate +
@@ -70,21 +69,20 @@ internal object ComicsProfileModule {
         }
 }
 
-/** The comics reader's objects of the open profile, for what Hilt cannot inject them into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** The comics reader's objects of the open profile, for bridges into [AppScope]. */
+@ContributesTo(ProfileScope::class)
 interface ComicsProfileEntry {
     @ComicsLeaveScope
     fun comicsLeaveScope(): CoroutineScope
 }
 
 /**
- * Gives the comics reader's view models the objects of the open profile. Unscoped, and in no component that
- * outlives a profile: each view model gets those of the profile open when it is made.
+ * Gives the comics reader's view models the objects of the open profile. Unscoped, so each view model
+ * gets those of the profile open when it is made.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object ComicsBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object ComicsBridges {
 
     @Provides
     @ComicsLeaveScope

@@ -7,8 +7,11 @@ import app.tfdn.lirelle.core.library.model.AchievementCatalogue
 import app.tfdn.lirelle.core.library.model.AchievementHint
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,8 +39,10 @@ data class AchievementsUiState(
         get() = selectedCardId?.let { id -> cards.firstOrNull { it.id == id } }
 }
 
-@HiltViewModel
-class AchievementsViewModel @Inject constructor(
+@Inject
+@ViewModelKey(AchievementsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class AchievementsViewModel(
     private val repository: AchievementsRepository,
 ) : ViewModel() {
 

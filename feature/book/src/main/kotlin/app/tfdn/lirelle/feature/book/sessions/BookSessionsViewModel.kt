@@ -8,10 +8,14 @@ import app.tfdn.lirelle.core.library.model.BookSessionItem
 import app.tfdn.lirelle.core.library.model.BookSessionType
 import app.tfdn.lirelle.core.library.model.BookSessionsStats
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,14 +75,16 @@ data class BookSessionsUiState(
         }
 }
 
-@HiltViewModel(assistedFactory = BookSessionsViewModel.Factory::class)
-class BookSessionsViewModel @AssistedInject constructor(
+@AssistedInject
+class BookSessionsViewModel(
     @Assisted private val bookIdValue: String,
     private val repository: LibraryRepository,
 ) : ViewModel() {
 
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(bookIdValue: String): BookSessionsViewModel
     }
 

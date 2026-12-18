@@ -1,11 +1,12 @@
 package app.tfdn.lirelle.feature.reader.di
 
 import app.tfdn.lirelle.core.audio.narration.NarrationCursor
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.feature.player.controller.PlayerController
@@ -15,12 +16,11 @@ import app.tfdn.lirelle.feature.reader.DownloadPermission
 import app.tfdn.lirelle.feature.reader.ReaderLeaveScope
 import app.tfdn.lirelle.feature.reader.narration.ControllerNarrationPlayer
 import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationPlayer
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
-import dagger.multibindings.IntoSet
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,9 +30,9 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.job
 
 /** What the reader takes from the open profile: who may download, its player, and where its last writes run. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ReaderProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ReaderProfileModule {
 
     /** The permission of the profile's account, read again each time it is asked. */
     @Provides
@@ -49,7 +49,7 @@ internal object ReaderProfileModule {
      * the reader that leaves, not the profile: the closing waits for what it runs ([waitForLastWrites]).
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @ReaderLeaveScope
     fun leaveScope(@ProfileLife life: CoroutineScope): CoroutineScope = CoroutineScope(
         life.coroutineContext + SupervisorJob(life.coroutineContext[Job]) + Dispatchers.Main.immediate +
@@ -75,9 +75,8 @@ internal object ReaderProfileModule {
         }
 }
 
-/** The reader's objects of the open profile, for what Hilt cannot inject them into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** The reader's objects of the open profile, bridged into [AppScope]. */
+@ContributesTo(ProfileScope::class)
 interface ReaderProfileEntry {
     fun downloadPermission(): DownloadPermission
 
@@ -88,12 +87,12 @@ interface ReaderProfileEntry {
 }
 
 /**
- * Gives the reader's view models the objects of the open profile. Unscoped, and in no component that outlives
- * a profile: each view model gets those of the profile open when it is made.
+ * Gives the reader's view models the objects of the open profile. Unscoped, so each view model gets those
+ * of the profile open when it is made.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object ReaderBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object ReaderBridges {
 
     @Provides
     fun downloadPermission(current: CurrentProfile): DownloadPermission =

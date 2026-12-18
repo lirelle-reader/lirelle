@@ -4,11 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.audio.settings.PlayerDeviceSettings
 import app.tfdn.lirelle.core.audio.settings.PlayerSettings
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.controller.SettingsChanges
 import app.tfdn.lirelle.feature.player.controller.StopWatchingAfter
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,8 +36,10 @@ interface PlayerSettingsChanges {
  * screen, as the player screen's own changes are ([SettingsChanges]). It shows and changes the device's
  * settings only, which no profile holds: the speeds of the books are not its business.
  */
-@HiltViewModel
-class PlayerSettingsViewModel @Inject constructor(
+@Inject
+@ViewModelKey(PlayerSettingsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class, binding = binding<ViewModel>())
+class PlayerSettingsViewModel(
     store: PlayerDeviceSettings,
     @PlayerControllerScope scope: CoroutineScope,
 ) : ViewModel(), PlayerSettingsChanges by SettingsChanges(store, scope) {

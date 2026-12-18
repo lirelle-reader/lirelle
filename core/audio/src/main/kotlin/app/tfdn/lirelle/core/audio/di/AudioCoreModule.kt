@@ -20,16 +20,15 @@ import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.reader.sync.ReadingWrites
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Lazy
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import javax.inject.Inject
-import javax.inject.Qualifier
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,14 +39,15 @@ import kotlin.time.Clock
 /** Listening positions, known versions and what is still to be sent: one profile's, in its folder. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class ListeningDataStore
+annotation class ListeningDataStore
 
 /**
  * Whom the playback flusher tells what the server answered (the screens that show the reading, and the
  * player), the listening sessions it declares after the positions, the clock it spaces its tellings by, the
  * reading its positions wait behind, and the life of the profile it sends for.
  */
-internal class FlusherListeners @Inject constructor(
+@Inject
+class FlusherListeners(
     @param:ProfileLife val life: CoroutineScope,
     val changes: ReadingChanges,
     val events: PlaybackSyncEvents,
@@ -74,30 +74,30 @@ internal fun flusherScope(life: CoroutineScope) = CoroutineScope(
  * deleted with it, and the objects end when it closes. So nothing in these stores names whose it is, and
  * nothing checks it: the account of a profile never changes.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object AudioCoreModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object AudioCoreModule {
 
     /** Lets go of its file when the profile closes: the folder can then be deleted, or the profile opened again. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @ListeningDataStore
     fun listeningDataStore(folders: ProfileFolders, @ProfileLife life: CoroutineScope): DataStore<Preferences> =
         folders.newDataStore(ListeningFiles.Store, life)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun playbackStore(@ListeningDataStore dataStore: DataStore<Preferences>): PlaybackStore =
         DataStorePlaybackStore(dataStore)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun playbackOutbox(@ListeningDataStore dataStore: DataStore<Preferences>): PlaybackOutbox =
         DataStorePlaybackOutbox(dataStore)
 
     /** No listening session queued for a source without reading sessions (spec 2c). */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun listeningSessionQueue(
         @ListeningDataStore dataStore: DataStore<Preferences>,
         capabilities: SourceCapabilities,
@@ -105,7 +105,7 @@ internal object AudioCoreModule {
 
     /** It lives as long as the profile ([flusherScope]). */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun playbackFlusher(
         outbox: PlaybackOutbox,
         store: PlaybackStore,
@@ -129,13 +129,13 @@ internal object AudioCoreModule {
 
     /** What stands against this device's writes, for as long as the profile is open. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun listeningConflicts(
         store: PlaybackStore,
         outbox: PlaybackOutbox,
         clock: Clock,
         flusher: Lazy<PlaybackFlusher>,
-    ): ListeningConflicts = ListeningConflicts(store, outbox, clock) { flusher.get().kick() }
+    ): ListeningConflicts = ListeningConflicts(store, outbox, clock) { flusher.value.kick() }
 
     /** One per player: it remembers when it last sent. */
     @Provides

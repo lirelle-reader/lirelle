@@ -21,9 +21,9 @@ import kotlinx.serialization.json.JsonObject
  * Spring pages: `page` from 0, `size`, and `sort` as `property,asc|desc`, one per key. The list routes take a search
  * ([bookSearch], [readListBookSearch], [seriesSearch]) in their body.
  */
-internal class KomgaLibraryApi(private val client: HttpClient) {
+class KomgaLibraryApi(private val client: HttpClient) {
 
-    suspend fun books(
+    internal suspend fun books(
         serverUrl: String,
         search: JsonObject,
         page: Int,
@@ -37,7 +37,7 @@ internal class KomgaLibraryApi(private val client: HttpClient) {
         setBody(search)
     }.bodyOrThrow()
 
-    suspend fun series(
+    internal suspend fun series(
         serverUrl: String,
         search: JsonObject,
         page: Int,
@@ -52,30 +52,30 @@ internal class KomgaLibraryApi(private val client: HttpClient) {
     }.bodyOrThrow()
 
     /** The libraries the account can open, in Komga's order (a bare array). */
-    suspend fun libraries(serverUrl: String): List<LibraryDto> =
+    internal suspend fun libraries(serverUrl: String): List<LibraryDto> =
         client.get(komgaUrl(serverUrl, "api", "v1", "libraries")).bodyOrThrow()
 
-    suspend fun book(serverUrl: String, bookId: String): BookDto =
+    internal suspend fun book(serverUrl: String, bookId: String): BookDto =
         client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId)).bodyOrThrow()
 
-    suspend fun oneSeries(serverUrl: String, seriesId: String): SeriesDto =
+    internal suspend fun oneSeries(serverUrl: String, seriesId: String): SeriesDto =
         client.get(komgaUrl(serverUrl, "api", "v1", "series", seriesId)).bodyOrThrow()
 
-    suspend fun readLists(serverUrl: String, page: Int, size: Int): PageDto<ReadListDto> =
+    internal suspend fun readLists(serverUrl: String, page: Int, size: Int): PageDto<ReadListDto> =
         client.get(komgaUrl(serverUrl, "api", "v1", "readlists")) {
             parameter("page", page)
             parameter("size", size)
         }.bodyOrThrow()
 
     /** The next book of each series the account reads ("on deck"), in Komga's order. */
-    suspend fun onDeck(serverUrl: String, page: Int, size: Int): PageDto<BookDto> =
+    internal suspend fun onDeck(serverUrl: String, page: Int, size: Int): PageDto<BookDto> =
         client.get(komgaUrl(serverUrl, "api", "v1", "books", "ondeck")) {
             parameter("page", page)
             parameter("size", size)
         }.bodyOrThrow()
 
     /** The genres' names, every one at once: Komga does not count their books. */
-    suspend fun genres(serverUrl: String, unpaged: Boolean = true): PageDto<String> =
+    internal suspend fun genres(serverUrl: String, unpaged: Boolean = true): PageDto<String> =
         client.get(komgaUrl(serverUrl, "api", "v2", "genres")) {
             parameter("unpaged", unpaged)
         }.bodyOrThrow()

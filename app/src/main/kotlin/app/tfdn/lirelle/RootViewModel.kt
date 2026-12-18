@@ -1,10 +1,13 @@
 package app.tfdn.lirelle
 
 import androidx.lifecycle.ViewModel
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.OpenProfiles
 import app.tfdn.lirelle.core.session.profile.ShownSession
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -12,7 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
  * the levels. It therefore takes nothing of a profile — it would outlive it, and there is none to take from
  * at a signed-out start: what the signed-in level needs of its profile is [SignedInViewModel]'s.
  */
-@HiltViewModel
+@ViewModelKey(RootViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
 class RootViewModel @Inject constructor(profiles: OpenProfiles) : ViewModel() {
     /**
      * The session as the screens follow it, with the id of the profile the signed-in level is tied to: signed

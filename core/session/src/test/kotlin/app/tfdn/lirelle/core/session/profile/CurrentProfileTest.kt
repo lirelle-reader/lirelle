@@ -2,7 +2,6 @@ package app.tfdn.lirelle.core.session.profile
 
 import app.tfdn.lirelle.core.session.SessionState
 import com.google.common.truth.Truth.assertThat
-import dagger.hilt.internal.GeneratedComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,8 +15,8 @@ class CurrentProfileTest {
         val name: String
     }
 
-    /** A profile's objects as Hilt makes them: the component is itself every entry point. */
-    private class Component(override val name: String) : ProfileComponent, GeneratedComponent, NameEntry
+    /** A profile's objects as Metro makes them: the graph implements every contributed entry interface. */
+    private class Component(override val name: String) : ProfileComponent, NameEntry
 
     private class Profiles : OpenProfiles {
         override val current = MutableStateFlow<ProfileGraph?>(null)

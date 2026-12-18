@@ -22,7 +22,7 @@ import okio.Path
  *
  * @param maps where the copy of a read-along map comes from.
  */
-internal class WaitingBookData(
+class WaitingBookData internal constructor(
     private val files: DownloadFiles,
     private val maps: ReadAlongMapStore,
     private val io: CoroutineDispatcher = Dispatchers.IO,

@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
@@ -47,6 +46,7 @@ import app.tfdn.lirelle.core.ui.PagedListScaffold
 import app.tfdn.lirelle.core.ui.PagedPhase
 import app.tfdn.lirelle.feature.library.R
 import app.tfdn.lirelle.feature.library.books.SortChip
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.emptyFlow
 
 // The same minimum width as a book in the grid: three across on a phone.
@@ -67,7 +67,7 @@ fun AuthorsTab(
     onOpenAuthor: (AuthorId) -> Unit,
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit = {},
-    viewModel: AuthorsViewModel = hiltViewModel(),
+    viewModel: AuthorsViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pages by viewModel.pages.collectAsStateWithLifecycle()

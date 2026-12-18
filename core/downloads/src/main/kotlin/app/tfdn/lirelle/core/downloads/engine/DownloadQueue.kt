@@ -24,12 +24,12 @@ import kotlin.time.Instant
  *
  * @property canDownload whether the account signed in may download.
  */
-internal class QueueInputs(
+class QueueInputs internal constructor(
     network: Flow<NetworkState>,
     allowMetered: Flow<Boolean>,
     val canDownload: Flow<Boolean>,
 ) {
-    val conditions: Flow<Conditions> = combine(network, allowMetered, ::Conditions).distinctUntilChanged()
+    internal val conditions: Flow<Conditions> = combine(network, allowMetered, ::Conditions).distinctUntilChanged()
 }
 
 /**

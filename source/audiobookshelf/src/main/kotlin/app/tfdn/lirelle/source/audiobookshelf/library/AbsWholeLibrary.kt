@@ -33,27 +33,27 @@ import kotlinx.coroutines.sync.withLock
  * waiting for the libraries, nor for another library's list.
  */
 @OptIn(ExperimentalAtomicApi::class)
-internal class AbsWholeLibrary(private val now: () -> Instant = Clock.System::now) {
+class AbsWholeLibrary(private val now: () -> Instant = Clock.System::now) {
 
     /** The genres' names as each library writes them. */
-    val genreNames = AbsGenreNames()
+    internal val genreNames = AbsGenreNames()
 
     private val librariesLock = Mutex()
     private var libraries: Kept<List<AbsLibraryDto>>? = null
     private val items = PlatformConcurrentMap<String, LibraryItems>()
 
     /** The account's book libraries, in the server's order. */
-    suspend fun libraries(remote: AbsRemote, refresh: Refresh?): List<AbsLibraryDto> = librariesLock.withLock {
+    internal suspend fun libraries(remote: AbsRemote, refresh: Refresh?): List<AbsLibraryDto> = librariesLock.withLock {
         libraries?.takeIf { it.isFresh() }.valueFor(refresh) ?: readAndKeep(remote, refresh)
     }
 
     /** The account's book libraries read now, as the selector asks them, then kept in place of those kept. */
-    suspend fun readLibraries(remote: AbsRemote): List<AbsLibraryDto> = librariesLock.withLock {
+    internal suspend fun readLibraries(remote: AbsRemote): List<AbsLibraryDto> = librariesLock.withLock {
         readAndKeep(remote, refresh = null)
     }
 
     /** The whole list of the library [libraryId]'s items, in the server's order. */
-    suspend fun items(remote: AbsRemote, libraryId: String, refresh: Refresh?): List<AbsItemDto> {
+    internal suspend fun items(remote: AbsRemote, libraryId: String, refresh: Refresh?): List<AbsItemDto> {
         val library = items.computeIfAbsent(libraryId) { LibraryItems() }
         return library.lock.withLock {
             val generation = library.generation.load()

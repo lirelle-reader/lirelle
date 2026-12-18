@@ -3,8 +3,7 @@ package app.tfdn.lirelle.source.bookorbit.di
 import app.tfdn.lirelle.core.library.MarksRepository
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.bookorbit.library.DefaultMarksRepository
@@ -12,34 +11,28 @@ import app.tfdn.lirelle.source.bookorbit.library.MarksApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 
 /** The highlights, notes and bookmarks as the open profile's server keeps them. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object MarksModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object MarksModule {
 
     @Provides
-    @ProfileScoped
-    fun marksApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<MarksApi> = ApiProvider(client, json, create = ::MarksApi)
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun marksRepository(
-        api: ApiProvider<MarksApi>,
+        @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
     ): MarksRepository = DefaultMarksRepository(
-        api = api,
+        api = ApiProvider(client, json, create = ::MarksApi),
         errors = ErrorMapper(json),
         serverUrl = { session.session.value.serverUrl },
         features = features,

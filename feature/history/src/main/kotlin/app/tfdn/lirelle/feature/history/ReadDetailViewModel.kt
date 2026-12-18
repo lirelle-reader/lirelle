@@ -2,15 +2,23 @@ package app.tfdn.lirelle.feature.history
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.history.ReadRecordCache
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,12 +32,22 @@ private const val BookIdKey = "bookId"
  * One read: its record (from the cache, null on a miss), its rating, editable, and its highlights and journal.
  * The read id comes from the navigation argument `readId`.
  */
-@HiltViewModel
-class ReadDetailViewModel @Inject constructor(
+@AssistedInject
+class ReadDetailViewModel(
     private val repo: HistoryRepository,
     private val cache: ReadRecordCache,
-    savedStateHandle: SavedStateHandle,
+    @Assisted savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(ReadDetailViewModel::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): ReadDetailViewModel =
+            create(extras.createSavedStateHandle())
+
+        fun create(savedStateHandle: SavedStateHandle): ReadDetailViewModel
+    }
 
     // The route carries the id's text: a SavedStateHandle cannot hold the id itself.
     private val readId = ReadId(checkNotNull(savedStateHandle.get<String>(ReadIdKey)) { "No read to show" })

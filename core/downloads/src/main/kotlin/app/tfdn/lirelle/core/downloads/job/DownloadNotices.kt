@@ -5,7 +5,7 @@ import app.tfdn.lirelle.core.downloads.Downloads
 import app.tfdn.lirelle.core.downloads.QueueState
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.ids.BookId
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 

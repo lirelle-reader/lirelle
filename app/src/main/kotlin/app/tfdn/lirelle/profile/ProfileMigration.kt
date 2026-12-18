@@ -5,9 +5,8 @@ import app.tfdn.lirelle.core.session.MovingProfile
 import app.tfdn.lirelle.core.session.SessionAdoption
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import app.tfdn.lirelle.core.session.profile.ProfileRoots
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.Inject
 import java.io.IOException
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -49,7 +48,7 @@ class ProfileMigration internal constructor(
     private val warn: (message: String, failure: Throwable) -> Unit = ::warnOfMigration,
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context, adoption: SessionAdoption, roots: ProfileRoots) :
+    constructor(context: Context, adoption: SessionAdoption, roots: ProfileRoots) :
         this(context, adoption, roots, reached = {})
 
     /**

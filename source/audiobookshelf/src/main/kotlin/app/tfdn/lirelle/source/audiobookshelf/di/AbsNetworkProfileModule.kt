@@ -11,8 +11,7 @@ import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.audiobookshelf.comics.NoAbsPages
@@ -28,9 +27,10 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsJson
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsTokenRefresher
 import app.tfdn.lirelle.source.audiobookshelf.network.absRefreshApi
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -41,25 +41,25 @@ import okhttp3.OkHttpClient
  * (nowhere), its pages (none) and kept files (none until #70), and which of its requests are long transfers: its
  * audio files and its ebooks.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object AbsNetworkProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object AbsNetworkProfileModule {
 
     /** The renewal has its own client, made from the public one ([absRefreshApi]): its retry is the authorizer's. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun authorizer(session: ProfileSession, @PublicClient client: OkHttpClient): SessionAuthorizer =
         AbsTokenRefresher(session, absRefreshApi(client), Clock.System::now)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun accountApi(@AuthenticatedClient client: OkHttpClient): AbsAccountApi =
         AbsAccountApi(newKtorClient(client, AbsJson, delegateRedirectsToOkHttp = true))
 
     /** The library's routes, on the profile's client: its token goes with each call, and is renewed. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun libraryApi(@AuthenticatedClient client: OkHttpClient): AbsLibraryClient =
         AbsLibraryClient(newKtorClient(client, AbsJson, delegateRedirectsToOkHttp = true))
 
@@ -68,7 +68,7 @@ internal object AbsNetworkProfileModule {
      * take longer to come than an ordinary answer is waited for.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun ebookFileApi(
         @AuthenticatedClient client: OkHttpClient,
         @LongTransferOf(ServerKind.Audiobookshelf) patience: Interceptor,
@@ -78,7 +78,7 @@ internal object AbsNetworkProfileModule {
 
     /** The account is read with the profile's client: a session the server refuses to renew marks the profile there. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun accountRepository(session: ProfileSession, api: AbsAccountApi): AccountRepository =
         AbsAccountRepository(session, api, AbsErrors())
@@ -89,12 +89,12 @@ internal object AbsNetworkProfileModule {
 
     /** Audiobookshelf's audio files and ebooks, told by their paths: one instance for every client that installs it. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @LongTransferOf(ServerKind.Audiobookshelf)
     fun longTransfer(): Interceptor = AbsFilePatience()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun pages(): PageSource = NoAbsPages()
 

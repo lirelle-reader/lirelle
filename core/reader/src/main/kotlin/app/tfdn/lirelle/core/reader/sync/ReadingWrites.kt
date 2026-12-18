@@ -3,8 +3,9 @@ package app.tfdn.lirelle.core.reader.sync
 import app.tfdn.lirelle.core.library.model.SaveOutcome
 import app.tfdn.lirelle.core.library.model.SavedPosition
 import app.tfdn.lirelle.core.network.ApiResult
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -30,8 +31,9 @@ private val SameWrite = 5.seconds
  * A reading sent as it is made is not remembered: the state it makes stands against the player's writes and
  * is offered, as one written elsewhere. In memory, for as long as its profile is open. Safe from any thread.
  */
-@ProfileScoped
-class ReadingWrites @Inject constructor(private val outbox: Outbox) {
+@Inject
+@SingleIn(ProfileScope::class)
+class ReadingWrites(private val outbox: Outbox) {
     private class Late(val madeAt: Instant, val storedAt: Instant)
 
     private val late = ArrayDeque<Late>()

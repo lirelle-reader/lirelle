@@ -7,18 +7,16 @@ import app.tfdn.lirelle.core.reader.sync.NarrationStore
 import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
 import app.tfdn.lirelle.core.reader.sync.PositionStore
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.entry
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 
-/** The reading objects of the open profile, for what Hilt cannot inject them into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** The reading objects of the open profile, for what Metro cannot inject them into directly. */
+@ContributesTo(ProfileScope::class)
 interface ReaderCoreProfileEntry {
     fun readerCache(): ReaderCache
 
@@ -40,9 +38,9 @@ interface ReaderCoreProfileEntry {
  * profile: each view model gets those of the profile open when it is made. View models only: a bridge may
  * answer with the profile closed last, which a service must never act on.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object ReaderCoreBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object ReaderCoreBridges {
 
     @Provides
     fun readerCache(current: CurrentProfile): ReaderCache = current.entry<ReaderCoreProfileEntry>().readerCache()
@@ -53,9 +51,9 @@ internal object ReaderCoreBridges {
  * Unscoped, and in no component that outlives a profile: each view model gets that of the profile open when
  * it is made.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object ReadingBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object ReadingBridges {
 
     @Provides
     fun positionStore(current: CurrentProfile): PositionStore =

@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.library.model.BookListSource
 import app.tfdn.lirelle.core.library.model.Shelf
@@ -37,6 +36,7 @@ import app.tfdn.lirelle.core.library.model.ShelfKind
 import app.tfdn.lirelle.core.ui.EmptyMessage
 import app.tfdn.lirelle.core.ui.LoadableContent
 import app.tfdn.lirelle.feature.library.R
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** A playlist opens as a collection does: the source tells them apart by the shelf's id. */
 fun Shelf.source(): BookListSource = when (kind) {
@@ -50,7 +50,7 @@ fun Shelf.source(): BookListSource = when (kind) {
 fun ShelvesTab(
     onOpenShelf: (Shelf) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ShelvesViewModel = hiltViewModel(),
+    viewModel: ShelvesViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = modifier) {

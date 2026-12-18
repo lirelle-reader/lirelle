@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
@@ -42,6 +41,7 @@ import app.tfdn.lirelle.core.ui.ScreenTitleRow
 import app.tfdn.lirelle.core.ui.SectionHeading
 import app.tfdn.lirelle.core.ui.canRetry
 import app.tfdn.lirelle.core.ui.libraryMessage
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 // A card is narrower than the screen, so the next one shows its edge.
 private val PhoneCardWidth = 286.dp
@@ -95,7 +95,7 @@ fun HomeRoute(
     modifier: Modifier = Modifier,
     onReadComic: (BookId) -> Unit = {},
     titleAction: @Composable () -> Unit = {},
-    viewModel: HomeViewModel = hiltViewModel(),
+    viewModel: HomeViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     OnShown(viewModel::onShown, viewModel::onHidden)

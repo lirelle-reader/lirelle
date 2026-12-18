@@ -28,17 +28,17 @@ import app.tfdn.lirelle.core.downloads.update.UpdateSwap
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
-import dagger.Binds
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.multibindings.IntoSet
-import dagger.multibindings.Multibinds
-import javax.inject.Inject
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Multibinds
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,19 +47,18 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 /** The queue of one profile, what runs it and what deletes from it: one of each for as long as it is open. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object DownloadsQueueModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object DownloadsQueueModule {
 
     /**
      * The permission is the profile's own account's, followed as the server changes it. The network is the
      * profile's: the queue waits, as without one, while the session waits for a sign-in.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun queueInputs(network: ProfileNetwork, settings: DownloadSettingsStore, session: ProfileSession): QueueInputs =
         QueueInputs(
             network = network.state,
@@ -68,12 +67,12 @@ internal object DownloadsQueueModule {
         )
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun disposal(registry: DownloadRegistry, files: DownloadFiles, kept: KeptBookData): Disposal =
         Disposal(registry, files, kept, Dispatchers.IO)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun downloadQueue(
         registry: DownloadRegistry,
         disposal: Disposal,
@@ -87,7 +86,7 @@ internal object DownloadsQueueModule {
      * beyond the profile: one that is removed loses its folders whole.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun downloadRemover(
         registry: DownloadRegistry,
         disposal: Disposal,
@@ -102,24 +101,24 @@ internal object DownloadsQueueModule {
     )
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun flaggedBooks(registry: DownloadRegistry, disposal: Disposal, remover: DownloadRemover): FlaggedBooks =
         FlaggedBooks(registry, disposal, remover::unlessHeld)
 
     /** What the end panels of the reader and of the player delete a book with. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun closingDeletions(registry: DownloadRegistry, flagged: FlaggedBooks, queue: DownloadQueue): ClosingDeletions =
         ClosingDeletion(registry, flagged) { queue.cancel(it) }
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun formatRun(
         registry: DownloadRegistry,
         files: DownloadFiles,
         planner: FormatPlanner,
         downloader: Downloader,
-        caches: Set<@JvmSuppressWildcards CachedFiles>,
+        caches: Set<CachedFiles>,
     ): FormatRun = FormatRun(
         states = RecordStates(registry, Clock.System::now),
         files = files,
@@ -128,7 +127,7 @@ internal object DownloadsQueueModule {
     )
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun downloadRunner(
         registry: DownloadRegistry,
         files: DownloadFiles,
@@ -156,7 +155,8 @@ internal object DownloadsQueueModule {
 }
 
 /** What the runner shares with the queue and the removals, and what it runs the updates with. */
-internal class QueueParts @Inject constructor(
+@Inject
+class QueueParts(
     val queue: DownloadQueue,
     val remover: DownloadRemover,
     val disposal: Disposal,
@@ -165,20 +165,19 @@ internal class QueueParts @Inject constructor(
     val flagged: FlaggedBooks,
 )
 
-@Module
-@InstallIn(ProfileComponent::class)
-internal abstract class DownloadsBindings {
+@ContributesTo(ProfileScope::class)
+interface DownloadsBindings {
 
     @Binds
-    abstract fun downloads(queue: DownloadQueue): Downloads
+    fun downloads(queue: DownloadQueue): Downloads
 
     @Binds
-    abstract fun removals(remover: DownloadRemover): DownloadRemovals
+    fun removals(remover: DownloadRemover): DownloadRemovals
 
     @Binds
-    abstract fun holds(remover: DownloadRemover): BookHolds
+    fun holds(remover: DownloadRemover): BookHolds
 
     /** The caches a download may copy a file from: the reader's, the player's. */
-    @Multibinds
-    abstract fun caches(): Set<CachedFiles>
+    @Multibinds(allowEmpty = true)
+    val caches: Set<CachedFiles>
 }

@@ -37,7 +37,7 @@ internal const val AccountRoute = "api/v2/users/me"
  * account read and a key made with the session the sign-in opened, the session ended, a key revoked with itself.
  * Answers are read whole ([HttpResponse]): their status and headers say as much as their body.
  */
-internal class KomgaPublicApi(private val client: HttpClient) {
+class KomgaPublicApi(private val client: HttpClient) {
 
     /** Public: a JSON array of `{name, registrationId}`, empty when no provider is set up. */
     suspend fun providers(serverUrl: String): HttpResponse =
@@ -69,7 +69,7 @@ internal class KomgaPublicApi(private val client: HttpClient) {
             header(ApiKeyHeader, key)
         }
 
-    suspend fun createKey(
+    internal suspend fun createKey(
         serverUrl: String,
         authorization: String?,
         session: String?,
@@ -101,7 +101,7 @@ internal class KomgaPublicApi(private val client: HttpClient) {
 }
 
 /** What a Komga profile asks of its server about its own account, with its key (the authenticated client's). */
-internal class KomgaAccountApi(private val client: HttpClient) {
-    suspend fun account(serverUrl: String): UserDto =
+class KomgaAccountApi(private val client: HttpClient) {
+    internal suspend fun account(serverUrl: String): UserDto =
         client.get(komgaUrl(serverUrl, "api", "v2", "users", "me")).bodyOrThrow()
 }

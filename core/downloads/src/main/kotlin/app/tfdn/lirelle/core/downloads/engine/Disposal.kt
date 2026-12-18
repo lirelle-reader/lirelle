@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
  * Takes formats off the device: their records, their files, what was kept for them. An EPUB a format that
  * stays still uses is left; the book's last format takes the book's page and its directory with it.
  */
-internal class Disposal(
+class Disposal internal constructor(
     private val registry: DownloadRegistry,
     private val files: DownloadFiles,
     private val kept: KeptBookData,

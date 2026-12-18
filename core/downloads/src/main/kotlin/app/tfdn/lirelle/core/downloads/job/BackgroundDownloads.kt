@@ -2,7 +2,7 @@ package app.tfdn.lirelle.core.downloads.job
 
 import app.tfdn.lirelle.core.downloads.engine.DownloadRunner
 import app.tfdn.lirelle.core.downloads.offline.RegistryDownloadedFiles
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -11,7 +11,8 @@ import kotlinx.coroutines.launch
  * profile is open, so that a download asked starts at once; the system's job takes over when it does not; a
  * queue that waits for Wi-Fi, and one that is done, say so in a notification.
  */
-class BackgroundDownloads @Inject constructor(
+@Inject
+class BackgroundDownloads(
     private val runner: DownloadRunner,
     private val scheduler: DownloadJobScheduler,
     private val notices: QueueNotices,

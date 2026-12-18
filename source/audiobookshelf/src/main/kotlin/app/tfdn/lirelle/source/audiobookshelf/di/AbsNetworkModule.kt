@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.session.PendingOidcStore
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsLogout
@@ -13,11 +14,10 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsSignIn
 import app.tfdn.lirelle.source.audiobookshelf.network.absOidcApi
 import app.tfdn.lirelle.source.audiobookshelf.network.absProbe
 import app.tfdn.lirelle.source.audiobookshelf.network.absPublicApi
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import okhttp3.OkHttpClient
 
 /**
@@ -25,13 +25,13 @@ import okhttp3.OkHttpClient
  * to them — there is no profile yet. The app sends there what is Audiobookshelf's. Every client is made from the
  * public one, which names the app on each request.
  */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object AbsNetworkModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object AbsNetworkModule {
 
     /** Its status, asked of an address: given up after five seconds. */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun probe(@PublicClient client: OkHttpClient): ServerProbe = absProbe(client)
 
@@ -40,7 +40,7 @@ internal object AbsNetworkModule {
      * the app lets go of, soon given up when the server does not answer.
      */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun signIn(
         store: SessionStore,

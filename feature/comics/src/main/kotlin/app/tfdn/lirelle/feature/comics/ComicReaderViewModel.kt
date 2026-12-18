@@ -13,14 +13,18 @@ import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
 import app.tfdn.lirelle.core.reader.sync.PositionSyncFactory
 import app.tfdn.lirelle.core.reader.sync.SessionClockFactory
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.feature.comics.end.EndOfAlbum
 import app.tfdn.lirelle.feature.comics.end.EndOfAlbumServices
 import app.tfdn.lirelle.feature.comics.notes.ComicNotesPart
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,7 +51,7 @@ class ComicSessionServices @Inject constructor(
 )
 
 /** What a comics reader is made of besides its album, injected together. */
-@Suppress("LongParameterList") // Hilt dependency bundle for ComicReader.
+@Suppress("LongParameterList") // Dependency bundle for ComicReader.
 class ComicReaderServices @Inject constructor(
     internal val books: ComicBooks,
     internal val end: EndOfAlbumServices,
@@ -125,7 +129,6 @@ internal class ComicReader(
  * What the user does is in [ComicReaderActions]; what the screen and its window report is in
  * [ComicHostEvents].
  */
-@HiltViewModel(assistedFactory = ComicReaderViewModel.Factory::class)
 class ComicReaderViewModel private constructor(private val reader: ComicReader) :
     ViewModel(reader.scope),
     ComicReaderActions,
@@ -152,7 +155,9 @@ class ComicReaderViewModel private constructor(private val reader: ComicReader) 
     ) : this(ComicReader(BookId(bookId), fromStart, mainScope(), services, network, lasting))
 
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         /**
          * [bookId] is the book's id as text: an assisted factory takes no id of the app's own. With [fromStart]
          * the album is read again: it opens at its first page, not at its position.

@@ -8,12 +8,12 @@ import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
 import app.tfdn.lirelle.core.library.offline.DownloadMarks
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.entry
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 
 /**
  * Gives view models the downloads of the open profile. Unscoped, and in no component that outlives a profile:
@@ -23,9 +23,9 @@ import dagger.hilt.android.components.ViewModelComponent
  * and the receivers act, so they take the open profile or nothing ([DownloadsProfileEntry], asked through
  * `openEntryOrNull`).
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object DownloadsBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object DownloadsBridges {
 
     @Provides
     fun downloads(current: CurrentProfile): Downloads = current.entry<DownloadsProfileEntry>().downloadsQueue()
@@ -50,9 +50,9 @@ internal object DownloadsBridges {
 }
 
 /** Likewise for what the device keeps of the books, which the screens look at before the network. */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object KeptBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object KeptBridges {
 
     @Provides
     fun keptBookData(current: CurrentProfile): KeptBookData = current.entry<DownloadsProfileEntry>().keptBookData()

@@ -1,8 +1,9 @@
 package app.tfdn.lirelle
 
 import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -15,7 +16,7 @@ import kotlinx.coroutines.launch
  *
  * @param check the check of every kept book, when its hour has passed.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class KeptBooksChecker(private val check: suspend () -> Unit) {
 
     @Inject

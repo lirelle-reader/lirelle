@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.ui.SettingsPageFrame
@@ -24,13 +23,14 @@ import app.tfdn.lirelle.feature.comics.FitGroup
 import app.tfdn.lirelle.feature.comics.PanelsGroup
 import app.tfdn.lirelle.feature.comics.R
 import app.tfdn.lirelle.feature.comics.TwoPagesGroup
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 private val Gutter = 16.dp
 
 /** @param onBack null inside a pane: the page then shows its title and no arrow. */
 @Composable
 fun ComicSettingsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val viewModel = hiltViewModel<ComicSettingsViewModel>()
+    val viewModel = metroViewModel<ComicSettingsViewModel>()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     ComicSettingsPage(settings = settings, changes = viewModel, onBack = onBack, modifier = modifier)
 }

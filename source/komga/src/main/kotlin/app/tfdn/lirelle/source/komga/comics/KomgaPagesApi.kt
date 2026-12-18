@@ -17,9 +17,9 @@ internal const val JpegConversion = "jpeg"
  * Komga numbers them from 1; it answers 404 for a book whose media is not ready, and refuses (403) the page itself to
  * an account without the page streaming role.
  */
-internal class KomgaPagesApi(private val client: HttpClient) {
+class KomgaPagesApi(private val client: HttpClient) {
 
-    suspend fun pages(serverUrl: String, bookId: String): List<BookPageDto> =
+    internal suspend fun pages(serverUrl: String, bookId: String): List<BookPageDto> =
         client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "pages")).bodyOrThrow()
 
     /**

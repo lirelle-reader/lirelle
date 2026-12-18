@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.SourceCapabilities
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import app.tfdn.lirelle.feature.player.controller.PlayerController
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
@@ -13,8 +15,9 @@ import app.tfdn.lirelle.feature.player.service.NarrationStart
 import app.tfdn.lirelle.feature.player.service.PlaybackServiceRunning
 import app.tfdn.lirelle.feature.player.tts.TtsController
 import app.tfdn.lirelle.feature.player.tts.TtsSessionState
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,7 +35,8 @@ import kotlinx.coroutines.flow.stateIn
  * (a read-along book's audio) shows as such ([narration]), and is stopped and taken up again as a book is.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
+@ViewModelKey(MiniPlayerViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
 class MiniPlayerViewModel internal constructor(
     private val controller: PlayerController,
     running: StateFlow<Boolean>,

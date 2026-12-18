@@ -1,11 +1,9 @@
 package app.tfdn.lirelle.core.session.profile
 
 import app.tfdn.lirelle.core.session.ServerKind
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -39,19 +37,18 @@ class ProfileSignIn(
  * The open profile's session, for the bridge below, which Hilt cannot inject it into. Internal: outside this
  * module the way to the profile's sign-in is [ProfileSignIn], which only reads.
  */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
-internal interface SessionProfileEntry {
+@ContributesTo(ProfileScope::class)
+interface SessionProfileEntry {
     fun profileSession(): ProfileSession
 }
 
 /**
- * Gives view models the sign-in of the open profile, and nothing more of its session. Unscoped, and in no
- * component that outlives a profile: each view model gets that of the profile open when it is made.
+ * Gives view models the sign-in of the open profile, and nothing more of its session. Unscoped, so each view model
+ * gets that of the profile open when it is made.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object ProfileSignInBridge {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object ProfileSignInBridge {
 
     @Provides
     fun signIn(current: CurrentProfile): ProfileSignIn =

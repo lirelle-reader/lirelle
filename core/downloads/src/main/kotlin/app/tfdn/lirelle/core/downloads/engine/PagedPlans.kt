@@ -10,13 +10,14 @@ import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /**
  * What the text of a book the server serves by pages, a comic or a DjVu, is made of: its pages, one file
  * each, as many as the server counts.
  */
-internal class PagedPlans @Inject constructor(
+@Inject
+class PagedPlans(
     private val served: ServedPages,
     private val registry: DownloadRegistry,
 ) {

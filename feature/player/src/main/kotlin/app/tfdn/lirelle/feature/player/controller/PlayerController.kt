@@ -17,7 +17,7 @@ import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.PlaybackState
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.CastActions
 import app.tfdn.lirelle.feature.player.EndPanelActions
 import app.tfdn.lirelle.feature.player.LoadActions
@@ -25,8 +25,9 @@ import app.tfdn.lirelle.feature.player.PlaybackControls
 import app.tfdn.lirelle.feature.player.PlayerSettingsActions
 import app.tfdn.lirelle.feature.player.service.PlaybackServiceRunning
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
-import javax.inject.Inject
-import javax.inject.Qualifier
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
@@ -93,7 +94,7 @@ class PlayerSources @Inject constructor(
  * One per profile: what it remembers — the session shown, the last book asked for, the end panel, the offers —
  * is of that profile's books, and goes with it when the account leaves.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class PlayerController private constructor(
     private val connection: PlayerConnection,
     private val sources: PlayerSources,

@@ -1,7 +1,7 @@
 package app.tfdn.lirelle.core.session.profile
 
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -14,8 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * feeds it for as long as the process lives and knows nothing of the profiles; what starts with a profile
  * follows it for as long as that profile lives.
  */
-@Singleton
-class DeviceSignals @Inject constructor() {
+@Inject
+@SingleIn(AppScope::class)
+class DeviceSignals {
 
     private val mutableNetworkAvailable = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 

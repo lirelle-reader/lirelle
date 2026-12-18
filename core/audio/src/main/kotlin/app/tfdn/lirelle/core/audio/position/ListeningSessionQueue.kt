@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.RetryPolicy
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /**
  * A listening session waiting to be declared, for the file that was heard, of the book [bookId]: null for one queued
@@ -62,7 +62,8 @@ class DataStoreListeningSessionQueue(dataStore: DataStore<Preferences>) : Listen
 }
 
 /** Queues a listening session and has it sent with the positions, after them. */
-class ListeningSessionSender @Inject constructor(
+@Inject
+class ListeningSessionSender(
     private val queue: ListeningSessionQueue,
     private val flusher: PlaybackFlusher,
 ) {

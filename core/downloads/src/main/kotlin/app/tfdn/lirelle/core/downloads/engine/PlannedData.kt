@@ -9,7 +9,7 @@ import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.downloads.store.namesKeptFiles
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /**
  * Where what a plan learns besides the files goes, by what the plan is for. A download keeps it with the book.
@@ -17,7 +17,8 @@ import javax.inject.Inject
  * opens with, its manifest, its map and a page that names its files, stays as it is. A check stores none of
  * it; an update puts it beside the kept copy, to take its place with the files.
  */
-internal class PlannedData @Inject constructor(
+@Inject
+class PlannedData(
     private val kept: KeptBookData,
     private val waiting: WaitingBookData,
     private val registry: DownloadRegistry,

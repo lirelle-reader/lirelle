@@ -13,11 +13,11 @@ import app.tfdn.lirelle.core.library.ViewPreferences
 import app.tfdn.lirelle.core.reader.settings.MarginSize
 import app.tfdn.lirelle.core.reader.settings.ReaderSettings
 import app.tfdn.lirelle.core.reader.settings.ReaderTheme
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.di.AccountDataOnDevice
 import app.tfdn.lirelle.di.AppearanceOnDevice
 import app.tfdn.lirelle.feature.settings.appearance.AppTheme
 import com.google.common.truth.Truth.assertWithMessage
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 
 private const val BackSeconds = 45
@@ -32,7 +32,7 @@ private const val View = "books"
  */
 internal class DeviceSettingsKept(context: Context, private val data: AccountDataOnDevice) {
 
-    private val appearance = EntryPointAccessors.fromApplication(context, AppearanceOnDevice::class.java).appearance()
+    private val appearance = context.appEntry<AppearanceOnDevice>().appearance()
 
     private val downloads = DownloadSettings(
         allowMetered = true,

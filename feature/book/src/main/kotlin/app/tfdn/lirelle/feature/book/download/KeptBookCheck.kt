@@ -3,7 +3,7 @@ package app.tfdn.lirelle.feature.book.download
 import app.tfdn.lirelle.core.downloads.Downloads
 import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
 import app.tfdn.lirelle.core.ids.BookId
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
 /** The check the page of a book asks when the server gave it: whether what the device keeps of it changed. */

@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.audio.session
 import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.reader.sync.SessionClock
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
 
 /** A pause this long closes the session, as [SessionClock] does. */
@@ -135,6 +135,7 @@ class ListeningSessionClock(
 }
 
 /** Makes the [ListeningSessionClock] of one listening. */
-class ListeningSessionClockFactory @Inject constructor(private val monotonic: MonotonicClock, private val wall: Clock) {
+@Inject
+class ListeningSessionClockFactory(private val monotonic: MonotonicClock, private val wall: Clock) {
     fun create(): ListeningSessionClock = ListeningSessionClock(monotonic, wall)
 }

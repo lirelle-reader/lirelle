@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import java.io.IOException
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
 /**

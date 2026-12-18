@@ -5,19 +5,18 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import app.tfdn.lirelle.core.audio.ListeningFiles
 import app.tfdn.lirelle.core.audio.cache.AudioCache
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import okio.FileSystem
 
-@Module
-@InstallIn(ProfileComponent::class)
+@BindingContainer
+@ContributesTo(ProfileScope::class)
 @OptIn(UnstableApi::class)
-internal object AudioCacheModule {
+object AudioCacheModule {
 
     /**
      * One cache for the profile, in its cache folder, gone with it: a
@@ -29,9 +28,9 @@ internal object AudioCacheModule {
      * has ended ([AudioCache.close]).
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun audioCache(
-        @ApplicationContext context: Context,
+        context: Context,
         folders: ProfileFolders,
         fileSystem: FileSystem,
     ): AudioCache = AudioCache(context, folders.cache / ListeningFiles.Cache, fileSystem = fileSystem)

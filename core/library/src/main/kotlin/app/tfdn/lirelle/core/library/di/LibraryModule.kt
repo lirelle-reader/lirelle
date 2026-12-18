@@ -12,34 +12,33 @@ import app.tfdn.lirelle.core.library.DataStoreLibraryPreferences
 import app.tfdn.lirelle.core.library.LibraryFiles
 import app.tfdn.lirelle.core.library.LibraryPreferences
 import app.tfdn.lirelle.core.library.MonotonicClock
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Qualifier
-import javax.inject.Singleton
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class LibraryDataStore
+annotation class LibraryDataStore
 
 /** What the library takes from the device, whoever is signed in: how its lists are shown, and the clocks. */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object LibraryDeviceModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object LibraryDeviceModule {
 
     /** The device's: how each list view is laid out, whoever is signed in. */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @LibraryDataStore
-    fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> = PreferenceDataStoreFactory.create(
+    fun dataStore(context: Context): DataStore<Preferences> = PreferenceDataStoreFactory.create(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
     ) { context.preferencesDataStoreFile(LibraryFiles.Views) }
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun libraryPreferences(@LibraryDataStore dataStore: DataStore<Preferences>): LibraryPreferences =
         DataStoreLibraryPreferences(dataStore)
 

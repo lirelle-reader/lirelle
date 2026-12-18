@@ -2,10 +2,14 @@ package app.tfdn.lirelle.feature.login
 
 import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.core.session.ProfileStore
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -30,14 +34,16 @@ data class SignInOverProfileUiState(val current: ProfileLabel?, val again: Profi
  *
  * @param purpose adding a profile, or signing in again to one.
  */
-@HiltViewModel(assistedFactory = SignInOverProfileViewModel.Factory::class)
-class SignInOverProfileViewModel @AssistedInject constructor(
+@AssistedInject
+class SignInOverProfileViewModel(
     private val profiles: ProfileStore,
     @Assisted purpose: SignInPurpose,
 ) : ViewModel() {
 
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(purpose: SignInPurpose): SignInOverProfileViewModel
     }
 

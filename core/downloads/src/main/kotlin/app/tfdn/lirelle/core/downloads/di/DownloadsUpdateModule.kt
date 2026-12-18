@@ -22,31 +22,30 @@ import app.tfdn.lirelle.core.downloads.update.UpdateRun
 import app.tfdn.lirelle.core.downloads.update.UpdateStates
 import app.tfdn.lirelle.core.downloads.update.UpdateSwap
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 /** How a profile's kept books follow the server: the check, its clock, and the update fetched beside the copy. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object DownloadsUpdateModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object DownloadsUpdateModule {
 
     /**
      * Beside the registry, in the profile's file, under a key of its own: a profile new to the device has no
      * hour, and its first pass is its own.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun checkClock(@DownloadsDataStore dataStore: DataStore<Preferences>): CheckClock =
         DataStoreCheckClock(dataStore)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun downloadUpdates(
         registry: DownloadRegistry,
         planner: FormatPlanner,
@@ -66,7 +65,7 @@ internal object DownloadsUpdateModule {
      * book to delete when it closes is told first, and goes: nothing is swapped into it.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun updateSwap(
         registry: DownloadRegistry,
         files: DownloadFiles,
@@ -80,17 +79,17 @@ internal object DownloadsUpdateModule {
 
     /** The pieces of a download, pointed at the places beside the kept files. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @BesideKept
     fun updateFileRun(
         files: DownloadFiles,
         planner: FormatPlanner,
         @BesideKept downloader: Downloader,
-        caches: Set<@JvmSuppressWildcards CachedFiles>,
+        caches: Set<CachedFiles>,
     ): FileRun = FileRun(files.updates, FormatSources(planner, downloader, caches), Dispatchers.IO)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun updateRun(
         registry: DownloadRegistry,
         files: DownloadFiles,

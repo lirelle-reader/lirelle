@@ -57,7 +57,7 @@ internal fun pageAddress(serverUrl: String, fileId: FileId, number: Int): HttpUr
         .build()
 
 /** The formats of a Komga comic's pages, by the app's index (from 0): their number is the book's page count. */
-internal fun interface KomgaPageFormats {
+fun interface KomgaPageFormats {
     /** Throws what the listing failed with. */
     suspend fun formats(fileId: FileId): List<String>
 }
@@ -74,7 +74,7 @@ private class SinkFailure(cause: IOException) : RuntimeException(cause)
  *
  * @param serverUrl the profile's server, without a trailing slash. Read on every call.
  */
-internal class KomgaPageSource(
+class KomgaPageSource internal constructor(
     private val api: KomgaPagesApi,
     private val errors: KomgaErrors,
     private val serverUrl: () -> String,

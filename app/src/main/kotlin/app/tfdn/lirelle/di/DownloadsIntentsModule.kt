@@ -5,17 +5,16 @@ import android.content.Context
 import android.content.Intent
 import app.tfdn.lirelle.MainActivity
 import app.tfdn.lirelle.core.downloads.job.DownloadsIntents
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 
 /** Not the player's requests (0 and 1): the same activity, another pending intent. */
 private const val DownloadsRequest = 2
 
-@Module
-@InstallIn(SingletonComponent::class)
+@BindingContainer
+@ContributesTo(AppScope::class)
 object DownloadsIntentsModule {
     /**
      * A tap on a notification of the downloads opens the app as the launcher does (the one activity, brought
@@ -26,7 +25,7 @@ object DownloadsIntentsModule {
      * would be handed the extras of the profile opened since, and name that one.
      */
     @Provides
-    fun downloadsIntents(@ApplicationContext context: Context): DownloadsIntents = DownloadsIntents { profileId ->
+    fun downloadsIntents(context: Context): DownloadsIntents = DownloadsIntents { profileId ->
         val open = Intent(context, MainActivity::class.java)
             .setAction(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)

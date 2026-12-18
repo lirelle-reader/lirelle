@@ -3,12 +3,11 @@ package app.tfdn.lirelle.core.downloads.job
 import android.app.Notification
 import android.app.job.JobParameters
 import android.app.job.JobService
+import app.tfdn.lirelle.core.downloads.di.DownloadsAppEntry
 import app.tfdn.lirelle.core.downloads.di.DownloadsProfileEntry
-import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.OpenEntry
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.openEntryOrNull
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,11 +25,7 @@ import kotlinx.coroutines.withContext
  * ([OpenEntry]), so it lets go of them when that profile closes: the fetching stops, and the job ends without
  * asking to be run again.
  */
-@AndroidEntryPoint
 class DownloadJobService : JobService() {
-
-    @Inject
-    lateinit var profile: CurrentProfile
 
     private var scope: CoroutineScope? = null
 
@@ -42,7 +37,7 @@ class DownloadJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         // A job kept across a sign-out or a restart, and nobody signed in: done, the next profile asks its own.
-        val open = profile.openEntryOrNull<DownloadsProfileEntry>() ?: return false
+        val open = appEntry<DownloadsAppEntry>().currentProfile.openEntryOrNull<DownloadsProfileEntry>() ?: return false
         taken = open
         val work = open.entry.downloadJobWork()
         val notices = open.entry.downloadNotices()

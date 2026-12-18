@@ -14,23 +14,23 @@ import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.library.offline.DownloadMarks
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Binds
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.multibindings.IntoSet
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import okhttp3.OkHttpClient
 
 /** What a profile keeps with its books to open them without the server. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object DownloadsOfflineModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object DownloadsOfflineModule {
 
     /** The cover is fetched as the book's files are: signed, and patient. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun keptBookData(
         files: DownloadFiles,
         @DownloadClient client: OkHttpClient,
@@ -40,34 +40,33 @@ internal object DownloadsOfflineModule {
 
     /** What an update keeps beside the kept copy until the swap. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun waitingBookData(files: DownloadFiles, maps: ReadAlongMapStore): WaitingBookData = WaitingBookData(files, maps)
 }
 
-@Module
-@InstallIn(ProfileComponent::class)
-internal abstract class DownloadsOfflineBindings {
+@ContributesTo(ProfileScope::class)
+interface DownloadsOfflineBindings {
 
     /** What the reader's cache and the player look at before the network. */
     @Binds
-    abstract fun downloadedFiles(files: RegistryDownloadedFiles): DownloadedFiles
+    fun downloadedFiles(files: RegistryDownloadedFiles): DownloadedFiles
 
     /** What the covers say of each book on this device. */
     @Binds
-    abstract fun downloadMarks(marks: RegistryDownloadMarks): DownloadMarks
+    fun downloadMarks(marks: RegistryDownloadMarks): DownloadMarks
 
     /** A book read before it was downloaded is not fetched again. */
     @Binds
     @IntoSet
-    abstract fun readerCache(epubs: ReaderCachedEpubs): CachedFiles
+    fun readerCache(epubs: ReaderCachedEpubs): CachedFiles
 
     /** A page read before its album was downloaded, or updated, is not fetched again. */
     @Binds
     @IntoSet
-    abstract fun pageCache(pages: ReaderCachedPages): CachedFiles
+    fun pageCache(pages: ReaderCachedPages): CachedFiles
 
     /** An audiobook's file listened to whole before it was downloaded is not fetched again. */
     @Binds
     @IntoSet
-    abstract fun playerCache(audio: PlayerCachedAudio): CachedFiles
+    fun playerCache(audio: PlayerCachedAudio): CachedFiles
 }

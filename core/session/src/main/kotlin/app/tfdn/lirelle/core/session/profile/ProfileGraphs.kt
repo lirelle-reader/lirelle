@@ -6,8 +6,8 @@ import app.tfdn.lirelle.core.session.ProfileDataFormats
 import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.session.SessionStore
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineDispatcher
@@ -60,7 +60,7 @@ internal class GraphMaking(
  * aside is not opened at this start, and the profile used before it is opened in its place.
  */
 @OptIn(ExperimentalAtomicApi::class)
-@Singleton
+@SingleIn(AppScope::class)
 class ProfileGraphs @Inject constructor(
     private val store: ProfileStore,
     private val sessions: SessionStore,

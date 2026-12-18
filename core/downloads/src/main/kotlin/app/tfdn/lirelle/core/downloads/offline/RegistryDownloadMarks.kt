@@ -8,8 +8,9 @@ import app.tfdn.lirelle.core.downloads.model.isUpdating
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.library.offline.DownloadMark
 import app.tfdn.lirelle.core.library.offline.DownloadMarks
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -19,8 +20,9 @@ import kotlinx.coroutines.flow.map
  * then what is kept; a book with only failures has no mark. A format being deleted does not count, nor does a
  * book that is deleted once it is closed.
  */
-@ProfileScoped
-class RegistryDownloadMarks @Inject constructor(registry: DownloadRegistry) : DownloadMarks {
+@Inject
+@SingleIn(ProfileScope::class)
+class RegistryDownloadMarks(registry: DownloadRegistry) : DownloadMarks {
     override val marks: Flow<Map<BookId, DownloadMark>> = registry.books
         .map { books -> books.mapNotNull { book -> book.mark()?.let { book.bookId to it } }.toMap() }
         .distinctUntilChanged()

@@ -31,17 +31,16 @@ import app.tfdn.lirelle.core.network.di.LongTransfer
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.signin.AuthByKind
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Provider
-import javax.inject.Singleton
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provider
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import okhttp3.Interceptor
 
 /**
@@ -55,26 +54,26 @@ internal fun <T> ProfileSession.chosen(
     kavita: Provider<T>,
     audiobookshelf: Provider<T>,
 ): T = when (kind) {
-    ServerKind.BookOrbit -> bookOrbit.get()
-    ServerKind.Komga -> komga.get()
-    ServerKind.Kavita -> kavita.get()
-    ServerKind.Audiobookshelf -> audiobookshelf.get()
+    ServerKind.BookOrbit -> bookOrbit()
+    ServerKind.Komga -> komga()
+    ServerKind.Kavita -> kavita()
+    ServerKind.Audiobookshelf -> audiobookshelf()
 }
 
 /** Each kind's probe, in the order the kinds are asked of an address. */
-internal class KindProbes(val inOrder: List<Pair<ServerKind, ServerProbe>>)
+class KindProbes(val inOrder: List<Pair<ServerKind, ServerProbe>>)
 
 /** Each kind's sign-in. */
-internal class KindSignIns(val byKind: Map<ServerKind, SourceSignIn>)
+class KindSignIns(val byKind: Map<ServerKind, SourceSignIn>)
 
 /**
  * Signing in, before any profile is open: each kind's probe, in the order the kinds are asked — BookOrbit's first, as
  * before Komga, then Komga's, then Audiobookshelf's, then Kavita's — and each kind's sign-in, under the one entry the
  * screens are given. A kind of server adds its probe and its sign-in here.
  */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object ChosenSignInModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object ChosenSignInModule {
 
     /**
      * Kavita's probe last: it guesses, from two answers another kind of server could give as well, where the three
@@ -112,7 +111,7 @@ internal object ChosenSignInModule {
     )
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun auth(store: SessionStore, probes: KindProbes, signIns: KindSignIns): AuthRepository =
         AuthByKind(store, probes = probes.inOrder, signIns = signIns.byKind)
 }
@@ -121,10 +120,10 @@ internal object ChosenSignInModule {
  * What the open profile's server says of its books, its readings and its listenings, and what it can do, as the
  * source of its kind says it. Unscoped: each source scopes its own.
  */
-@Suppress("TooManyFunctions") // Hilt provider module binding each source-specific repository.
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ChosenLibraryModule {
+@Suppress("TooManyFunctions") // Metro binding container binding each source-specific repository.
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ChosenLibraryModule {
 
     @Provides
     fun library(
@@ -149,7 +148,7 @@ internal object ChosenLibraryModule {
         session: ProfileSession,
         @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<BookJournalRepository>,
     ): BookJournalRepository = when (session.kind) {
-        ServerKind.BookOrbit -> bookOrbit.get()
+        ServerKind.BookOrbit -> bookOrbit()
         else -> NoOpBookJournalRepository
     }
 
@@ -158,7 +157,7 @@ internal object ChosenLibraryModule {
         session: ProfileSession,
         @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<TtsRepository>,
     ): TtsRepository = when (session.kind) {
-        ServerKind.BookOrbit -> bookOrbit.get()
+        ServerKind.BookOrbit -> bookOrbit()
         else -> NoOpTtsRepository
     }
 
@@ -212,7 +211,7 @@ internal object ChosenLibraryModule {
         session: ProfileSession,
         @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<ReadingStatsRepository>,
     ): ReadingStatsRepository = when (session.kind) {
-        ServerKind.BookOrbit -> bookOrbit.get()
+        ServerKind.BookOrbit -> bookOrbit()
         else -> NoOpReadingStatsRepository
     }
 
@@ -221,7 +220,7 @@ internal object ChosenLibraryModule {
         session: ProfileSession,
         @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<AchievementsRepository>,
     ): AchievementsRepository = when (session.kind) {
-        ServerKind.BookOrbit -> bookOrbit.get()
+        ServerKind.BookOrbit -> bookOrbit()
         else -> NoOpAchievementsRepository
     }
 
@@ -230,7 +229,7 @@ internal object ChosenLibraryModule {
         session: ProfileSession,
         @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<NotebookRepository>,
     ): NotebookRepository = when (session.kind) {
-        ServerKind.BookOrbit -> bookOrbit.get()
+        ServerKind.BookOrbit -> bookOrbit()
         else -> NoOpNotebookRepository
     }
 
@@ -249,9 +248,9 @@ internal object ChosenLibraryModule {
  * files and what its refusals of them are, its account, how its account is proven to it, the account's picture, and
  * its long transfers. Unscoped: each source scopes its own.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ChosenConnectionModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ChosenConnectionModule {
 
     @Provides
     fun pages(
@@ -322,8 +321,7 @@ internal object ChosenConnectionModule {
  * Every contract the open profile's source fulfils, as the profile's objects are given it. For the tests, which
  * check that a profile gets the implementations of its own kind of server.
  */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+@ContributesTo(ProfileScope::class)
 interface ProfileSourceEntry {
     fun sourceLibrary(): LibraryRepository
 

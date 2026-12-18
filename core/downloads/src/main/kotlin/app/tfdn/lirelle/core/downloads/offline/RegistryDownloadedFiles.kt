@@ -18,8 +18,9 @@ import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.library.offline.KeptPages
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import okio.Path
@@ -33,7 +34,7 @@ import okio.Path
  * `/file/:ino` streams): the registry keeps none, and each is asked as the registry changes. Nothing is known of
  * them until [start] has read the registry once, which is done as the profile opens.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class RegistryDownloadedFiles internal constructor(
     private val registry: DownloadRegistry,
     private val files: DownloadFiles,
@@ -49,13 +50,7 @@ class RegistryDownloadedFiles internal constructor(
     ) : this(
         registry = registry,
         files = files,
-        locations = DownloadLocations { bookId, source ->
-            when (source) {
-                is FileSource.AudioAsset -> audio.assetUrl(bookId, source.assetId)
-                is FileSource.ReadAlongTrack -> readAlong.trackUrl(bookId, source.fileId, source.href)
-                is FileSource.Whole, is FileSource.Audioless, is FileSource.Page -> null
-            }
-        },
+        locations = audioLocations(audio, readAlong),
     )
     @Volatile
     private var audio: Map<String, Path> = emptyMap()
@@ -107,4 +102,12 @@ private fun addressKey(url: String): String {
     val path = url.substringBefore('?')
     val query = url.substringAfter('?', missingDelimiterValue = "")
     return if (query.isEmpty()) path else "$path?${query.split('&').sorted().joinToString("&")}"
+}
+
+private fun audioLocations(audio: AudioRepository, readAlong: ReadAlongRepository) = object : DownloadLocations {
+    override fun url(bookId: BookId, source: FileSource): String? = when (source) {
+        is FileSource.AudioAsset -> audio.assetUrl(bookId, source.assetId)
+        is FileSource.ReadAlongTrack -> readAlong.trackUrl(bookId, source.fileId, source.href)
+        is FileSource.Whole, is FileSource.Audioless, is FileSource.Page -> null
+    }
 }

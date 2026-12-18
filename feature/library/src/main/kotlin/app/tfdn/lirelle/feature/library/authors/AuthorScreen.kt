@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
@@ -29,6 +28,7 @@ import app.tfdn.lirelle.core.ui.bookItemsOf
 import app.tfdn.lirelle.core.ui.placeholderBookItems
 import app.tfdn.lirelle.feature.library.R
 import app.tfdn.lirelle.feature.library.books.PresentationButton
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /** An author: portrait, collapsible biography, then their books. Without authors at the source, it goes back. */
 @Composable
@@ -37,10 +37,9 @@ fun AuthorScreen(
     onBack: () -> Unit,
     onOpenBook: (BookId) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: AuthorViewModel = hiltViewModel<AuthorViewModel, AuthorViewModel.Factory>(
+    viewModel: AuthorViewModel = assistedMetroViewModel<AuthorViewModel, AuthorViewModel.Factory>(
         key = "author-$authorId",
-        creationCallback = { it.create(authorId.value) },
-    ),
+    ) { create(authorId.value) },
 ) {
     if (!viewModel.offered) {
         NotOffered(onBack, modifier)

@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.deleteQuietly
 import app.tfdn.lirelle.core.reader.cache.CachedBookKey
 import app.tfdn.lirelle.core.reader.cache.ReaderCache
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import okio.FileSystem
 import okio.IOException
 import okio.Path

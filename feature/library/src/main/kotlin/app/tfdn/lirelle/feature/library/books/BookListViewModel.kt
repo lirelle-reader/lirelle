@@ -19,13 +19,17 @@ import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.library.model.StatusFilter
 import app.tfdn.lirelle.core.library.shownLibrary
 import app.tfdn.lirelle.core.network.ApiError
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.feature.library.LibraryList
 import app.tfdn.lirelle.feature.library.LibraryPages
 import app.tfdn.lirelle.feature.library.pagesOf
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,8 +59,8 @@ data class BookListUiState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel(assistedFactory = BookListViewModel.Factory::class)
-class BookListViewModel @AssistedInject constructor(
+@AssistedInject
+class BookListViewModel(
     @Assisted private val scope: BookListScope,
     private val repository: LibraryRepository,
     private val preferences: LibraryPreferences,
@@ -65,7 +69,9 @@ class BookListViewModel @AssistedInject constructor(
 ) : ViewModel() {
 
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(scope: BookListScope): BookListViewModel
     }
 

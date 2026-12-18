@@ -7,8 +7,12 @@ import app.tfdn.lirelle.core.comics.settings.ComicDeviceSettings
 import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.comics.settings.Fit
 import app.tfdn.lirelle.core.comics.settings.TwoPages
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -33,8 +37,10 @@ interface ComicSettingsChanges {
  * uses: a choice made here is the one the next album opens with. They are the device's settings, which no
  * profile holds: the reading direction is not among them, as it belongs to a series or to an album of a profile.
  */
-@HiltViewModel
-class ComicSettingsViewModel @Inject constructor(private val store: ComicDeviceSettings) :
+@Inject
+@ViewModelKey(ComicSettingsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class, binding = binding<ViewModel>())
+class ComicSettingsViewModel(private val store: ComicDeviceSettings) :
     ViewModel(),
     ComicSettingsChanges {
 

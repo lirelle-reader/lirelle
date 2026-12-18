@@ -7,12 +7,12 @@ import app.tfdn.lirelle.OutboxKicker
 import app.tfdn.lirelle.core.downloads.job.BackgroundDownloads
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileStarter
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.multibindings.IntoSet
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -26,9 +26,9 @@ import kotlinx.coroutines.launch
  * whose session waits for a sign-in hears nothing of the device's network, and hears of the sign-in as it
  * would of a network that came back.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ProfileStartersModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ProfileStartersModule {
 
     /** What was read without a network is sent even if the reader is not opened again. */
     @Provides

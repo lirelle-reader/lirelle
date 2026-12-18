@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
@@ -45,6 +44,7 @@ import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ui.CollectionEdgePadding
 import app.tfdn.lirelle.core.ui.OnShown
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** The lists on a phone: one column. */
 const val DownloadsListTag = "downloads-list"
@@ -93,7 +93,7 @@ fun DownloadsRoute(
     onOpenBook: (BookId) -> Unit,
     onBrowseLibrary: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DownloadsViewModel = hiltViewModel(),
+    viewModel: DownloadsViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     OnShown(viewModel::onShown)

@@ -10,8 +10,7 @@ import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.kavita.comics.KavitaPageSource
@@ -25,9 +24,10 @@ import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.network.KavitaFilePatience
 import app.tfdn.lirelle.source.kavita.network.KavitaKeyAuthorizer
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -38,17 +38,17 @@ import okhttp3.OkHttpClient
  * (nowhere), its pages, its kept files (none until #52), and which of its requests are long transfers (its whole
  * files).
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object KavitaNetworkProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object KavitaNetworkProfileModule {
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun authorizer(session: ProfileSession): SessionAuthorizer = KavitaKeyAuthorizer(session)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun accountApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
@@ -56,7 +56,7 @@ internal object KavitaNetworkProfileModule {
 
     /** The library is read with the profile's client: a key the server refuses marks the profile there. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun libraryApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
@@ -67,7 +67,7 @@ internal object KavitaNetworkProfileModule {
      * waited for as long transfers.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun readingApi(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.Kavita) json: Json,
@@ -82,7 +82,7 @@ internal object KavitaNetworkProfileModule {
 
     /** The account is read with the profile's client: a key the server refuses marks the profile there. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun accountRepository(session: ProfileSession, api: KavitaAccountApi): AccountRepository =
         KavitaAccountRepository(session, api, KavitaErrors())
@@ -93,12 +93,12 @@ internal object KavitaNetworkProfileModule {
 
     /** Kavita's file routes, told by their paths: one instance for every client that installs it. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @LongTransferOf(ServerKind.Kavita)
     fun longTransfer(): Interceptor = KavitaFilePatience()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun pages(api: KavitaReadingApi, session: ProfileSession): PageSource =
         KavitaPageSource(api, KavitaErrors()) { session.session.value.serverUrl }

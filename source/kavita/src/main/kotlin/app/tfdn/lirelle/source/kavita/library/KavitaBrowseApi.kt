@@ -25,9 +25,9 @@ import kotlinx.serialization.json.JsonObject
  * Kavita's routes for Home's rows, reading lists, the search, the genres and the people, which [KavitaLibraryApi]
  * extends: one client for the whole library, its routes split across two classes.
  */
-internal open class KavitaBrowseApi(protected val client: HttpClient) {
+open class KavitaBrowseApi(protected val client: HttpClient) {
 
-    suspend fun onDeck(
+    internal suspend fun onDeck(
         serverUrl: String,
         page: Int,
         size: Int,
@@ -41,7 +41,7 @@ internal open class KavitaBrowseApi(protected val client: HttpClient) {
         setBody(body)
     }.pageOrThrow()
 
-    suspend fun wantToRead(
+    internal suspend fun wantToRead(
         serverUrl: String,
         filter: JsonObject,
         page: Int,
@@ -53,7 +53,7 @@ internal open class KavitaBrowseApi(protected val client: HttpClient) {
         setBody(filter)
     }.pageOrThrow()
 
-    suspend fun recentlyUpdated(
+    internal suspend fun recentlyUpdated(
         serverUrl: String,
         page: Int,
         size: Int,
@@ -65,12 +65,12 @@ internal open class KavitaBrowseApi(protected val client: HttpClient) {
         setBody(body)
     }.pageOrThrow()
 
-    suspend fun continuePoint(serverUrl: String, seriesId: Int): ChapterDto =
+    internal suspend fun continuePoint(serverUrl: String, seriesId: Int): ChapterDto =
         client.get(kavitaUrl(serverUrl, "api", "Reader", "continue-point")) {
             parameter("seriesId", seriesId)
         }.bodyOrThrow()
 
-    suspend fun readingLists(
+    internal suspend fun readingLists(
         serverUrl: String,
         page: Int,
         size: Int,
@@ -85,12 +85,12 @@ internal open class KavitaBrowseApi(protected val client: HttpClient) {
         setBody(JsonObject(emptyMap()))
     }.pageOrThrow()
 
-    suspend fun readingListItems(serverUrl: String, id: Int): List<ReadingListItemDto> =
+    internal suspend fun readingListItems(serverUrl: String, id: Int): List<ReadingListItemDto> =
         client.get(kavitaUrl(serverUrl, "api", "ReadingList", "items")) {
             parameter("readingListId", id)
         }.bodyOrThrow()
 
-    suspend fun search(
+    internal suspend fun search(
         serverUrl: String,
         text: String,
         chapters: Boolean = true,
@@ -99,10 +99,10 @@ internal open class KavitaBrowseApi(protected val client: HttpClient) {
         parameter("includeChapterAndFiles", chapters)
     }.bodyOrThrow()
 
-    suspend fun genres(serverUrl: String): List<GenreDto> =
+    internal suspend fun genres(serverUrl: String): List<GenreDto> =
         client.get(kavitaUrl(serverUrl, "api", "Metadata", "genres")).bodyOrThrow()
 
-    suspend fun persons(
+    internal suspend fun persons(
         serverUrl: String,
         filter: JsonObject,
         page: Int,

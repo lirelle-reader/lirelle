@@ -9,8 +9,11 @@ import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.store.DownloadSettingsStore
 import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
 import app.tfdn.lirelle.core.ids.BookId
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,8 +37,10 @@ private data class Overlay(
 private fun MutableStateFlow<Overlay>.show(kind: DownloadsSnackbar.Kind, bookId: BookId? = null) =
     update { it.copy(snackbar = DownloadsSnackbar(kind, it.serial + 1, bookId), serial = it.serial + 1) }
 
-@HiltViewModel
-class DownloadsViewModel @Inject constructor(
+@Inject
+@ViewModelKey(DownloadsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class DownloadsViewModel(
     private val downloads: Downloads,
     private val removals: DownloadRemovals,
     private val settings: DownloadSettingsStore,

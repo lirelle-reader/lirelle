@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.library.AchievementsRepository
 import app.tfdn.lirelle.core.library.model.AchievementCelebration
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,8 +28,10 @@ data class CelebrationPrompt(
  * Shell-level controller that claims pending BookOrbit achievement celebrations and chains through
  * queued unlocks when the user taps the primary button, while allowing single-dismiss or bulk skip.
  */
-@HiltViewModel
-class CelebrationViewModel @Inject constructor(
+@Inject
+@ViewModelKey(CelebrationViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class CelebrationViewModel(
     private val repository: AchievementsRepository,
 ) : ViewModel() {
 

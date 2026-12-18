@@ -11,8 +11,7 @@ import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.bookorbit.library.AchievementsApi
@@ -30,9 +29,10 @@ import app.tfdn.lirelle.source.bookorbit.library.TtsApi
 import app.tfdn.lirelle.source.bookorbit.network.ApiProvider
 import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -44,30 +44,29 @@ import okhttp3.OkHttpClient
  * Each repository asks the profile's own server, never that of "whoever is signed in": a call that ends after
  * its profile closed has asked no other server.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-@Suppress("TooManyFunctions") // Hilt provider module for BookOrbit library repositories.
-internal object BookOrbitLibraryModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object BookOrbitLibraryModule {
+
+    internal fun readerApi(
+        client: OkHttpClient,
+        json: Json,
+        patience: Interceptor,
+    ): ApiProvider<ReaderApi> =
+        ApiProvider(client.newBuilder().addInterceptor(patience).build(), json, create = ::ReaderApi)
 
     @Provides
-    @ProfileScoped
-    fun libraryApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<LibraryApi> = ApiProvider(client, json, create = ::LibraryApi)
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun libraryRepository(
-        api: ApiProvider<LibraryApi>,
+        @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         session: ProfileSession,
         features: ServerFeatures,
         @SourceOf(ServerKind.BookOrbit) audio: AudioRepository,
     ): LibraryRepository =
         DefaultLibraryRepository(
-            api = api,
+            api = ApiProvider(client, json, create = ::LibraryApi),
             errors = ErrorMapper(json),
             features = features,
             serverUrl = { session.session.value.serverUrl },
@@ -75,95 +74,66 @@ internal object BookOrbitLibraryModule {
         )
 
     @Provides
-    @ProfileScoped
-    fun readerApi(
+    @SingleIn(ProfileScope::class)
+    @SourceOf(ServerKind.BookOrbit)
+    fun readerRepository(
         @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         @LongTransferOf(ServerKind.BookOrbit) patience: Interceptor,
-    ): ApiProvider<ReaderApi> =
-        ApiProvider(client.newBuilder().addInterceptor(patience).build(), json, create = ::ReaderApi)
-
-    @Provides
-    @ProfileScoped
-    @SourceOf(ServerKind.BookOrbit)
-    fun readerRepository(
-        api: ApiProvider<ReaderApi>,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
     ): ReaderRepository = DefaultReaderRepository(
-        api = api,
+        api = ApiProvider(client.newBuilder().addInterceptor(patience).build(), json, create = ::ReaderApi),
         errors = ErrorMapper(json),
         features = features,
         serverUrl = { session.session.value.serverUrl },
     )
 
     @Provides
-    @ProfileScoped
-    fun bookJournalApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<BookJournalApi> = ApiProvider(client, json, create = ::BookJournalApi)
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun bookJournalRepository(
-        api: ApiProvider<BookJournalApi>,
+        @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
     ): BookJournalRepository = DefaultBookJournalRepository(
-        api = api,
+        api = ApiProvider(client, json, create = ::BookJournalApi),
         errors = ErrorMapper(json),
         features = features,
         serverUrl = { session.session.value.serverUrl },
     )
 
     @Provides
-    @ProfileScoped
-    fun ttsApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @LongTransferOf(ServerKind.BookOrbit) patience: Interceptor,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<TtsApi> = ApiProvider(
-        client.newBuilder().addInterceptor(patience).build(),
-        json,
-        create = ::TtsApi,
-    )
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun ttsRepository(
-        api: ApiProvider<TtsApi>,
+        @AuthenticatedClient client: OkHttpClient,
+        @LongTransferOf(ServerKind.BookOrbit) patience: Interceptor,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
     ): TtsRepository = DefaultTtsRepository(
-        api = api,
+        api = ApiProvider(
+            client.newBuilder().addInterceptor(patience).build(),
+            json,
+            create = ::TtsApi,
+        ),
         errors = ErrorMapper(json),
         features = features,
         serverUrl = { session.session.value.serverUrl.takeIf { session.open } },
     )
 
     @Provides
-    @ProfileScoped
-    fun achievementsApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<AchievementsApi> = ApiProvider(client, json, create = ::AchievementsApi)
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun achievementsRepository(
-        api: ApiProvider<AchievementsApi>,
+        @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
     ): AchievementsRepository = DefaultAchievementsRepository(
-        api = api,
+        api = ApiProvider(client, json, create = ::AchievementsApi),
         errors = ErrorMapper(json),
         features = features,
         json = json,
@@ -171,22 +141,15 @@ internal object BookOrbitLibraryModule {
     )
 
     @Provides
-    @ProfileScoped
-    fun notebookApi(
-        @AuthenticatedClient client: OkHttpClient,
-        @SourceOf(ServerKind.BookOrbit) json: Json,
-    ): ApiProvider<NotebookApi> = ApiProvider(client, json, create = ::NotebookApi)
-
-    @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.BookOrbit)
     fun notebookRepository(
-        api: ApiProvider<NotebookApi>,
+        @AuthenticatedClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
         features: ServerFeatures,
         session: ProfileSession,
     ): NotebookRepository = DefaultNotebookRepository(
-        api = api,
+        api = ApiProvider(client, json, create = ::NotebookApi),
         errors = ErrorMapper(json),
         features = features,
         serverUrl = { session.session.value.serverUrl.takeIf { session.open } },

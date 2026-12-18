@@ -11,12 +11,16 @@ import app.tfdn.lirelle.core.library.model.AuthorSort
 import app.tfdn.lirelle.core.library.model.Series
 import app.tfdn.lirelle.core.library.model.SortDirection
 import app.tfdn.lirelle.core.network.ApiError
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.toLoadable
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,14 +29,16 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 /** Every series matching a text. */
-@HiltViewModel(assistedFactory = SeriesResultsViewModel.Factory::class)
-class SeriesResultsViewModel @AssistedInject constructor(
+@AssistedInject
+class SeriesResultsViewModel(
     @Assisted private val text: String,
     private val repository: LibraryRepository,
     capabilities: SourceCapabilities,
 ) : ViewModel() {
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(text: String): SeriesResultsViewModel
     }
 
@@ -55,14 +61,16 @@ class SeriesResultsViewModel @AssistedInject constructor(
 }
 
 /** Every author matching a text, by name. */
-@HiltViewModel(assistedFactory = AuthorResultsViewModel.Factory::class)
-class AuthorResultsViewModel @AssistedInject constructor(
+@AssistedInject
+class AuthorResultsViewModel(
     @Assisted text: String,
     private val repository: LibraryRepository,
     capabilities: SourceCapabilities,
 ) : ViewModel() {
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(text: String): AuthorResultsViewModel
     }
 

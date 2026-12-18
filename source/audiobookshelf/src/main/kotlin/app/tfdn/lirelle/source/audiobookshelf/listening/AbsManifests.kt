@@ -19,7 +19,7 @@ import kotlinx.coroutines.ensureActive
  * its files) is read once, and the state is placed on the files just read rather than on the kept ones, which may be
  * from before a change of files.
  */
-internal class AbsManifests {
+class AbsManifests {
 
     /** An item as it was read, and its manifest; null for an item without audio. */
     private class Read(val item: AbsItemDto, val manifest: AbsManifest?)
@@ -30,26 +30,26 @@ internal class AbsManifests {
     private val reading = PlatformConcurrentMap<String, CompletableDeferred<Read>>()
 
     /** Builds and keeps the manifest of [item], or nothing for an item without audio; null for that. */
-    fun remember(item: AbsItemDto): AbsManifest? {
+    internal fun remember(item: AbsItemDto): AbsManifest? {
         val manifest = AbsManifest.of(item)
         if (manifest == null) byItem.remove(item.id) else byItem[item.id] = manifest
         return manifest
     }
 
     /** The item [itemId] read from the server now, or by the reading of it on its way, its manifest kept. */
-    suspend fun item(remote: AbsRemote, itemId: String): AbsItemDto = shared(remote, itemId).item
+    internal suspend fun item(remote: AbsRemote, itemId: String): AbsItemDto = shared(remote, itemId).item
 
     /** The manifest of the item [itemId], read from the server now, or by the reading of it on its way, and kept. */
-    suspend fun read(remote: AbsRemote, itemId: String): AbsManifest? = shared(remote, itemId).manifest
+    internal suspend fun read(remote: AbsRemote, itemId: String): AbsManifest? = shared(remote, itemId).manifest
 
     /** The kept manifest of [itemId], if any: nothing is asked of the server. */
-    fun kept(itemId: String): AbsManifest? = byItem[itemId]
+    internal fun kept(itemId: String): AbsManifest? = byItem[itemId]
 
     /**
      * The manifest the reading of [itemId] on its way gets, else the kept one, else the one [read] gets. When that
      * reading fails, the kept one still serves, as it would have without it.
      */
-    suspend fun current(remote: AbsRemote, itemId: String): AbsManifest? {
+    internal suspend fun current(remote: AbsRemote, itemId: String): AbsManifest? {
         val onItsWay = reading[itemId]
         if (onItsWay != null) {
             // Whatever failed that reading, the kept manifest serves; a cancellation is this caller's own.

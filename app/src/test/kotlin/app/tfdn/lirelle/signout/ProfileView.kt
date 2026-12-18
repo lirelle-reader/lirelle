@@ -2,7 +2,6 @@ package app.tfdn.lirelle.signout
 
 import app.tfdn.lirelle.core.session.profile.ProfileGraph
 import app.tfdn.lirelle.di.ProfileDataOnDevice
-import dagger.hilt.EntryPoints
 import java.io.File
 
 /**
@@ -34,7 +33,7 @@ internal class GraphView(val graph: ProfileGraph) : ProfileView {
 
     val folders get() = profile<ProfileDataOnDevice>().profileFolders()
 
-    override fun <T : Any> entry(type: Class<T>): T = EntryPoints.get(graph.component, type)
+    override fun <T : Any> entry(type: Class<T>): T = checkNotNull(type.cast(graph.component))
 
     override fun stores(): List<File> =
         folders.let { listOf(it.files.toFile(), it.cache.toFile()) }.flatMap { it.listFiles().orEmpty().asList() }

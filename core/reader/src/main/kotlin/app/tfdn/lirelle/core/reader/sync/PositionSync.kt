@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.model.ReadingPosition
 import app.tfdn.lirelle.core.network.ApiResult
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -228,7 +228,8 @@ class PositionSync(
 }
 
 /** Makes the [PositionSync] of one reading. */
-class PositionSyncFactory @Inject constructor(
+@Inject
+class PositionSyncFactory(
     private val repository: ReaderRepository,
     private val store: PositionStore,
     private val outbox: Outbox,

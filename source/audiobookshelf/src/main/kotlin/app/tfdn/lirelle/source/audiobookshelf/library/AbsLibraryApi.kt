@@ -27,8 +27,8 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 
 /** Binds the profile's Ktor [client] to the server address currently held by the profile session. */
-internal class AbsLibraryClient(private val client: HttpClient) {
-    fun forServer(serverUrl: String): AbsLibraryApi = AbsLibraryApi(client, serverUrl)
+class AbsLibraryClient(private val client: HttpClient) {
+    internal fun forServer(serverUrl: String): AbsLibraryApi = AbsLibraryApi(client, serverUrl)
 }
 
 /**

@@ -19,8 +19,8 @@ import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.reader.sync.LocalNarration
 import app.tfdn.lirelle.core.reader.sync.NarrationStore
+import dev.zacsweers.metro.Inject
 import kotlin.time.Instant
-import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope

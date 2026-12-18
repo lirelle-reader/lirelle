@@ -72,7 +72,7 @@ internal class AbsReadings private constructor(private val byItem: Map<String, A
  * what was read before it is read again once for it, then kept. Asked by several at once, it is read once. A read
  * that fails is thrown to whoever asked, and nothing is kept of it.
  */
-internal class AbsProgress(
+class AbsProgress internal constructor(
     private val read: suspend () -> List<AbsMediaProgressDto>,
     private val now: () -> Instant,
 ) {
@@ -82,7 +82,7 @@ internal class AbsProgress(
     private var readFor: AbsWholeLibrary.Refresh? = null
 
     /** The account's readings, as read less than [Freshness] ago (and for [refresh], when given), or now. */
-    suspend fun readings(refresh: AbsWholeLibrary.Refresh? = null): AbsReadings = lock.withLock {
+    internal suspend fun readings(refresh: AbsWholeLibrary.Refresh? = null): AbsReadings = lock.withLock {
         val asked = now()
         known?.takeIf { asked - readAt <= Freshness && (refresh == null || readFor === refresh) }
             ?: AbsReadings.of(read()).also {
@@ -97,7 +97,7 @@ internal class AbsProgress(
      * change signal refreshes see it without reading the whole progress again. Nothing is kept when nothing was
      * read, and what was read is not made fresher: it is read again when it would have been.
      */
-    suspend fun remember(record: AbsMediaProgressDto) = lock.withLock { known = known?.with(record) }
+    internal suspend fun remember(record: AbsMediaProgressDto) = lock.withLock { known = known?.with(record) }
 }
 
 /** How long the account's progress, once read, stands for what the server holds. */

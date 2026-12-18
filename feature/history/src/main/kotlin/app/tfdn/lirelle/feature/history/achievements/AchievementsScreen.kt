@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +59,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.AchievementCatalogue
 import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.feature.history.R
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlin.math.roundToInt
 
 internal const val AchievementsScreenTag = "achievements-screen"
@@ -69,12 +69,12 @@ private val PhoneMaxWidth = 640.dp
 private val TabletDetailWidth = 400.dp
 private const val PercentFactor = 100f
 
-/** Hilt-backed route for the dedicated Achievements catalogue screen. */
+/** Route for the dedicated Achievements catalogue screen. */
 @Composable
 fun AchievementsRoute(
     onBack: () -> Unit,
     onOpenBook: (BookId) -> Unit,
-    viewModel: AchievementsViewModel = hiltViewModel(),
+    viewModel: AchievementsViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

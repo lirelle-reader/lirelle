@@ -15,10 +15,13 @@ import app.tfdn.lirelle.core.library.model.NotebookReviewDeck
 import app.tfdn.lirelle.core.library.model.NotebookSort
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.hilt.android.lifecycle.HiltViewModel
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,9 +70,11 @@ data class NotebookUiState(
     val colorEditorError: Boolean = false,
 )
 
-@HiltViewModel
+@Inject
+@ViewModelKey(NotebookViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
 @Suppress("TooManyFunctions")
-class NotebookViewModel @Inject constructor(
+class NotebookViewModel(
     private val repository: NotebookRepository,
 ) : ViewModel() {
 

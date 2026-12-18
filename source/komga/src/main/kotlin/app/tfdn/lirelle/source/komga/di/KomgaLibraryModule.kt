@@ -18,8 +18,7 @@ import app.tfdn.lirelle.core.library.model.ShelfKind
 import app.tfdn.lirelle.core.library.model.StatusFilter
 import app.tfdn.lirelle.core.network.DeviceLabelProvider
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.komga.comics.KomgaPageSource
@@ -34,9 +33,10 @@ import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.reading.KomgaFileApi
 import app.tfdn.lirelle.source.komga.reading.KomgaReader
 import app.tfdn.lirelle.source.komga.reading.KomgaReadingApi
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
 /**
  * What Komga can do (spec 2c): no audio, no annotations, no ratings, no reading sessions, authors only as metadata,
@@ -67,19 +67,19 @@ private val KomgaCapabilities = SourceCapabilities(
  * from 3a2, the places of its comics from 3b — and what it can do, the same for every Komga server. Made with the
  * profile, and gone with it.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object KomgaLibraryModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object KomgaLibraryModule {
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun library(session: ProfileSession, api: KomgaLibraryApi): LibraryRepository =
         KomgaLibrary(session, api, KomgaErrors())
 
     /** Places written as this device: its name, and the profile's id as its id, the same for the profile's life. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun reader(
         session: ProfileSession,
@@ -90,27 +90,27 @@ internal object KomgaLibraryModule {
     ): ReaderRepository = KomgaReader(session, api, KomgaErrors(), pages, files, deviceLabel)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun audio(): AudioRepository = EmptyKomgaAudio()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun audioBookmarks(): AudioBookmarkRepository = EmptyKomgaAudioBookmarks()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun marks(): MarksRepository = EmptyKomgaMarks()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun readAlong(): ReadAlongRepository = EmptyKomgaReadAlong()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun history(
         session: ProfileSession,

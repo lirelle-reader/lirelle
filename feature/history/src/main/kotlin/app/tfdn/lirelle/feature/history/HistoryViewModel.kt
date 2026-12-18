@@ -10,8 +10,11 @@ import app.tfdn.lirelle.core.history.model.MonthBucket
 import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,8 +25,10 @@ import kotlinx.coroutines.launch
 private const val PageLimit = 30
 
 /** The reading history: a period, an outcome filter, a summary and a log read page by page. */
-@HiltViewModel
-class HistoryViewModel @Inject constructor(
+@Inject
+@ViewModelKey(HistoryViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class HistoryViewModel(
     private val repo: HistoryRepository,
     private val cache: ReadRecordCache,
 ) : ViewModel() {

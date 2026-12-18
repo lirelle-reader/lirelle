@@ -94,7 +94,7 @@ internal suspend fun HttpResponse.ensureSuccess() {
  * [BookOrbitProbe]), OkHttp redirects are disabled so Ktor follows them and updates `response.request.url`
  * to the final answering address.
  */
-internal class ApiProvider<T : Any>(
+class ApiProvider<T : Any> internal constructor(
     client: OkHttpClient,
     json: Json = ApiJson,
     delegateRedirectsToOkHttp: Boolean = true,

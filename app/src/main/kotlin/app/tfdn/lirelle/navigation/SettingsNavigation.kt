@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.navigation
 
 import androidx.compose.runtime.getValue
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -15,6 +14,7 @@ import app.tfdn.lirelle.feature.settings.about.AboutHost
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
 import app.tfdn.lirelle.shell.DownloadsSettingsRoute
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * The settings and About, each one destination of More's graph: the page chosen in the settings and the licence
@@ -27,7 +27,7 @@ import app.tfdn.lirelle.shell.DownloadsSettingsRoute
 fun NavGraphBuilder.settingsDestinations(navController: NavHostController, appVersion: String) {
     composable<SettingsDestination> { entry ->
         // The row of Appearance tells the theme chosen.
-        val appTheme by hiltViewModel<AppearanceViewModel>().theme.collectAsStateWithLifecycle()
+        val appTheme by metroViewModel<AppearanceViewModel>().theme.collectAsStateWithLifecycle()
         SettingsHost(
             appTheme = appTheme,
             page = { page, onBack ->

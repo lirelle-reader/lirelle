@@ -1,7 +1,8 @@
 package app.tfdn.lirelle.core.library
 
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,8 +18,9 @@ import kotlinx.coroutines.flow.update
  *
  * One per profile: it speaks of one account's reading, to the screens of that account.
  */
-@ProfileScoped
-class ReadingChanges @Inject constructor() {
+@Inject
+@SingleIn(ProfileScope::class)
+class ReadingChanges {
     private val mutableVersion = MutableStateFlow(0L)
 
     /** Goes up by one at each change, and never down. */

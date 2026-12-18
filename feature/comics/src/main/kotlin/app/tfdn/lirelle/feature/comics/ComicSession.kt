@@ -6,7 +6,7 @@ import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.PositionSync
 import app.tfdn.lirelle.core.reader.sync.RestoredPosition
 import app.tfdn.lirelle.core.reader.sync.SessionClock
-import javax.inject.Qualifier
+import dev.zacsweers.metro.Qualifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex

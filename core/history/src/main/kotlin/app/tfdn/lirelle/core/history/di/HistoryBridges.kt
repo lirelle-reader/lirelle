@@ -3,21 +3,19 @@ package app.tfdn.lirelle.core.history.di
 import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.history.ReadRecordCache
 import app.tfdn.lirelle.core.history.ReadingStatsRepository
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.entry
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 
 /**
- * The history's objects of the open profile, for what Hilt cannot inject them into. The repository is the profile's
- * source's; the cache of reads is the profile's own.
+ * The history's objects of the open profile, for what Metro cannot inject them into directly. The repository is the
+ * profile's source's; the cache of reads is the profile's own.
  */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+@ContributesTo(ProfileScope::class)
 interface HistoryProfileEntry {
     fun historyRepository(): HistoryRepository
 
@@ -30,9 +28,9 @@ interface HistoryProfileEntry {
  * Gives view models the history of the open profile. Unscoped, and in no component that outlives a profile:
  * each view model gets that of the profile open when it is made.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object HistoryBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object HistoryBridges {
 
     @Provides
     fun repository(current: CurrentProfile): HistoryRepository =

@@ -12,10 +12,14 @@ import app.tfdn.lirelle.core.network.OidcStart
 import app.tfdn.lirelle.core.network.ProviderFlow
 import app.tfdn.lirelle.core.network.UserAgent
 import app.tfdn.lirelle.core.session.ServerKind
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -112,8 +116,8 @@ sealed interface AuthTabResult {
  *   server is the one remembered, as after any sign-in. Null for the remembered one.
  * @param kind the kind of [server]: the profile's. Null with the remembered server, whose kind is remembered.
  */
-@HiltViewModel(assistedFactory = SignInViewModel.Factory::class)
-class SignInViewModel @AssistedInject constructor(
+@AssistedInject
+class SignInViewModel(
     private val auth: AuthRepository,
     private val redirects: OidcRedirectRelay,
     /** How the app names itself: the provider's WebView adds it to its own agent. */
@@ -123,7 +127,9 @@ class SignInViewModel @AssistedInject constructor(
 ) : ViewModel() {
 
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(server: String?, kind: ServerKind?): SignInViewModel
     }
 

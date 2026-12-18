@@ -2,10 +2,9 @@ package app.tfdn.lirelle.source.audiobookshelf.di
 
 import android.os.Build
 import app.tfdn.lirelle.core.network.di.AppVersion
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibraryClient
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsProfileServer
@@ -17,9 +16,10 @@ import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightStore
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightsFile
 import app.tfdn.lirelle.source.audiobookshelf.reading.DataStoreAbsEbookSights
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 
@@ -32,25 +32,25 @@ private const val DevicePrefix = "lirelle-"
  * the bookmarks it created, what it knows of its ebooks' places and the device its sittings are heard on. Every list
  * and page of the profile reads them through these, so that a screen's load asks the server once for each.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object AbsLibraryStateModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object AbsLibraryStateModule {
 
     /** The way to the profile's server, with its token, at the address its session holds when a call is made. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun server(session: ProfileSession, apis: AbsLibraryClient): AbsProfileServer =
         AbsProfileServer(session, apis, AbsErrors())
 
     /** The account's progress, read again when what was read is older than a few seconds. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun progress(server: AbsProfileServer): AbsProgress =
         AbsProgress(read = { server.remote().api.me().mediaProgress }, now = Clock.System::now)
 
     /** The libraries and the whole lists the profile keeps of its server, the libraries for a minute. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun wholeLibrary(): AbsWholeLibrary = AbsWholeLibrary(now = Clock.System::now)
 
     /**
@@ -58,13 +58,13 @@ internal object AbsLibraryStateModule {
      * let go of when the profile closes.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun ebookSights(folders: ProfileFolders, @ProfileLife life: CoroutineScope): AbsEbookSightStore =
         DataStoreAbsEbookSights(folders.newDataStore(AbsEbookSightsFile, life))
 
     /** The audiobooks' manifests the profile has met, kept so that a book is read once for its page and its player. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun manifests(): AbsManifests = AbsManifests()
 
     /**
@@ -72,7 +72,7 @@ internal object AbsLibraryStateModule {
      * Lirelle, as Komga's device id: never the Android ID, which would name the phone to every server.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun device(session: ProfileSession, @AppVersion version: String): AbsDevice = AbsDevice(
         deviceId = DevicePrefix + session.profileId,
         clientVersion = version,

@@ -1,7 +1,8 @@
 package app.tfdn.lirelle.core.network
 
-import javax.inject.Inject
-import javax.inject.Singleton
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -18,8 +19,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
  * left to it. For the moment both collect — a frame as the sign-in screens come — the redirect still reaches
  * only one of them, and either does the same with it: completes the sign-in it answers, or drops it.
  */
-@Singleton
-class OidcRedirectRelay @Inject constructor() {
+@Inject
+@SingleIn(AppScope::class)
+class OidcRedirectRelay {
     private val channel = Channel<String>(Channel.CONFLATED)
 
     val redirects: Flow<String> = channel.receiveAsFlow()

@@ -5,10 +5,11 @@ import app.tfdn.lirelle.core.network.AccountPictures
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.session.Session
 import app.tfdn.lirelle.core.session.profile.ProfileAvatars
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -44,7 +45,7 @@ private const val ImageType = "image"
  * again would bring the same answer, at every renewal of the tokens. It is not asked for again for as long as
  * the profile's objects live and the account's `avatarUrl` stays the same.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class AvatarFetcher @Inject constructor(
     private val session: ProfileSession,
     private val network: ProfileNetwork,

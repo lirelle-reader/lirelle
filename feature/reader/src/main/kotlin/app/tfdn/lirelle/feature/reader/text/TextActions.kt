@@ -8,8 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /** The ways the device lets the selected text leave the app. Nothing is sent until [perform] is called. */
 interface TextActions {
@@ -30,7 +29,7 @@ interface TextActions {
 internal const val MAX_TEXT_LENGTH = 10_000
 
 internal class DeviceTextActions @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val context: Context,
 ) : TextActions {
 
     override fun available(): List<TextAction> = buildList {

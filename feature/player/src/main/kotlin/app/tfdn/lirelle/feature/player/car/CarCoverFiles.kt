@@ -6,12 +6,13 @@ import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -38,7 +39,7 @@ private const val NameLength = 24
  * The address of the cover of each book the car was listed, as its list gave it: the small one, with the cover's
  * version. One for the profile: the playback service's library writes them, the covers' provider reads them.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class CarCoverUrls @Inject constructor() {
     /** An empty text for a book that was listed without a cover. */
     private val urls = ConcurrentHashMap<BookId, String>()

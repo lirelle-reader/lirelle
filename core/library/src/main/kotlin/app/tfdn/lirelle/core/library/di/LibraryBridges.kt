@@ -11,18 +11,16 @@ import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.library.RecentSearches
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.TtsRepository
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.entry
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 
-/** The library's objects of the open profile, for what Hilt cannot inject them into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** The library's objects of the open profile, for what Metro cannot inject them into directly. */
+@ContributesTo(ProfileScope::class)
 interface LibraryProfileEntry {
     fun recentSearches(): RecentSearches
 
@@ -52,9 +50,9 @@ interface LibraryProfileEntry {
  * a profile: each view model gets those of the profile open when it is made. View models only: a bridge may
  * answer with the profile closed last, which a service must never act on.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object LibraryBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object LibraryBridges {
 
     @Provides
     fun recentSearches(current: CurrentProfile): RecentSearches = current.entry<LibraryProfileEntry>().recentSearches()
@@ -73,9 +71,9 @@ internal object LibraryBridges {
  * it. Unscoped, and in no component that outlives a profile: each view model gets those of the profile open
  * when it is made.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object LibraryRepositoryBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object LibraryRepositoryBridges {
 
     @Provides
     fun library(current: CurrentProfile): LibraryRepository = current.entry<LibraryProfileEntry>().libraryRepository()

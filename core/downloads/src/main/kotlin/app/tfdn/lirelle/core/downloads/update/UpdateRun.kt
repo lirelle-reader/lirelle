@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.first
  *
  * @param fileRun plans the formats, and fetches into the places of the updates.
  */
-internal class UpdateRun(
+class UpdateRun internal constructor(
     private val states: UpdateStates,
     private val files: DownloadFiles,
     private val fileRun: FileRun,
@@ -49,7 +49,7 @@ internal class UpdateRun(
      * Fetches the update of [format], when it is still to fetch and may run now, for as long as it is wanted;
      * then what is whole takes its place, unless the book is open.
      */
-    suspend fun step(bookId: BookId, format: DownloadFormat): StepResult {
+    internal suspend fun step(bookId: BookId, format: DownloadFormat): StepResult {
         val record = states.pending(bookId, format)
             ?.takeIf { updateWaitReason(it, inputs.conditions.first()) == null }
             ?: return StepResult.Done

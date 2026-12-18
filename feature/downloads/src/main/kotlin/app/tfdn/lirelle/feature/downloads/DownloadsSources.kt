@@ -6,11 +6,10 @@ import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.downloads.offline.LocalProgress
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.ids.BookId
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
-import dagger.hilt.android.qualifiers.ApplicationContext
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 import okio.Path
 
 /**
@@ -64,9 +63,9 @@ internal class KeptBooks(private val sources: DownloadsSources) {
     }
 }
 
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object DownloadsModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object DownloadsModule {
 
     /** The size is that of the volume the downloads are on: the app's own storage. */
     @Provides
@@ -74,7 +73,7 @@ internal object DownloadsModule {
         kept: KeptBookData,
         progress: LocalProgress,
         files: DownloadFiles,
-        @ApplicationContext context: Context,
+        context: Context,
     ): DownloadsSources = DownloadsSources(kept, progress::percentOf) {
         DeviceStorage(freeBytes = files.freeBytes(), totalBytes = context.filesDir.totalSpace)
     }

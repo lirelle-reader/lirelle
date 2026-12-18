@@ -31,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.history.model.HistoryPeriod
@@ -44,6 +43,7 @@ import app.tfdn.lirelle.feature.history.stats.ReadingStatsPart
 import app.tfdn.lirelle.feature.history.stats.ReadingStatsTab
 import app.tfdn.lirelle.feature.history.stats.ReadingStatsViewModel
 import app.tfdn.lirelle.feature.history.stats.YearReviewTab
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 private val ContentMaxWidth = 600.dp
 
@@ -52,8 +52,8 @@ fun HistoryRoute(
     onOpenRead: (readId: ReadId, bookId: BookId?) -> Unit,
     onBack: () -> Unit,
     onOpenAchievements: () -> Unit = {},
-    viewModel: HistoryViewModel = hiltViewModel(),
-    statsViewModel: ReadingStatsViewModel = hiltViewModel(),
+    viewModel: HistoryViewModel = metroViewModel(),
+    statsViewModel: ReadingStatsViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val statsState by statsViewModel.state.collectAsStateWithLifecycle()

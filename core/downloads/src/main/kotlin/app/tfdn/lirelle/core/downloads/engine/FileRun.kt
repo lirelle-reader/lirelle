@@ -82,7 +82,7 @@ private class Going(val batch: Batch, var pages: Int) {
  * @param io where the disk is read and written.
  * @param freeBytes the room left where the files go.
  */
-internal class FileRun(
+class FileRun internal constructor(
     private val places: FilePlaces,
     private val sources: FormatSources,
     private val io: CoroutineDispatcher,
@@ -101,7 +101,7 @@ internal class FileRun(
      * place, and the bytes on the device, are counted from what the device has when the run starts, then as
      * each file arrives: no file is looked at again for another.
      */
-    suspend fun run(batch: Batch): StepResult {
+    internal suspend fun run(batch: Batch): StepResult {
         val todo = withContext(io) { missing(batch) }
         val going = Going(batch, pages = batch.wanted.count { it.isPage } - todo.count { it.isPage })
         val short = withContext(io) {
@@ -137,7 +137,7 @@ internal class FileRun(
         withContext(io) { places.dropStale(bookId, format, planned, known) }
 
     /** The bytes the device has of the files [batch] counts. */
-    suspend fun received(batch: Batch): Long = withContext(io) { batch.sizes.received() }
+    internal suspend fun received(batch: Batch): Long = withContext(io) { batch.sizes.received() }
 
     /**
      * The files wanted that are not whole in their place. A file in place is whole when a record says it is of

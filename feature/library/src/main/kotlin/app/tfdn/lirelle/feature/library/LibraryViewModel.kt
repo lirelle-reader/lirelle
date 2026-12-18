@@ -9,8 +9,11 @@ import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.ServerLibrary
 import app.tfdn.lirelle.core.library.shownLibrary
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,8 +25,10 @@ import kotlinx.coroutines.launch
  * What the Library shows around its tabs' own content: the tabs the open profile's source offers (spec 2c), the
  * one it opens on (spec 3a2), and the libraries of its server with the one the profile chose to see.
  */
-@HiltViewModel
-class LibraryViewModel @Inject constructor(
+@Inject
+@ViewModelKey(LibraryViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class LibraryViewModel(
     capabilities: SourceCapabilities,
     private val repository: LibraryRepository,
     private val choice: LibraryChoice,

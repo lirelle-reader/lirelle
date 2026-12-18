@@ -9,7 +9,7 @@ import app.tfdn.lirelle.core.library.ReadAlongRepository
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.profile.SourceOf
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 /**
  * Where a BookOrbit server serves each kept file, by the routes its reader, its player and its page reader
@@ -17,7 +17,8 @@ import javax.inject.Inject
  * repositories and its pages are. A page of a kind the server serves no pages of has no address: its file is
  * fetched whole, if at all.
  */
-internal class BookOrbitDownloadLocations @Inject constructor(
+@Inject
+class BookOrbitDownloadLocations(
     @param:SourceOf(ServerKind.BookOrbit) private val reader: ReaderRepository,
     @param:SourceOf(ServerKind.BookOrbit) private val audio: AudioRepository,
     @param:SourceOf(ServerKind.BookOrbit) private val readAlong: ReadAlongRepository,

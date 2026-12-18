@@ -35,7 +35,7 @@ internal class Accessor(private val method: Method) {
 }
 
 /**
- * Every accessor of every entry point installed in the profile component, found on the component Hilt
+ * Every accessor of every entry point contributed to the profile scope, found on the component Metro
  * generated rather than listed here: an entry point or an accessor added later is covered without anybody
  * thinking of this test.
  */

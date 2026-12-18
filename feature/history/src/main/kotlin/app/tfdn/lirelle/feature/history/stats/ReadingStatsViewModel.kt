@@ -13,12 +13,15 @@ import app.tfdn.lirelle.core.history.model.GenreTimeBreakdown
 import app.tfdn.lirelle.core.history.model.YearReview
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
-import dagger.hilt.android.lifecycle.HiltViewModel
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
-import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,8 +62,10 @@ data class ReadingStatsUiState(
     val achievements: AchievementCatalogue? = null,
 )
 
-@HiltViewModel
-class ReadingStatsViewModel @Inject constructor(
+@Inject
+@ViewModelKey(ReadingStatsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class ReadingStatsViewModel(
     private val repository: ReadingStatsRepository,
     private val achievementsRepository: AchievementsRepository = NoOpAchievementsRepository,
 ) : ViewModel() {

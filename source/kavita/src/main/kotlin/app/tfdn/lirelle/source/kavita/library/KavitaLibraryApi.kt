@@ -36,12 +36,12 @@ internal data class KavitaPage<T>(val items: List<T>, val totalItems: Int?)
  * take a filter are sent one of [seriesFilter] or [personFilter]; the others an empty body, as Kavita's own page
  * does. Home's rows, reading lists, the search, the genres and the people are in [KavitaBrowseApi], which it extends.
  */
-internal class KavitaLibraryApi(client: HttpClient) : KavitaBrowseApi(client) {
+class KavitaLibraryApi(client: HttpClient) : KavitaBrowseApi(client) {
 
-    suspend fun libraries(serverUrl: String): List<LibraryDto> =
+    internal suspend fun libraries(serverUrl: String): List<LibraryDto> =
         client.get(kavitaUrl(serverUrl, "api", "Library", "libraries")).bodyOrThrow()
 
-    suspend fun series(
+    internal suspend fun series(
         serverUrl: String,
         filter: JsonObject,
         page: Int,
@@ -53,41 +53,41 @@ internal class KavitaLibraryApi(client: HttpClient) : KavitaBrowseApi(client) {
         setBody(filter)
     }.pageOrThrow()
 
-    suspend fun oneSeries(serverUrl: String, seriesId: Int): SeriesDto =
+    internal suspend fun oneSeries(serverUrl: String, seriesId: Int): SeriesDto =
         client.get(kavitaUrl(serverUrl, "api", "Series", seriesId.toString())).bodyOrThrow()
 
-    suspend fun detail(serverUrl: String, seriesId: Int): SeriesDetailDto =
+    internal suspend fun detail(serverUrl: String, seriesId: Int): SeriesDetailDto =
         client.get(kavitaUrl(serverUrl, "api", "Series", "series-detail")) {
             parameter("seriesId", seriesId)
         }.bodyOrThrow()
 
-    suspend fun metadata(serverUrl: String, seriesId: Int): SeriesMetadataDto =
+    internal suspend fun metadata(serverUrl: String, seriesId: Int): SeriesMetadataDto =
         client.get(kavitaUrl(serverUrl, "api", "Series", "metadata")) {
             parameter("seriesId", seriesId)
         }.bodyOrThrow()
 
-    suspend fun volume(serverUrl: String, volumeId: Int): VolumeDto =
+    internal suspend fun volume(serverUrl: String, volumeId: Int): VolumeDto =
         client.get(kavitaUrl(serverUrl, "api", "Volume")) {
             parameter("volumeId", volumeId)
         }.bodyOrThrow()
 
-    suspend fun chapter(serverUrl: String, chapterId: Int): ChapterDto =
+    internal suspend fun chapter(serverUrl: String, chapterId: Int): ChapterDto =
         client.get(kavitaUrl(serverUrl, "api", "Chapter")) {
             parameter("chapterId", chapterId)
         }.bodyOrThrow()
 
-    suspend fun seriesOfChapter(serverUrl: String, chapterId: Int): SeriesDto =
+    internal suspend fun seriesOfChapter(serverUrl: String, chapterId: Int): SeriesDto =
         client.get(kavitaUrl(serverUrl, "api", "Search", "series-for-chapter")) {
             parameter("chapterId", chapterId)
         }.bodyOrThrow()
 
-    suspend fun readingProfile(serverUrl: String, libraryId: Int, seriesId: Int): ReadingProfileDto =
+    internal suspend fun readingProfile(serverUrl: String, libraryId: Int, seriesId: Int): ReadingProfileDto =
         client.get(
             kavitaUrl(serverUrl, "api", "reading-profile", libraryId.toString(), seriesId.toString()),
         ).bodyOrThrow()
 
     /** A series' reading sessions, from Kavita 0.9 (0.8.9 answers 404), told in the calendar of [zone]. */
-    suspend fun seriesHistory(
+    internal suspend fun seriesHistory(
         serverUrl: String,
         seriesId: Int,
         zone: String,

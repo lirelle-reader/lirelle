@@ -5,10 +5,10 @@ import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaButtonReceiver
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.entryOrNull
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import app.tfdn.lirelle.feature.player.di.PlayerReceiverEntry
-import dagger.hilt.android.EntryPointAccessors
 
 /**
  * Media3's media button receiver, which starts the player service in the foreground for a play button
@@ -21,7 +21,7 @@ import dagger.hilt.android.EntryPointAccessors
 class PlaybackButtonReceiver : MediaButtonReceiver() {
     override fun shouldStartForegroundService(context: Context, intent: Intent): Boolean {
         // Asked at the moment of acting, and not kept: the profile may be another, or none, the next time.
-        val device = EntryPointAccessors.fromApplication(context, PlayerReceiverEntry::class.java)
+        val device = context.appEntry<PlayerReceiverEntry>()
         if (!shouldStart(device.currentProfile().entryOrNull<PlayerProfileEntry>()?.lastBookMark())) return false
         // Media3's own starts (its notification buttons) carry the same action: this one owes the foreground.
         markPlayButtonStart(intent)

@@ -9,14 +9,13 @@ import app.tfdn.lirelle.core.network.formatUserAgent
 import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.network.newPublicClient
 import app.tfdn.lirelle.core.session.ServerKind
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
+import app.tfdn.lirelle.core.session.profile.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
-import javax.inject.Qualifier
-import javax.inject.Singleton
 import okhttp3.OkHttpClient
 
 /**
@@ -74,27 +73,27 @@ annotation class LongTransferOf(val kind: ServerKind)
  * ([app.tfdn.lirelle.core.network.AuthRepository]) is the app's dispatcher, over what each source provides for
  * its kind: its [app.tfdn.lirelle.core.network.ServerProbe] and its [app.tfdn.lirelle.core.network.SourceSignIn].
  */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object NetworkModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object NetworkModule {
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun userAgent(@AppVersion version: String): UserAgent =
         formatUserAgent(version = version, androidRelease = Build.VERSION.RELEASE, model = Build.MODEL)
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @PublicClient
     fun publicClient(agent: UserAgent): OkHttpClient = newPublicClient(agent)
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @PublicKtorClient
     fun publicKtorClient(@PublicClient client: OkHttpClient): HttpClient = newKtorClient(client)
 
     @Provides
-    @Singleton
-    fun deviceLabelProvider(@ApplicationContext context: Context): DeviceLabelProvider =
+    @SingleIn(AppScope::class)
+    fun deviceLabelProvider(context: Context): DeviceLabelProvider =
         AndroidDeviceLabelProvider(context)
 }

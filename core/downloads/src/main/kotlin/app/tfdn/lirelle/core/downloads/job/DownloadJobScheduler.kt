@@ -14,8 +14,7 @@ import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.downloads.store.DownloadSettingsStore
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -88,7 +87,7 @@ class DownloadJobScheduler internal constructor(
 ) {
     @Inject
     constructor(
-        @ApplicationContext context: Context,
+        context: Context,
         registry: DownloadRegistry,
         settings: DownloadSettingsStore,
         network: ProfileNetwork,

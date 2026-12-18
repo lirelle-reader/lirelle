@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -40,6 +39,7 @@ import app.tfdn.lirelle.navigation.DownloadsRequests
 import app.tfdn.lirelle.navigation.LoginNavHost
 import app.tfdn.lirelle.navigation.ReaderRequests
 import app.tfdn.lirelle.navigation.RootNavHost
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * The app: the screen level follows the session.
@@ -51,7 +51,7 @@ import app.tfdn.lirelle.navigation.RootNavHost
 fun LirelleApp(
     readerRequests: ReaderRequests,
     downloadsRequests: DownloadsRequests,
-    viewModel: RootViewModel = hiltViewModel(),
+    viewModel: RootViewModel = metroViewModel(),
 ) {
     val shown by viewModel.shown.collectAsStateWithLifecycle()
 
@@ -73,7 +73,7 @@ fun LirelleApp(
 @Composable
 private fun SignedInLevel(
     requests: AppRequests,
-    viewModel: SignedInViewModel = hiltViewModel(),
+    viewModel: SignedInViewModel = metroViewModel(),
 ) {
     CompositionLocalProvider(LocalLirelleImageLoader provides viewModel.covers) {
         RootNavHost(

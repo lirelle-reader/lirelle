@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.ids.BookId
@@ -42,6 +41,8 @@ import app.tfdn.lirelle.core.ui.bookItemsOf
 import app.tfdn.lirelle.core.ui.placeholderBookItems
 import app.tfdn.lirelle.feature.library.R
 import app.tfdn.lirelle.feature.library.books.PresentationButton
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 const val SeriesUnitAllChipTag = "series-unit-all"
 const val SeriesUnitVolumesChipTag = "series-unit-volume"
@@ -57,11 +58,10 @@ fun SeriesScreen(
     onBack: () -> Unit,
     onOpenBook: (BookId) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SeriesViewModel = hiltViewModel<SeriesViewModel, SeriesViewModel.Factory>(
+    viewModel: SeriesViewModel = assistedMetroViewModel<SeriesViewModel, SeriesViewModel.Factory>(
         key = "series-$seriesId",
-        creationCallback = { it.create(seriesId.value) },
-    ),
-    downloads: SeriesDownloadViewModel = hiltViewModel<SeriesDownloadViewModel>(key = "series-download-$seriesId"),
+    ) { create(seriesId.value) },
+    downloads: SeriesDownloadViewModel = metroViewModel<SeriesDownloadViewModel>(key = "series-download-$seriesId"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val download by downloads.state.collectAsStateWithLifecycle()

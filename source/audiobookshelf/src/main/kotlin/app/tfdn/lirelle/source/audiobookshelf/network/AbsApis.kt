@@ -80,10 +80,10 @@ internal class AbsPublicApi(private val client: HttpClient) {
 }
 
 /** What is asked of an Audiobookshelf server about the account its access token proves. */
-internal class AbsAccountApi(private val client: HttpClient) {
+class AbsAccountApi(private val client: HttpClient) {
 
     /** The account: its id, its username and its permissions. */
-    suspend fun me(serverUrl: String): AbsUserDto =
+    internal suspend fun me(serverUrl: String): AbsUserDto =
         client.get(absUrl(serverUrl, "api", "me")).bodyOrThrow()
 }
 

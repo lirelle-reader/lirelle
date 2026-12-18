@@ -10,7 +10,7 @@ import app.tfdn.lirelle.core.reader.sync.NarrationStore
 import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.PositionStore
 import app.tfdn.lirelle.core.reader.sync.ownPosition
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 
@@ -26,7 +26,8 @@ data class OwnProgress(val percent: Int, val at: Instant)
  * The book's progress as the device knows it, by the rule of the whole app: one progress per book, the most
  * recent position among its formats. The positions made on the device and not sent yet count.
  */
-class LocalProgress @Inject constructor(
+@Inject
+class LocalProgress(
     private val positions: PositionStore,
     private val outbox: Outbox,
     private val narrations: NarrationStore,

@@ -3,19 +3,22 @@ package app.tfdn.lirelle.profile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ProfileStore
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.ProfileAvatars
 import app.tfdn.lirelle.core.ui.ProfileAvatar
 import app.tfdn.lirelle.core.ui.ProfileAvatarModel
 import app.tfdn.lirelle.core.ui.ProfileAvatarSize
 import app.tfdn.lirelle.core.ui.avatarModel
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,7 +46,8 @@ internal fun currentAvatar(current: Flow<Profile?>, avatars: ProfileAvatars): Fl
  * registry and the device's pictures only, nothing of the profile's own objects: it may live while the
  * profile changes under it.
  */
-@HiltViewModel
+@ViewModelKey(CurrentProfileAvatarViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
 class CurrentProfileAvatarViewModel @Inject constructor(store: ProfileStore, avatars: ProfileAvatars) : ViewModel() {
 
     /** Starts on the initial, at once: the picture is read from the disk, and comes after. */
@@ -61,7 +65,7 @@ class CurrentProfileAvatarViewModel @Inject constructor(store: ProfileStore, ava
 @Composable
 internal fun CurrentProfileAvatar(
     modifier: Modifier = Modifier,
-    viewModel: CurrentProfileAvatarViewModel = hiltViewModel(),
+    viewModel: CurrentProfileAvatarViewModel = metroViewModel(),
 ) {
     val avatar by viewModel.avatar.collectAsStateWithLifecycle()
     avatar?.let { ProfileAvatar(it, ProfileAvatarSize.Small, modifier) }

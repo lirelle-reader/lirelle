@@ -7,10 +7,10 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.openEntryOrNull
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import app.tfdn.lirelle.feature.player.di.PlayerReceiverEntry
-import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import java.io.FileNotFoundException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -120,9 +120,9 @@ class CarCoverProvider internal constructor(
     }
 }
 
-/** The covers of the profile open now; null when none is. Hilt does not inject a provider: asked as a receiver does. */
+/** The covers of the profile open now; null when none is. */
 private fun openProfileCovers(context: Context): ProfileCovers? =
-    EntryPointAccessors.fromApplication(context.applicationContext, PlayerReceiverEntry::class.java)
+    context.appEntry<PlayerReceiverEntry>()
         .currentProfile()
         .openEntryOrNull<PlayerProfileEntry>()
         ?.let { ProfileCovers(it.profileId, it.entry.carCovers(), it.open, it::isOpen) }

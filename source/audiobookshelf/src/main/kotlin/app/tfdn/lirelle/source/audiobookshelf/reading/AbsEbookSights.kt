@@ -27,13 +27,13 @@ private val SightsSerializer = ListSerializer(StoredEbookSight.serializer())
  * in milliseconds since the epoch.
  */
 @Serializable
-internal data class StoredEbookSight(val itemId: String, val version: String, val since: Long, val wrote: Boolean)
+data class StoredEbookSight(val itemId: String, val version: String, val since: Long, val wrote: Boolean)
 
 /**
  * Where what the profile knows of its ebooks' places is kept between two openings of the profile, so that after the
  * process died a listening elsewhere still does not pass for a reading elsewhere. The oldest item first.
  */
-internal interface AbsEbookSightStore {
+interface AbsEbookSightStore {
     suspend fun read(): List<StoredEbookSight>
 
     suspend fun write(sights: List<StoredEbookSight>)

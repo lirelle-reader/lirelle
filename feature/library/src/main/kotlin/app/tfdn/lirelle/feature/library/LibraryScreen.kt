@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.ids.AuthorId
@@ -38,6 +37,7 @@ import app.tfdn.lirelle.feature.library.books.BookListScope
 import app.tfdn.lirelle.feature.library.books.BookListScreen
 import app.tfdn.lirelle.feature.library.series.SeriesTab
 import app.tfdn.lirelle.feature.library.shelves.ShelvesTab
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -53,7 +53,7 @@ fun LibraryRoute(
     onOpenShelf: (Shelf) -> Unit,
     modifier: Modifier = Modifier,
     titleAction: @Composable () -> Unit = {},
-    viewModel: LibraryViewModel = hiltViewModel(),
+    viewModel: LibraryViewModel = metroViewModel(),
 ) {
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
     // The libraries of the server may have changed while the Library was not looked at.

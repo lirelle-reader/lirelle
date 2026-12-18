@@ -6,8 +6,11 @@ import app.tfdn.lirelle.core.downloads.DownloadRemovals
 import app.tfdn.lirelle.core.downloads.Downloads
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadSettingsStore
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,7 +40,8 @@ data class DownloadsSettingsState(
 /**
  * @param freeBytes the room left where the downloads go, asked on [io] each time what is kept changes.
  */
-@HiltViewModel
+@ViewModelKey(DownloadsSettingsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
 class DownloadsSettingsViewModel internal constructor(
     downloads: Downloads,
     private val removals: DownloadRemovals,

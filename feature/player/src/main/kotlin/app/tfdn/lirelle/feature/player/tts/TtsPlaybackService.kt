@@ -18,12 +18,12 @@ import android.os.IBinder
 import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
 import androidx.media3.common.util.UnstableApi
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.openEntryOrNull
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import app.tfdn.lirelle.feature.player.di.PlayerReceiverEntry
 import app.tfdn.lirelle.feature.player.service.sessionCovers
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -128,7 +128,7 @@ class TtsPlaybackService : Service() {
         artworkBitmap = null
         if (url.isNullOrBlank()) return
         val entry = runCatching {
-            EntryPointAccessors.fromApplication(applicationContext, PlayerReceiverEntry::class.java)
+            appEntry<PlayerReceiverEntry>()
                 .currentProfile()
                 .openEntryOrNull<PlayerProfileEntry>()
                 ?.entry
@@ -149,7 +149,7 @@ class TtsPlaybackService : Service() {
     }
 
     private fun currentController(): TtsController? = runCatching {
-        EntryPointAccessors.fromApplication(applicationContext, PlayerReceiverEntry::class.java)
+        appEntry<PlayerReceiverEntry>()
             .currentProfile()
             .openEntryOrNull<PlayerProfileEntry>()
             ?.entry

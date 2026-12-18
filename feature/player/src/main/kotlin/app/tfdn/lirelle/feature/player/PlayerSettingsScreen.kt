@@ -44,10 +44,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.audio.settings.PlayerSettings
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** The intervals offered for the skip buttons, in seconds. */
 private val SkipChoices = listOf(5, 10, 15, 30, 45, 60)
@@ -69,7 +69,7 @@ internal fun skipChoiceTag(group: String, seconds: Int) = "player-settings-$grou
  */
 @Composable
 fun PlayerSettingsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
-    PlayerSettingsScreen(viewModel = hiltViewModel<PlayerSettingsViewModel>(), onBack = onBack, modifier = modifier)
+    PlayerSettingsScreen(viewModel = metroViewModel<PlayerSettingsViewModel>(), onBack = onBack, modifier = modifier)
 }
 
 /**

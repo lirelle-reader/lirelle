@@ -9,8 +9,7 @@ import app.tfdn.lirelle.core.network.SessionAuthorizer
 import app.tfdn.lirelle.core.network.di.AuthenticatedKtorClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.komga.downloads.KomgaDownloadLocations
@@ -22,9 +21,10 @@ import app.tfdn.lirelle.source.komga.network.KomgaAccountRepository
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaFilePatience
 import app.tfdn.lirelle.source.komga.network.KomgaKeyAuthorizer
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import okhttp3.Interceptor
 
@@ -34,25 +34,25 @@ import okhttp3.Interceptor
  * (nowhere), where its kept files are fetched (pages only until 3c), and which of its requests are long transfers
  * (none yet). Its comics' pages and reading are [KomgaReadingModule]'s.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object KomgaNetworkProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object KomgaNetworkProfileModule {
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun authorizer(session: ProfileSession): SessionAuthorizer = KomgaKeyAuthorizer(session)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun accountApi(@AuthenticatedKtorClient client: HttpClient): KomgaAccountApi = KomgaAccountApi(client)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun libraryApi(@AuthenticatedKtorClient client: HttpClient): KomgaLibraryApi = KomgaLibraryApi(client)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Komga)
     fun accountRepository(session: ProfileSession, api: KomgaAccountApi): AccountRepository =
         KomgaAccountRepository(session, api, KomgaErrors())
@@ -62,7 +62,7 @@ internal object KomgaNetworkProfileModule {
     fun accountPictures(): AccountPictures = KomgaAccountPictures
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @LongTransferOf(ServerKind.Komga)
     fun longTransfer(): Interceptor = KomgaFilePatience()
 

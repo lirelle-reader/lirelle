@@ -20,6 +20,8 @@ import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.library.model.StoryGuide
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.isNoNetwork
 import app.tfdn.lirelle.core.ui.toLoadable
@@ -29,10 +31,12 @@ import app.tfdn.lirelle.feature.book.download.KeptPages
 import app.tfdn.lirelle.feature.book.download.offlineListening
 import app.tfdn.lirelle.feature.book.download.offlineReading
 import app.tfdn.lirelle.feature.book.download.ownReadingAsRecentAs
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -104,8 +108,8 @@ private fun BookUiState.canRateNow(ratingsSupported: Boolean): Boolean {
     return !offline && ratingsSupported && detail.canRate
 }
 
-@HiltViewModel(assistedFactory = BookViewModel.Factory::class)
-class BookViewModel @AssistedInject constructor(
+@AssistedInject
+class BookViewModel(
     @Assisted bookIdText: String,
     private val repository: LibraryRepository,
     private val audio: AudioRepository,
@@ -120,7 +124,9 @@ class BookViewModel @AssistedInject constructor(
 
     /** The factory takes the id's text: an assisted parameter cannot be a value class. */
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(bookIdText: String): BookViewModel
     }
 

@@ -38,7 +38,7 @@ internal const val ProviderSignInPage = "oidc/login"
  * come with their status ([HttpResponse]), which says as much as their body; the two public ones are streamed so
  * whoever asks reads within a bound.
  */
-internal class KavitaPublicApi(private val client: HttpClient) {
+class KavitaPublicApi(private val client: HttpClient) {
 
     /**
      * Public: the plain text `Ok`. Streamed so whoever asks reads as much as an honest answer is long ([textUpTo]),
@@ -61,7 +61,7 @@ internal class KavitaPublicApi(private val client: HttpClient) {
      * Opens a session with a password: the account, with the session's tokens. The password is in the body: the
      * sign-in's client sends it to no other server ([kavitaSignInClient]).
      */
-    suspend fun login(serverUrl: String, request: LoginRequest): HttpResponse =
+    internal suspend fun login(serverUrl: String, request: LoginRequest): HttpResponse =
         client.post(kavitaUrl(serverUrl, "api", "Account", "login")) {
             contentType(ContentType.Application.Json)
             setBody(request)
@@ -75,7 +75,7 @@ internal class KavitaPublicApi(private val client: HttpClient) {
         }
 
     /** Makes a key with a session: a password's, in [authorization], or a provider's, in its [cookie]. */
-    suspend fun createKey(
+    internal suspend fun createKey(
         serverUrl: String,
         authorization: String?,
         cookie: String?,
@@ -102,7 +102,7 @@ internal class KavitaPublicApi(private val client: HttpClient) {
 }
 
 /** What a Kavita profile asks of its server about its own account, with its key (the authenticated client's). */
-internal class KavitaAccountApi(private val client: HttpClient) {
-    suspend fun account(serverUrl: String): KavitaUserDto =
+class KavitaAccountApi(private val client: HttpClient) {
+    internal suspend fun account(serverUrl: String): KavitaUserDto =
         client.get(kavitaUrl(serverUrl, "api", "Account")).bodyOrThrow()
 }

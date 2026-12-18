@@ -15,9 +15,12 @@ import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.SeriesBooks
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.Loadable
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -89,8 +92,10 @@ private data class SeriesLocal(
 )
 
 /** The download of a whole series from its page: the button, its line and the sheet. */
-@HiltViewModel
-class SeriesDownloadViewModel @Inject constructor(
+@Inject
+@ViewModelKey(SeriesDownloadViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class SeriesDownloadViewModel(
     private val repository: LibraryRepository,
     private val downloads: Downloads,
     private val surroundings: DownloadSurroundings,

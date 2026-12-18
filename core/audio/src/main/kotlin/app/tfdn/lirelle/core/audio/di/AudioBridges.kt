@@ -6,18 +6,16 @@ import app.tfdn.lirelle.core.audio.narration.ReadAlongMapStore
 import app.tfdn.lirelle.core.audio.position.ListeningSessionQueue
 import app.tfdn.lirelle.core.audio.position.PlaybackOutbox
 import app.tfdn.lirelle.core.audio.position.PlaybackStore
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.entry
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 
-/** The listening of the open profile, for what Hilt cannot inject it into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** The listening of the open profile, for what Metro cannot inject it into directly. */
+@ContributesTo(ProfileScope::class)
 interface AudioProfileEntry {
     fun audioPlaybackStore(): PlaybackStore
 
@@ -38,9 +36,9 @@ interface AudioProfileEntry {
  *
  * The playback service has no such bridge: it takes everything it is made of from one open profile, at once.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object AudioBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object AudioBridges {
 
     @Provides
     fun playbackStore(current: CurrentProfile): PlaybackStore = current.entry<AudioProfileEntry>().audioPlaybackStore()

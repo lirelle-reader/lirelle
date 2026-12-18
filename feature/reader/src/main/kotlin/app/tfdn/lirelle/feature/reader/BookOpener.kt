@@ -20,9 +20,9 @@ import app.tfdn.lirelle.core.reader.cache.CacheState
 import app.tfdn.lirelle.core.reader.cache.CachedBookKey
 import app.tfdn.lirelle.core.reader.cache.ReaderCache
 import app.tfdn.lirelle.feature.reader.web.MinimumWebViewMajorVersion
+import dev.zacsweers.metro.Inject
 import java.io.File
 import java.io.IOException
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow

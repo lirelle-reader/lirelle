@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.core.testing.save
@@ -21,7 +22,6 @@ import app.tfdn.lirelle.feature.player.service.PlayerNotification
 import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import dagger.hilt.android.EntryPointAccessors
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -50,7 +50,7 @@ class PlaybackServiceProfileTest {
     val keystore = FakeAndroidKeystore()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val device by lazy { EntryPointAccessors.fromApplication(context, AccountDataOnDevice::class.java) }
+    private val device by lazy { context.appEntry<AccountDataOnDevice>() }
     private val made = mutableListOf<ServiceController<PlaybackService>>()
 
     /** The start the media button receiver makes for a headset's play button: it owes the foreground. */

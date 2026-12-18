@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
@@ -45,6 +44,7 @@ import app.tfdn.lirelle.core.ui.FailedState
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadingTag
 import app.tfdn.lirelle.core.ui.OnShown
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 internal const val SearchFieldTag = "search-field"
 
@@ -94,7 +94,7 @@ private fun SearchActions.recording(onResultOpened: () -> Unit): SearchActions {
 
 /** The Search destination. */
 @Composable
-fun SearchRoute(actions: SearchActions, modifier: Modifier = Modifier, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchRoute(actions: SearchActions, modifier: Modifier = Modifier, viewModel: SearchViewModel = metroViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     OnShown(viewModel::onShown)
     SearchContent(

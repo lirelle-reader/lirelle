@@ -12,7 +12,7 @@ import app.tfdn.lirelle.feature.player.controller.NarrationFailure
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import app.tfdn.lirelle.feature.player.narration.NarrationActions
 import app.tfdn.lirelle.feature.player.service.NarrationStart
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 

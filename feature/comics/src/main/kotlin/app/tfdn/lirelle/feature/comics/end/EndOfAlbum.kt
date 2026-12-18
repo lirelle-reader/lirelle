@@ -14,7 +14,7 @@ import app.tfdn.lirelle.feature.comics.ComicCore
 import app.tfdn.lirelle.feature.comics.ComicEndActions
 import app.tfdn.lirelle.feature.comics.ComicEndPanel
 import app.tfdn.lirelle.feature.comics.ComicReaderEvent
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 

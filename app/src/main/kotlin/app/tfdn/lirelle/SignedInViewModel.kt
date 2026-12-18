@@ -6,11 +6,14 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.library.offline.DownloadMark
 import app.tfdn.lirelle.core.library.offline.DownloadMarks
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.ProfileSignIn
 import app.tfdn.lirelle.core.ui.SignInNeeded
 import coil3.ImageLoader
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +28,8 @@ private const val MarksLingerMillis = 5_000L
  *
  * @property covers the loader of the profile's covers, with their cache.
  */
-@HiltViewModel
+@ViewModelKey(SignedInViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
 class SignedInViewModel @Inject constructor(
     downloadMarks: DownloadMarks,
     val covers: ImageLoader,

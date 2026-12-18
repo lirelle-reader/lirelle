@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
  *
  * @param unlessHeld runs its block unless the book is in use, and says whether it ran.
  */
-internal class FlaggedBooks(
+class FlaggedBooks internal constructor(
     private val registry: DownloadRegistry,
     private val disposal: Disposal,
     private val unlessHeld: (bookId: BookId, block: () -> Unit) -> Boolean,

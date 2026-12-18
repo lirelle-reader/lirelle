@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
@@ -46,6 +45,7 @@ import app.tfdn.lirelle.feature.library.R
 import app.tfdn.lirelle.feature.library.books.ChipRow
 import app.tfdn.lirelle.feature.library.books.SortChip
 import app.tfdn.lirelle.feature.library.books.TickedFilterChip
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 private val TileMinWidth = 150.dp
 
@@ -77,7 +77,7 @@ fun SeriesTab(
     onOpenSeries: (SeriesId) -> Unit,
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit = {},
-    viewModel: SeriesListViewModel = hiltViewModel(),
+    viewModel: SeriesListViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     SeriesTabContent(

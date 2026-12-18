@@ -8,15 +8,17 @@ import app.tfdn.lirelle.core.session.Credential
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.ServerKind
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.KeptPicture
 import app.tfdn.lirelle.core.session.profile.ProfileAvatars
 import app.tfdn.lirelle.core.ui.ProfileAvatarModel
 import app.tfdn.lirelle.core.ui.avatarModel
 import app.tfdn.lirelle.core.ui.nameRes
 import app.tfdn.lirelle.core.ui.profileLine
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,11 +103,13 @@ internal fun Profile.row(resources: Resources, picture: KeptPicture?, current: B
  * @param context the application's, for the two texts of a row that are not the account's: the name of the
  *   kind of server and the sign between it and the username, which no language changes.
  */
-@HiltViewModel
-class ProfilesSwitcherViewModel @Inject constructor(
+@Inject
+@ViewModelKey(ProfilesSwitcherViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class ProfilesSwitcherViewModel(
     private val store: ProfileStore,
     avatars: ProfileAvatars,
-    @ApplicationContext context: Context,
+    context: Context,
 ) : ViewModel() {
 
     private val resources = context.resources

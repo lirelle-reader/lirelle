@@ -10,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The real activity with the real Hilt graph, on a device that has never signed in. */
+/** The real activity with the real Metro graph, on a device that has never signed in. */
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
 
@@ -18,7 +18,7 @@ class MainActivityTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun `a first start shows the server screen with its Hilt view model`() {
+    fun `a first start shows the server screen with its Metro view model`() {
         val title = compose.activity.getString(LoginR.string.server_title)
 
         compose.waitUntil(timeoutMillis = 5_000) {

@@ -2,7 +2,7 @@ package app.tfdn.lirelle
 
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceStore
 import app.tfdn.lirelle.feature.settings.appearance.NightMode
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first

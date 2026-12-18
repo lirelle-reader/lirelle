@@ -17,8 +17,7 @@ import app.tfdn.lirelle.core.library.model.SearchKind
 import app.tfdn.lirelle.core.library.model.ShelfKind
 import app.tfdn.lirelle.core.library.model.StatusFilter
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.audiobookshelf.history.AbsHistory
 import app.tfdn.lirelle.source.audiobookshelf.library.AbsLibrary
@@ -34,9 +33,10 @@ import app.tfdn.lirelle.source.audiobookshelf.listening.AbsManifests
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookFileApi
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsEbookSightStore
 import app.tfdn.lirelle.source.audiobookshelf.reading.AbsReader
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
 /**
  * What Audiobookshelf can do, the same for every Audiobookshelf server (spec 2026-11-28-067, §9): it can be browsed.
@@ -81,13 +81,13 @@ private val AbsCapabilities = SourceCapabilities(
  * server; the marks stay empty (Audiobookshelf keeps none of an ebook), the read-along for good — and what it can do,
  * the same for every Audiobookshelf server. Made with the profile, and gone with it.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object AbsLibraryModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object AbsLibraryModule {
 
     /** The library, from the profile's way to its server, its progress and what it keeps ([AbsLibraryStateModule]). */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun library(
         server: AbsProfileServer,
@@ -101,7 +101,7 @@ internal object AbsLibraryModule {
      * of its ebooks' places and the ebooks' files on its client for long transfers.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun reader(
         server: AbsProfileServer,
@@ -111,7 +111,7 @@ internal object AbsLibraryModule {
     ): ReaderRepository = AbsReader(server, progress, sights, files)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun audio(
         server: AbsProfileServer,
@@ -121,7 +121,7 @@ internal object AbsLibraryModule {
     ): AudioRepository = AbsAudio(server, progress, manifests, device)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun audioBookmarks(
         server: AbsProfileServer,
@@ -129,17 +129,17 @@ internal object AbsLibraryModule {
     ): AudioBookmarkRepository = AbsBookmarks(server, manifests)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun marks(): MarksRepository = EmptyAbsMarks()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun readAlong(): ReadAlongRepository = EmptyAbsReadAlong()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
     fun history(server: AbsProfileServer, cache: ReadRecordCache): HistoryRepository = AbsHistory(server, cache)
 

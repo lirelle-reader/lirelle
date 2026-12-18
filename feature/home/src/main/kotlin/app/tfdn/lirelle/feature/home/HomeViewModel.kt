@@ -14,11 +14,14 @@ import app.tfdn.lirelle.core.library.model.HomeRow
 import app.tfdn.lirelle.core.library.model.HomeRowKind
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.ProfileSignIn
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.toLoadable
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.Job
@@ -64,8 +67,10 @@ data class HomeUiState(
 /** Each of these rows, loading. */
 private fun List<HomeRowKind>.loading(): Map<HomeRowKind, Loadable<HomeRow>> = associateWith { Loadable.Loading }
 
-@HiltViewModel
-class HomeViewModel @Inject constructor(
+@Inject
+@ViewModelKey(HomeViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class HomeViewModel(
     private val repository: LibraryRepository,
     audio: AudioRepository,
     clock: MonotonicClock,

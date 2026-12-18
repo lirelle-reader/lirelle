@@ -5,25 +5,25 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.downloads.job.DownloadsIntents
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.OidcRedirectRelay
 import app.tfdn.lirelle.core.session.profile.OpenProfiles
+import app.tfdn.lirelle.di.AppGraph
 import app.tfdn.lirelle.feature.player.service.PlayerSessionContract
 import app.tfdn.lirelle.navigation.DownloadsRequests
 import app.tfdn.lirelle.navigation.ReaderRequests
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var oidcRedirects: OidcRedirectRelay
+    private val appGraph: AppGraph get() = (application as LirelleApplication).appGraph
 
-    @Inject
-    lateinit var profiles: OpenProfiles
+    private val oidcRedirects: OidcRedirectRelay get() = appGraph.oidcRedirects
+
+    private val profiles: OpenProfiles get() = appGraph.openProfiles
 
     /**
      * The reader a narration's notification asked for, until the signed-in screens open it: only while the
@@ -43,7 +43,11 @@ class MainActivity : ComponentActivity() {
         // Only on a fresh start: after a configuration change the intent is the old one.
         if (savedInstanceState == null) deliver(intent)
         setContent {
-            LirelleTheme { LirelleApp(readerRequests, downloadsRequests) }
+            CompositionLocalProvider(
+                LocalMetroViewModelFactory provides (application as LirelleApplication).metroViewModelFactory,
+            ) {
+                LirelleTheme { LirelleApp(readerRequests, downloadsRequests) }
+            }
         }
     }
 

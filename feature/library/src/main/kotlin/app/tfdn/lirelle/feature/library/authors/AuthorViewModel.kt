@@ -10,12 +10,16 @@ import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.AuthorDetail
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.feature.library.series.DetailPreferencesKey
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,20 +35,19 @@ data class AuthorUiState(
     val presentation: Presentation = Presentation.Grid,
 )
 
-@HiltViewModel(assistedFactory = AuthorViewModel.Factory::class)
-class AuthorViewModel @AssistedInject constructor(
+@AssistedInject
+class AuthorViewModel(
     @Assisted authorIdText: String,
     private val repository: LibraryRepository,
     private val preferences: LibraryPreferences,
     capabilities: SourceCapabilities,
 ) : ViewModel() {
 
-    /**
-     * Given as its text: Hilt's generated factory is Java, which cannot pass a value class (the Kotlin name of a
-     * function taking one is mangled).
-     */
+    /** Given as its text rather than the [AuthorId] value class. */
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(authorIdText: String): AuthorViewModel
     }
 

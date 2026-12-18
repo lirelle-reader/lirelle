@@ -6,12 +6,12 @@ import app.tfdn.lirelle.core.downloads.engine.Downloader
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransfer
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import javax.inject.Qualifier
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import okhttp3.ConnectionPool
 import okhttp3.Interceptor
@@ -28,15 +28,15 @@ annotation class DownloadClient
 /** What works in the places of the updates, beside the kept files, and not in the kept places. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class BesideKept
+annotation class BesideKept
 
 /** What fetches a profile's files: with its client, into its folders. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object DownloadsEngineModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object DownloadsEngineModule {
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @DownloadClient
     fun downloadClient(
         @AuthenticatedClient client: OkHttpClient,
@@ -50,7 +50,7 @@ internal object DownloadsEngineModule {
 
     /** Where each kept file is served, and what a refusal of the server is, come from the profile's source. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun downloader(
         @DownloadClient client: OkHttpClient,
         files: DownloadFiles,
@@ -60,7 +60,7 @@ internal object DownloadsEngineModule {
 
     /** The same downloader with another target: the files of an update never go over the kept ones. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @BesideKept
     fun updateDownloader(
         @DownloadClient client: OkHttpClient,

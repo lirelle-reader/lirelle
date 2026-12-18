@@ -2,12 +2,15 @@ package app.tfdn.lirelle.feature.login
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.network.OidcRedirectRelay
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * The OIDC redirects that reach the signed-in app while it shows no sign-in screen, and the sign-in those
@@ -23,8 +26,10 @@ import javax.inject.Inject
  *
  * About no profile: it holds the device's sign-in and nothing of the open profile.
  */
-@HiltViewModel
-class StrayRedirectsViewModel @Inject constructor(
+@Inject
+@ViewModelKey(StrayRedirectsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class StrayRedirectsViewModel(
     private val auth: AuthRepository,
     private val redirects: OidcRedirectRelay,
 ) : ViewModel() {
@@ -60,6 +65,6 @@ class StrayRedirectsViewModel @Inject constructor(
  * @param signInShown whether the sign-in screens are shown over the profile now.
  */
 @Composable
-fun RedirectsOutsideSignIn(signInShown: Boolean, viewModel: StrayRedirectsViewModel = hiltViewModel()) {
+fun RedirectsOutsideSignIn(signInShown: Boolean, viewModel: StrayRedirectsViewModel = metroViewModel()) {
     LaunchedEffect(viewModel, signInShown) { viewModel.follow(signInShown) }
 }

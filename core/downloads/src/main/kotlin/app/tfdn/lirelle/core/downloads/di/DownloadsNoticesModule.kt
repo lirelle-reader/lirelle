@@ -5,23 +5,22 @@ import app.tfdn.lirelle.core.downloads.job.DownloadNotifications
 import app.tfdn.lirelle.core.downloads.job.DownloadsIntents
 import app.tfdn.lirelle.core.downloads.job.QueueNotices
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.multibindings.IntoSet
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
 
 /** What a profile's downloads say in notifications: each one is of that profile, and goes with it. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object DownloadsNoticesModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object DownloadsNoticesModule {
 
     /** Made with the profile's id: the buttons of its notifications say whose they are. */
     @Provides
     fun downloadNotifications(
-        @ApplicationContext context: Context,
+        context: Context,
         session: ProfileSession,
         intents: DownloadsIntents,
     ): DownloadNotifications = DownloadNotifications(context, session.profileId, intents)

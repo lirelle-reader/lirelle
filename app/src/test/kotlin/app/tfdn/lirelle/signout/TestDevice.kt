@@ -7,12 +7,12 @@ import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.SignOutReason
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.core.testing.save
 import app.tfdn.lirelle.di.AccountDataOnDevice
 import app.tfdn.lirelle.until
-import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import kotlin.time.Instant
 
@@ -36,9 +36,7 @@ internal suspend fun SessionStore.clearCurrent(reason: SignOutReason) {
  */
 internal class TestDevice(private val context: Context) : ProfileView {
 
-    val data: AccountDataOnDevice by lazy {
-        EntryPointAccessors.fromApplication(context, AccountDataOnDevice::class.java)
-    }
+    val data: AccountDataOnDevice by lazy { context.appEntry<AccountDataOnDevice>() }
 
     private val roots = listOf(File(context.filesDir, "profiles"), File(context.cacheDir, "profiles"))
 

@@ -1,8 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
+    alias(libs.plugins.metro)
 }
 
 android {
@@ -44,11 +43,10 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.metrox.viewmodel)
+    implementation(libs.metrox.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.aboutlibraries.core)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
 
     // Truth, Turbine and the coroutines' test tools come with it.
     testImplementation(project(":core:testing"))

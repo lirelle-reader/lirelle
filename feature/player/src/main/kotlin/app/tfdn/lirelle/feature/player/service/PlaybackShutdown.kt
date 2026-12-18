@@ -1,7 +1,8 @@
 package app.tfdn.lirelle.feature.player.service
 
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * It also knows whether a service of its profile still has a player ([reading]): its own profile's, not
  * "whether the service runs" for the whole process, which the next profile's service would answer too.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class PlaybackShutdown @Inject constructor() {
     private val lock = Any()
     private var stop: (suspend () -> Unit)? = null

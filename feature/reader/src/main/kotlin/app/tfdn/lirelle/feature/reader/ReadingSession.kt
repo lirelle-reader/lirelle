@@ -10,8 +10,8 @@ import app.tfdn.lirelle.core.reader.sync.PositionSyncFactory
 import app.tfdn.lirelle.core.reader.sync.RestoredPosition
 import app.tfdn.lirelle.core.reader.sync.SessionClock
 import app.tfdn.lirelle.core.reader.sync.SessionClockFactory
-import javax.inject.Inject
-import javax.inject.Qualifier
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Qualifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex

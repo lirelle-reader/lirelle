@@ -10,7 +10,7 @@ import io.ktor.client.statement.HttpResponse
  * own, the profile's with Audiobookshelf's patience for long transfers: a whole ebook can take longer to come than
  * an ordinary answer is waited for. Exists from 2.26.
  */
-internal class AbsEbookFileApi(private val client: HttpClient) {
+class AbsEbookFileApi(private val client: HttpClient) {
 
     /**
      * The item's primary ebook, whole, as it comes: nothing is held in memory. 404 for an item without one, 403 for

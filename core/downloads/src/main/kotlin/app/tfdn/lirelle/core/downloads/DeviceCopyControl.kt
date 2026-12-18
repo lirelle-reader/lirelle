@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.downloads
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.downloads.model.deviceCopy
 import app.tfdn.lirelle.core.ids.BookId
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +27,8 @@ interface DeviceCopyActions {
 }
 
 /** What a [DeviceCopyControl] works with, from the app's graph. */
-class DeviceCopySources @Inject constructor(val downloads: Downloads, val deletions: ClosingDeletions)
+@Inject
+class DeviceCopySources(val downloads: Downloads, val deletions: ClosingDeletions)
 
 /**
  * The row of the end panels, for the book a reader or the player shows: what the device keeps of it ([copy]),

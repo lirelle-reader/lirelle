@@ -7,19 +7,19 @@ import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.reader.sync.NarrationStore
 import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
-@Module
-@InstallIn(ProfileComponent::class)
-internal object NarrationPositionsModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object NarrationPositionsModule {
 
     /** One for the profile: the service tells it, the reader follows it, and both are that profile's. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun narrationCursor(): NarrationCursor = DefaultNarrationCursor()
 
     /** One per player: it remembers when it last sent. It writes where the reading of the same book is kept. */

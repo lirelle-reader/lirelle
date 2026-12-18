@@ -6,8 +6,11 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.network.ServerAddress
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,8 +38,10 @@ data class ServerUiState(
  * was checked. About no profile: it is the same whether nobody is signed in or a profile is added over the
  * current one, which it never looks at.
  */
-@HiltViewModel
-class ServerViewModel @Inject constructor(
+@Inject
+@ViewModelKey(ServerViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class ServerViewModel(
     private val auth: AuthRepository,
 ) : ViewModel() {
 

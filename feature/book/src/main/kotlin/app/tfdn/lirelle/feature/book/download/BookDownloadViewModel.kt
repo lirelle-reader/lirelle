@@ -14,10 +14,14 @@ import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookReading
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,8 +71,8 @@ private data class Local(
 )
 
 /** The downloads of the book of a page: its tile, the line under it and the formats sheet. */
-@HiltViewModel(assistedFactory = BookDownloadViewModel.Factory::class)
-class BookDownloadViewModel @AssistedInject constructor(
+@AssistedInject
+class BookDownloadViewModel(
     @Assisted bookIdText: String,
     private val downloads: Downloads,
     private val removals: DownloadRemovals,
@@ -79,7 +83,9 @@ class BookDownloadViewModel @AssistedInject constructor(
 
     /** The factory takes the id's text: an assisted parameter cannot be a value class. */
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         fun create(bookIdText: String): BookDownloadViewModel
     }
 

@@ -4,20 +4,18 @@ import android.content.Context
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.core.ui.newCoverImageLoader
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ViewModelComponent
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.multibindings.IntoSet
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import java.io.File
 import okhttp3.OkHttpClient
 
@@ -27,18 +25,18 @@ import okhttp3.OkHttpClient
  */
 internal const val CoversFolder = "covers"
 
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ImageModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ImageModule {
     /**
      * One loader for the profile: covers go through the authenticated client and share one disk cache, in
      * the profile's own folder. The covers one account saw are never another's, which may not be allowed
      * those books: neither on the disk nor in memory.
      */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun coverImageLoader(
-        @ApplicationContext context: Context,
+        context: Context,
         @AuthenticatedClient client: OkHttpClient,
         folders: ProfileFolders,
     ): ImageLoader = newCoverImageLoader(context, client, File(folders.cache.toFile(), CoversFolder))
@@ -63,20 +61,19 @@ internal object ImageModule {
     }
 }
 
-/** The app's own objects of the open profile, for what Hilt cannot inject them into. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+/** The app's own objects of the open profile, for what Metro cannot inject them into directly. */
+@ContributesTo(ProfileScope::class)
 interface AppProfileEntry {
     fun coverImageLoader(): ImageLoader
 }
 
 /**
- * Gives the view models of the signed-in level the app's objects of the open profile. Unscoped, and in no
- * component that outlives a profile: each view model gets those of the profile open when it is made.
+ * Gives the view models of the signed-in level the app's objects of the open profile. Unscoped, so each view model
+ * gets those of the profile open when it is made.
  */
-@Module
-@InstallIn(ViewModelComponent::class)
-internal object AppBridges {
+@BindingContainer
+@ContributesTo(ViewModelScope::class)
+object AppBridges {
 
     @Provides
     fun covers(current: CurrentProfile): ImageLoader = current.entry<AppProfileEntry>().coverImageLoader()

@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
+    alias(libs.plugins.metro)
 }
 
 android {
@@ -26,8 +25,6 @@ dependencies {
     api(libs.kotlinx.datetime)
     implementation(project(":core:session"))
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
 
     testImplementation(project(":core:testing"))
 }

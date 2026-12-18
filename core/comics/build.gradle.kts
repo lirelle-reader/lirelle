@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
+    alias(libs.plugins.metro)
 }
 
 android {
@@ -37,8 +36,6 @@ dependencies {
     // A PDF is fetched whole into the reader's cache of whole files.
     implementation(project(":core:reader"))
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
 
     testImplementation(project(":core:testing"))
     // A page's size is read by the platform's own image decoder.

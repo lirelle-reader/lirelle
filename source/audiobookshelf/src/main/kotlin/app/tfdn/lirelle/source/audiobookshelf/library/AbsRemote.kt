@@ -29,7 +29,7 @@ internal class AbsRemote(val api: AbsLibraryApi, val books: AbsBooks) {
  * session that ended, what the account may not see (403) or what is not there (404) is not found, and what the
  * server says of a failure is never read.
  */
-internal class AbsProfileServer(
+class AbsProfileServer internal constructor(
     private val session: ProfileSession,
     private val apis: AbsLibraryClient,
     private val errors: AbsErrors,
@@ -39,27 +39,27 @@ internal class AbsProfileServer(
     fun serverUrl(): String = session.session.value.serverUrl
 
     /** The profile's server as it is now. */
-    fun remote(): AbsRemote {
+    internal fun remote(): AbsRemote {
         val serverUrl = serverUrl()
         return AbsRemote(apis.forServer(serverUrl), AbsBooks(serverUrl))
     }
 
     /** What [block] answers, or the error it met. */
-    suspend fun <T> call(block: suspend (AbsRemote) -> T): ApiResult<T> =
+    internal suspend fun <T> call(block: suspend (AbsRemote) -> T): ApiResult<T> =
         errors.call(AbsCall.Authenticated) { block(remote()) }
 
     /**
      * What [block] answers for a list the paging loads, which knows no HTTP: what the server refused comes out as
      * its error.
      */
-    suspend fun <T> loaded(block: suspend (AbsRemote) -> T): T = try {
+    internal suspend fun <T> loaded(block: suspend (AbsRemote) -> T): T = try {
         block(remote())
     } catch (exception: AbsHttpException) {
         throw ApiErrorException(errors.map(exception, AbsCall.Authenticated))
     }
 
     /** What [block] answers; null when it fails, for what a page can show without. */
-    suspend fun <T> orNull(block: suspend (AbsRemote) -> T): T? = (call(block) as? ApiResult.Success)?.value
+    internal suspend fun <T> orNull(block: suspend (AbsRemote) -> T): T? = (call(block) as? ApiResult.Success)?.value
 
     /** The error to show for a list that failed to load. */
     fun errorOf(throwable: Throwable): ApiError = errors.map(throwable, AbsCall.Authenticated)

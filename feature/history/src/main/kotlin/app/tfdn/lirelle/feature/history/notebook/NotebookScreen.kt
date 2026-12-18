@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +54,7 @@ import app.tfdn.lirelle.core.library.model.NotebookBookLabel
 import app.tfdn.lirelle.core.library.model.NotebookEntryKind
 import app.tfdn.lirelle.core.library.model.NotebookSort
 import app.tfdn.lirelle.feature.history.R
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 internal const val NotebookScreenTag = "notebook-screen"
 
@@ -85,12 +85,12 @@ data class NotebookScreenActions(
     val onSaveColorNames: (Map<String, String>) -> Unit = {},
 )
 
-/** Hilt-backed route for the library-wide Notebook screen. */
+/** Route for the library-wide Notebook screen. */
 @Composable
 fun NotebookRoute(
     onBack: () -> Unit,
     onOpenBook: (BookId) -> Unit,
-    viewModel: NotebookViewModel = hiltViewModel(),
+    viewModel: NotebookViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()

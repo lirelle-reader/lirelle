@@ -21,12 +21,13 @@ import app.tfdn.lirelle.core.reader.sync.NarrationStore
 import app.tfdn.lirelle.core.reader.sync.Outbox
 import app.tfdn.lirelle.core.reader.sync.PositionStore
 import app.tfdn.lirelle.core.reader.sync.ownPosition
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlin.time.Instant
 import okio.IOException
 
 /** Where the device keeps the positions it knows, and those it still has to send. */
-data class DevicePlaces @Inject constructor(
+@Inject
+data class DevicePlaces(
     val positions: PositionStore,
     val outbox: Outbox,
     val narrations: NarrationStore,
@@ -41,7 +42,8 @@ data class DevicePlaces @Inject constructor(
  * The positions are the server's own: they are put where the device keeps its last known ones, and nothing is
  * queued to be sent. A position of this device that is as recent or newer, kept or still to send, stays.
  */
-class KeptPositions @Inject constructor(
+@Inject
+class KeptPositions(
     private val registry: DownloadRegistry,
     private val reader: ReaderRepository,
     private val audio: AudioRepository,

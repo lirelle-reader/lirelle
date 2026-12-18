@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tfdn.lirelle.LirelleApplication
 import app.tfdn.lirelle.MainActivity
 import app.tfdn.lirelle.R
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
@@ -17,6 +18,7 @@ import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.UserProfile
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.testing.bookOrbitSession
 import app.tfdn.lirelle.core.testing.save
 import app.tfdn.lirelle.di.AccountDataOnDevice
@@ -27,7 +29,7 @@ import app.tfdn.lirelle.shell.stubLibrary
 import app.tfdn.lirelle.shell.stubSearch
 import app.tfdn.lirelle.signout.FakeAndroidKeystore
 import app.tfdn.lirelle.until
-import dagger.hilt.android.EntryPointAccessors
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -48,7 +50,7 @@ private const val FoliateRowTag = "licence-row-bundled:foliate-js"
 private const val LoadMs = 5_000L
 
 /**
- * The settings and About under More, with the real pages and the real Hilt graph, in the shell: the activity is
+ * The settings and About under More, with the real pages and the real Metro graph, in the shell: the activity is
  * the app's own, for its view models, and the shell takes the place of what it showed.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -68,7 +70,7 @@ class SettingsNavigationTest {
      * must be one, opened as a sign-in opens it.
      */
     private fun signIn() = runBlocking {
-        val device = EntryPointAccessors.fromApplication(compose.activity.application, AccountDataOnDevice::class.java)
+        val device = compose.activity.application.appEntry<AccountDataOnDevice>()
         val tokens = Tokens("access", Instant.DISTANT_FUTURE, "refresh", Instant.DISTANT_FUTURE)
         val user = UserProfile("1", "reader", "Ann Reader", email = null)
         device.sessions().save(bookOrbitSession("https://books.example", sessionId = 1, tokens = tokens, user = user))
@@ -78,11 +80,15 @@ class SettingsNavigationTest {
     private fun show(width: WindowWidthClass = WindowWidthClass.Compact) {
         signIn()
         val modes = BookModes(onRead = {}, onListen = { _, _ -> }, onReadComic = {})
+        val viewModelFactory = (compose.activity.application as LirelleApplication).metroViewModelFactory
         // Through the activity, not the rule: the rule refuses an activity that has set its content already.
         compose.runOnUiThread {
             compose.activity.setContent {
-                LirelleTheme {
-                    CompositionLocalProvider(LocalWindowWidthClass provides width) {
+                CompositionLocalProvider(
+                    LocalMetroViewModelFactory provides viewModelFactory,
+                    LocalWindowWidthClass provides width,
+                ) {
+                    LirelleTheme {
                         Shell(
                             account = {},
                             home = { stubHome(it) },

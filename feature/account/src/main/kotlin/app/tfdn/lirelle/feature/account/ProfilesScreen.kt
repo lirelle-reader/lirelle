@@ -29,11 +29,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.feature.account.switcher.ProfileRow
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** The column of the current profile, and the one of the other profiles, wherever they are placed. */
 const val CurrentProfileColumnTag = "profiles-current-column"
@@ -80,8 +80,8 @@ fun ProfilesRoute(
     onBack: () -> Unit,
     onAddProfile: () -> Unit,
     onSignInAgain: (profileId: String) -> Unit,
-    account: AccountViewModel = hiltViewModel(),
-    profiles: ProfilesPageViewModel = hiltViewModel(),
+    account: AccountViewModel = metroViewModel(),
+    profiles: ProfilesPageViewModel = metroViewModel(),
 ) {
     val state by profiles.state.collectAsStateWithLifecycle()
     val details by account.state.collectAsStateWithLifecycle()

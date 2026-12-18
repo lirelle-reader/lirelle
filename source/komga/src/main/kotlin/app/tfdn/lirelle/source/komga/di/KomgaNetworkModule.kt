@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.komga.network.KomgaErrors
 import app.tfdn.lirelle.source.komga.network.KomgaJson
@@ -16,12 +17,11 @@ import app.tfdn.lirelle.source.komga.network.KomgaRevocation
 import app.tfdn.lirelle.source.komga.network.KomgaSignIn
 import app.tfdn.lirelle.source.komga.network.komgaProbeClient
 import app.tfdn.lirelle.source.komga.network.komgaSignInClient
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import java.util.concurrent.TimeUnit
-import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 
@@ -35,13 +35,13 @@ private const val ProbeCallTimeoutSeconds = 5L
  * What reaches a Komga server before anyone is signed in: telling its servers from others, and signing in to them
  * — there is no profile yet. The app sends there what is Komga's.
  */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object KomgaNetworkModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object KomgaNetworkModule {
 
     /** How Komga's answers are read, for every API of the source. */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.Komga)
     fun json(): Json = KomgaJson
 
@@ -50,7 +50,7 @@ internal object KomgaNetworkModule {
      * a redirect to another.
      */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun publicApi(
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.Komga) json: Json,
@@ -59,7 +59,7 @@ internal object KomgaNetworkModule {
     )
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.Komga)
     fun probe(@PublicClient client: OkHttpClient, @SourceOf(ServerKind.Komga) json: Json): ServerProbe {
         val brief = client.newBuilder().callTimeout(ProbeCallTimeoutSeconds, TimeUnit.SECONDS).build()
@@ -68,7 +68,7 @@ internal object KomgaNetworkModule {
 
     /** Signing in, and revoking the keys the app lets go of, soon given up when the server does not answer. */
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @SourceOf(ServerKind.Komga)
     fun signIn(
         store: SessionStore,

@@ -19,20 +19,20 @@ import io.ktor.http.contentType
  * Kavita's routes of reading, relative to the server's address. Saving a progress answers [HttpResponse]:
  * Kavita answers 200 with a bare `true` or with nothing, depending on its version, and neither is read.
  */
-internal class KavitaReadingApi(private val client: HttpClient) {
+class KavitaReadingApi(private val client: HttpClient) {
 
-    suspend fun progress(serverUrl: String, chapterId: Int): ProgressDto =
+    internal suspend fun progress(serverUrl: String, chapterId: Int): ProgressDto =
         client.get(kavitaUrl(serverUrl, "api", "Reader", "get-progress")) {
             parameter("chapterId", chapterId)
         }.bodyOrThrow()
 
-    suspend fun saveProgress(serverUrl: String, progress: ProgressWriteDto): HttpResponse =
+    internal suspend fun saveProgress(serverUrl: String, progress: ProgressWriteDto): HttpResponse =
         client.post(kavitaUrl(serverUrl, "api", "Reader", "progress")) {
             contentType(ContentType.Application.Json)
             setBody(progress)
         }
 
-    suspend fun chapterInfo(serverUrl: String, chapterId: Int): ChapterInfoDto =
+    internal suspend fun chapterInfo(serverUrl: String, chapterId: Int): ChapterInfoDto =
         client.get(kavitaUrl(serverUrl, "api", "Reader", "chapter-info")) {
             parameter("chapterId", chapterId)
         }.bodyOrThrow()
@@ -72,7 +72,7 @@ internal class KavitaReadingApi(private val client: HttpClient) {
         }.execute(block)
     }
 
-    suspend fun history(
+    internal suspend fun history(
         serverUrl: String,
         libraries: List<Int>,
         zone: String,

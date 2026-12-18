@@ -2,16 +2,16 @@ package app.tfdn.lirelle.core.comics.di
 
 import app.tfdn.lirelle.core.comics.ComicsFiles
 import app.tfdn.lirelle.core.comics.store.ComicStore
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import dagger.multibindings.IntoSet
-import javax.inject.Qualifier
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 import okio.Path
 
 private const val StoreLimitBytes = 500L * 1024 * 1024
@@ -19,17 +19,17 @@ private const val StoreLimitBytes = 500L * 1024 * 1024
 /** Where the pages seen by one profile are kept. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class ComicsDirectory
+annotation class ComicsDirectory
 
 /** What the pages seen may take on the device, in bytes. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class ComicsLimit
+annotation class ComicsLimit
 
 /** What the pages seen are bound by on the device, whoever is signed in. */
-@Module
-@InstallIn(SingletonComponent::class)
-internal object ComicsDeviceModule {
+@BindingContainer
+@ContributesTo(AppScope::class)
+object ComicsDeviceModule {
 
     /** For each profile: the bound is not shared between them. */
     @Provides
@@ -38,9 +38,9 @@ internal object ComicsDeviceModule {
 }
 
 /** The pages seen by one profile. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object ComicStoreProfileModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object ComicStoreProfileModule {
 
     /**
      * In the profile's cache folder: the system may empty it when the device runs out of room, and it goes
@@ -51,7 +51,7 @@ internal object ComicStoreProfileModule {
     fun directory(folders: ProfileFolders): Path = folders.cache / ComicsFiles.Pages
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun store(@ComicsDirectory directory: Path, @ComicsLimit limitBytes: Long): ComicStore =
         ComicStore(directory, limitBytes)
 

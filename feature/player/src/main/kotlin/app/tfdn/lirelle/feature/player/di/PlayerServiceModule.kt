@@ -7,10 +7,9 @@ import app.tfdn.lirelle.core.audio.cache.AudioCache
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransfer
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
 import app.tfdn.lirelle.core.session.profile.ProfileFolders
 import app.tfdn.lirelle.core.session.profile.ProfileLife
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.car.CarPlaces
 import app.tfdn.lirelle.feature.player.car.StoredCarPlaces
 import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
@@ -22,13 +21,13 @@ import app.tfdn.lirelle.feature.player.service.PlaybackShutdown
 import app.tfdn.lirelle.feature.player.service.PlayerNotification
 import app.tfdn.lirelle.feature.player.service.endPlayback
 import app.tfdn.lirelle.feature.player.service.releaseAfterPlayback
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.multibindings.IntoSet
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
+import dev.zacsweers.metro.SingleIn
 import java.io.File
-import javax.inject.Qualifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
@@ -46,9 +45,9 @@ import okhttp3.OkHttpClient
 annotation class MediaClient
 
 /** What the playback service is made of that is one profile's: it plays for the profile open when it starts. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object PlayerServiceModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object PlayerServiceModule {
 
     /**
      * The profile closes: the book playing is stopped and the service ended first, so that nothing plays, or
@@ -70,7 +69,7 @@ internal object PlayerServiceModule {
     @kotlin.OptIn(DelicateCoroutinesApi::class)
     @OptIn(UnstableApi::class)
     fun stopPlaybackAtClose(
-        @ApplicationContext context: Context,
+        context: Context,
         shutdown: PlaybackShutdown,
         @PlayerControllerScope controller: CoroutineScope,
         cache: AudioCache,
@@ -94,7 +93,7 @@ internal object PlayerServiceModule {
 
     /** A file of its own: one store for the profile, as a DataStore's file is opened once. */
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     fun lastBooks(
         folders: ProfileFolders,
         @ProfileLife life: CoroutineScope,
@@ -106,7 +105,7 @@ internal object PlayerServiceModule {
     fun carPlaces(stored: StoredCarPlaces): CarPlaces = stored
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @MediaClient
     fun mediaClient(@AuthenticatedClient client: OkHttpClient, @LongTransfer patience: Interceptor): OkHttpClient =
         client.newBuilder()

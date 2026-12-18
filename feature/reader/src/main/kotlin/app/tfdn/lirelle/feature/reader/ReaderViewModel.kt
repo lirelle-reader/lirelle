@@ -17,6 +17,8 @@ import app.tfdn.lirelle.core.library.net.DeviceNetwork
 import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.reader.marks.Marks
 import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.feature.player.narration.NarrationActions
 import app.tfdn.lirelle.feature.player.tts.TtsController
 import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
@@ -27,11 +29,13 @@ import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationActions
 import app.tfdn.lirelle.feature.reader.text.TextActions
 import app.tfdn.lirelle.feature.reader.tts.ReaderTtsActions
 import app.tfdn.lirelle.feature.reader.tts.ReaderTtsPart
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,15 +46,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-/** The names of the reader's two assisted flags, which share a type. */
-private const val FromStart = "fromStart"
-private const val Narrate = "narrate"
-
 /** The view model's scope, made before it so that its parts can be given it. */
 private fun mainScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 /** What a reader is made of besides its book, injected together. */
-@Suppress("LongParameterList") // Hilt dependency bundle for Reader.
+@Suppress("LongParameterList") // DI dependency bundle for Reader.
 class ReaderServices internal constructor(
     internal val opener: BookOpener,
     internal val sessions: ReadingSessionFactory,
@@ -207,7 +207,6 @@ internal class Reader(
  * What the user does is in [ReaderActions]; what the screen and its window report is in
  * [ReaderHostEvents].
  */
-@HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel private constructor(private val reader: Reader) :
     ViewModel(reader.scope),
     ReaderActions,
@@ -227,15 +226,17 @@ class ReaderViewModel private constructor(private val reader: Reader) :
     @AssistedInject
     constructor(
         @Assisted bookId: String,
-        @Assisted(FromStart) fromStart: Boolean,
-        @Assisted(Narrate) narrate: Boolean,
+        @Assisted fromStart: Boolean,
+        @Assisted narrate: Boolean,
         services: ReaderServices,
         @ReaderLeaveScope lasting: CoroutineScope,
         capabilities: SourceCapabilities,
     ) : this(Reader(BookId(bookId), fromStart, narrate, mainScope(), services, lasting, capabilities))
 
     @AssistedFactory
-    interface Factory {
+    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ContributesIntoMap(ViewModelScope::class)
+    interface Factory : ManualViewModelAssistedFactory {
         /**
          * [bookId] is the book's id as text: an assisted factory takes no id of the app's own. With [fromStart]
          * the book is read again: it opens at its beginning, not at its position. With [narrate] its narration
@@ -243,8 +244,8 @@ class ReaderViewModel private constructor(private val reader: Reader) :
          */
         fun create(
             bookId: String,
-            @Assisted(FromStart) fromStart: Boolean,
-            @Assisted(Narrate) narrate: Boolean,
+            fromStart: Boolean,
+            narrate: Boolean,
         ): ReaderViewModel
     }
 

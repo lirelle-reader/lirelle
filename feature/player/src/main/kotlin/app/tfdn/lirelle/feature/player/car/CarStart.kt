@@ -17,7 +17,7 @@ import app.tfdn.lirelle.core.reader.sync.ownPosition
 import app.tfdn.lirelle.feature.player.service.LoadRequest
 import app.tfdn.lirelle.feature.player.service.NarrationStart
 import app.tfdn.lirelle.feature.player.service.isMissing
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlin.time.Instant
 
 /**

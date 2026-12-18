@@ -1,8 +1,9 @@
 package app.tfdn.lirelle
 
 import app.tfdn.lirelle.core.network.AccountRepository
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -11,7 +12,7 @@ import kotlinx.coroutines.launch
  * comes to the front and when the network comes back. What the account may do (downloading, for one) can change on the
  * server at any time; a refresh that fails leaves what is known as it is.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class AccountRefresher @Inject constructor(private val account: AccountRepository) {
 
     @Volatile

@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
@@ -65,6 +64,7 @@ import app.tfdn.lirelle.feature.book.journal.JournalTrashActions
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsModal
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsPart
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 const val RefreshIndicatorTag = "book-refresh-indicator"
 
@@ -139,22 +139,18 @@ fun BookScreen(
     onOpenDownloads: () -> Unit = {},
     onReadComic: (bookId: BookId, fromStart: Boolean) -> Unit = { _, _ -> },
     // The factories take the id's text: an assisted parameter cannot be a value class.
-    viewModel: BookViewModel = hiltViewModel<BookViewModel, BookViewModel.Factory>(
+    viewModel: BookViewModel = assistedMetroViewModel<BookViewModel, BookViewModel.Factory>(
         key = "book-$bookId",
-        creationCallback = { it.create(bookId.value) },
-    ),
-    downloads: BookDownloadViewModel = hiltViewModel<BookDownloadViewModel, BookDownloadViewModel.Factory>(
+    ) { create(bookId.value) },
+    downloads: BookDownloadViewModel = assistedMetroViewModel<BookDownloadViewModel, BookDownloadViewModel.Factory>(
         key = "book-download-$bookId",
-        creationCallback = { it.create(bookId.value) },
-    ),
-    journal: BookJournalViewModel = hiltViewModel<BookJournalViewModel, BookJournalViewModel.Factory>(
+    ) { create(bookId.value) },
+    journal: BookJournalViewModel = assistedMetroViewModel<BookJournalViewModel, BookJournalViewModel.Factory>(
         key = "book-journal-$bookId",
-        creationCallback = { it.create(bookId.value) },
-    ),
-    sessions: BookSessionsViewModel = hiltViewModel<BookSessionsViewModel, BookSessionsViewModel.Factory>(
+    ) { create(bookId.value) },
+    sessions: BookSessionsViewModel = assistedMetroViewModel<BookSessionsViewModel, BookSessionsViewModel.Factory>(
         key = "book-sessions-$bookId",
-        creationCallback = { it.create(bookId.value) },
-    ),
+    ) { create(bookId.value) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val download by downloads.state.collectAsStateWithLifecycle()

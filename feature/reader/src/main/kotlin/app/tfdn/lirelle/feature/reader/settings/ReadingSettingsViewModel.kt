@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.reader.settings.ReaderSettings
 import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -18,8 +21,10 @@ private const val StopWatchingAfterMillis = 5_000L
  * The reading settings as the Reading page of the settings shows them, and their changes. They are the ones
  * the reader uses: a change made here holds in the reader at once, and the reverse.
  */
-@HiltViewModel
-class ReadingSettingsViewModel @Inject constructor(
+@Inject
+@ViewModelKey(ReadingSettingsViewModel::class)
+@ContributesIntoMap(ViewModelScope::class)
+class ReadingSettingsViewModel(
     private val store: ReaderSettingsStore,
     capabilities: SourceCapabilities,
 ) : ViewModel() {

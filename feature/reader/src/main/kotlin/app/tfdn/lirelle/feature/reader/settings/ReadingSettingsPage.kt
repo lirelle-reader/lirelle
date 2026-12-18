@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.reader.settings.ReaderSettings
 import app.tfdn.lirelle.core.ui.SettingsPageScaffold
@@ -36,6 +35,7 @@ import app.tfdn.lirelle.feature.reader.R
 import app.tfdn.lirelle.feature.reader.RunningLineChoices
 import app.tfdn.lirelle.feature.reader.SettingsChange
 import app.tfdn.lirelle.feature.reader.TextSettings
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** The column of the controls where it scrolls on its own, the preview staying in place, for tests. */
 const val ReadingControlsTag = "reading-controls"
@@ -73,7 +73,7 @@ private val StepperWordWidth = 72.dp
 /** @param onBack null inside a pane: the page then shows its title and no arrow. */
 @Composable
 fun ReadingSettingsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val viewModel = hiltViewModel<ReadingSettingsViewModel>()
+    val viewModel = metroViewModel<ReadingSettingsViewModel>()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     ReadingSettingsPage(
         settings = settings,

@@ -2,9 +2,10 @@ package app.tfdn.lirelle.feature.player.car
 
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.MonotonicClock
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
 import kotlinx.coroutines.sync.Semaphore
 
 /** How many covers are asked of the server at once: each one holds a thread of those the system calls the app on. */
@@ -19,7 +20,7 @@ private const val FailureMemoryMillis = 60_000L
  * are asked of the server together, and a cover that could not be had is not asked again for a minute; a
  * request turned away has no cover, and the car shows its placeholder. One for the profile, as its requests are.
  */
-@ProfileScoped
+@SingleIn(ProfileScope::class)
 class CarCoverFetches(private val clock: MonotonicClock, atOnce: Int) {
 
     @Inject

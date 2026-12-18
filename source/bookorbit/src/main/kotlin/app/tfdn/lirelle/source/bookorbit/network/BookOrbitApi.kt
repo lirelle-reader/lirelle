@@ -18,7 +18,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 
 /** Routes that need no access token. Paths are relative to `<server>/api/v1/`. */
-internal class PublicApi(
+class PublicApi(
     private val client: HttpClient,
     private val serverUrl: String,
 ) {
@@ -26,32 +26,32 @@ internal class PublicApi(
     suspend fun serverIdentity(): HttpResponse =
         client.get(bookOrbitUrl(serverUrl, "server-identity"))
 
-    suspend fun loginOptions(): LoginOptionsDto =
+    internal suspend fun loginOptions(): LoginOptionsDto =
         client.get(bookOrbitUrl(serverUrl, "auth", "login-options")).bodyOrThrow()
 
-    suspend fun login(body: LoginRequest): NativeAuthDto =
+    internal suspend fun login(body: LoginRequest): NativeAuthDto =
         client.post(bookOrbitUrl(serverUrl, "auth", "login")) {
             contentType(ContentType.Application.Json)
             setBody(body)
         }.bodyOrThrow()
 
-    suspend fun refresh(body: RefreshRequest): RefreshDto =
+    internal suspend fun refresh(body: RefreshRequest): RefreshDto =
         client.post(bookOrbitUrl(serverUrl, "auth", "refresh")) {
             contentType(ContentType.Application.Json)
             setBody(body)
         }.bodyOrThrow()
 
-    suspend fun logout(body: RefreshRequest) {
+    internal suspend fun logout(body: RefreshRequest) {
         client.post(bookOrbitUrl(serverUrl, "auth", "logout")) {
             contentType(ContentType.Application.Json)
             setBody(body)
         }.ensureSuccess()
     }
 
-    suspend fun oidcState(slug: String): OidcStateDto =
+    internal suspend fun oidcState(slug: String): OidcStateDto =
         client.post(bookOrbitUrl(serverUrl, "auth", "oidc", slug, "state")).bodyOrThrow()
 
-    suspend fun oidcCallback(body: OidcCallbackRequest): NativeAuthDto =
+    internal suspend fun oidcCallback(body: OidcCallbackRequest): NativeAuthDto =
         client.post(bookOrbitUrl(serverUrl, "auth", "oidc", "callback")) {
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -59,14 +59,14 @@ internal class PublicApi(
 }
 
 /** Routes called with the session's access token. */
-internal class AccountApi(
+class AccountApi(
     private val client: HttpClient,
     private val serverUrl: String,
 ) {
-    suspend fun me(): AuthUserDto =
+    internal suspend fun me(): AuthUserDto =
         client.get(bookOrbitUrl(serverUrl, "auth", "me")).bodyOrThrow()
 
-    suspend fun appInfo(): AppInfoDto =
+    internal suspend fun appInfo(): AppInfoDto =
         client.get(bookOrbitUrl(serverUrl, "app-info")).bodyOrThrow()
 
     /**

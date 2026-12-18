@@ -26,6 +26,7 @@ import app.tfdn.lirelle.core.reader.settings.RunningLine
 import app.tfdn.lirelle.core.reader.settings.RunningSlot
 import app.tfdn.lirelle.core.session.CurrentDataFormat
 import app.tfdn.lirelle.core.session.SessionState
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.di.AppearanceOnDevice
 import app.tfdn.lirelle.di.ProfileDataOnDevice
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
@@ -33,7 +34,6 @@ import app.tfdn.lirelle.feature.settings.appearance.AppTheme
 import app.tfdn.lirelle.signout.TestDevice
 import app.tfdn.lirelle.until
 import com.google.common.truth.Truth.assertWithMessage
-import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import kotlinx.coroutines.flow.first
 
@@ -137,7 +137,7 @@ internal class MigratedInstallation(private val context: Context) {
         assertWithMessage("download settings").that(device.data.downloadSettings().settings.first()).isEqualTo(
             DownloadSettings(allowMetered = true, notificationsAsked = true, setOf(DownloadFormat.Audiobook)),
         )
-        val appearance = EntryPointAccessors.fromApplication(context, AppearanceOnDevice::class.java).appearance()
+        val appearance = context.appEntry<AppearanceOnDevice>().appearance()
         assertWithMessage("theme").that(appearance.theme.first()).isEqualTo(AppTheme.Dark)
     }
 

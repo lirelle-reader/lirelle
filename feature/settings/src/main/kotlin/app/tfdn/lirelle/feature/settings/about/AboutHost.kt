@@ -12,11 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.feature.settings.TwoPanes
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** The columns the licences' rows are laid on in the pane of a wide window. */
 private const val PaneColumns = 2
@@ -29,7 +29,7 @@ private const val PaneColumns = 2
  */
 @Composable
 fun AboutHost(appVersion: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val viewModel = hiltViewModel<LicencesViewModel>()
+    val viewModel = metroViewModel<LicencesViewModel>()
     val licences by viewModel.licences.collectAsStateWithLifecycle()
     AboutContent(appVersion = appVersion, licences = licences, onBack = onBack, modifier = modifier)
 }

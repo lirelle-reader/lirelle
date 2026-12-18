@@ -1,9 +1,7 @@
 package app.tfdn.lirelle.core.session.profile
 
-import dagger.Module
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.multibindings.Multibinds
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Multibinds
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -26,21 +24,19 @@ fun interface ProfileCloser {
 }
 
 /** What [ProfileGraphs] asks of a profile's objects as it opens and closes them. */
-@EntryPoint
-@InstallIn(ProfileComponent::class)
+@ContributesTo(ProfileScope::class)
 interface ProfileLifeEntry {
-    fun starters(): Set<@JvmSuppressWildcards ProfileStarter>
+    fun starters(): Set<ProfileStarter>
 
-    fun closers(): Set<@JvmSuppressWildcards ProfileCloser>
+    fun closers(): Set<ProfileCloser>
 }
 
 /** Declared here so that the sets exist even when no module adds to them. */
-@Module
-@InstallIn(ProfileComponent::class)
-internal abstract class ProfileLifeModule {
-    @Multibinds
-    abstract fun starters(): Set<ProfileStarter>
+@ContributesTo(ProfileScope::class)
+interface ProfileLifeModule {
+    @Multibinds(allowEmpty = true)
+    val starters: Set<ProfileStarter>
 
-    @Multibinds
-    abstract fun closers(): Set<ProfileCloser>
+    @Multibinds(allowEmpty = true)
+    val closers: Set<ProfileCloser>
 }

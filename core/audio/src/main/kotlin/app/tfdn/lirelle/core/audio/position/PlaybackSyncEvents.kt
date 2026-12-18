@@ -1,8 +1,9 @@
 package app.tfdn.lirelle.core.audio.position
 
 import app.tfdn.lirelle.core.ids.BookId
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
-import javax.inject.Inject
+import app.tfdn.lirelle.core.session.profile.ProfileScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -15,8 +16,9 @@ private const val Buffered = 8
  * changed. Nothing is kept for a player that is not listening: it reads the manifest when it opens anyway.
  * (A state written elsewhere is kept, and offered, by [ListeningConflicts].)
  */
-@ProfileScoped
-class PlaybackSyncEvents @Inject constructor() {
+@Inject
+@SingleIn(ProfileScope::class)
+class PlaybackSyncEvents {
     private val mutableManifestChanges = events()
 
     /** The book's files changed on the server: reload the manifest. */

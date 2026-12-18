@@ -25,17 +25,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.R
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.ui.SettingsPageFrame
 import app.tfdn.lirelle.core.ui.fileSize
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** @param onBack null inside a pane: the page then shows its title and no arrow. */
 @Composable
 fun DownloadsSettingsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val viewModel = hiltViewModel<DownloadsSettingsViewModel>()
+    val viewModel = metroViewModel<DownloadsSettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     DownloadsSettingsPage(state, viewModel::onAllowMetered, viewModel::onDeleteAll, onBack, modifier)
 }

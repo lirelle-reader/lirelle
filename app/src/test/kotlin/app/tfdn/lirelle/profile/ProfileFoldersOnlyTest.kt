@@ -6,7 +6,7 @@ import java.io.File
 import org.junit.Test
 
 /** What says that a file makes or is an object of a profile. */
-private val ProfileMarks = listOf("ProfileComponent::class", "@ProfileScoped")
+private val ProfileMarks = listOf("ProfileScope::class")
 
 /**
  * The ways to a folder of the application itself, the same for every profile: a profile's object that takes
@@ -82,14 +82,15 @@ class ProfileFoldersOnlyTest {
     @Test
     fun `a module of the profile component that names the application's folders is caught`() {
         val module = """
-            @Module
-            @InstallIn(ProfileComponent::class)
+            @BindingContainer
+            @ContributesTo(ProfileScope::class)
             object Leaking {
                 @Provides
-                fun store(@ApplicationContext context: Context) = Store(File(context.filesDir, "store"))
+                fun store(context: Context) = Store(File(context.filesDir, "store"))
             }
         """.trimIndent()
-        val scoped = "@ProfileScoped\nclass Kept(context: Context) { val file = context.preferencesDataStoreFile(N) }"
+        val scoped = "@SingleIn(ProfileScope::class)\n" +
+            "class Kept(context: Context) { val file = context.preferencesDataStoreFile(N) }"
 
         assertThat(deviceFoldersOfProfileSource(module)).containsExactly("filesDir")
         assertThat(deviceFoldersOfProfileSource(scoped)).containsExactly("preferencesDataStoreFile")
@@ -97,7 +98,7 @@ class ProfileFoldersOnlyTest {
 
     @Test
     fun `the ways to a folder, a database or a store that take no path are caught too`() {
-        fun scoped(body: String) = "@ProfileScoped\nclass Kept(context: Context) { $body }"
+        fun scoped(body: String) = "@SingleIn(ProfileScope::class)\nclass Kept(context: Context) { $body }"
 
         assertThat(deviceFoldersOfProfileSource(scoped("val folder = context.getDir(N, 0)")))
             .containsExactly("getDir")
@@ -112,9 +113,9 @@ class ProfileFoldersOnlyTest {
 
     @Test
     fun `the device's own modules and the profile's own folders are left alone`() {
-        val device = "@InstallIn(SingletonComponent::class)\nobject Device { fun f(c: Context) = c.cacheDir }"
-        val profile = "@InstallIn(ProfileComponent::class)\nobject Mine { fun f(p: ProfileFolders) = p.cache }"
-        val named = "@ProfileScoped\nclass Pages(private val cacheDirectory: File)"
+        val device = "@ContributesTo(AppScope::class)\nobject Device { fun f(c: Context) = c.cacheDir }"
+        val profile = "@ContributesTo(ProfileScope::class)\nobject Mine { fun f(p: ProfileFolders) = p.cache }"
+        val named = "@SingleIn(ProfileScope::class)\nclass Pages(private val cacheDirectory: File)"
 
         assertThat(deviceFoldersOfProfileSource(device)).isEmpty()
         assertThat(deviceFoldersOfProfileSource(profile)).isEmpty()

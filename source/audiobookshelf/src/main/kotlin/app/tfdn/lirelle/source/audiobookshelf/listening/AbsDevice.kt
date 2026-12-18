@@ -10,14 +10,14 @@ internal const val ClientName = "Lirelle"
  * and Android version, and an id Lirelle drew at random (the profile's, as Komga's device id), never the Android ID,
  * which would name the phone to every server. The server keeps no `osName` nor `osVersion`: they are not sent.
  */
-internal data class AbsDevice(
+data class AbsDevice(
     val deviceId: String,
     val clientVersion: String,
     val manufacturer: String,
     val model: String,
     val sdkVersion: Int,
 ) {
-    fun info(): AbsDeviceInfoDto = AbsDeviceInfoDto(
+    internal fun info(): AbsDeviceInfoDto = AbsDeviceInfoDto(
         deviceId = deviceId,
         clientName = ClientName,
         clientVersion = clientVersion,

@@ -20,20 +20,24 @@ import kotlinx.serialization.Serializable
  * The place is the book's read progress; it is written as a Readium progression, which Komga refuses (409) when it
  * holds a newer one. The answers whose status says something besides success are given whole.
  */
-internal class KomgaReadingApi(private val client: HttpClient) {
+class KomgaReadingApi(private val client: HttpClient) {
 
-    suspend fun book(serverUrl: String, bookId: String): BookDto =
+    internal suspend fun book(serverUrl: String, bookId: String): BookDto =
         client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId)).bodyOrThrow()
 
     /** 204 when taken, 409 when Komga holds a place read later. */
-    suspend fun saveProgression(serverUrl: String, bookId: String, progression: ProgressionDto): HttpStatusCode =
+    internal suspend fun saveProgression(
+        serverUrl: String,
+        bookId: String,
+        progression: ProgressionDto,
+    ): HttpStatusCode =
         client.put(komgaUrl(serverUrl, "api", "v1", "books", bookId, "progression")) {
             contentType(ContentType.Application.Json)
             setBody(progression)
         }.status
 
     /** The place Komga holds, with when it was read; null (204) when the book was never opened. */
-    suspend fun progression(serverUrl: String, bookId: String): StoredProgressionDto? {
+    internal suspend fun progression(serverUrl: String, bookId: String): StoredProgressionDto? {
         val response = client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "progression"))
         if (response.status == HttpStatusCode.NoContent) return null
         if (!response.status.isSuccess()) throw KomgaHttpException(response.status.value)
@@ -41,11 +45,11 @@ internal class KomgaReadingApi(private val client: HttpClient) {
     }
 
     /** The Readium positions of an EPUB; each entry is a valid locator for [saveProgression]. */
-    suspend fun positions(serverUrl: String, bookId: String): PositionsDto =
+    internal suspend fun positions(serverUrl: String, bookId: String): PositionsDto =
         client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "positions")).bodyOrThrow()
 
     /** The series' next book; null (404) after its last. */
-    suspend fun next(serverUrl: String, bookId: String): BookDto? {
+    internal suspend fun next(serverUrl: String, bookId: String): BookDto? {
         val response = client.get(komgaUrl(serverUrl, "api", "v1", "books", bookId, "next"))
         if (response.status == HttpStatusCode.NotFound || response.status == HttpStatusCode.NoContent) return null
         if (!response.status.isSuccess()) throw KomgaHttpException(response.status.value)

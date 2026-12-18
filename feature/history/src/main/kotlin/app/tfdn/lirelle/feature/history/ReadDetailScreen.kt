@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.designsystem.WordsLabel
@@ -48,6 +47,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
 import app.tfdn.lirelle.core.ui.StarRatingInput
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 private val ContentMaxWidth = 600.dp
 private val CoverWidth = 96.dp
@@ -64,7 +64,7 @@ data class ReadDetailRemovalActions(
 fun ReadDetailRoute(
     onOpenBook: (bookId: BookId) -> Unit,
     onBack: () -> Unit,
-    viewModel: ReadDetailViewModel = hiltViewModel(),
+    viewModel: ReadDetailViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.removedFromHistory) {

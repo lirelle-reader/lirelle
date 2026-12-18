@@ -109,6 +109,9 @@ check_absent "java.io.IOException -> use okio.IOException" '^import java\.io\.IO
 # Lot 1C (complete): Retrofit removed repo-wide in favour of Ktor Client.
 check_absent "retrofit2.* -> use Ktor HttpClient" '^import retrofit2\.' "${main_dirs[@]}"
 
+# Lot 1D (complete): Hilt / Dagger / javax.inject removed repo-wide in favour of Metro.
+check_absent "dagger.* / javax.inject.* / androidx.hilt.* -> use dev.zacsweers.metro.*" '^import (dagger|javax\.inject|androidx\.hilt)\.' "${main_dirs[@]}"
+
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi

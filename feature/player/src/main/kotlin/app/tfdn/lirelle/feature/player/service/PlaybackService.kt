@@ -36,9 +36,11 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.SessionState
+import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.OpenEntry
 import app.tfdn.lirelle.core.session.profile.OpenProfiles
+import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.openEntryOrNull
 import app.tfdn.lirelle.feature.player.car.CarControllers
 import app.tfdn.lirelle.feature.player.car.CarCovers
@@ -58,9 +60,9 @@ import app.tfdn.lirelle.feature.player.car.isAudioCapable
 import app.tfdn.lirelle.feature.player.di.MediaClient
 import app.tfdn.lirelle.feature.player.di.PlayerProfileEntry
 import com.google.common.util.concurrent.Futures
-import dagger.hilt.android.AndroidEntryPoint
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -158,6 +160,14 @@ class PlaybackParts @Inject constructor(
     val car: CarParts,
 )
 
+/** App-scoped dependencies obtained by [PlaybackService] from the application graph. */
+@ContributesTo(AppScope::class)
+interface PlaybackAppEntry {
+    val currentProfile: CurrentProfile
+    val openProfiles: OpenProfiles
+    val profileStore: ProfileStore
+}
+
 /**
  * The app's one player: an ExoPlayer streaming the book's files through the audio cache, shown to the
  * system and to the app's screens as a [MediaSession] of chapters ([ChapterPlayer]). It runs as a media
@@ -171,16 +181,12 @@ class PlaybackParts @Inject constructor(
  * opens and replaces it. That keeps Android Auto connected across profile switches. Only when the last profile
  * signs out does the session release and the service end.
  */
-@AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
-    @Inject
     lateinit var profile: CurrentProfile
 
-    @Inject
     lateinit var openProfiles: OpenProfiles
 
-    @Inject
     lateinit var profileStore: ProfileStore
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -208,6 +214,10 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        val entry = appEntry<PlaybackAppEntry>()
+        if (!::profile.isInitialized) profile = entry.currentProfile
+        if (!::openProfiles.isInitialized) openProfiles = entry.openProfiles
+        if (!::profileStore.isInitialized) profileStore = entry.profileStore
         idlePlayer = IdlePlayer(Looper.getMainLooper())
         val first = profile.openEntryOrNull<PlayerProfileEntry>()?.let {
             buildProfilePlayback(it, { session?.held }, ::onProfileClosed)

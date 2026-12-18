@@ -18,8 +18,7 @@ import app.tfdn.lirelle.core.library.model.SearchKind
 import app.tfdn.lirelle.core.library.model.ShelfKind
 import app.tfdn.lirelle.core.library.model.StatusFilter
 import app.tfdn.lirelle.core.session.ServerKind
-import app.tfdn.lirelle.core.session.profile.ProfileComponent
-import app.tfdn.lirelle.core.session.profile.ProfileScoped
+import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.kavita.history.KavitaHistory
@@ -34,10 +33,10 @@ import app.tfdn.lirelle.source.kavita.library.ResourceKavitaTitles
 import app.tfdn.lirelle.source.kavita.network.KavitaErrors
 import app.tfdn.lirelle.source.kavita.reading.KavitaReader
 import app.tfdn.lirelle.source.kavita.reading.KavitaReadingApi
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
 /**
  * What Kavita can do, the same for every Kavita server (spec 2026-11-26-050-kavita-browse-design, §9 and §14).
@@ -86,12 +85,12 @@ private val KavitaCapabilities = SourceCapabilities(
  * same for every Kavita server. The audio, the marks and the read-along are empty: Kavita has none. Made with the
  * profile, and gone with it.
  */
-@Module
-@InstallIn(ProfileComponent::class)
-internal object KavitaLibraryModule {
+@BindingContainer
+@ContributesTo(ProfileScope::class)
+object KavitaLibraryModule {
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun library(
         session: ProfileSession,
@@ -101,10 +100,10 @@ internal object KavitaLibraryModule {
 
     /** The titles of the books Kavita knows no title of, in the language the app is shown in. */
     @Provides
-    fun titles(@ApplicationContext context: Context): KavitaTitles = ResourceKavitaTitles(context)
+    fun titles(context: Context): KavitaTitles = ResourceKavitaTitles(context)
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun reader(
         session: ProfileSession,
@@ -114,27 +113,27 @@ internal object KavitaLibraryModule {
     ): ReaderRepository = KavitaReader(session, reading, library, titles, KavitaErrors())
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun audio(): AudioRepository = EmptyKavitaAudio()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun audioBookmarks(): AudioBookmarkRepository = EmptyKavitaAudioBookmarks()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun marks(): MarksRepository = EmptyKavitaMarks()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun readAlong(): ReadAlongRepository = EmptyKavitaReadAlong()
 
     @Provides
-    @ProfileScoped
+    @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Kavita)
     fun history(
         session: ProfileSession,

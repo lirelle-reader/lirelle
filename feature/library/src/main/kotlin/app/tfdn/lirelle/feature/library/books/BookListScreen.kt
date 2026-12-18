@@ -12,7 +12,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -20,6 +19,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.ui.PagedBookCollection
 import app.tfdn.lirelle.feature.library.R
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
@@ -39,10 +39,9 @@ fun BookListScreen(
     modifier: Modifier = Modifier,
     heading: String? = null,
     onRefresh: () -> Unit = {},
-    viewModel: BookListViewModel = hiltViewModel<BookListViewModel, BookListViewModel.Factory>(
+    viewModel: BookListViewModel = assistedMetroViewModel<BookListViewModel, BookListViewModel.Factory>(
         key = "books-$scope",
-        creationCallback = { it.create(scope) },
-    ),
+    ) { create(scope) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pages by viewModel.pages.collectAsStateWithLifecycle()

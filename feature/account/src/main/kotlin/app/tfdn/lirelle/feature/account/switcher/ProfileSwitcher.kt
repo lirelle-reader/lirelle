@@ -10,8 +10,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * The profile button with the list it opens, for the profiles of the device as they are now. Nothing at all
@@ -29,7 +29,7 @@ fun ProfileSwitcher(
     onManageProfiles: () -> Unit,
     modifier: Modifier = Modifier,
     ringColor: Color = MaterialTheme.colorScheme.background,
-    viewModel: ProfilesSwitcherViewModel = hiltViewModel(),
+    viewModel: ProfilesSwitcherViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ProfileSwitcher(state, host, viewModel::switchTo, onAddProfile, onManageProfiles, modifier, ringColor)

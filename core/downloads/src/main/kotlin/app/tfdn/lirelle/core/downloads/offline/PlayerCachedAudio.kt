@@ -7,7 +7,7 @@ import app.tfdn.lirelle.core.audio.cache.copyWhole
 import app.tfdn.lirelle.core.downloads.engine.CachedFiles
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import okio.Path
 
 /**
@@ -18,8 +18,9 @@ import okio.Path
  * Only a file planned with the key the player caches it under ([PlannedFile.cacheKey]) can be: a narration
  * track has none, the player caching it by segment.
  */
+@Inject
 @OptIn(UnstableApi::class)
-class PlayerCachedAudio @Inject constructor(private val cache: AudioCache) : CachedFiles {
+class PlayerCachedAudio(private val cache: AudioCache) : CachedFiles {
     override fun copyOf(file: PlannedFile, into: Path): Boolean {
         val key = file.cacheKey?.takeIf { file.kind == FileKind.Audio } ?: return false
         return cache.copyWhole(key, file.expectedBytes, into)

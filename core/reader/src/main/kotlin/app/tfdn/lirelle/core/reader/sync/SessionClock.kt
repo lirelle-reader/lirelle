@@ -3,7 +3,7 @@ package app.tfdn.lirelle.core.reader.sync
 import app.tfdn.lirelle.core.library.MonotonicClock
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import kotlin.uuid.Uuid
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -128,6 +128,7 @@ class SessionClock(
 }
 
 /** Makes the [SessionClock] of one reading. */
-class SessionClockFactory @Inject constructor(private val monotonic: MonotonicClock, private val wall: Clock) {
+@Inject
+class SessionClockFactory(private val monotonic: MonotonicClock, private val wall: Clock) {
     fun create(): SessionClock = SessionClock(monotonic, wall)
 }
