@@ -1,6 +1,5 @@
 package app.tfdn.lirelle.feature.login
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,12 +27,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.feature.login.resources.Res
+import app.tfdn.lirelle.feature.login.resources.sign_in_back
+import app.tfdn.lirelle.feature.login.resources.sign_in_back_to_profile
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import org.jetbrains.compose.resources.stringResource
 
 private val BarHeight = 56.dp
 private val BarPadding = 4.dp
@@ -110,7 +112,7 @@ fun SignInOverProfile(
     // The one handler of the system's Back for these screens. After the steps: registered last, it is asked
     // before their own navigation, so that Back leaves the sign-in from the second step too rather than going
     // back to the server's address; and before what holds the screens, from their first frame on.
-    BackHandler(onBack = back)
+    PlatformBackHandler(onBack = back)
 }
 
 @Composable
@@ -127,7 +129,7 @@ private fun signInOverProfileViewModel(purpose: SignInPurpose): SignInOverProfil
  */
 @Composable
 internal fun BackToProfileBar(current: ProfileLabel?, onBack: () -> Unit, avatar: @Composable () -> Unit = {}) {
-    val label = current?.let { stringResource(R.string.sign_in_back_to_profile, it.text()) }
+    val label = current?.let { stringResource(Res.string.sign_in_back_to_profile, it.text()) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -138,7 +140,7 @@ internal fun BackToProfileBar(current: ProfileLabel?, onBack: () -> Unit, avatar
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = label ?: stringResource(R.string.sign_in_back),
+                contentDescription = label ?: stringResource(Res.string.sign_in_back),
             )
         }
         if (label != null) {

@@ -1,7 +1,6 @@
 package app.tfdn.lirelle.feature.login
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalResources
 import app.tfdn.lirelle.core.session.Profile
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.ui.profileLine
@@ -28,4 +27,4 @@ internal fun Profile.label() = ProfileLabel(session.user.username, kind, session
 
 /** "`<username>` · `<kind>`", the kind of server in words: as every list of profiles names it. */
 @Composable
-internal fun ProfileLabel.text(): String = profileLine(LocalResources.current, username, kind)
+internal fun ProfileLabel.text(): String = profileLine(username, kind)

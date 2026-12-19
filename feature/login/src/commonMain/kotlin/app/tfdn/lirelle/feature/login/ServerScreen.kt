@@ -24,19 +24,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
+import app.tfdn.lirelle.feature.login.resources.Res
+import app.tfdn.lirelle.feature.login.resources.cleartext_dialog_cancel
+import app.tfdn.lirelle.feature.login.resources.cleartext_dialog_confirm
+import app.tfdn.lirelle.feature.login.resources.cleartext_dialog_message
+import app.tfdn.lirelle.feature.login.resources.cleartext_dialog_title
+import app.tfdn.lirelle.feature.login.resources.server_address_hint
+import app.tfdn.lirelle.feature.login.resources.server_address_label
+import app.tfdn.lirelle.feature.login.resources.server_continue
+import app.tfdn.lirelle.feature.login.resources.server_error_invalid_address
+import app.tfdn.lirelle.feature.login.resources.server_title
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import org.jetbrains.compose.resources.stringResource
 
 /** Width cap that keeps the form readable on a tablet. */
 internal val FormMaxWidth = 480.dp
@@ -99,12 +107,12 @@ fun ServerScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SignInHeading(purpose, firstTitle = stringResource(R.string.server_title))
+            SignInHeading(purpose, firstTitle = stringResource(Res.string.server_title))
             OutlinedTextField(
                 value = state.address,
                 onValueChange = onAddressChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.server_address_label)) },
+                label = { Text(stringResource(Res.string.server_address_label)) },
                 supportingText = { AddressSupportingText(state.error) },
                 isError = state.error != null,
                 singleLine = true,
@@ -116,7 +124,7 @@ fun ServerScreen(
                 enabled = !state.isChecking,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                SingleLineLabel(stringResource(R.string.server_continue))
+                SingleLineLabel(stringResource(Res.string.server_continue))
             }
             if (state.isChecking) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -127,22 +135,22 @@ fun ServerScreen(
     state.cleartextAddress?.let { address ->
         AlertDialog(
             onDismissRequest = onCleartextDismissed,
-            title = { Text(stringResource(R.string.cleartext_dialog_title)) },
+            title = { Text(stringResource(Res.string.cleartext_dialog_title)) },
             text = {
                 // Scrolls: with large text the message is taller than the room the dialog leaves it.
                 Text(
-                    text = stringResource(R.string.cleartext_dialog_message, address),
+                    text = stringResource(Res.string.cleartext_dialog_message, address),
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {
                 TextButton(onClick = onCleartextConfirmed) {
-                    SingleLineLabel(stringResource(R.string.cleartext_dialog_confirm))
+                    SingleLineLabel(stringResource(Res.string.cleartext_dialog_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onCleartextDismissed) {
-                    SingleLineLabel(stringResource(R.string.cleartext_dialog_cancel))
+                    SingleLineLabel(stringResource(Res.string.cleartext_dialog_cancel))
                 }
             },
         )
@@ -153,7 +161,7 @@ fun ServerScreen(
 @Composable
 private fun AddressSupportingText(error: ServerError?) {
     if (error == null) {
-        Text(stringResource(R.string.server_address_hint))
+        Text(stringResource(Res.string.server_address_hint))
     } else {
         Text(text = error.message(), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
@@ -161,21 +169,6 @@ private fun AddressSupportingText(error: ServerError?) {
 
 @Composable
 private fun ServerError.message(): String = when (this) {
-    ServerError.InvalidAddress -> stringResource(R.string.server_error_invalid_address)
+    ServerError.InvalidAddress -> stringResource(Res.string.server_error_invalid_address)
     is ServerError.Api -> error.message()
-}
-
-@Preview(name = "Phone", widthDp = 411, heightDp = 891)
-@Preview(name = "Tablet", widthDp = 1000, heightDp = 700)
-@Composable
-private fun ServerScreenPreview() {
-    LirelleTheme {
-        ServerScreen(
-            state = ServerUiState(address = "books.example.com"),
-            onAddressChange = {},
-            onContinue = {},
-            onCleartextConfirmed = {},
-            onCleartextDismissed = {},
-        )
-    }
 }

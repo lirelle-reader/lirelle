@@ -6,12 +6,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tfdn.lirelle.feature.login.resources.Res
+import app.tfdn.lirelle.feature.login.resources.add_profile_text
+import app.tfdn.lirelle.feature.login.resources.add_profile_title
+import app.tfdn.lirelle.feature.login.resources.sign_in_again_title
+import org.jetbrains.compose.resources.stringResource
 
 private val HeadingSpacing = 4.dp
 
@@ -34,15 +38,15 @@ internal fun SignInHeading(purpose: SignInPurpose, firstTitle: String, again: Pr
         when (purpose) {
             SignInPurpose.First -> Title(firstTitle)
             SignInPurpose.Add -> {
-                Title(stringResource(R.string.add_profile_title))
+                Title(stringResource(Res.string.add_profile_title))
                 Text(
-                    text = stringResource(R.string.add_profile_text),
+                    text = stringResource(Res.string.add_profile_text),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             is SignInPurpose.Again -> {
-                Title(stringResource(R.string.sign_in_again_title))
+                Title(stringResource(Res.string.sign_in_again_title))
                 if (again != null) {
                     OneLine(again.text(), MaterialTheme.typography.bodyLarge)
                     OneLine(

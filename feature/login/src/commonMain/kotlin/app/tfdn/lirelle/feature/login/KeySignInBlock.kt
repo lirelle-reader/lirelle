@@ -1,6 +1,5 @@
 package app.tfdn.lirelle.feature.login
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -25,16 +23,23 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.network.SignInIdentifier
 import app.tfdn.lirelle.core.session.ServerKind
+import app.tfdn.lirelle.feature.login.resources.Res
+import app.tfdn.lirelle.feature.login.resources.sign_in_key
+import app.tfdn.lirelle.feature.login.resources.sign_in_key_where_kavita
+import app.tfdn.lirelle.feature.login.resources.sign_in_key_where_komga
+import app.tfdn.lirelle.feature.login.resources.sign_in_or
+import app.tfdn.lirelle.feature.login.resources.sign_in_with_key
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The sentence that says where an account makes a key on a server of this kind, in the words of that server's own
  * interface; null for a kind that has none yet.
  */
-@get:StringRes
-private val ServerKind.whereToMakeKey: Int?
+private val ServerKind.whereToMakeKey: StringResource?
     get() = when (this) {
-        ServerKind.Kavita -> R.string.sign_in_key_where_kavita
-        ServerKind.Komga -> R.string.sign_in_key_where_komga
+        ServerKind.Kavita -> Res.string.sign_in_key_where_kavita
+        ServerKind.Komga -> Res.string.sign_in_key_where_komga
         ServerKind.BookOrbit, ServerKind.Audiobookshelf -> null
     }
 
@@ -79,7 +84,7 @@ internal fun KeySignInBlock(
         value = state.key,
         onValueChange = onKeyChange,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.sign_in_key)) },
+        label = { Text(stringResource(Res.string.sign_in_key)) },
         supportingText = under,
         isError = state.keyError != null,
         singleLine = true,
@@ -88,7 +93,7 @@ internal fun KeySignInBlock(
     )
     OutlinedButton(onClick = onKeySignIn, enabled = state.canSubmitKey, modifier = Modifier.fillMaxWidth()) {
         // Longer than its neighbours: on a second line rather than cut short, at a large text size.
-        WrappingLabel(stringResource(R.string.sign_in_with_key))
+        WrappingLabel(stringResource(Res.string.sign_in_with_key))
     }
 }
 
@@ -109,7 +114,7 @@ private fun OrLine() {
     ) {
         HorizontalDivider(modifier = Modifier.weight(1f))
         Text(
-            text = stringResource(R.string.sign_in_or),
+            text = stringResource(Res.string.sign_in_or),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

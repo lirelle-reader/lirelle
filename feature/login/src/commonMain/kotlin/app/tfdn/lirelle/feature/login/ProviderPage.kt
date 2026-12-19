@@ -1,8 +1,9 @@
 package app.tfdn.lirelle.feature.login
 
 import app.tfdn.lirelle.core.session.ServerKind
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
+import io.ktor.http.parseUrl
 
 /**
  * The page of a provider that signs in through a WebView of the app, as the sign-in opens it.
@@ -67,8 +68,11 @@ internal fun providerPageOutcome(
     val server = serverUrl.toHttpUrlOrNull()
     val page = url.toHttpUrlOrNull()
     if (server == null || page == null) return null
-    if (page.scheme != server.scheme || page.host != server.host || page.port != server.port) {
-        return if (page.isHttps) null else ProviderPageOutcome.Unencrypted
+    val sameOrigin = page.protocol == server.protocol &&
+        page.host.equals(server.host, ignoreCase = true) &&
+        page.port == server.port
+    if (!sameOrigin) {
+        return if (page.protocol == URLProtocol.HTTPS) null else ProviderPageOutcome.Unencrypted
     }
     return when (kind) {
         ServerKind.Komga -> komgaPageOutcome(server, page)
@@ -86,8 +90,8 @@ private const val ServerRedirect = "server_redirect"
  * its base path: `{base}/?server_redirect=Y` when signed in, `{base}/login?server_redirect=Y&error=…` when it
  * refused (its message is not shown).
  */
-private fun komgaPageOutcome(server: HttpUrl, page: HttpUrl): ProviderPageOutcome? {
-    if (page.queryParameter(ServerRedirect) != "Y") return null
+private fun komgaPageOutcome(server: Url, page: Url): ProviderPageOutcome? {
+    if (page.parameters[ServerRedirect] != "Y") return null
     val base = server.encodedPath.trimEnd('/')
     return when (page.encodedPath.trimEnd('/')) {
         base -> ProviderPageOutcome.SignedIn
@@ -118,7 +122,7 @@ private val RepeatedSlashes = Regex("/{2,}")
  * the session's cookie is held ([hasSessionCookie]), is the sign-in done — but the addresses of the flow itself,
  * which end nothing. The paths are compared whatever their case, and however many slashes part their segments.
  */
-private fun kavitaPageOutcome(server: HttpUrl, page: HttpUrl, hasSessionCookie: () -> Boolean): ProviderPageOutcome? {
+private fun kavitaPageOutcome(server: Url, page: Url, hasSessionCookie: () -> Boolean): ProviderPageOutcome? {
     val base = server.encodedPath.trimEnd('/')
     val path = page.encodedPath.replace(RepeatedSlashes, "/").trimEnd('/')
     val underBase = path.length == base.length || path.getOrNull(base.length) == '/'
@@ -126,11 +130,18 @@ private fun kavitaPageOutcome(server: HttpUrl, page: HttpUrl, hasSessionCookie: 
     val own = path.substring(base.length).lowercase()
     return when {
         own in KavitaFlow -> null
-        own == KavitaLogin && KavitaError in page.queryParameterNames -> ProviderPageOutcome.Refused
+        own == KavitaLogin && KavitaError in page.parameters.names() -> ProviderPageOutcome.Refused
         hasSessionCookie() -> ProviderPageOutcome.SignedIn
         else -> null
     }
 }
 
-/** The host of the page at [url], as the bar shows it (an internationalised name in its ASCII form); null if none. */
-internal fun pageHost(url: String): String? = url.toHttpUrlOrNull()?.host
+/** The host of the page at [url], as the bar shows it; null if none. */
+internal fun pageHost(url: String): String? = url.toHttpUrlOrNull()?.host?.lowercase()
+
+private fun String.toHttpUrlOrNull(): Url? {
+    if (!startsWith("http://", ignoreCase = true) && !startsWith("https://", ignoreCase = true)) return null
+    val parsed = parseUrl(this) ?: return null
+    val isHttpOrHttps = parsed.protocol == URLProtocol.HTTP || parsed.protocol == URLProtocol.HTTPS
+    return parsed.takeIf { isHttpOrHttps && it.host.isNotBlank() }
+}

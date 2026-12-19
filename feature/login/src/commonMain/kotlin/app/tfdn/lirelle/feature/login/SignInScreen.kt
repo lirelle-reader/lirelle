@@ -1,7 +1,5 @@
 package app.tfdn.lirelle.feature.login
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.browser.auth.AuthTabIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,13 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.liveRegion
@@ -42,18 +37,28 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.network.LoginOptions
 import app.tfdn.lirelle.core.network.OidcProvider
 import app.tfdn.lirelle.core.network.SignInIdentifier
+import app.tfdn.lirelle.feature.login.resources.Res
+import app.tfdn.lirelle.feature.login.resources.sign_in_change_server
+import app.tfdn.lirelle.feature.login.resources.sign_in_cleartext_notice
+import app.tfdn.lirelle.feature.login.resources.sign_in_email
+import app.tfdn.lirelle.feature.login.resources.sign_in_no_method
+import app.tfdn.lirelle.feature.login.resources.sign_in_password
+import app.tfdn.lirelle.feature.login.resources.sign_in_retry
+import app.tfdn.lirelle.feature.login.resources.sign_in_submit
+import app.tfdn.lirelle.feature.login.resources.sign_in_title
+import app.tfdn.lirelle.feature.login.resources.sign_in_username
+import app.tfdn.lirelle.feature.login.resources.sign_in_with_provider
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * @param onChangeServer leaves for the server step; also asked when there is no server to sign in to.
@@ -74,34 +79,14 @@ fun SignInRoute(
     viewModel: SignInViewModel = signInViewModel(purpose, again),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val providerPage by viewModel.providerPage.page.collectAsStateWithLifecycle()
     val showProviderPage by rememberUpdatedState(onProviderPage)
     LaunchedEffect(providerPage != null) {
         if (providerPage != null) showProviderPage()
     }
 
-    // Registered under a saved key: the answer still finds its way here when the activity,
-    // or the whole process, was recreated while the browser was in front.
-    val contract = remember { AuthTabIntent.AuthenticateUserResultContract() }
-    val launcher = rememberLauncherForActivityResult(contract) { result ->
-        // What was opened decides how the answer reads, not what the browser can do by now.
-        // Only a view model that opened nothing, after the process was killed with the
-        // browser in front, has to ask the browser again.
-        val fromAuthTab = viewModel.openedInAuthTab ?: (authTabBrowser(context) != null)
-        authTabResultOf(result.resultCode, result.resultUri?.toString(), fromAuthTab)
-            ?.let(viewModel::onAuthTabResult)
-    }
-    LaunchedEffect(viewModel, launcher) {
-        viewModel.browserUrls.collect { start ->
-            val browser = authTabBrowser(context)
-            if (openForSignIn(launcher, start, browser)) {
-                viewModel.onBrowserOpened(authTab = browser != null)
-            } else {
-                viewModel.onBrowserUnavailable()
-            }
-        }
-    }
+    SignInBrowserEffect(viewModel)
+
     LaunchedEffect(state.needsServer) {
         if (state.needsServer) onChangeServer()
     }
@@ -185,14 +170,14 @@ fun SignInScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SignInHeading(purpose, firstTitle = stringResource(R.string.sign_in_title), again = again)
+            SignInHeading(purpose, firstTitle = stringResource(Res.string.sign_in_title), again = again)
             // A profile signing in again does so on its own server, which its heading shows.
             if (purpose !is SignInPurpose.Again) {
                 ServerLine(serverUrl = state.serverUrl, canChange = !state.isBusy, onChangeServer = onChangeServer)
             }
             if (state.isCleartext) {
                 Text(
-                    text = stringResource(R.string.sign_in_cleartext_notice),
+                    text = stringResource(Res.string.sign_in_cleartext_notice),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -210,7 +195,7 @@ fun SignInScreen(
                 state.needsServer -> Unit
                 state.isLoadingOptions -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
                 state.options == null -> OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
-                    SingleLineLabel(stringResource(R.string.sign_in_retry))
+                    SingleLineLabel(stringResource(Res.string.sign_in_retry))
                 }
                 else -> SignInMethods(
                     state = state,
@@ -244,7 +229,7 @@ private fun ServerLine(serverUrl: String, canChange: Boolean, onChangeServer: ()
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TextButton(onClick = onChangeServer, enabled = canChange) {
-            SingleLineLabel(stringResource(R.string.sign_in_change_server))
+            SingleLineLabel(stringResource(Res.string.sign_in_change_server))
         }
     }
 }
@@ -266,7 +251,7 @@ private fun SignInMethods(
 ) {
     val othersOffered = options.passwordEnabled || options.oidcProviders.isNotEmpty()
     if (!othersOffered && !options.keyEntry) {
-        Text(stringResource(R.string.sign_in_no_method))
+        Text(stringResource(Res.string.sign_in_no_method))
         return
     }
     if (options.passwordEnabled) PasswordForm(state, options.identifier, onUsernameChange, onPasswordChange, onSignIn)
@@ -276,7 +261,7 @@ private fun SignInMethods(
             enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            SingleLineLabel(stringResource(R.string.sign_in_with_provider, provider.displayName))
+            SingleLineLabel(stringResource(Res.string.sign_in_with_provider, provider.displayName))
         }
     }
     if (options.keyEntry) KeySignInBlock(state, underOthers = othersOffered, onKeyChange, onKeySignIn)
@@ -298,7 +283,9 @@ private fun PasswordForm(
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentType = if (byEmail) ContentType.EmailAddress else ContentType.Username },
-        label = { Text(stringResource(if (byEmail) R.string.sign_in_email else R.string.sign_in_username)) },
+        label = {
+            Text(stringResource(if (byEmail) Res.string.sign_in_email else Res.string.sign_in_username))
+        },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
@@ -313,37 +300,13 @@ private fun PasswordForm(
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentType = ContentType.Password },
-        label = { Text(stringResource(R.string.sign_in_password)) },
+        label = { Text(stringResource(Res.string.sign_in_password)) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onSignIn() }),
     )
     Button(onClick = onSignIn, enabled = state.canSubmit, modifier = Modifier.fillMaxWidth()) {
-        SingleLineLabel(stringResource(R.string.sign_in_submit))
-    }
-}
-
-@Preview(name = "Phone", widthDp = 411, heightDp = 891)
-@Preview(name = "Tablet", widthDp = 1000, heightDp = 700)
-@Composable
-private fun SignInScreenPreview() {
-    LirelleTheme {
-        SignInScreen(
-            state = SignInUiState(
-                serverUrl = "https://books.example.com",
-                isLoadingOptions = false,
-                options = LoginOptions(
-                    passwordEnabled = true,
-                    oidcProviders = listOf(OidcProvider("authentik", "Authentik", "client", "openid")),
-                ),
-            ),
-            onUsernameChange = {},
-            onPasswordChange = {},
-            onSignIn = {},
-            onOidc = {},
-            onChangeServer = {},
-            onRetry = {},
-        )
+        SingleLineLabel(stringResource(Res.string.sign_in_submit))
     }
 }

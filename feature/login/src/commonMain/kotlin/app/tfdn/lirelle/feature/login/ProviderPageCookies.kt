@@ -1,7 +1,5 @@
 package app.tfdn.lirelle.feature.login
 
-import android.webkit.CookieManager
-import android.webkit.WebStorage
 import app.tfdn.lirelle.core.session.ServerKind
 
 /** The WebViews' cookie store and their pages' storage, as far as a sign-in needs them. */
@@ -13,21 +11,8 @@ interface WebCookies {
     fun clearAll()
 }
 
-/**
- * The store every WebView of the app shares, and the pages' storage. Only the provider's pages keep anything
- * there: the reader's WebView answers each of its requests itself, from the app, and keeps no storage.
- */
-internal object AndroidWebCookies : WebCookies {
-    override fun cookies(url: String): String? = CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }
-
-    override fun clearAll() {
-        CookieManager.getInstance().apply {
-            removeAllCookies(null)
-            flush()
-        }
-        WebStorage.getInstance().deleteAllData()
-    }
-}
+/** Returns the platform's shared WebView cookie and storage store. */
+internal expect fun platformWebCookies(): WebCookies
 
 /**
  * Whether [cookies], a `Cookie` header (`a=1; b=2`), hold the session of a server of [kind], told by its name. An
