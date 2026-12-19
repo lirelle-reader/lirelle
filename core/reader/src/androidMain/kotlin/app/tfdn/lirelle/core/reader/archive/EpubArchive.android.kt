@@ -1,37 +1,12 @@
 package app.tfdn.lirelle.core.reader.archive
 
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.zip.ZipFile
 import okio.IOException
 import okio.Path
-
-private const val Binary = "application/octet-stream"
-
-private val MediaTypes = mapOf(
-    "js" to "text/javascript",
-    "mjs" to "text/javascript",
-    "css" to "text/css",
-    "xhtml" to "application/xhtml+xml",
-    "xht" to "application/xhtml+xml",
-    "html" to "text/html",
-    "htm" to "text/html",
-    "svg" to "image/svg+xml",
-    "ttf" to "font/ttf",
-    "otf" to "font/otf",
-    "woff" to "font/woff",
-    "woff2" to "font/woff2",
-    "jpg" to "image/jpeg",
-    "jpeg" to "image/jpeg",
-    "png" to "image/png",
-    "gif" to "image/gif",
-    "webp" to "image/webp",
-    "avif" to "image/avif",
-    "opf" to "application/oebps-package+xml",
-    "ncx" to "application/x-dtbncx+xml",
-    "xml" to "application/xml",
-)
 
 /**
  * The entries of a book, served by name. Only what the archive lists under a plain relative name
@@ -41,11 +16,27 @@ private val MediaTypes = mapOf(
  * @throws IOException when [file] is not a zip archive, or lists more than [MaxArchiveEntries]
  *   entries; [checkEpub] says so without throwing.
  */
-class EpubArchive(file: Path, private val maxEntryBytes: Long = MaxEntryBytes) : Closeable {
+actual class EpubArchive actual constructor(
+    file: Path,
+    private val maxEntryBytes: Long,
+) : AutoCloseable, Closeable {
     private val zip = ZipFile(file.toFile())
 
     /** Path in the archive -> uncompressed size, directories left out. */
-    val entries: Map<String, Long> = runCatching { listed(zip) }.onFailure { zip.close() }.getOrThrow()
+    actual val entries: Map<String, Long> = runCatching { listed(zip) }.onFailure { zip.close() }.getOrThrow()
+
+    actual fun readEntry(path: String): ByteArray? {
+        val stream = open(path) ?: return null
+        return try {
+            stream.use { input ->
+                val out = ByteArrayOutputStream()
+                input.copyTo(out)
+                out.toByteArray()
+            }
+        } catch (_: IOException) {
+            null
+        }
+    }
 
     /**
      * Null when there is no such entry, or when it declares more than the bound. The path is the
@@ -66,12 +57,9 @@ class EpubArchive(file: Path, private val maxEntryBytes: Long = MaxEntryBytes) :
     }
 
     /** From the extension; `application/octet-stream` for what a book has no business containing. */
-    fun mediaType(path: String): String {
-        val extension = path.substringAfterLast('/').substringAfterLast('.', missingDelimiterValue = "")
-        return MediaTypes[extension.lowercase()] ?: Binary
-    }
+    actual fun mediaType(path: String): String = epubMediaType(path)
 
-    override fun close() = zip.close()
+    actual override fun close() = zip.close()
 }
 
 private fun listed(zip: ZipFile): Map<String, Long> {
