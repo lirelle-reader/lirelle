@@ -17,7 +17,7 @@ internal const val DefaultLongTransferTimeoutMs = 180_000L
  */
 fun newIosKtorClient(
     agent: UserAgent,
-    json: Json = DefaultKtorJson,
+    json: Json? = DefaultKtorJson,
     followRedirects: Boolean = true,
     requestTimeoutMs: Long = DefaultRequestTimeoutMs,
 ): HttpClient = HttpClient(Darwin) {
@@ -30,7 +30,9 @@ fun newIosKtorClient(
         requestTimeoutMillis = requestTimeoutMs
         socketTimeoutMillis = requestTimeoutMs
     }
-    install(ContentNegotiation) {
-        json(json)
+    if (json != null) {
+        install(ContentNegotiation) {
+            json(json)
+        }
     }
 }

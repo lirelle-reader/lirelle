@@ -45,7 +45,7 @@ interface IosSessionAuthorizer {
 fun newIosAuthenticatedKtorClient(
     agent: UserAgent,
     authorizer: IosSessionAuthorizer,
-    json: Json = DefaultKtorJson,
+    json: Json? = DefaultKtorJson,
     followRedirects: Boolean = true,
     requestTimeoutMs: Long = DefaultRequestTimeoutMs,
 ): HttpClient {
