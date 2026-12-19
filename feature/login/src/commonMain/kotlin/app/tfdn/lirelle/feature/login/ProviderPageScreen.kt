@@ -45,10 +45,17 @@ fun ProviderPageRoute(
     onClose: () -> Unit,
     purpose: SignInPurpose = SignInPurpose.First,
     again: ProfileLabel? = null,
+    closeSignal: Int = 0,
 ) {
     val viewModel = signInViewModel(purpose, again, signInStep)
     val page by viewModel.providerPage.page.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
+    val initialCloseSignal = remember { closeSignal }
+    LaunchedEffect(closeSignal) {
+        if (closeSignal != initialCloseSignal) {
+            viewModel.providerPage.end(ProviderPageEnd.Closed)
+        }
+    }
     LaunchedEffect(page == null) {
         if (page == null) close()
     }

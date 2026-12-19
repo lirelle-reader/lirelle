@@ -174,6 +174,7 @@ private fun LoadingShell() {
 @Composable
 private fun SignedOutFlow() {
     var step by remember { mutableStateOf(SignedOutStep.Server) }
+    var providerCloseSignal by remember { mutableStateOf(0) }
     val signInOwner = remember { ScopedViewModelStoreOwner() }
     DisposableEffect(signInOwner) {
         onDispose { signInOwner.viewModelStore.clear() }
@@ -188,7 +189,7 @@ private fun SignedOutFlow() {
                     signInOwner.viewModelStore.clear()
                     step = SignedOutStep.Server
                 }
-                SignedOutStep.ProviderPage -> step = SignedOutStep.SignIn
+                SignedOutStep.ProviderPage -> providerCloseSignal++
             }
         },
     ) {
@@ -208,7 +209,10 @@ private fun SignedOutFlow() {
                             signInOwner.viewModelStore.clear()
                             step = SignedOutStep.Server
                         },
-                        onProviderPage = { step = SignedOutStep.ProviderPage },
+                        onProviderPage = {
+                            providerCloseSignal = 0
+                            step = SignedOutStep.ProviderPage
+                        },
                     )
                 }
             }
@@ -216,6 +220,7 @@ private fun SignedOutFlow() {
                 ProviderPageRoute(
                     signInStep = signInOwner,
                     onClose = { step = SignedOutStep.SignIn },
+                    closeSignal = providerCloseSignal,
                 )
             }
         }
