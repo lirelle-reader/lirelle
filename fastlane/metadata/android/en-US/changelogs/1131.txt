@@ -1,0 +1,10 @@
+Features
+• Add BookOrbit achievement catalogue and celebrations
+• Add BookOrbit global Notebook and custom annotation color names
+• Add BookOrbit per-book reading journal
+• Add BookOrbit server-side captioned TTS read-along
+• Add BookOrbit Year in Review
+• Add per-book reading sessions timeline and progress chart
+• Add spoiler-free BookOrbit Story Guides
+• Create reading journal entries from EPUB, audio, and comic/PDF readers
+• Add BookOrbit reading activity statistics
