@@ -25,6 +25,7 @@ dependencyResolutionManagement {
 rootProject.name = "lirelle"
 
 include(":app")
+include(":ios-shell")
 include(":core:designsystem")
 include(":core:ids")
 include(":core:session")

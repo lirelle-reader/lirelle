@@ -1,0 +1,62 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Build a signed Release IPA and upload it to TestFlight"
+  lane :testflight_upload do |options|
+    readonly = options.fetch(:readonly, true)
+
+    if ENV["CI"]
+      setup_ci(force: true)
+    end
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_CONTENT"),
+      in_house: false,
+    )
+
+    match(
+      type: "appstore",
+      readonly: readonly,
+      api_key: api_key,
+    )
+
+    if ENV["LIRELLE_VERSION_NAME"] && !ENV["LIRELLE_VERSION_NAME"].empty?
+      sh("/usr/libexec/PlistBuddy -c \"Set :CFBundleShortVersionString #{ENV['LIRELLE_VERSION_NAME']}\" ../Lirelle/Info.plist")
+    end
+    if ENV["LIRELLE_BUILD_NUMBER"] && !ENV["LIRELLE_BUILD_NUMBER"].empty?
+      sh("/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion #{ENV['LIRELLE_BUILD_NUMBER']}\" ../Lirelle/Info.plist")
+    end
+
+    profile_name = ENV["sigh_app.tfdn.lirelle_appstore_profile-name"] || "match AppStore app.tfdn.lirelle"
+
+    build_app(
+      project: "Lirelle.xcodeproj",
+      scheme: "Lirelle",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "build/ipa",
+      output_name: "Lirelle.ipa",
+      xcargs: [
+        "CODE_SIGN_STYLE=Manual",
+        "DEVELOPMENT_TEAM=8AXCB8FJ6H",
+        "CODE_SIGN_IDENTITY='Apple Distribution'",
+        "PROVISIONING_PROFILE_SPECIFIER='#{profile_name}'",
+      ].join(" "),
+      export_options: {
+        provisioningProfiles: {
+          "app.tfdn.lirelle" => profile_name,
+        },
+      },
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: "build/ipa/Lirelle.ipa",
+      skip_submission: true,
+      skip_waiting_for_build_processing: true,
+      distribute_external: false,
+    )
+  end
+end
