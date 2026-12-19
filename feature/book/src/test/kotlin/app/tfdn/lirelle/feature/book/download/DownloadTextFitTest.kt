@@ -211,6 +211,31 @@ class DownloadTextFitTest(private val screen: String, language: String, fontScal
     }
 
     @Test
+    fun `the page of a downloaded book when the server fails`() {
+        page = BookUiState(
+            book = Loadable.Ready(book),
+            reading = BookReading(11, lastReadAt = null, totalSeconds = 0, sessionCount = 0),
+            listening = Loadable.Failed(ApiError.ServerFailed),
+            offline = true,
+            noNetwork = false,
+            serverFailed = true,
+            keptFormats = emptySet(),
+        )
+        download = BookDownloadUiState(TileState.Downloaded, enabled = true)
+        showPage()
+
+        val texts = compose.assertAllTextFits()
+
+        listOf(
+            R.string.book_server_chip,
+            R.string.reading_server_note,
+        ).forEach { id ->
+            val text = texts.single { it.text == compose.activity.getString(id) }
+            assertWithMessage("$text is cut short").that(text.isEllipsized).isFalse()
+        }
+    }
+
+    @Test
     fun `the page of a book read by pages whose file is not downloaded, without a network and gone`() {
         val paged = samplePagedDetail("DJVU")
         val lines = mapOf(true to R.string.book_offline_missing_file, false to R.string.book_gone_missing_file)

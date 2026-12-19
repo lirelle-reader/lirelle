@@ -61,6 +61,15 @@ class ComicReaderKeptTest {
     }
 
     @Test
+    fun `a downloaded book still opens from the page kept when the server fails`() = runTest {
+        val harness = ComicHarness(this, detail = pdf)
+        harness.library.bookResult = ApiResult.Failure(ApiError.ServerFailed)
+        harness.kept.details[AlbumBook] = pdf
+
+        assertThat(harness.reader().state.value.phase).isEqualTo(ComicPhase.Ready)
+    }
+
+    @Test
     fun `a book whose page is not kept fails as before while the server cannot be reached`() = runTest {
         val harness = ComicHarness(this, detail = pdf)
         harness.library.bookResult = ApiResult.Failure(ApiError.ServerUnreachable)

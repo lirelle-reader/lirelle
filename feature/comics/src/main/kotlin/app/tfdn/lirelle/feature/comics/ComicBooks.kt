@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.network.usesKeptCopy
 import java.io.IOException
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
@@ -33,7 +34,7 @@ class ComicBooks @Inject constructor(
         val answer = library.book(bookId)
         val keptInstead = when (answer) {
             is ApiResult.Success -> answer.value.filesUnavailable && keepsText(bookId)
-            is ApiResult.Failure -> answer.error == ApiError.ServerUnreachable || answer.error == ApiError.NotFound
+            is ApiResult.Failure -> answer.error.usesKeptCopy
         }
         if (!keptInstead) return answer
         return kept.detail(bookId)?.let { ApiResult.Success(it) } ?: answer

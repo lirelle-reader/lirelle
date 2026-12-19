@@ -282,7 +282,7 @@ fun BookContent(
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
     var storyGuideOpen by rememberSaveable { mutableStateOf(false) }
-    val gone = state.offline && !state.noNetwork
+    val gone = state.offline && !state.noNetwork && !state.serverFailed
     val part = DownloadPart(download, downloadActions, kept = state.keptFormats.takeIf { state.offline }, gone)
     val starts = BookStarts(onRead, onListen, onNarrate, onReadComic)
     val links = BookLinks(
@@ -455,7 +455,7 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
             .padding(start = PagePadding, top = OneColumnTopPadding, end = PagePadding, bottom = PagePadding),
         verticalArrangement = Arrangement.spacedBy(BlockSpacing),
     ) {
-        if (state.offline) OfflineChip(state.noNetwork)
+        if (state.offline) OfflineChip(state.noNetwork, state.serverFailed)
         HeaderBlock(
             book = book,
             onOpenAuthor = links.onOpenAuthor,
@@ -490,7 +490,7 @@ private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
                 .padding(PagePadding),
             verticalArrangement = Arrangement.spacedBy(BlockSpacing),
         ) {
-            if (state.offline) OfflineChip(state.noNetwork)
+            if (state.offline) OfflineChip(state.noNetwork, state.serverFailed)
             HeaderBlock(book, links.onOpenAuthor)
             ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
             FactsBlock(
@@ -520,6 +520,7 @@ private fun LowerBlocks(book: BookDetail, state: BookUiState, links: BookLinks) 
     val positionNote = when {
         !state.offline -> null
         state.noNetwork -> R.string.reading_offline_note
+        state.serverFailed -> R.string.reading_server_note
         else -> R.string.reading_device_note
     }
     ReadingBlock(

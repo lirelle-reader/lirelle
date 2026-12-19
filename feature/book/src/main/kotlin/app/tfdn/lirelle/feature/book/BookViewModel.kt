@@ -20,6 +20,7 @@ import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.library.model.StoryGuide
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.network.usesKeptCopy
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.Loadable
@@ -38,11 +39,14 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * @property reading null until it arrives, and when its call failed: the block is not shown.
@@ -56,7 +60,8 @@ import kotlinx.coroutines.launch
  *   not having given it: [reading] is then the device's position, and nothing else of the server is there. Each
  *   time the page comes back to the front, [reading] and [listening] are read again from the device, unless the
  *   server answers again and the page becomes its own.
- * @property noNetwork true when that is for lack of a network, and not because the book is gone from the server.
+ * @property noNetwork true when that is for lack of a network, and not because the server failed or the book is gone.
+ * @property serverFailed true when that is because the server failed (e.g. 5xx under maintenance).
  * @property keptFormats on an [offline] page, the formats the device has whole: the only ones that open.
  */
 data class BookUiState(
@@ -68,6 +73,7 @@ data class BookUiState(
     val listening: Loadable<PlaybackState?> = Loadable.Loading,
     val offline: Boolean = false,
     val noNetwork: Boolean = false,
+    val serverFailed: Boolean = false,
     val keptFormats: Set<DownloadFormat> = emptySet(),
     val ratingSheetOpen: Boolean = false,
     val ratingSaving: Boolean = false,
@@ -97,11 +103,14 @@ private fun KeptPage.offline(error: ApiError) = BookUiState(
     listening = offlineListening(error),
     offline = true,
     noNetwork = error.isNoNetwork,
+    serverFailed = error == ApiError.ServerFailed,
     keptFormats = complete,
 )
 
 /** A failure for which a downloaded book shows the page the device keeps. */
-private val ApiError.showsKeptPage: Boolean get() = isNoNetwork || this == ApiError.NotFound
+private val ApiError.showsKeptPage: Boolean get() = isNoNetwork || usesKeptCopy
+
+private val KeptGrace = 500.milliseconds
 
 private fun BookUiState.canRateNow(ratingsSupported: Boolean): Boolean {
     val detail = (book as? Loadable.Ready)?.value ?: return false
@@ -197,12 +206,18 @@ class BookViewModel(
         onKeptCopy = false
         serverReading = null
         job = viewModelScope.launch {
-            val book = book()
-            val error = (book as? ApiResult.Failure)?.error
+            val pending = async { book() }
+            val result = withTimeoutOrNull(KeptGrace) { pending.await() } ?: run {
+                kept.page(bookId)?.let { page ->
+                    mutableState.value = page.offline(ApiError.ServerUnreachable).copy(refreshing = true)
+                }
+                pending.await()
+            }
+            val error = (result as? ApiResult.Failure)?.error
             val page = error?.takeIf { it.showsKeptPage }?.let { kept.page(bookId) }
             mutableState.value =
-                if (error != null && page != null) page.offline(error) else BookUiState(book.toLoadable())
-            if (book is ApiResult.Success) loaded(book.value, anew = true)
+                if (error != null && page != null) page.offline(error) else BookUiState(result.toLoadable())
+            if (result is ApiResult.Success) loaded(result.value, anew = true)
         }
     }
 
@@ -318,6 +333,7 @@ class BookViewModel(
                         refreshError = null,
                         offline = false,
                         noNetwork = false,
+                        serverFailed = false,
                         keptFormats = emptySet(),
                     )
                 }

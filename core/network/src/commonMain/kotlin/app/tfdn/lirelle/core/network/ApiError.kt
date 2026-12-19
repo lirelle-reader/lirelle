@@ -87,3 +87,10 @@ sealed interface ApiResult<out T> {
  * by a source out of a page it failed to fetch, so that the paging needs to know no server's exceptions.
  */
 class ApiErrorException(val error: ApiError) : Exception(error.toString())
+
+/**
+ * Whether a locally kept copy of a downloaded book should stand in when a server call fails with this error:
+ * the server cannot be reached, failed (5xx, e.g. under maintenance), or no longer has the book.
+ */
+val ApiError.usesKeptCopy: Boolean
+    get() = this == ApiError.ServerUnreachable || this == ApiError.ServerFailed || this == ApiError.NotFound

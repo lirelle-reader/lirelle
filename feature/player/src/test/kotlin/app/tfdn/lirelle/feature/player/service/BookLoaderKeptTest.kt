@@ -73,6 +73,18 @@ class BookLoaderKeptTest {
     }
 
     @Test
+    fun `when the server fails, a downloaded audiobook still plays from what is kept`() = runTest {
+        downloads.has(BookId("42"), DownloadFormat.Audiobook)
+        unreachable(ApiError.ServerFailed)
+        keptAt(45_000)
+
+        val book = loader.load(BookId("42"), fromStart = false)!!
+
+        assertThat(book.kept).isTrue()
+        assertThat(book.startMs).isEqualTo(45_000)
+    }
+
+    @Test
     fun `a downloaded audiobook whose chapters have no titles is in parts, as when it is streamed`() = runTest {
         val untitled = keptManifest.copy(chapters = keptManifest.chapters.map { it.copy(title = "") })
         audio.manifestResult = ApiResult.Success(untitled.copy(contentVersion = "rev-1"))
@@ -182,7 +194,7 @@ class BookLoaderKeptTest {
     @Test
     fun `any other failure of the server is not answered by what was kept`() = runTest {
         downloads.has(BookId("42"), DownloadFormat.Audiobook)
-        unreachable(ApiError.ServerFailed)
+        unreachable(ApiError.Unexpected)
 
         assertThat(loader.load(BookId("42"), fromStart = false)).isNull()
     }

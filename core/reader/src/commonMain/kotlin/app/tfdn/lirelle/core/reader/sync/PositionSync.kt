@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.library.model.ReadingPosition
 import app.tfdn.lirelle.core.network.ApiResult
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,9 +16,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 
 private const val Hundred = 100.0
+private val LocalPositionGrace = 500.milliseconds
+private val RemotePositionGrace = 1_500.milliseconds
 
 /**
  * Where a book opens.
@@ -86,7 +90,8 @@ class PositionSync(
         val own = ownPosition(fileId, store, outbox)
         val (stored, queued) = own
         val mine = own.latest
-        val server = (repository.position(fileId) as? ApiResult.Success)?.value
+        val grace = if (mine != null) LocalPositionGrace else RemotePositionGrace
+        val server = (withTimeoutOrNull(grace) { repository.position(fileId) } as? ApiResult.Success)?.value
         server?.let(rule::onRead)
         if (fromStart) {
             // Ours, sent before or about to be: the server may date them after this opening.

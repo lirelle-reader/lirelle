@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.network.usesKeptCopy
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -38,7 +39,7 @@ class KeptBooks @Inject constructor(
  * in; any other failure is the server's answer.
  */
 internal val ApiResult<*>.isMissing: Boolean
-    get() = (this as? ApiResult.Failure)?.error.let { it == ApiError.ServerUnreachable || it == ApiError.NotFound }
+    get() = (this as? ApiResult.Failure)?.error?.usesKeptCopy == true
 
 /**
  * The address of the cover kept with [bookId], a file on the device that the screens and the notification read

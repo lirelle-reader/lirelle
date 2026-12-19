@@ -12,6 +12,7 @@ import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
+import app.tfdn.lirelle.core.network.usesKeptCopy
 import app.tfdn.lirelle.core.reader.archive.EpubArchive
 import app.tfdn.lirelle.core.reader.archive.EpubCheckResult
 import app.tfdn.lirelle.core.reader.archive.EpubProblem
@@ -29,12 +30,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path.Companion.toOkioPath
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The major version of the system's web view, null when it cannot be known. */
 fun interface WebViewVersion {
     fun major(): Int?
 }
+
+private val KeptDetailGrace = 500.milliseconds
 
 /**
  * Whether the signed-in account may download files, which the text of a read-along book needs: without it the
@@ -186,10 +191,17 @@ class BookOpener @Inject constructor(
 
     /** The server's page of the book; the one kept with its download when the server cannot give it. */
     private suspend fun detail(bookId: BookId): ApiResult<BookDetail> {
-        val answer = library.book(bookId)
+        val hasLocal = downloads.keeps(bookId, DownloadFormat.Text)
+        val answer = if (hasLocal) {
+            withTimeoutOrNull(KeptDetailGrace) { library.book(bookId) }
+        } else {
+            library.book(bookId)
+        }
         val error = (answer as? ApiResult.Failure)?.error
-        if (error != ApiError.ServerUnreachable && error != ApiError.NotFound) return answer
-        return kept.detail(bookId)?.let { ApiResult.Success(it) } ?: answer
+        if (answer != null && error?.usesKeptCopy != true) return answer
+        return kept.detail(bookId)?.let { ApiResult.Success(it) }
+            ?: answer
+            ?: ApiResult.Failure(ApiError.ServerUnreachable)
     }
 
     /**

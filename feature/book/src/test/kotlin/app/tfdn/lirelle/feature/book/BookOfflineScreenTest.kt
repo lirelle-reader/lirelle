@@ -95,12 +95,14 @@ class BookOfflineScreenTest {
         detail: BookDetail = book,
         percent: Int? = 11,
         noNetwork: Boolean = true,
+        serverFailed: Boolean = false,
     ) = BookUiState(
         book = Loadable.Ready(detail),
         reading = percent?.let { BookReading(it, lastReadAt = null, totalSeconds = 0, sessionCount = 0) },
         listening = Loadable.Failed(ApiError.ServerUnreachable),
         offline = true,
         noNetwork = noNetwork,
+        serverFailed = serverFailed,
         keptFormats = kept,
     )
 
@@ -276,6 +278,19 @@ class BookOfflineScreenTest {
             text(R.string.reading_offline_note),
             "network",
         )
+    }
+
+    @Test
+    fun `a kept book when the server fails says server unavailable and keeps offline promises`() {
+        show(offline(kept = setOf(DownloadFormat.Text), noNetwork = false, serverFailed = true))
+
+        compose.onAllNodesWithTag(OfflineChipTag).assertCountEquals(0)
+        compose.onAllNodesWithTag(GoneChipTag).assertCountEquals(0)
+        compose.onNodeWithTag(ServerChipTag).assertExists()
+        compose.onNodeWithText(text(R.string.book_server_chip)).assertExists()
+        compose.onNodeWithTag(MainActionTag).performScrollTo().assertIsEnabled()
+        compose.onNodeWithText(text(R.string.book_offline_missing_audiobook)).assertExists()
+        compose.onNodeWithText(text(R.string.reading_server_note)).assertExists()
     }
 
     /** Drags the page down from its middle. */

@@ -160,6 +160,7 @@
     <string name="download_delete_note">Votre progression, vos marque-pages et vos surlignages sont conservés. Le livre reste dans votre bibliothèque.</string>
 
     <string name="book_offline_chip">Pas de réseau</string>
+    <string name="book_server_chip">Serveur indisponible</string>
     <string name="book_offline_missing_text">Le texte n\'est pas téléchargé : il sera disponible au retour du réseau.</string>
     <string name="book_offline_missing_file">Le %1$s n\'est pas téléchargé : il sera disponible au retour du réseau.</string>
     <string name="book_offline_missing_audiobook">Le livre audio n\'est pas téléchargé : il sera disponible au retour du réseau.</string>
@@ -171,4 +172,5 @@
     <string name="book_gone_missing_narration">La narration n\'est pas téléchargée.</string>
     <string name="reading_device_note">Position de cet appareil</string>
     <string name="reading_offline_note">Position de cet appareil · sera envoyée au retour du réseau</string>
+    <string name="reading_server_note">Position de cet appareil · sera envoyée au retour du serveur</string>
 </resources>

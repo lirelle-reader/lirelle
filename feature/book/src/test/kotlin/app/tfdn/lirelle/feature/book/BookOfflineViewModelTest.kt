@@ -23,8 +23,13 @@ import app.tfdn.lirelle.feature.book.download.FakeKeptPages
 import app.tfdn.lirelle.feature.book.download.KeptBookCheck
 import app.tfdn.lirelle.feature.book.download.KeptPage
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -107,11 +112,59 @@ class BookOfflineViewModelTest {
     }
 
     @Test
+    fun `when the server fails a downloaded book shows the kept page with serverFailed`() =
+        runTest(mainRule.dispatcher) {
+            repository.bookResult = ApiResult.Failure(ApiError.ServerFailed)
+            kept.pages[BookId("12")] = KeptPage(detail, complete = setOf(DownloadFormat.Text), percent = 11)
+
+            val state = viewModel().state.value
+
+            assertThat(state.book).isEqualTo(Loadable.Ready(detail))
+            assertThat(state.offline).isTrue()
+            assertThat(state.noNetwork).isFalse()
+            assertThat(state.serverFailed).isTrue()
+        }
+
+    @Test
+    fun `when the server hangs a downloaded book shows the kept page after the grace period`() =
+        runTest(mainRule.dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val slowRepo = object : app.tfdn.lirelle.core.library.LibraryRepository by repository {
+                override suspend fun book(id: BookId): ApiResult<app.tfdn.lirelle.core.library.model.BookDetail> {
+                    gate.await()
+                    return repository.book(id)
+                }
+            }
+            kept.pages[BookId("12")] = KeptPage(detail, complete = setOf(DownloadFormat.Text), percent = 11)
+
+            val vm = BookViewModel(
+                "12", slowRepo, audio, FakeReaderRepository(), MonotonicClock { 0 }, ReadingChanges(), kept, check,
+                Everything,
+            ).also { it.onShown() }
+
+            @OptIn(ExperimentalCoroutinesApi::class)
+            runCurrent()
+            assertThat(vm.state.value.book).isEqualTo(Loadable.Loading)
+
+            @OptIn(ExperimentalCoroutinesApi::class)
+            advanceTimeBy(600.milliseconds)
+            assertThat(vm.state.value.book).isEqualTo(Loadable.Ready(detail))
+            assertThat(vm.state.value.offline).isTrue()
+            assertThat(vm.state.value.refreshing).isTrue()
+
+            gate.complete(Unit)
+            @OptIn(ExperimentalCoroutinesApi::class)
+            runCurrent()
+            assertThat(vm.state.value.refreshing).isFalse()
+            assertThat(vm.state.value.offline).isTrue()
+        }
+
+    @Test
     fun `another failure does not show the kept page`() = runTest(mainRule.dispatcher) {
-        repository.bookResult = ApiResult.Failure(ApiError.ServerFailed)
+        repository.bookResult = ApiResult.Failure(ApiError.Unexpected)
         kept.pages[BookId("12")] = KeptPage(detail, complete = setOf(DownloadFormat.Text), percent = 11)
 
-        assertThat(viewModel().state.value.book).isEqualTo(Loadable.Failed(ApiError.ServerFailed))
+        assertThat(viewModel().state.value.book).isEqualTo(Loadable.Failed(ApiError.Unexpected))
     }
 
     @Test

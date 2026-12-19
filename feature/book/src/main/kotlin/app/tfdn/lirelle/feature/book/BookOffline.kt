@@ -33,6 +33,7 @@ import app.tfdn.lirelle.core.library.model.MediaProfile
 // ---------- The page of a downloaded book, built from what the device keeps ----------
 
 const val OfflineChipTag = "book-offline-chip"
+const val ServerChipTag = "book-server-chip"
 const val GoneChipTag = "book-gone-chip"
 
 /** The colours of the chip: its [ground] and what is written on it. */
@@ -47,16 +48,27 @@ internal fun offlineChipColors() =
     OfflineChipColors(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
 
 /**
- * Says, at the top of the page, why it is built from what the device keeps: there is no network, or the book
- * is no longer on the server. It is in the middle of the page, on a ground that stands out from it, and is not
- * a button. What it says is one line; where that does not fit, it wraps, centred, rather than be cut.
+ * Says, at the top of the page, why it is built from what the device keeps: there is no network, the server
+ * failed, or the book is no longer on the server. It is in the middle of the page, on a ground that stands out
+ * from it, and is not a button. What it says is one line; where that does not fit, it wraps, centred, rather
+ * than be cut.
  */
 @Composable
-internal fun OfflineChip(noNetwork: Boolean) {
+internal fun OfflineChip(noNetwork: Boolean, serverFailed: Boolean = false) {
     val colors = offlineChipColors()
+    val tag = when {
+        noNetwork -> OfflineChipTag
+        serverFailed -> ServerChipTag
+        else -> GoneChipTag
+    }
+    val label = when {
+        noNetwork -> R.string.book_offline_chip
+        serverFailed -> R.string.book_server_chip
+        else -> R.string.book_gone_chip
+    }
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(
-            modifier = Modifier.testTag(if (noNetwork) OfflineChipTag else GoneChipTag),
+            modifier = Modifier.testTag(tag),
             shape = RoundedCornerShape(8.dp),
             color = colors.ground,
             contentColor = colors.ink,
@@ -72,7 +84,7 @@ internal fun OfflineChip(noNetwork: Boolean) {
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = stringResource(if (noNetwork) R.string.book_offline_chip else R.string.book_gone_chip),
+                    text = stringResource(label),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
                 )

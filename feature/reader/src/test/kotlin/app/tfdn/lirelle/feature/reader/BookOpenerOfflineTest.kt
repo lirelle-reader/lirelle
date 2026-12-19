@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.reader.cache.DefaultReaderCache
 import app.tfdn.lirelle.feature.reader.bridge.BookFormat
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -119,6 +120,47 @@ class BookOpenerOfflineTest {
         harness.kept.details[BookId("12")] = harness.detail
 
         val steps = downloadedOpener(harness).open(BookId("12")).toList()
+
+        assertThat(steps.last()).isInstanceOf(OpeningStep.Ready::class.java)
+    }
+
+    @Test
+    fun `a downloaded book opens when the server fails, from the page kept`() = runTest {
+        val harness = harness()
+        harness.library.bookResult = ApiResult.Failure(ApiError.ServerFailed)
+        harness.kept.details[BookId("12")] = harness.detail
+
+        val steps = downloadedOpener(harness).open(BookId("12")).toList()
+
+        assertThat(steps.last()).isInstanceOf(OpeningStep.Ready::class.java)
+    }
+
+    @Test
+    fun `a downloaded book opens after the grace period when the server hangs`() = runTest {
+        val harness = harness()
+        harness.kept.details[BookId("12")] = harness.detail
+        harness.downloads.has(BookId("12"), app.tfdn.lirelle.core.downloads.model.DownloadFormat.Text)
+        val slowLibrary = object : app.tfdn.lirelle.core.library.LibraryRepository by harness.library {
+            override suspend fun book(id: BookId): ApiResult<app.tfdn.lirelle.core.library.model.BookDetail> {
+                CompletableDeferred<Unit>().await()
+                return ApiResult.Failure(ApiError.ServerUnreachable)
+            }
+        }
+        val files = object : DownloadedFiles {
+            override suspend fun text(bookId: BookId, fileId: FileId): Path? =
+                harness.bookFile.takeIf { bookId == BookId("12") && fileId == harness.key.fileId }?.toOkioPath()
+            override fun audio(url: String): Path? = null
+        }
+        val cache = DefaultReaderCache(
+            repository = harness.repository,
+            directory = File(folder.root, "reader").toOkioPath(),
+            limitBytes = Long.MAX_VALUE,
+            io = UnconfinedTestDispatcher(testScheduler),
+            downloaded = files,
+        )
+        val opener = BookOpener(slowLibrary, cache, { harness.epub }, { 130 }, harness.kept, harness.downloads)
+
+        val steps = opener.open(BookId("12")).toList()
 
         assertThat(steps.last()).isInstanceOf(OpeningStep.Ready::class.java)
     }

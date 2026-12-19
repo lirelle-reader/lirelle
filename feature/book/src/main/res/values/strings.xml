@@ -159,6 +159,7 @@
     <string name="download_delete_note">Your progress, bookmarks and highlights are kept. The book stays in your library.</string>
 
     <string name="book_offline_chip">No network</string>
+    <string name="book_server_chip">Server unavailable</string>
     <string name="book_offline_missing_text">The text is not downloaded: it will be available when the network is back.</string>
     <!-- The text of a book read by pages, named by its file's format: "The CBZ is not downloaded: …". -->
     <string name="book_offline_missing_file">The %1$s is not downloaded: it will be available when the network is back.</string>
@@ -171,4 +172,5 @@
     <string name="book_gone_missing_narration">The narration is not downloaded.</string>
     <string name="reading_device_note">This device\'s position</string>
     <string name="reading_offline_note">This device\'s position · will be sent when the network is back</string>
+    <string name="reading_server_note">This device\'s position · will be sent when the server is back</string>
 </resources>
