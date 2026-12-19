@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.3.0](https://github.com/lirelle-reader/lirelle/compare/v1.2.1...v1.3.0) (2026-12-19)
+
+
+### Features
+
+* add BookOrbit achievement catalogue and celebrations ([#170](https://github.com/lirelle-reader/lirelle/issues/170)) ([6f8fab8](https://github.com/lirelle-reader/lirelle/commit/6f8fab8a89bb4d22477b22552aa5b9d4b94aedf6))
+* add BookOrbit global Notebook and custom annotation color names ([#171](https://github.com/lirelle-reader/lirelle/issues/171)) ([bf2b2af](https://github.com/lirelle-reader/lirelle/commit/bf2b2af8b3ddd61623d5a55a5ea45f12e6fd6574))
+* add BookOrbit per-book reading journal ([#147](https://github.com/lirelle-reader/lirelle/issues/147)) ([7e74767](https://github.com/lirelle-reader/lirelle/commit/7e747675d8d0b8c7b2e9619b0102a667dd4a999e))
+* add BookOrbit server-side captioned TTS read-along ([#165](https://github.com/lirelle-reader/lirelle/issues/165)) ([fd3d4fb](https://github.com/lirelle-reader/lirelle/commit/fd3d4fb8dd2c24cb3e7039a83ccc6b6424713d67))
+* add BookOrbit Year in Review ([#152](https://github.com/lirelle-reader/lirelle/issues/152)) ([8c9dcc0](https://github.com/lirelle-reader/lirelle/commit/8c9dcc05b5129be5719c7a5561a34033e83f5dd3))
+* add per-book reading sessions timeline and progress chart ([#155](https://github.com/lirelle-reader/lirelle/issues/155)) ([44ea9c6](https://github.com/lirelle-reader/lirelle/commit/44ea9c660e63195c95799ace4ee1947eb66e05fa))
+* add spoiler-free BookOrbit Story Guides ([#161](https://github.com/lirelle-reader/lirelle/issues/161)) ([ae313f2](https://github.com/lirelle-reader/lirelle/commit/ae313f24e424256fc1720fce935d873b0ff1bb5a))
+* create reading journal entries from EPUB, audio, and comic/PDF readers ([#162](https://github.com/lirelle-reader/lirelle/issues/162)) ([86a7eab](https://github.com/lirelle-reader/lirelle/commit/86a7eabe5b4e4e8c1cba43e4ff79a212f000e9db))
+* **history:** add BookOrbit reading activity statistics ([#151](https://github.com/lirelle-reader/lirelle/issues/151)) ([d6c5ba9](https://github.com/lirelle-reader/lirelle/commit/d6c5ba98c3fa44a5308a76b1298e293807de570e))
+* **ios:** add left-edge swipe-back gesture in ios-shell ([#243](https://github.com/lirelle-reader/lirelle/issues/243)) ([d89dd38](https://github.com/lirelle-reader/lirelle/commit/d89dd3862409702fe20fb33e668118905a4d74b3))
+* **ios:** wire :feature:reader into :ios-shell for iOS EPUB reading ([#247](https://github.com/lirelle-reader/lirelle/issues/247)) ([86c475b](https://github.com/lirelle-reader/lirelle/commit/86c475b3c889bb477aa11bfd00f5b0e24f4159a4))
+
+
+### Fixes
+
+* **build:** add R8 rule for kotlinx-datetime ZoneRulesProvider ([#223](https://github.com/lirelle-reader/lirelle/issues/223)) ([4c2934f](https://github.com/lirelle-reader/lirelle/commit/4c2934ffcb68a5a806ddb2fd8fa2416b6ec9fd70))
+* **ci:** use read-only GCS scope and direct CSV fallback for Play stats ([#169](https://github.com/lirelle-reader/lirelle/issues/169)) ([51c3ba5](https://github.com/lirelle-reader/lirelle/commit/51c3ba5c621ee487bea245382a70c280b31a2457))
+* open downloaded books when the server fails or hangs ([#236](https://github.com/lirelle-reader/lirelle/issues/236)) ([#238](https://github.com/lirelle-reader/lirelle/issues/238)) ([bbf33e2](https://github.com/lirelle-reader/lirelle/commit/bbf33e275ed69093a6da4a47119ce332414c4acd))
+
 ## [1.2.1](https://github.com/lirelle-reader/lirelle/compare/v1.2.0...v1.2.1) (2026-12-12)
 
 
