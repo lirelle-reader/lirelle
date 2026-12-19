@@ -179,31 +179,45 @@ private fun SignedOutFlow() {
         onDispose { signInOwner.viewModelStore.clear() }
     }
 
-    when (step) {
-        SignedOutStep.Server -> {
-            ServerRoute(
-                onConnected = {
+    SwipeBackContainer(
+        enabled = step != SignedOutStep.Server,
+        onBack = {
+            when (step) {
+                SignedOutStep.Server -> Unit
+                SignedOutStep.SignIn -> {
                     signInOwner.viewModelStore.clear()
-                    step = SignedOutStep.SignIn
-                },
-            )
-        }
-        SignedOutStep.SignIn -> {
-            CompositionLocalProvider(LocalViewModelStoreOwner provides signInOwner) {
-                SignInRoute(
-                    onChangeServer = {
+                    step = SignedOutStep.Server
+                }
+                SignedOutStep.ProviderPage -> step = SignedOutStep.SignIn
+            }
+        },
+    ) {
+        when (step) {
+            SignedOutStep.Server -> {
+                ServerRoute(
+                    onConnected = {
                         signInOwner.viewModelStore.clear()
-                        step = SignedOutStep.Server
+                        step = SignedOutStep.SignIn
                     },
-                    onProviderPage = { step = SignedOutStep.ProviderPage },
                 )
             }
-        }
-        SignedOutStep.ProviderPage -> {
-            ProviderPageRoute(
-                signInStep = signInOwner,
-                onClose = { step = SignedOutStep.SignIn },
-            )
+            SignedOutStep.SignIn -> {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides signInOwner) {
+                    SignInRoute(
+                        onChangeServer = {
+                            signInOwner.viewModelStore.clear()
+                            step = SignedOutStep.Server
+                        },
+                        onProviderPage = { step = SignedOutStep.ProviderPage },
+                    )
+                }
+            }
+            SignedOutStep.ProviderPage -> {
+                ProviderPageRoute(
+                    signInStep = signInOwner,
+                    onClose = { step = SignedOutStep.SignIn },
+                )
+            }
         }
     }
 }
@@ -243,7 +257,11 @@ private fun SignedInFlow(
         val showChrome = currentDetail == null
 
         val content: @Composable (Modifier) -> Unit = { contentModifier ->
-            Box(modifier = contentModifier) {
+            SwipeBackContainer(
+                enabled = currentDetail != null,
+                onBack = { detailStack.removeLastOrNull() },
+                modifier = contentModifier,
+            ) {
                 if (currentDetail != null) {
                     DetailScreenHost(
                         route = currentDetail,
