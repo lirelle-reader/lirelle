@@ -2,6 +2,7 @@ package app.tfdn.lirelle.ios.di
 
 import app.tfdn.lirelle.core.audio.narration.ReadAlongMap
 import app.tfdn.lirelle.core.downloads.AskRefusal
+import app.tfdn.lirelle.core.downloads.ClosingDeletions
 import app.tfdn.lirelle.core.downloads.DeleteResult
 import app.tfdn.lirelle.core.downloads.DownloadRemovals
 import app.tfdn.lirelle.core.downloads.DownloadSurroundings
@@ -60,6 +61,10 @@ object IosDownloadsModule {
     @Provides
     @SingleIn(ProfileScope::class)
     fun downloadUpdates(): DownloadUpdates = NoOpIosDownloadUpdates
+
+    @Provides
+    @SingleIn(ProfileScope::class)
+    fun closingDeletions(): ClosingDeletions = NoOpIosClosingDeletions
 }
 
 @ContributesTo(ProfileScope::class)
@@ -69,6 +74,7 @@ interface IosDownloadsProfileEntry {
     fun keptBookData(): KeptBookData
     fun downloadRemovals(): DownloadRemovals
     fun downloadUpdates(): DownloadUpdates
+    fun downloadClosingDeletions(): ClosingDeletions
 }
 
 @BindingContainer
@@ -94,6 +100,15 @@ object IosDownloadsBridges {
     @Provides
     fun updates(current: CurrentProfile): DownloadUpdates =
         current.entry<IosDownloadsProfileEntry>().downloadUpdates()
+
+    @Provides
+    fun closingDeletions(current: CurrentProfile): ClosingDeletions =
+        current.entry<IosDownloadsProfileEntry>().downloadClosingDeletions()
+}
+
+private object NoOpIosClosingDeletions : ClosingDeletions {
+    override suspend fun deleteAtClose(bookId: BookId) = Unit
+    override suspend fun keepAfterAll(bookId: BookId) = Unit
 }
 
 private object NoOpIosDownloads : Downloads {

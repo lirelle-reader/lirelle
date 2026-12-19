@@ -76,6 +76,10 @@ import app.tfdn.lirelle.feature.library.shelves.ShelfScreen
 import app.tfdn.lirelle.feature.login.ProviderPageRoute
 import app.tfdn.lirelle.feature.login.ServerRoute
 import app.tfdn.lirelle.feature.login.SignInRoute
+import app.tfdn.lirelle.feature.reader.EndPanelSheet
+import app.tfdn.lirelle.feature.reader.ReaderScreen
+import app.tfdn.lirelle.feature.reader.ReaderSheets
+import app.tfdn.lirelle.feature.reader.ReaderViewModel
 import app.tfdn.lirelle.ios.di.IosAppProfileEntry
 import app.tfdn.lirelle.ios.resources.Res
 import app.tfdn.lirelle.ios.resources.downloads_coming_soon
@@ -86,6 +90,7 @@ import app.tfdn.lirelle.ios.resources.sign_out
 import app.tfdn.lirelle.ios.resources.tab_home
 import app.tfdn.lirelle.ios.resources.tab_library
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -112,6 +117,7 @@ private sealed interface IosDetailRoute {
     data class Shelf(val source: BookListSource, val name: String) : IosDetailRoute
     data class BookList(val title: String, val scope: BookListScope) : IosDetailRoute
     data class Book(val bookId: BookId) : IosDetailRoute
+    data class Reader(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
 }
 
 private class ScopedViewModelStoreOwner : ViewModelStoreOwner {
@@ -253,17 +259,21 @@ private fun SignedInFlow(
     val onOpenBook: (BookId) -> Unit = { bookId ->
         detailStack.add(IosDetailRoute.Book(bookId))
     }
+    val onOpenReader: (BookId, Boolean) -> Unit = { bookId, fromStart ->
+        detailStack.add(IosDetailRoute.Reader(bookId, fromStart))
+    }
     val onOpenDownloads: () -> Unit = {
         scope.launch { snackbarHostState.showSnackbar(downloadsMessage) }
     }
 
     CompositionLocalProvider(LocalViewModelStoreOwner provides profileOwner) {
         val currentDetail = detailStack.lastOrNull()
+        val isReader = currentDetail is IosDetailRoute.Reader
         val showChrome = currentDetail == null
 
         val content: @Composable (Modifier) -> Unit = { contentModifier ->
             SwipeBackContainer(
-                enabled = currentDetail != null,
+                enabled = currentDetail != null && !isReader,
                 onBack = { detailStack.removeLastOrNull() },
                 modifier = contentModifier,
             ) {
@@ -278,12 +288,14 @@ private fun SignedInFlow(
                         },
                         onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                         onOpenDownloads = onOpenDownloads,
-                        onOpenReader = { readerComingSoonOpen = true },
+                        onOpenReader = onOpenReader,
+                        onComingSoon = { readerComingSoonOpen = true },
                     )
                 } else {
                     TabContentHost(
                         tab = selectedTab,
                         onOpenBook = onOpenBook,
+                        onRead = { bookId -> onOpenReader(bookId, false) },
                         onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
                         onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                         onOpenAuthor = { detailStack.add(IosDetailRoute.Author(it)) },
@@ -302,7 +314,9 @@ private fun SignedInFlow(
             }
         }
 
-        if (widthClass == WindowWidthClass.Compact) {
+        if (isReader) {
+            content(Modifier.fillMaxSize())
+        } else if (widthClass == WindowWidthClass.Compact) {
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
@@ -343,6 +357,7 @@ private fun SignedInFlow(
 private fun TabContentHost(
     tab: IosTab,
     onOpenBook: (BookId) -> Unit,
+    onRead: (BookId) -> Unit,
     onSeeAll: (HomeRowKind) -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
     onOpenAuthor: (AuthorId) -> Unit,
@@ -356,7 +371,7 @@ private fun TabContentHost(
     when (tab) {
         IosTab.Home -> HomeRoute(
             onOpenBook = onOpenBook,
-            onRead = onOpenBook,
+            onRead = onRead,
             onListen = onOpenBook,
             onNarrate = onOpenBook,
             onReadComic = onOpenBook,
@@ -384,7 +399,8 @@ private fun DetailScreenHost(
     onOpenGenre: (String) -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
     onOpenDownloads: () -> Unit,
-    onOpenReader: () -> Unit,
+    onOpenReader: (BookId, Boolean) -> Unit,
+    onComingSoon: () -> Unit,
 ) {
     when (route) {
         is IosDetailRoute.HomeRow -> HomeRowScreen(
@@ -421,11 +437,22 @@ private fun DetailScreenHost(
             onOpenAuthor = onOpenAuthor,
             onOpenGenre = onOpenGenre,
             onOpenSeries = onOpenSeries,
-            onRead = { _, _ -> onOpenReader() },
-            onListen = { _, _ -> onOpenReader() },
-            onNarrate = { _ -> onOpenReader() },
+            onRead = { bookId, fromStart -> onOpenReader(bookId, fromStart) },
+            onListen = { _, _ -> onComingSoon() },
+            onNarrate = { _ -> onComingSoon() },
             onOpenDownloads = onOpenDownloads,
-            onReadComic = { _, _ -> onOpenReader() },
+            onReadComic = { _, _ -> onComingSoon() },
+        )
+        is IosDetailRoute.Reader -> ReaderScreen(
+            viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
+                key = "reader-${route.bookId}-${route.fromStart}",
+            ) { create(route.bookId.value, route.fromStart, narrate = false) },
+            onLeave = onBack,
+            onOpenBook = onOpenBook,
+            sheets = { state, actions -> ReaderSheets(state, actions) },
+            endPanel = { state, actions ->
+                state.endPanel?.let { EndPanelSheet(it, state.title, state.colours, actions) }
+            },
         )
     }
 }
