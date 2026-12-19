@@ -64,6 +64,7 @@ import app.tfdn.lirelle.core.library.model.ShelfKind
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.ui.LocalLirelleImageLoader
+import app.tfdn.lirelle.feature.book.BookScreen
 import app.tfdn.lirelle.feature.home.HomeRoute
 import app.tfdn.lirelle.feature.home.HomeRowScreen
 import app.tfdn.lirelle.feature.library.LibraryRoute
@@ -77,10 +78,10 @@ import app.tfdn.lirelle.feature.login.ServerRoute
 import app.tfdn.lirelle.feature.login.SignInRoute
 import app.tfdn.lirelle.ios.di.IosAppProfileEntry
 import app.tfdn.lirelle.ios.resources.Res
-import app.tfdn.lirelle.ios.resources.book_preview_close
-import app.tfdn.lirelle.ios.resources.book_preview_message
-import app.tfdn.lirelle.ios.resources.book_preview_title
 import app.tfdn.lirelle.ios.resources.downloads_coming_soon
+import app.tfdn.lirelle.ios.resources.reader_coming_soon_close
+import app.tfdn.lirelle.ios.resources.reader_coming_soon_message
+import app.tfdn.lirelle.ios.resources.reader_coming_soon_title
 import app.tfdn.lirelle.ios.resources.sign_out
 import app.tfdn.lirelle.ios.resources.tab_home
 import app.tfdn.lirelle.ios.resources.tab_library
@@ -110,6 +111,7 @@ private sealed interface IosDetailRoute {
     data class Author(val authorId: AuthorId) : IosDetailRoute
     data class Shelf(val source: BookListSource, val name: String) : IosDetailRoute
     data class BookList(val title: String, val scope: BookListScope) : IosDetailRoute
+    data class Book(val bookId: BookId) : IosDetailRoute
 }
 
 private class ScopedViewModelStoreOwner : ViewModelStoreOwner {
@@ -224,13 +226,13 @@ private fun SignedInFlow(
 
     var selectedTab by remember { mutableStateOf(IosTab.Home) }
     val detailStack = remember { mutableStateListOf<IosDetailRoute>() }
-    var previewBookId by remember { mutableStateOf<BookId?>(null) }
+    var readerComingSoonOpen by remember { mutableStateOf(false) }
 
     val onSignOut: () -> Unit = {
         scope.launch { authRepository.signOut(profileId) }
     }
     val onOpenBook: (BookId) -> Unit = { bookId ->
-        previewBookId = bookId
+        detailStack.add(IosDetailRoute.Book(bookId))
     }
     val onOpenDownloads: () -> Unit = {
         scope.launch { snackbarHostState.showSnackbar(downloadsMessage) }
@@ -247,6 +249,13 @@ private fun SignedInFlow(
                         route = currentDetail,
                         onBack = { detailStack.removeLastOrNull() },
                         onOpenBook = onOpenBook,
+                        onOpenAuthor = { detailStack.add(IosDetailRoute.Author(it)) },
+                        onOpenGenre = { genre ->
+                            detailStack.add(IosDetailRoute.BookList(genre, BookListScope.genre(genre)))
+                        },
+                        onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
+                        onOpenDownloads = onOpenDownloads,
+                        onOpenReader = { readerComingSoonOpen = true },
                     )
                 } else {
                     TabContentHost(
@@ -301,8 +310,8 @@ private fun SignedInFlow(
             }
         }
 
-        if (previewBookId != null) {
-            BookPreviewSheet(onDismiss = { previewBookId = null })
+        if (readerComingSoonOpen) {
+            ReaderComingSoonSheet(onDismiss = { readerComingSoonOpen = false })
         }
     }
 }
@@ -348,6 +357,11 @@ private fun DetailScreenHost(
     route: IosDetailRoute,
     onBack: () -> Unit,
     onOpenBook: (BookId) -> Unit,
+    onOpenAuthor: (AuthorId) -> Unit,
+    onOpenGenre: (String) -> Unit,
+    onOpenSeries: (SeriesId) -> Unit,
+    onOpenDownloads: () -> Unit,
+    onOpenReader: () -> Unit,
 ) {
     when (route) {
         is IosDetailRoute.HomeRow -> HomeRowScreen(
@@ -376,6 +390,19 @@ private fun DetailScreenHost(
             scope = route.scope,
             onBack = onBack,
             onOpenBook = onOpenBook,
+        )
+        is IosDetailRoute.Book -> BookScreen(
+            bookId = route.bookId,
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+            onOpenAuthor = onOpenAuthor,
+            onOpenGenre = onOpenGenre,
+            onOpenSeries = onOpenSeries,
+            onRead = { _, _ -> onOpenReader() },
+            onListen = { _, _ -> onOpenReader() },
+            onNarrate = { _ -> onOpenReader() },
+            onOpenDownloads = onOpenDownloads,
+            onReadComic = { _, _ -> onOpenReader() },
         )
     }
 }
@@ -443,7 +470,7 @@ private fun SignOutIconButton(onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BookPreviewSheet(onDismiss: () -> Unit) {
+private fun ReaderComingSoonSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -452,11 +479,11 @@ private fun BookPreviewSheet(onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(Res.string.book_preview_title),
+                text = stringResource(Res.string.reader_coming_soon_title),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = stringResource(Res.string.book_preview_message),
+                text = stringResource(Res.string.reader_coming_soon_message),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -464,7 +491,7 @@ private fun BookPreviewSheet(onDismiss: () -> Unit) {
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.End),
             ) {
-                SingleLineLabel(stringResource(Res.string.book_preview_close))
+                SingleLineLabel(stringResource(Res.string.reader_coming_soon_close))
             }
         }
     }

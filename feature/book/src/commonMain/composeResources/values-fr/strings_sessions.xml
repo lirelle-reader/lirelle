@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reading_view_sessions">Voir les séances</string>
+    <string name="sessions_modal_title">Historique de lecture</string>
+    <string name="sessions_modal_close">Fermer</string>
+    <string name="sessions_summary_since">Depuis le %1$s</string>
+    <plurals name="sessions_count_label">
+        <item quantity="one">%1$d séance</item>
+        <item quantity="many">%1$d séances</item>
+        <item quantity="other">%1$d séances</item>
+    </plurals>
+    <string name="sessions_metric_time_read">Temps lu</string>
+    <string name="sessions_metric_time_total">Temps total</string>
+    <string name="sessions_metric_time_left">À ton rythme</string>
+    <string name="sessions_metric_time_left_value">≈\u00A0%1$s</string>
+    <string name="sessions_metric_eta">Fin estimée</string>
+    <string name="sessions_metric_avg">Moyenne</string>
+    <string name="sessions_metric_longest">Plus longue</string>
+    <string name="sessions_chart_legend_activity">Activité</string>
+    <string name="sessions_chart_legend_progress">Progression</string>
+    <string name="sessions_chart_legend_projection">Projection</string>
+    <string name="sessions_chart_today">Auj.</string>
+    <string name="sessions_chart_projection_date">~%1$s</string>
+    <string name="sessions_chart_a11y">Courbe de progression à %1$d\u00A0%</string>
+    <string name="sessions_chart_a11y_eta">Courbe de progression à %1$d\u00A0%, fin estimée le %2$s</string>
+    <string name="sessions_filter_all">Tout</string>
+    <string name="sessions_filter_read">Lecture</string>
+    <string name="sessions_filter_listen">Audio</string>
+    <string name="sessions_scope_current">Cette lecture</string>
+    <string name="sessions_scope_all">Toutes les lectures</string>
+    <string name="sessions_day_today">Aujourd'hui</string>
+    <string name="sessions_day_yesterday">Hier</string>
+    <string name="sessions_type_read">Lecture · %1$s</string>
+    <string name="sessions_type_listen">Audio · %1$s</string>
+    <string name="sessions_type_tts">Synthèse vocale · %1$s</string>
+    <string name="sessions_progress_range">%1$d\u00A0% → %2$d\u00A0%</string>
+    <string name="sessions_progress_end">%1$d\u00A0%</string>
+    <string name="sessions_source_android">Android</string>
+    <string name="sessions_source_ios">iOS</string>
+    <string name="sessions_source_watchos">Apple Watch</string>
+    <string name="sessions_source_kobo">Kobo</string>
+    <string name="sessions_source_koreader">KOReader</string>
+    <string name="sessions_source_web">Web</string>
+    <string name="sessions_source_manual">Manuel</string>
+    <string name="sessions_source_duration">%1$s %2$s</string>
+    <string name="sessions_load_more">Charger plus</string>
+    <string name="sessions_empty">Aucune séance pour ce filtre.</string>
+    <string name="sessions_error">Impossible de charger les séances.</string>
+    <string name="sessions_retry">Réessayer</string>
+    <string name="sessions_duration_hours_minutes">%1$d\u00A0h\u00A0%2$s</string>
+    <string name="sessions_duration_minutes">%1$d\u00A0min</string>
+    <string name="sessions_duration_less_than_minute">&lt;\u00A01\u00A0min</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="section_journal">Journal de lecture</string>
+    <string name="journal_see_all">Tout voir</string>
+    <string name="journal_write">Écrire</string>
+    <string name="journal_write_first">Ajouter une note de journal</string>
+    <string name="journal_empty_hint">Notez vos impressions, réflexions et citations au fil de la lecture.</string>
+    <string name="journal_filter_active">Actives (%1$d)</string>
+    <string name="journal_filter_trash">Corbeille (%1$d)</string>
+    <string name="journal_empty_active">Aucune note de journal pour le moment.</string>
+    <string name="journal_empty_trash">La corbeille est vide.</string>
+    <string name="journal_new_entry">Nouvelle note</string>
+    <string name="journal_close">Fermer</string>
+    <string name="journal_edit">Modifier</string>
+    <string name="journal_trash">Corbeille</string>
+    <string name="journal_restore">Restaurer</string>
+    <string name="journal_purge">Supprimer définitivement</string>
+    <string name="journal_purge_title">Supprimer définitivement ?</string>
+    <string name="journal_purge_message">Cette note de journal sera supprimée définitivement et ne pourra plus être restaurée.</string>
+    <string name="journal_trashed_snackbar">Note déplacée dans la corbeille.</string>
+    <string name="journal_undo">Annuler</string>
+    <string name="journal_deleted_on">Supprimée le %1$s</string>
+    <string name="journal_error_load">Impossible de charger le journal de lecture.</string>
+    <string name="journal_error_action">Impossible de mettre à jour la note.</string>
+    <string name="journal_retry">Réessayer</string>
+</resources>

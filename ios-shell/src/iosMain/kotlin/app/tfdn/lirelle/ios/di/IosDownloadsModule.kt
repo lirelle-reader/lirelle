@@ -2,6 +2,8 @@ package app.tfdn.lirelle.ios.di
 
 import app.tfdn.lirelle.core.audio.narration.ReadAlongMap
 import app.tfdn.lirelle.core.downloads.AskRefusal
+import app.tfdn.lirelle.core.downloads.DeleteResult
+import app.tfdn.lirelle.core.downloads.DownloadRemovals
 import app.tfdn.lirelle.core.downloads.DownloadSurroundings
 import app.tfdn.lirelle.core.downloads.Downloads
 import app.tfdn.lirelle.core.downloads.QueueState
@@ -9,6 +11,7 @@ import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.downloads.offline.KeptReading
+import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.AudioManifest
@@ -49,6 +52,14 @@ object IosDownloadsModule {
 
     @Provides
     fun downloadedFiles(): DownloadedFiles = DownloadedFiles.None
+
+    @Provides
+    @SingleIn(ProfileScope::class)
+    fun downloadRemovals(): DownloadRemovals = NoOpIosDownloadRemovals
+
+    @Provides
+    @SingleIn(ProfileScope::class)
+    fun downloadUpdates(): DownloadUpdates = NoOpIosDownloadUpdates
 }
 
 @ContributesTo(ProfileScope::class)
@@ -56,6 +67,8 @@ interface IosDownloadsProfileEntry {
     fun downloadSurroundings(): DownloadSurroundings
     fun downloadsQueue(): Downloads
     fun keptBookData(): KeptBookData
+    fun downloadRemovals(): DownloadRemovals
+    fun downloadUpdates(): DownloadUpdates
 }
 
 @BindingContainer
@@ -73,6 +86,14 @@ object IosDownloadsBridges {
     @Provides
     fun keptBookData(current: CurrentProfile): KeptBookData =
         current.entry<IosDownloadsProfileEntry>().keptBookData()
+
+    @Provides
+    fun removals(current: CurrentProfile): DownloadRemovals =
+        current.entry<IosDownloadsProfileEntry>().downloadRemovals()
+
+    @Provides
+    fun updates(current: CurrentProfile): DownloadUpdates =
+        current.entry<IosDownloadsProfileEntry>().downloadUpdates()
 }
 
 private object NoOpIosDownloads : Downloads {
@@ -118,4 +139,22 @@ private object NoOpIosKeptBookData : KeptBookData {
     override suspend fun map(bookId: BookId, fileId: FileId): ReadAlongMap? = null
 
     override suspend fun remove(bookId: BookId, format: DownloadFormat?) = Unit
+}
+
+private object NoOpIosDownloadRemovals : DownloadRemovals {
+    override suspend fun delete(bookId: BookId, formats: Set<DownloadFormat>): DeleteResult = DeleteResult.Deleted
+
+    override suspend fun undoDelete(bookId: BookId) = Unit
+
+    override suspend fun deleteAll() = Unit
+}
+
+private object NoOpIosDownloadUpdates : DownloadUpdates {
+    override suspend fun check(force: Boolean) = Unit
+
+    override suspend fun checkBook(bookId: BookId) = Unit
+
+    override suspend fun update(bookId: BookId): AskRefusal? = AskRefusal.NotAllowed
+
+    override suspend fun updateAll(): AskRefusal? = AskRefusal.NotAllowed
 }

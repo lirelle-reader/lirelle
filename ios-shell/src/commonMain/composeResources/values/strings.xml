@@ -3,8 +3,8 @@
     <string name="tab_home">Home</string>
     <string name="tab_library">Library</string>
     <string name="sign_out">Sign out</string>
-    <string name="book_preview_title">Book page coming soon</string>
-    <string name="book_preview_message">Book details and reading on iOS are coming in the next milestone.</string>
-    <string name="book_preview_close">Close</string>
+    <string name="reader_coming_soon_title">Reader / player coming soon</string>
+    <string name="reader_coming_soon_message">Reading and audio playback on iOS are coming in the next milestone.</string>
+    <string name="reader_coming_soon_close">Close</string>
     <string name="downloads_coming_soon">Offline downloads screen is coming soon.</string>
 </resources>

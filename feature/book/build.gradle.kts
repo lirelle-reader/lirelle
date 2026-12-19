@@ -1,55 +1,66 @@
 plugins {
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
+    alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.metro)
 }
 
-android {
-    namespace = "app.tfdn.lirelle.feature.book"
-    compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt()) {
-            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
-        }
-    }
-
-    defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-            all {
-                // Robolectric reaches into FileDescriptor internals, which JDK 25 no longer exports.
-                it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
-            }
-        }
-    }
-}
-
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
+
+    android {
+        namespace = "app.tfdn.lirelle.feature.book"
+        compileSdk {
+            version = release(libs.versions.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+            }
+        }
+        minSdk = libs.versions.minSdk.get().toInt()
+        androidResources.enable = true
+
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
+    }
+
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core:ui"))
+            implementation(project(":core:downloads"))
+            implementation(compose.materialIconsExtended)
+            implementation(compose.components.resources)
+            implementation(libs.androidx.lifecycle.runtime.compose)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.metrox.viewmodel)
+            implementation(libs.metrox.viewmodel.compose)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(project(":core:testing"))
+            implementation(libs.robolectric)
+            implementation(libs.androidx.test.core)
+            implementation(libs.androidx.test.junit)
+            implementation(libs.compose.ui.test.junit4)
+            implementation(libs.compose.ui.test.manifest)
+            implementation(libs.androidx.paging.testing)
+        }
+    }
 }
 
-dependencies {
-    api(project(":core:ui"))
-    implementation(project(":core:downloads"))
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.compose.material.icons.extended)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.metrox.viewmodel)
-    implementation(libs.metrox.viewmodel.compose)
+compose.resources {
+    packageOfResClass = "app.tfdn.lirelle.feature.book.resources"
+    publicResClass = true
+}
 
-    testImplementation(project(":core:testing"))
-    testImplementation(libs.robolectric)
-    testImplementation(libs.androidx.test.core)
-    testImplementation(libs.androidx.test.junit)
-    testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.androidx.paging.testing)
-    debugImplementation(libs.compose.ui.test.manifest)
+tasks.withType<Test>().configureEach {
+    // Robolectric reaches into FileDescriptor internals, which JDK 25 no longer exports.
+    jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
 }

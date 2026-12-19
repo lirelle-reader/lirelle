@@ -38,6 +38,7 @@ kotlin {
             implementation(project(":feature:login"))
             implementation(project(":feature:home"))
             implementation(project(":feature:library"))
+            implementation(project(":feature:book"))
 
             implementation(compose.runtime)
             implementation(compose.foundation)

@@ -3,8 +3,8 @@
     <string name="tab_home">Accueil</string>
     <string name="tab_library">Bibliothèque</string>
     <string name="sign_out">Se déconnecter</string>
-    <string name="book_preview_title">Fiche du livre bientôt disponible</string>
-    <string name="book_preview_message">La fiche du livre et la lecture sur iOS arrivent dans la prochaine étape.</string>
-    <string name="book_preview_close">Fermer</string>
+    <string name="reader_coming_soon_title">Lecteur bientôt disponible</string>
+    <string name="reader_coming_soon_message">La lecture et l’écoute sur iOS arrivent dans la prochaine étape.</string>
+    <string name="reader_coming_soon_close">Fermer</string>
     <string name="downloads_coming_soon">L’écran des téléchargements arrive bientôt.</string>
 </resources>

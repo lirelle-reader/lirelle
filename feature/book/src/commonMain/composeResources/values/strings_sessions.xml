@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reading_view_sessions">View sessions</string>
+    <string name="sessions_modal_title">Reading history</string>
+    <string name="sessions_modal_close">Close</string>
+    <string name="sessions_summary_since">Since %1$s</string>
+    <plurals name="sessions_count_label">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <string name="sessions_metric_time_read">Time read</string>
+    <string name="sessions_metric_time_total">Total time</string>
+    <string name="sessions_metric_time_left">At your pace</string>
+    <string name="sessions_metric_time_left_value">≈ %1$s</string>
+    <string name="sessions_metric_eta">Est. finish</string>
+    <string name="sessions_metric_avg">Average</string>
+    <string name="sessions_metric_longest">Longest</string>
+    <string name="sessions_chart_legend_activity">Activity</string>
+    <string name="sessions_chart_legend_progress">Progress</string>
+    <string name="sessions_chart_legend_projection">Projection</string>
+    <string name="sessions_chart_today">Today</string>
+    <string name="sessions_chart_projection_date">~%1$s</string>
+    <string name="sessions_chart_a11y">Progress chart at %1$d%</string>
+    <string name="sessions_chart_a11y_eta">Progress chart at %1$d%, estimated finish %2$s</string>
+    <string name="sessions_filter_all">All</string>
+    <string name="sessions_filter_read">Reading</string>
+    <string name="sessions_filter_listen">Listening</string>
+    <string name="sessions_scope_current">This read</string>
+    <string name="sessions_scope_all">All reads</string>
+    <string name="sessions_day_today">Today</string>
+    <string name="sessions_day_yesterday">Yesterday</string>
+    <string name="sessions_type_read">Reading · %1$s</string>
+    <string name="sessions_type_listen">Listening · %1$s</string>
+    <string name="sessions_type_tts">Text-to-speech · %1$s</string>
+    <string name="sessions_progress_range">%1$d% → %2$d%</string>
+    <string name="sessions_progress_end">%1$d%</string>
+    <string name="sessions_source_android">Android</string>
+    <string name="sessions_source_ios">iOS</string>
+    <string name="sessions_source_watchos">Apple Watch</string>
+    <string name="sessions_source_kobo">Kobo</string>
+    <string name="sessions_source_koreader">KOReader</string>
+    <string name="sessions_source_web">Web</string>
+    <string name="sessions_source_manual">Manual</string>
+    <string name="sessions_source_duration">%1$s %2$s</string>
+    <string name="sessions_load_more">Load more</string>
+    <string name="sessions_empty">No sessions match this filter.</string>
+    <string name="sessions_error">Could not load reading sessions.</string>
+    <string name="sessions_retry">Retry</string>
+    <string name="sessions_duration_hours_minutes">%1$d h %2$s</string>
+    <string name="sessions_duration_minutes">%1$d min</string>
+    <string name="sessions_duration_less_than_minute">&lt; 1 min</string>
+</resources>
