@@ -221,10 +221,17 @@ fun ReaderContent(
         onOpenPanel = { narrationPanel = true },
     )
     val stopNarration = rememberNarrationStop(actions, narration)
+    val pageBottomInset = readerPageInsets().getBottom(LocalDensity.current)
     val searchBar = SearchBarPlace(
         // With the controls, the bar rises from its room to sit on their bars (the narration's among them),
         // which cover the footer.
-        lift = { if (shown.controlsShown) (bottomChromeHeight - footerHeight).coerceAtLeast(0) else 0 },
+        lift = {
+            if (shown.controlsShown) {
+                (bottomChromeHeight - footerHeight - pageBottomInset).coerceAtLeast(0)
+            } else {
+                0
+            }
+        },
         onRoom = { searchBarRoom = it },
     )
     ReaderChromeTheme(shown.colours) {
