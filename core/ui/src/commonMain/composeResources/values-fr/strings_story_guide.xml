@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_guide_title">Guide de l’histoire</string>
+    <string name="story_guide_short_label">Guide</string>
+    <string name="story_guide_close">Fermer</string>
+    <string name="story_guide_back">Retour à la liste</string>
+    <string name="story_guide_scope_chapter">Sans spoiler · jusqu’à %1$s</string>
+    <string name="story_guide_scope_percent">Sans spoiler · jusqu’à %1$d %</string>
+    <string name="story_guide_scope_full">Livre entier débloqué</string>
+    <string name="story_guide_scope_not_started">Sans spoiler · lecture non commencée</string>
+    <string name="story_guide_tab_recap">Résumé</string>
+    <string name="story_guide_tab_world">Personnages &amp; univers</string>
+    <string name="story_guide_search_placeholder">Rechercher un personnage, un lieu…</string>
+    <string name="story_guide_search_clear">Effacer la recherche</string>
+    <string name="story_guide_filter_all">Tout (%1$d)</string>
+    <string name="story_guide_filter_count">%1$s (%2$d)</string>
+    <string name="story_guide_kind_character">Personnage</string>
+    <string name="story_guide_kind_characters">Personnages</string>
+    <string name="story_guide_kind_place">Lieu</string>
+    <string name="story_guide_kind_places">Lieux</string>
+    <string name="story_guide_kind_group">Groupe</string>
+    <string name="story_guide_kind_groups">Groupes</string>
+    <string name="story_guide_kind_event">Événement</string>
+    <string name="story_guide_kind_events">Événements</string>
+    <string name="story_guide_kind_object">Objet</string>
+    <string name="story_guide_kind_objects">Objets</string>
+    <string name="story_guide_kind_idea">Notion</string>
+    <string name="story_guide_kind_ideas">Notions</string>
+    <string name="story_guide_kind_other">Terme</string>
+    <string name="story_guide_kind_others">Termes</string>
+    <string name="story_guide_chapter_fallback">Section %1$d</string>
+    <string name="story_guide_recap_empty_not_started">Commence à lire pour débloquer les résumés sans spoiler au fil de l’histoire.</string>
+    <string name="story_guide_recap_empty_in_progress">Termine le chapitre en cours pour débloquer son résumé sans spoiler.</string>
+    <string name="story_guide_recap_footer">Les chapitres suivants se débloquent automatiquement au fil de ta lecture.</string>
+    <string name="story_guide_world_empty_not_started">Commence à lire pour découvrir les personnages et les lieux au fur et à mesure.</string>
+    <string name="story_guide_world_empty_filter">Aucune entrée ne correspond à ta recherche.</string>
+    <string name="story_guide_aliases">Aussi appelé : %1$s</string>
+    <string name="story_guide_profile_heading">Ce qu’on sait jusqu’ici</string>
+    <string name="story_guide_profile_empty">Déjà apparu dans le texte, sans fiche détaillée pour l’instant.</string>
+    <string name="story_guide_ties_heading">Relations (%1$d)</string>
+    <plurals name="story_guide_ties_count">
+        <item quantity="one">%1$d lien</item>
+        <item quantity="other">%1$d liens</item>
+    </plurals>
+    <string name="story_guide_quote_format">« %1$s »</string>
+    <string name="story_guide_select_prompt">Sélectionne une entrée pour voir sa fiche et ses relations.</string>
+</resources>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_audio_only">Livre audio</string>
+    <string name="media_text_and_audio">Texte et audio</string>
+    <string name="media_read_along">Lecture synchronisée</string>
+    <string name="media_comic">BD</string>
+    <string name="media_pdf">PDF</string>
+    <string name="media_djvu">DjVu</string>
+    <string name="book_progress_description">%1$d % lu</string>
+    <string name="book_read_description">Lu</string>
+    <string name="book_volume_description">Tome %1$s</string>
+    <!-- Said by a screen reader after the rest of a book's description: lower case. -->
+    <string name="book_downloaded_description">téléchargé</string>
+    <string name="book_downloading_description">téléchargement en cours</string>
+    <string name="book_update_description">mise à jour disponible</string>
+    <string name="book_series_volume">%1$s nº %2$s</string>
+    <string name="state_retry">Réessayer</string>
+    <string name="library_error_unreachable">Serveur injoignable. Vérifiez votre connexion.</string>
+    <string name="library_error_not_found">Ce livre n'est plus disponible.</string>
+    <string name="library_error_server_failed">Le serveur rencontre un problème. Réessayez plus tard.</string>
+    <string name="library_error_unexpected">Une erreur est survenue côté serveur. Réessayez plus tard.</string>
+    <string name="list_page_error">Impossible de charger la suite.</string>
+    <string name="navigate_back">Retour</string>
+    <string name="text_more">Lire la suite</string>
+    <string name="text_less">Réduire</string>
+    <string name="row_see_all">Tout voir</string>
+    <string name="row_see_all_description">Tout voir : %1$s</string>
+    <string name="progress_percent">%1$d %</string>
+    <string name="book_open_page">Ouvrir la fiche du livre</string>
+    <string name="continue_read_label">Lire %1$s</string>
+    <string name="continue_listen_label">Écouter %1$s</string>
+    <string name="continue_time_left_hours">%1$d h %2$s</string>
+    <string name="continue_time_left_minutes">%1$d min</string>
+    <string name="continue_time_left_description">encore %1$s</string>
+    <string name="continue_hours_and_minutes">%1$s %2$s</string>
+    <plurals name="continue_hours_spoken">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d heures</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="continue_minutes_spoken">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="date_today">aujourd’hui</string>
+    <string name="date_yesterday">hier</string>
+    <string name="relative_just_now">À l’instant</string>
+    <string name="sheet_grip">Poignée de la feuille</string>
+    <string name="sheet_close">Fermer</string>
+    <string name="no_network_title">Pas de réseau</string>
+    <string name="no_network_message">Cette page a besoin du serveur. Vos livres téléchargés restent disponibles, et la page se rechargera seule au retour du réseau.</string>
+    <string name="no_network_open_downloads">Voir mes livres hors ligne</string>
+    <!-- A profile whose session has expired: wherever that is said, and the action that ends it. -->
+    <string name="sign_in_needed">Reconnexion nécessaire</string>
+    <string name="sign_in_again">Se reconnecter</string>
+    <!-- A screen that needs the server while the profile's session has expired. %1$s: "camille · BookOrbit". -->
+    <string name="sign_in_needed_message">La session de %1$s a expiré.</string>
+    <!-- The same, for a profile whose server refused the key it signs in with. %1$s: "camille · Komga". -->
+    <string name="sign_in_needed_key_message">La connexion de %1$s n'est plus valable.</string>
+    <string name="settings_back">Retour</string>
+    <!-- A profile: its username, then the kind of its server. -->
+    <string name="profile_label">%1$s · %2$s</string>
+    <string name="server_kind_bookorbit">BookOrbit</string>
+    <string name="server_kind_komga">Komga</string>
+    <string name="server_kind_kavita">Kavita</string>
+    <string name="server_kind_audiobookshelf">Audiobookshelf</string>
+    <!-- Star ratings shared across screens. %1$s is a locale-formatted number such as "4" or "3,5". -->
+    <string name="star_rating_value">%1$s / 5</string>
+    <string name="star_rating_unrated">Non noté</string>
+    <string name="star_rating_description">Noté %1$s sur 5</string>
+    <string name="star_rating_rate_action">Noter %1$s sur 5</string>
+    <string name="star_rating_clear_action">Effacer la note</string>
+    <string name="star_rating_clear">Effacer</string>
+    <string name="star_rating_half_hint">Appuyez à nouveau sur une étoile pour une demi-étoile, ou glissez.</string>
+    <string name="star_rating_whole_hint">Appuyez sur la même étoile pour effacer.</string>
+    <!-- Series unit & run position tokens (BookOrbit 3.11.0+ series-units / series-runs). -->
+    <string name="series_unit_volume_token">Vol. %1$s</string>
+    <string name="series_unit_chapter_token">Ch. %1$s</string>
+    <string name="series_unit_chapter_in_volume_token">Vol. %1$s · Ch. %2$s</string>
+    <string name="series_unit_issue_token">#%1$s</string>
+    <string name="series_unit_issue_in_volume_token">v%1$s #%2$s</string>
+    <string name="series_name_with_token">%1$s · %2$s</string>
+    <string name="series_token_with_title">%1$s · %2$s</string>
+    <string name="book_series_unit_volume_description">Volume %1$s</string>
+    <string name="book_series_unit_chapter_description">Chapitre %1$s</string>
+    <string name="book_series_unit_chapter_in_volume_description">Volume %1$s, Chapitre %2$s</string>
+    <string name="book_series_unit_issue_description">Numéro %1$s</string>
+    <string name="book_series_unit_issue_in_volume_description">Volume %1$s, Numéro %2$s</string>
+    <string name="next_in_series_volume">Tome suivant</string>
+    <string name="next_in_series_chapter">Chapitre suivant</string>
+    <string name="next_in_series_issue">Numéro suivant</string>
+</resources>

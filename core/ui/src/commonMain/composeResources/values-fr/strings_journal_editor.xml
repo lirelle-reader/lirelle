@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journal_short_label">Journal</string>
+    <string name="journal_add_entry">Ajouter une note de journal</string>
+    <string name="journal_saved_snackbar">Note ajoutée au journal.</string>
+    <string name="journal_editor_new_title">Nouvelle note de journal</string>
+    <string name="journal_editor_edit_title">Modifier la note</string>
+    <string name="journal_body_label">Votre réflexion</string>
+    <string name="journal_body_placeholder">Écrivez une note sur ce livre…</string>
+    <string name="journal_quote_toggle">Ajouter une citation (optionnelle)</string>
+    <string name="journal_quote_label">Citation</string>
+    <string name="journal_quote_placeholder">Collez ou saisissez un passage du livre…</string>
+    <string name="journal_captured_position">Position : %1$s</string>
+    <string name="journal_captured_chapter_position">%1$s · %2$s</string>
+    <string name="journal_position_percent">%1$d %</string>
+    <string name="journal_save">Enregistrer</string>
+    <string name="journal_cancel">Annuler</string>
+    <string name="journal_error_save">Impossible d'enregistrer la note.</string>
+</resources>

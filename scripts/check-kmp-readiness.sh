@@ -75,6 +75,7 @@ kmp_core_and_source_dirs=(
   core/reader/src/commonMain
   core/session/src/commonMain
   core/testing/src/commonMain
+  core/ui/src/commonMain
   source/audiobookshelf/src/commonMain
   source/bookorbit/src/commonMain
   source/kavita/src/commonMain
@@ -99,6 +100,7 @@ okio_migrated_dirs=(
   core/comics/src/commonMain
   core/downloads/src/commonMain
   core/testing/src/commonMain
+  core/ui/src/commonMain
   source/audiobookshelf/src/commonMain
   source/bookorbit/src/commonMain
   source/kavita/src/commonMain
