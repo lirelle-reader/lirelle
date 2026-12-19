@@ -42,6 +42,11 @@ annotation class AuthenticatedClient
 @Retention(AnnotationRetention.BINARY)
 annotation class AuthenticatedKtorClient
 
+/** Ktor [io.ktor.client.HttpClient] carrying one profile's credentials with extended timeout for long transfers. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class LongTransferKtorClient
+
 /**
  * The interceptor that waits longer for the first bytes of a long transfer than for an ordinary answer.
  */

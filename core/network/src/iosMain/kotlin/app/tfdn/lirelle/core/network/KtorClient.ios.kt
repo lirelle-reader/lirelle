@@ -9,7 +9,8 @@ import io.ktor.client.request.header
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
-private const val DefaultRequestTimeoutMs = 30_000L
+internal const val DefaultRequestTimeoutMs = 30_000L
+internal const val DefaultLongTransferTimeoutMs = 180_000L
 
 /**
  * Builds a Ktor [HttpClient] backed by Apple's `NSURLSession` ([Darwin]) carrying Lirelle's [UserAgent].
@@ -18,6 +19,7 @@ fun newIosKtorClient(
     agent: UserAgent,
     json: Json = DefaultKtorJson,
     followRedirects: Boolean = true,
+    requestTimeoutMs: Long = DefaultRequestTimeoutMs,
 ): HttpClient = HttpClient(Darwin) {
     this.followRedirects = followRedirects
     expectSuccess = false
@@ -25,7 +27,8 @@ fun newIosKtorClient(
         header(UserAgentHeader, agent.value)
     }
     install(HttpTimeout) {
-        requestTimeoutMillis = DefaultRequestTimeoutMs
+        requestTimeoutMillis = requestTimeoutMs
+        socketTimeoutMillis = requestTimeoutMs
     }
     install(ContentNegotiation) {
         json(json)
