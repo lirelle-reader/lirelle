@@ -77,6 +77,7 @@ private suspend fun copyZipEntry(zip: FileSystem, entry: Path, sink: BufferedSin
             currentCoroutineContext().ensureActive()
             val bytes = source.read(buffer, ZipCopyBlockBytes)
             if (bytes < 0L) break
+            sink.emitCompleteSegments()
         }
     }
     sink.flush()

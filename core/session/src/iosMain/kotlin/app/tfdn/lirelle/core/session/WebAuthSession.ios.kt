@@ -34,6 +34,9 @@ sealed interface WebAuthResult {
     data class Failed(val reason: String? = null) : WebAuthResult
 }
 
+private val CallbackSchemePattern = Regex("^[A-Za-z][A-Za-z0-9+.-]*$")
+private val AllowedAuthSchemes = setOf("http", "https")
+
 /**
  * Launches an `ASWebAuthenticationSession` on the main thread for OIDC sign-in and awaits the
  * callback URL matching [callbackScheme].
@@ -45,9 +48,11 @@ class IosWebAuthSession(private val prefersEphemeralSession: Boolean = false) {
      * Returns [WebAuthResult.Failed] immediately when [url] or [callbackScheme] is invalid.
      */
     suspend fun authenticate(url: String, callbackScheme: String): WebAuthResult {
-        val nsUrl = NSURL.URLWithString(url)?.takeIf { !it.scheme.isNullOrBlank() && !it.host.isNullOrBlank() }
-            ?: return WebAuthResult.Failed("invalid_url")
+        val nsUrl = NSURL.URLWithString(url)?.takeIf {
+            it.scheme?.lowercase() in AllowedAuthSchemes && !it.host.isNullOrBlank()
+        } ?: return WebAuthResult.Failed("invalid_url")
         if (callbackScheme.isBlank()) return WebAuthResult.Failed("blank_callback_scheme")
+        if (!CallbackSchemePattern.matches(callbackScheme)) return WebAuthResult.Failed("invalid_callback_scheme")
 
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { continuation ->
