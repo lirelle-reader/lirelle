@@ -21,7 +21,6 @@ import kotlin.time.Clock
 
 private const val Hundred = 100.0
 private val LocalPositionGrace = 500.milliseconds
-private val RemotePositionGrace = 1_500.milliseconds
 
 /**
  * Where a book opens.
@@ -90,8 +89,12 @@ class PositionSync(
         val own = ownPosition(fileId, store, outbox)
         val (stored, queued) = own
         val mine = own.latest
-        val grace = if (mine != null) LocalPositionGrace else RemotePositionGrace
-        val server = (withTimeoutOrNull(grace) { repository.position(fileId) } as? ApiResult.Success)?.value
+        val positionResult = if (mine != null) {
+            withTimeoutOrNull(LocalPositionGrace) { repository.position(fileId) }
+        } else {
+            repository.position(fileId)
+        }
+        val server = (positionResult as? ApiResult.Success)?.value
         server?.let(rule::onRead)
         if (fromStart) {
             // Ours, sent before or about to be: the server may date them after this opening.

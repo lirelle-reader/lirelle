@@ -191,15 +191,15 @@ class BookOpener @Inject constructor(
 
     /** The server's page of the book; the one kept with its download when the server cannot give it. */
     private suspend fun detail(bookId: BookId): ApiResult<BookDetail> {
-        val hasLocal = downloads.keeps(bookId, DownloadFormat.Text)
-        val answer = if (hasLocal) {
+        val keptDetail = if (downloads.keeps(bookId, DownloadFormat.Text)) kept.detail(bookId) else null
+        val answer = if (keptDetail != null) {
             withTimeoutOrNull(KeptDetailGrace) { library.book(bookId) }
         } else {
             library.book(bookId)
         }
         val error = (answer as? ApiResult.Failure)?.error
         if (answer != null && error?.usesKeptCopy != true) return answer
-        return kept.detail(bookId)?.let { ApiResult.Success(it) }
+        return (keptDetail ?: kept.detail(bookId))?.let { ApiResult.Success(it) }
             ?: answer
             ?: ApiResult.Failure(ApiError.ServerUnreachable)
     }

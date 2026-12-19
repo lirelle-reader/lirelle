@@ -349,7 +349,12 @@ class BookViewModel(
                 if (mutableState.value.offline && book.error.showsKeptPage) {
                     val page = kept.page(bookId) ?: return
                     mutableState.update {
-                        it.copy(reading = page.offlineReading(), listening = page.offlineListening(book.error))
+                        it.copy(
+                            reading = page.offlineReading(),
+                            listening = page.offlineListening(book.error),
+                            noNetwork = book.error.isNoNetwork,
+                            serverFailed = book.error == ApiError.ServerFailed,
+                        )
                     }
                 }
             }
