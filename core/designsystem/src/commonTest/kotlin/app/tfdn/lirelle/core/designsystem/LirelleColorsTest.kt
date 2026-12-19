@@ -2,11 +2,12 @@ package app.tfdn.lirelle.core.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import com.google.common.truth.Truth.assertThat
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 class LirelleColorsTest {
 
@@ -29,10 +30,10 @@ class LirelleColorsTest {
     private fun assertSelectedDestinationStandsOut(colors: ColorScheme) {
         // The selected destination is a secondaryContainer pill laid on the navigation bar
         // (surfaceContainer) or on the rail (surface): it must be told from both.
-        assertThat(contrast(colors.secondaryContainer, colors.surfaceContainer)).isAtLeast(1.5)
-        assertThat(contrast(colors.secondaryContainer, colors.surface)).isAtLeast(1.5)
+        assertTrue(contrast(colors.secondaryContainer, colors.surfaceContainer) >= 1.5)
+        assertTrue(contrast(colors.secondaryContainer, colors.surface) >= 1.5)
         // Its icon is drawn on the pill.
-        assertThat(contrast(colors.onSecondaryContainer, colors.secondaryContainer)).isAtLeast(7.0)
+        assertTrue(contrast(colors.onSecondaryContainer, colors.secondaryContainer) >= 7.0)
     }
 
     @Test
@@ -47,7 +48,7 @@ class LirelleColorsTest {
 
     @Test
     fun `the contrast ratio is the one of WCAG`() {
-        assertThat(contrast(Color.Black, Color.White)).isWithin(0.001).of(21.0)
-        assertThat(contrast(Color.White, Color.White)).isWithin(0.001).of(1.0)
+        assertTrue(abs(contrast(Color.Black, Color.White) - 21.0) <= 0.001)
+        assertTrue(abs(contrast(Color.White, Color.White) - 1.0) <= 0.001)
     }
 }

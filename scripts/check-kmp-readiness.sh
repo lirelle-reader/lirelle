@@ -66,7 +66,7 @@ check_absent_excluding_platform() {
 kmp_core_and_source_dirs=(
   core/audio/src/commonMain
   core/comics/src/commonMain
-  core/designsystem/src/main
+  core/designsystem/src/commonMain
   core/downloads/src/commonMain
   core/history/src/commonMain
   core/ids/src/commonMain
@@ -89,7 +89,7 @@ check_absent_excluding_platform "Collator/Normalizer/NumberFormat/Locale -> use 
 # Lot 1B (complete): Okio file I/O migrated across all core/* (except core:ui) and source/*.
 okio_migrated_dirs=(
   core/ids/src/commonMain
-  core/designsystem/src/main
+  core/designsystem/src/commonMain
   core/session/src/commonMain
   core/network/src/commonMain
   core/history/src/commonMain
