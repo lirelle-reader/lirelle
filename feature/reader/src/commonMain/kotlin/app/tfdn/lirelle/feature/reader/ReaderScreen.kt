@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -269,7 +268,7 @@ fun ReaderContent(
                         shown.settings.brightness ?: 0f,
                         Modifier
                             .align(Alignment.TopCenter)
-                            .windowInsetsPadding(WindowInsets.displayCutout),
+                            .windowInsetsPadding(readerPageInsets()),
                     )
                 }
                 JournalSavedSnackbar(
@@ -330,7 +329,7 @@ private fun PageWithRunningLines(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.displayCutout),
+            .windowInsetsPadding(readerPageInsets()),
     ) {
         if (shown) {
             RunningHeader(

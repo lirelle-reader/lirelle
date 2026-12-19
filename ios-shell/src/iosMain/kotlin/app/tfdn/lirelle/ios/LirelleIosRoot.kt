@@ -443,17 +443,28 @@ private fun DetailScreenHost(
             onOpenDownloads = onOpenDownloads,
             onReadComic = { _, _ -> onComingSoon() },
         )
-        is IosDetailRoute.Reader -> ReaderScreen(
-            viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
-                key = "reader-${route.bookId}-${route.fromStart}",
-            ) { create(route.bookId.value, route.fromStart, narrate = false) },
-            onLeave = onBack,
-            onOpenBook = onOpenBook,
-            sheets = { state, actions -> ReaderSheets(state, actions) },
-            endPanel = { state, actions ->
-                state.endPanel?.let { EndPanelSheet(it, state.title, state.colours, actions) }
-            },
-        )
+        is IosDetailRoute.Reader -> {
+            val readerOwner = remember(route) { ScopedViewModelStoreOwner() }
+            DisposableEffect(readerOwner) {
+                onDispose { readerOwner.viewModelStore.clear() }
+            }
+            CompositionLocalProvider(LocalViewModelStoreOwner provides readerOwner) {
+                ReaderScreen(
+                    viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
+                        key = "reader-${route.bookId}-${route.fromStart}",
+                    ) { create(route.bookId.value, route.fromStart, narrate = false) },
+                    onLeave = onBack,
+                    onOpenBook = { bookId ->
+                        onBack()
+                        onOpenBook(bookId)
+                    },
+                    sheets = { state, actions -> ReaderSheets(state, actions) },
+                    endPanel = { state, actions ->
+                        state.endPanel?.let { EndPanelSheet(it, state.title, state.colours, actions) }
+                    },
+                )
+            }
+        }
     }
 }
 

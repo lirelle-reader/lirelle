@@ -16,6 +16,8 @@ import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import app.tfdn.lirelle.feature.reader.bridge.ReaderEngine
 import app.tfdn.lirelle.feature.reader.resources.Res
 import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.COpaquePointer
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.addressOf
@@ -52,8 +54,9 @@ import platform.WebKit.WKUserScriptInjectionTime
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
 import platform.darwin.NSObject
+import platform.CoreGraphics.CGRect
 import platform.CoreGraphics.CGRectMake
-import kotlinx.cinterop.readValue
+import platform.UIKit.UIScrollViewContentInsetAdjustmentBehavior
 
 private const val ReaderScheme = "lirelle-reader"
 private const val ReaderHost = "app"
@@ -144,9 +147,11 @@ private class IosReaderWebViewHost {
             setURLSchemeHandler(schemeHandler, forURLScheme = ReaderScheme)
         }
 
-        webView = WKWebView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0), configuration = config).apply {
+        webView = LirelleWKWebView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0), configuration = config).apply {
             opaque = false
             scrollView.bounces = false
+            scrollView.contentInsetAdjustmentBehavior =
+                UIScrollViewContentInsetAdjustmentBehavior.UIScrollViewContentInsetAdjustmentNever
         }
 
         NSURL.URLWithString(ReaderPageUrl)?.let { url ->
@@ -316,3 +321,11 @@ private fun Color.toUIColor(): UIColor = UIColor(
     blue = blue.toDouble(),
     alpha = alpha.toDouble(),
 )
+
+@OptIn(ExperimentalForeignApi::class)
+private class LirelleWKWebView(
+    frame: CValue<CGRect>,
+    configuration: WKWebViewConfiguration,
+) : WKWebView(frame = frame, configuration = configuration) {
+    override fun canPerformAction(action: COpaquePointer?, withSender: Any?): Boolean = false
+}

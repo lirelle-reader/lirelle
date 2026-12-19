@@ -2,6 +2,8 @@
 
 package app.tfdn.lirelle.feature.reader
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
@@ -245,3 +247,6 @@ internal actual fun rememberSliderState(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
 ): SliderState = remember(valueRange) { SliderState(value, valueRange = valueRange) }
+
+@Composable
+internal actual fun readerPageInsets(): WindowInsets = WindowInsets.safeDrawing

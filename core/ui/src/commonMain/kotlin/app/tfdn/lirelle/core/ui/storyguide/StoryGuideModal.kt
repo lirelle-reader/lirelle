@@ -51,6 +51,7 @@ import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.library.model.ScopedStoryGuide
 import app.tfdn.lirelle.core.library.model.StoryEntityKind
 import app.tfdn.lirelle.core.library.model.StoryGuideCutoff
+import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.core.ui.resources.Res
 import app.tfdn.lirelle.core.ui.resources.story_guide_close
 import app.tfdn.lirelle.core.ui.resources.story_guide_scope_chapter
@@ -116,10 +117,8 @@ fun StoryGuideModal(
 
     val widthClass = LocalWindowWidthClass.current
     if (widthClass == WindowWidthClass.Compact) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
+        GripSheet(
             onDismissRequest = onDismiss,
-            sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.background,
             modifier = Modifier.testTag(StoryGuideModalTag),
         ) {
