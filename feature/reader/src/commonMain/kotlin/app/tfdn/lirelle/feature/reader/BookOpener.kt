@@ -175,7 +175,7 @@ class BookOpener @Inject constructor(
      * plain EPUB is the one opened, if it has one: this is known before the server is asked, not from its refusal.
      */
     private suspend fun readAlongOpens(bookId: BookId): Boolean =
-        permission.allowed() || downloads.keeps(bookId, DownloadFormat.Text)
+        permission.allowed() || downloads.keepsReadableText(bookId)
 
     /**
      * Why the file could not be fetched. A read-along book is asked without its audio, which the server refuses
@@ -189,7 +189,7 @@ class BookOpener @Inject constructor(
 
     /** The server's page of the book; the one kept with its download when the server cannot give it. */
     private suspend fun detail(bookId: BookId): ApiResult<BookDetail> {
-        val keptDetail = if (downloads.keeps(bookId, DownloadFormat.Text)) kept.detail(bookId) else null
+        val keptDetail = if (downloads.keepsReadableText(bookId)) kept.detail(bookId) else null
         val answer = if (keptDetail != null) {
             withTimeoutOrNull(KeptDetailGrace) { library.book(bookId) }
         } else {
@@ -268,3 +268,6 @@ class BookOpener @Inject constructor(
         return OpeningStep.Failed(ReaderFailure.NotAnEpub)
     }
 }
+
+private suspend fun Downloads.keepsReadableText(bookId: BookId): Boolean =
+    keeps(bookId, DownloadFormat.Text) || keeps(bookId, DownloadFormat.Narration)

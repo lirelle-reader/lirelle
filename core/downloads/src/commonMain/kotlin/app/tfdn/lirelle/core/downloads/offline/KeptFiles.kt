@@ -25,17 +25,17 @@ internal fun Path.partPath(): Path = (toString() + PartSuffix).toPath()
 internal inline fun Path.replaceWith(folders: DownloadFolders, write: (Path) -> Boolean): Boolean {
     val fileSystem = folders.fileSystem
     val part = partPath()
-    val written = try {
+    var written = false
+    try {
         if (folders.make(parent) && write(part)) {
             fileSystem.atomicMove(part, this)
-            true
-        } else {
-            false
+            written = true
         }
     } catch (_: IOException) {
-        false
+        written = false
+    } finally {
+        if (!written) fileSystem.deleteQuietly(part)
     }
-    if (!written) fileSystem.deleteQuietly(part)
     return written
 }
 

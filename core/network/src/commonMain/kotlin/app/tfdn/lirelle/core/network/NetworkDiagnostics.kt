@@ -9,6 +9,12 @@ import kotlin.concurrent.Volatile
  */
 expect fun Throwable.neverReachedServer(): Boolean
 
+/**
+ * Whether this failure is a network/transport I/O error (Okio `IOException`, Ktor/kotlinx-io `IOException`,
+ * Darwin `NSURLSession` failure, or request timeout) that should map to [ApiError.ServerUnreachable].
+ */
+expect fun Throwable.isTransportFailure(): Boolean
+
 /** Where failures of network calls are told, for diagnosis. */
 fun interface NetworkLog {
     fun warn(message: String)

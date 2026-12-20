@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.core.network
 
 import android.util.Log
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -21,6 +22,9 @@ actual fun Throwable.neverReachedServer(): Boolean = generateSequence(this) { it
         it is SSLHandshakeException ||
         (it is SocketTimeoutException && it.message?.contains("connect", ignoreCase = true) == true)
 }
+
+actual fun Throwable.isTransportFailure(): Boolean =
+    this is IOException || this is HttpRequestTimeoutException || neverReachedServer()
 
 actual val PlatformNetworkLog: NetworkLog = NetworkLog { Log.w("Network", it) }
 

@@ -6,10 +6,10 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
 import app.tfdn.lirelle.core.network.diagnosis
+import app.tfdn.lirelle.core.network.isTransportFailure
 import app.tfdn.lirelle.core.network.neverReachedServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
-import okio.IOException
 
 /** A non-2xx HTTP answer from Komga, carrying its status [code] for [KomgaErrors] and callers. */
 internal class KomgaHttpException(val code: Int, message: String = "HTTP $code") : Exception(message)
@@ -65,11 +65,11 @@ internal class KomgaErrors(private val log: () -> NetworkLog = { NetworkDiagnost
         if (never) ApiResult.Failure.neverSent(error) else ApiResult.Failure(error)
     }
 
-    fun map(throwable: Throwable, kind: KomgaCall): ApiError = when (throwable) {
-        is ApiErrorException -> throwable.error
-        is KomgaHttpException -> status(throwable.code, kind)
-        is SerializationException -> ApiError.Unexpected
-        is IOException -> ApiError.ServerUnreachable
+    fun map(throwable: Throwable, kind: KomgaCall): ApiError = when {
+        throwable is ApiErrorException -> throwable.error
+        throwable is KomgaHttpException -> status(throwable.code, kind)
+        throwable is SerializationException -> ApiError.Unexpected
+        throwable.isTransportFailure() -> ApiError.ServerUnreachable
         else -> ApiError.Unexpected
     }
 

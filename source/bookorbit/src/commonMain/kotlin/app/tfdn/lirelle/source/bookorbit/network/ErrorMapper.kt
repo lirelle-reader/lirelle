@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.NetworkLog
 import app.tfdn.lirelle.core.network.diagnosis
+import app.tfdn.lirelle.core.network.isTransportFailure
 import app.tfdn.lirelle.core.network.neverReachedServer
 import app.tfdn.lirelle.source.bookorbit.network.dto.ApiErrorBody
 import kotlinx.coroutines.CancellationException
@@ -14,7 +15,6 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import okio.IOException
 
 /** Which kind of call failed. The same HTTP status means different things per kind. */
 internal enum class CallKind {
@@ -41,12 +41,13 @@ internal enum class CallKind {
  */
 internal class ErrorMapper(private val json: Json, private val log: () -> NetworkLog = { NetworkDiagnostics.log }) {
 
-    fun map(throwable: Throwable, kind: CallKind): ApiError = when (throwable) {
-        is ApiErrorException -> throwable.error
-        is BookOrbitHttpException -> mapHttp(throwable, kind)
+    fun map(throwable: Throwable, kind: CallKind): ApiError = when {
+        throwable is ApiErrorException -> throwable.error
+        throwable is BookOrbitHttpException -> mapHttp(throwable, kind)
         // A non-JSON answer to the probe is some other web server.
-        is SerializationException -> if (kind == CallKind.Probe) ApiError.UnknownServer else ApiError.Unexpected
-        is IOException -> ApiError.ServerUnreachable
+        throwable is SerializationException ->
+            if (kind == CallKind.Probe) ApiError.UnknownServer else ApiError.Unexpected
+        throwable.isTransportFailure() -> ApiError.ServerUnreachable
         else -> ApiError.Unexpected
     }
 

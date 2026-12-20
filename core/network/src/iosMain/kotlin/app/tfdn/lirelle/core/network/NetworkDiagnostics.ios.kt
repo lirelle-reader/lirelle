@@ -1,6 +1,9 @@
 package app.tfdn.lirelle.core.network
 
 import io.ktor.client.engine.darwin.DarwinHttpRequestException
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import kotlinx.io.IOException as KotlinxIOException
+import okio.IOException as OkioIOException
 import platform.Foundation.NSLog
 import platform.Foundation.NSURLErrorCannotConnectToHost
 import platform.Foundation.NSURLErrorCannotFindHost
@@ -30,6 +33,13 @@ private val NeverReachedCodes = setOf(
 actual fun Throwable.neverReachedServer(): Boolean = generateSequence(this) { it.cause }.take(CauseDepth).any { cause ->
     cause is DarwinHttpRequestException && cause.origin.code in NeverReachedCodes
 }
+
+actual fun Throwable.isTransportFailure(): Boolean =
+    this is OkioIOException ||
+        this is KotlinxIOException ||
+        this is DarwinHttpRequestException ||
+        this is HttpRequestTimeoutException ||
+        neverReachedServer()
 
 actual val PlatformNetworkLog: NetworkLog = NetworkLog { NSLog("Network: %@", it) }
 
