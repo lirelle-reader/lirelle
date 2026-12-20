@@ -54,6 +54,8 @@ internal class IosPlaybackSession(
     private var activeSpeed: Float = 1f
     private var desiredPlaying: Boolean = false
     private var heldBookId: BookId? = null
+    private var artworkBytes: ByteArray? = null
+    private var artworkJob: Job? = null
     private var loadJob: Job? = null
     private var nextVolumeJob: Job? = null
 
@@ -111,8 +113,7 @@ internal class IosPlaybackSession(
                     extras = it.extras.copy(sleep = sleepTimer.state.value),
                 )
             }
-            val snap = mutableSnapshot.value
-            publishNowPlaying(engine, playlist, snap.chapterIndex, snap.positionMs, playbackRate = 0f)
+            publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = 0f, artworkBytes)
             val bookTimeMs = currentBookTimeMs
             scope.launch { flushPosition(stores, playlist, bookTimeMs) }
             return
@@ -132,8 +133,7 @@ internal class IosPlaybackSession(
                 engine.setVolume(FullVolume)
                 engine.play()
                 mutableSnapshot.update { it.copy(playWhenReady = true, error = false) }
-                val snap = mutableSnapshot.value
-                publishNowPlaying(engine, playlist, snap.chapterIndex, snap.positionMs, playbackRate = activeSpeed)
+                publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = activeSpeed, artworkBytes)
             }
         }
     }
@@ -170,7 +170,7 @@ internal class IosPlaybackSession(
             )
         }
         val rate = if (playAfter && loadedOk) activeSpeed else 0f
-        publishNowPlaying(engine, playlist, chapterIndex, chapterElapsed, playbackRate = rate)
+        publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = rate, artworkBytes)
         flushPosition(stores, playlist, clamped)
     }
 
@@ -204,7 +204,7 @@ internal class IosPlaybackSession(
             activePlaylist?.let { playlist ->
                 val snap = mutableSnapshot.value
                 val rate = if (snap.playWhenReady) valid else 0f
-                publishNowPlaying(engine, playlist, snap.chapterIndex, snap.positionMs, playbackRate = rate)
+                publishNowPlaying(engine, playlist, snap, playbackRate = rate, artworkBytes)
                 scope.launch { stores.settings.setSpeed(playlist.bookId, valid) }
             }
             return
@@ -272,9 +272,9 @@ internal class IosPlaybackSession(
         publishNowPlaying(
             engine = engine,
             playlist = playlist,
-            chapterIndex = chapterIndex,
-            chapterElapsedMs = chapterElapsed,
+            snapshot = mutableSnapshot.value,
             playbackRate = if (playingNow && !state.isBuffering) activeSpeed else 0f,
+            artworkBytes = artworkBytes,
         )
     }
 
@@ -290,6 +290,9 @@ internal class IosPlaybackSession(
         }
         loadJob?.cancel()
         loadJob = null
+        artworkJob?.cancel()
+        artworkJob = null
+        artworkBytes = null
         nextVolumeJob?.cancel()
         nextVolumeJob = null
         sleepTimer.cancel()
@@ -314,6 +317,9 @@ internal class IosPlaybackSession(
         heldBookId = playlist.bookId
 
         sleepTimer.cancel()
+        artworkJob?.cancel()
+        artworkJob = null
+        artworkBytes = null
         engine.setVolume(FullVolume)
         activePlaylist = playlist
         activeSpeed = prepared.speed
@@ -342,7 +348,18 @@ internal class IosPlaybackSession(
             error = !loadedOk,
         )
         val rate = if (play && loadedOk) activeSpeed else 0f
-        publishNowPlaying(engine, playlist, chapterIndex, chapterElapsed, playbackRate = rate)
+        publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = rate, artworkBytes)
+        val artworkUrl = playlist.sessionBook.artworkUrl ?: playlist.sessionBook.coverUrl
+        if (artworkUrl != null) {
+            artworkJob = scope.launch {
+                val bytes = engine.fetchArtwork(artworkUrl) ?: return@launch
+                if (activePlaylist !== playlist) return@launch
+                artworkBytes = bytes
+                val snap = mutableSnapshot.value
+                val liveRate = if (snap.playWhenReady && !snap.buffering) activeSpeed else 0f
+                publishNowPlaying(engine, playlist, snap, liveRate, artworkBytes)
+            }
+        }
     }
 
     private suspend fun loadAsset(
@@ -374,6 +391,9 @@ internal class IosPlaybackSession(
         }
         desiredPlaying = false
         sleepTimer.cancel()
+        artworkJob?.cancel()
+        artworkJob = null
+        artworkBytes = null
         engine.setVolume(FullVolume)
         val endMs = playlist.timeline.totalMs
         val lastChapter = (playlist.chapters.size - 1).coerceAtLeast(0)
@@ -389,7 +409,7 @@ internal class IosPlaybackSession(
                 extras = it.extras.copy(finished = FinishedBook(null), sleep = null),
             )
         }
-        publishNowPlaying(engine, playlist, lastChapter, elapsed, playbackRate = 0f)
+        publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = 0f, artworkBytes)
         scope.launch { flushPosition(stores, playlist, endMs) }
         val seriesId = playlist.seriesId ?: return
         nextVolumeJob?.cancel()
@@ -483,20 +503,24 @@ private suspend fun flushPosition(stores: IosPlayerStores, playlist: IosAudioPla
 private fun publishNowPlaying(
     engine: IosPlaybackEngine,
     playlist: IosAudioPlaylist,
-    chapterIndex: Int,
-    chapterElapsedMs: Long,
+    snapshot: SessionSnapshot,
     playbackRate: Float,
+    artworkBytes: ByteArray? = null,
 ) {
-    val chapter = playlist.chapters.getOrNull(chapterIndex)
-    val artist = playlist.sessionBook.authors.joinToString(", ").ifBlank { null }
+    val chapter = playlist.chapters.getOrNull(snapshot.chapterIndex)
+    val bookTitle = playlist.sessionBook.title
+    val chapterTitle = chapter?.title?.takeIf { it.isNotBlank() && it != bookTitle }
+    val author = playlist.sessionBook.authors.joinToString(", ").ifBlank { null }
+    val subtitle = listOfNotNull(chapterTitle, author).joinToString(" · ").ifBlank { null }
     engine.updateNowPlaying(
         NowPlayingMetadata(
-            title = playlist.sessionBook.title,
+            title = bookTitle,
             chapterTitle = chapter?.title,
-            artist = artist,
+            artist = subtitle,
             durationMs = chapter?.durationMs ?: playlist.timeline.totalMs.takeIf { playlist.timeline.durationsKnown },
-            positionMs = chapterElapsedMs,
+            positionMs = snapshot.positionMs,
             playbackRate = playbackRate,
+            artworkBytes = artworkBytes,
         ),
     )
 }

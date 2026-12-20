@@ -77,7 +77,7 @@ class IosPlayerConnection internal constructor(
     ) : this(
         sources = sources,
         stores = stores,
-        engine = DefaultIosPlaybackEngine(),
+        engine = DefaultIosPlaybackEngine(sources.userAgent, sources.authorizer),
         scope = CoroutineScope(
             profileLife.coroutineContext +
                 SupervisorJob(profileLife.coroutineContext[Job]) +

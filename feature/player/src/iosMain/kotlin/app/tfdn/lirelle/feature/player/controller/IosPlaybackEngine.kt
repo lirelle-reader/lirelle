@@ -10,10 +10,28 @@ import app.tfdn.lirelle.core.audio.playback.RemoteCommandHandlers
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.network.IosSessionAuthorizer
 import app.tfdn.lirelle.core.network.UserAgent
+import app.tfdn.lirelle.core.network.newIosAuthenticatedKtorClient
+import io.ktor.client.HttpClient
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
+import io.ktor.http.isSuccess
 import io.ktor.http.parseUrl
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+import okio.Buffer
+import okio.FileSystem
+import okio.IOException
+import okio.Path.Companion.toPath
+
+private const val MaxArtworkBytes = 4 * 1024 * 1024
+private const val ArtworkChunkBytes = 16 * 1024
+private const val FileSchemePrefix = "file://"
 
 private const val UserAgentHeader = "User-Agent"
 
@@ -86,18 +104,27 @@ internal interface IosPlaybackEngine {
 
     fun updateNowPlaying(metadata: NowPlayingMetadata)
 
+    suspend fun fetchArtwork(url: String): ByteArray? = null
+
     fun stop()
 
     fun close()
 }
 
 /** Production [IosPlaybackEngine] backed by [IosAudioPlayer], [IosAudioSession], and [IosNowPlaying]. */
+@Suppress("TooManyFunctions")
 internal class DefaultIosPlaybackEngine(
+    private val userAgent: UserAgent,
+    private val authorizer: IosSessionAuthorizer,
     private val player: IosAudioPlayer = IosAudioPlayer(),
     private val session: IosAudioSession = IosAudioSession(),
     private val nowPlaying: IosNowPlaying = IosNowPlaying(),
 ) : IosPlaybackEngine {
     override val state: StateFlow<IosPlaybackSnapshot> = player.state
+    private val artworkClient: HttpClient by lazy {
+        newIosAuthenticatedKtorClient(agent = userAgent, authorizer = authorizer, json = null)
+    }
+    private var artworkClientCreated: Boolean = false
 
     override fun load(
         request: IosStreamRequest,
@@ -134,6 +161,36 @@ internal class DefaultIosPlaybackEngine(
 
     override fun updateNowPlaying(metadata: NowPlayingMetadata) = nowPlaying.update(metadata)
 
+    override suspend fun fetchArtwork(url: String): ByteArray? = withContext(Dispatchers.IO) {
+        if (url.startsWith("/") || url.startsWith(FileSchemePrefix)) {
+            return@withContext readLocalArtwork(url.removePrefix(FileSchemePrefix).substringBefore('#'))
+        }
+        try {
+            artworkClientCreated = true
+            artworkClient.prepareGet(url).execute { response ->
+                if (!response.status.isSuccess()) return@execute null
+                val channel = response.bodyAsChannel()
+                val buffer = Buffer()
+                val chunk = ByteArray(ArtworkChunkBytes)
+                var total = 0
+                while (total <= MaxArtworkBytes) {
+                    val read = channel.readAvailable(chunk)
+                    if (read < 0) break
+                    total += read
+                    if (total > MaxArtworkBytes) return@execute null
+                    buffer.write(chunk, 0, read)
+                }
+                buffer.readByteArray().takeIf { it.isNotEmpty() }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IOException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
     override fun stop() {
         player.stop()
         nowPlaying.clear()
@@ -145,5 +202,14 @@ internal class DefaultIosPlaybackEngine(
     override fun close() {
         stop()
         player.close()
+        if (artworkClientCreated) artworkClient.close()
     }
+}
+
+private fun readLocalArtwork(pathString: String): ByteArray? = try {
+    val path = pathString.toPath()
+    val size = FileSystem.SYSTEM.metadataOrNull(path)?.size ?: return null
+    if (size <= 0L || size > MaxArtworkBytes) null else FileSystem.SYSTEM.read(path) { readByteArray() }
+} catch (_: IOException) {
+    null
 }
