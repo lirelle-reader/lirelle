@@ -16,15 +16,17 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.statement.readRawBytes
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.http.contentLength
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readBuffer
+import kotlinx.io.readByteArray
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -95,23 +97,27 @@ class IosAvatarFetcher(
         }
         if (!network.isOnline || session.signInNeeded.value || !session.open) return
 
-        val response = runCatching {
-            client.get(target) {
+        runCatching {
+            client.prepareGet(target) {
                 header(HttpHeaders.Accept, "image/*")
+            }.execute { response ->
+                if (!response.status.isSuccess()) return@execute
+                val contentType = runCatching { response.contentType() }.getOrNull()
+                val announcedLength = response.contentLength()
+                val validHeader = contentType?.match(ContentType.Image.Any) == true &&
+                    (announcedLength == null || announcedLength <= MaxPictureBytes)
+                val bytes = if (validHeader) {
+                    response.bodyAsChannel().readBuffer(MaxPictureBytes + 1).readByteArray()
+                } else {
+                    null
+                }
+                if (bytes != null && bytes.size in 1..MaxPictureBytes) {
+                    avatars.keep(profileId, avatarUrl, bytes)
+                } else {
+                    refused = avatarUrl
+                }
             }
-        }.onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return
-
-        if (!response.status.isSuccess()) return
-        val contentType = response.contentType()
-        val announcedLength = response.contentLength()
-        val validHeader = contentType?.contentType == ContentType.Image.Any.contentType &&
-            (announcedLength == null || announcedLength <= MaxPictureBytes)
-        val bytes = if (validHeader) response.readRawBytes() else null
-        if (bytes != null && bytes.size in 1..MaxPictureBytes) {
-            avatars.keep(profileId, avatarUrl, bytes)
-        } else {
-            refused = avatarUrl
-        }
+        }.onFailure { if (it is CancellationException) throw it }
     }
 }
 

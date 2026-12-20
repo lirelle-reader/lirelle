@@ -86,6 +86,8 @@ import app.tfdn.lirelle.feature.search.SearchRoute
 import app.tfdn.lirelle.feature.search.SeriesResultsScreen
 import app.tfdn.lirelle.feature.search.resources.Res as SearchRes
 import app.tfdn.lirelle.feature.search.resources.search_books_title
+import app.tfdn.lirelle.feature.settings.IosSettingsBackDispatcher
+import app.tfdn.lirelle.feature.settings.LocalIosSettingsBackDispatcher
 import app.tfdn.lirelle.feature.settings.appearance.AppTheme
 import app.tfdn.lirelle.ios.di.IosAppProfileEntry
 import app.tfdn.lirelle.ios.resources.Res
@@ -273,6 +275,7 @@ private fun SignedInFlow(
     appVersion: String,
 ) {
     val profileOwner = remember { ScopedViewModelStoreOwner() }
+    val settingsBackDispatcher = remember { IosSettingsBackDispatcher() }
     DisposableEffect(profileOwner) {
         onDispose { profileOwner.viewModelStore.clear() }
     }
@@ -299,7 +302,10 @@ private fun SignedInFlow(
         scope.launch { snackbarHostState.showSnackbar(downloadsMessage) }
     }
 
-    CompositionLocalProvider(LocalViewModelStoreOwner provides profileOwner) {
+    CompositionLocalProvider(
+        LocalViewModelStoreOwner provides profileOwner,
+        LocalIosSettingsBackDispatcher provides settingsBackDispatcher,
+    ) {
         val activeSignIn = signInPurpose
         if (activeSignIn != null) {
             SignInOverProfileHost(
@@ -316,7 +322,11 @@ private fun SignedInFlow(
         val content: @Composable (Modifier) -> Unit = { contentModifier ->
             SwipeBackContainer(
                 enabled = currentDetail != null && !isReader,
-                onBack = { detailStack.removeLastOrNull() },
+                onBack = {
+                    if (!settingsBackDispatcher.dispatch()) {
+                        detailStack.removeLastOrNull()
+                    }
+                },
                 modifier = contentModifier,
             ) {
                 if (currentDetail != null) {

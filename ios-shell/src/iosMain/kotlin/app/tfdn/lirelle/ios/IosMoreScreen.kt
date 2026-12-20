@@ -429,22 +429,26 @@ internal fun SignInOverProfileHost(
     onLeave: () -> Unit,
 ) {
     val flowOwner = remember(purpose) { ScopedViewModelStoreOwner() }
-    DisposableEffect(flowOwner) {
-        onDispose { flowOwner.viewModelStore.clear() }
+    val signInOwner = remember(purpose) { ScopedViewModelStoreOwner() }
+    DisposableEffect(flowOwner, signInOwner) {
+        onDispose {
+            signInOwner.viewModelStore.clear()
+            flowOwner.viewModelStore.clear()
+        }
+    }
+    val cancelAndLeave: () -> Unit = {
+        signInOwner.viewModelStore.clear()
+        onLeave()
     }
     CompositionLocalProvider(LocalViewModelStoreOwner provides flowOwner) {
         SignInOverProfile(
             purpose = purpose,
-            onLeave = onLeave,
+            onLeave = cancelAndLeave,
         ) { again, onSignedIn ->
             var step by remember(purpose) {
                 mutableStateOf(if (purpose is SignInPurpose.Again) 1 else 0)
             }
             var providerCloseSignal by remember(purpose) { mutableStateOf(0) }
-            val signInOwner = remember(purpose) { ScopedViewModelStoreOwner() }
-            DisposableEffect(signInOwner) {
-                onDispose { signInOwner.viewModelStore.clear() }
-            }
             when (step) {
                 0 -> ServerRoute(
                     onConnected = {
@@ -457,7 +461,7 @@ internal fun SignInOverProfileHost(
                     SignInRoute(
                         onChangeServer = {
                             if (purpose is SignInPurpose.Again) {
-                                onLeave()
+                                cancelAndLeave()
                             } else {
                                 signInOwner.viewModelStore.clear()
                                 step = 0
