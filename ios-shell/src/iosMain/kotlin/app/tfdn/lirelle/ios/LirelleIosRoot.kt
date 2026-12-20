@@ -3,6 +3,7 @@ package app.tfdn.lirelle.ios
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -350,13 +351,23 @@ private fun SignedInFlow(
                     }
                 },
             ) { innerPadding ->
-                content(Modifier.fillMaxSize().padding(innerPadding))
+                content(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                )
             }
         } else {
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
             ) { innerPadding ->
-                Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
                     if (showChrome) {
                         IosNavigationRail(
                             selected = selectedTab,

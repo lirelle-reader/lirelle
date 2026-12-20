@@ -17,8 +17,6 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +27,10 @@ import kotlinx.coroutines.launch
 
 private const val ReadIdKey = "readId"
 private const val BookIdKey = "bookId"
+
+/** Supplies a prebuilt [SavedStateHandle] when [ReadDetailViewModel] is created outside Android Navigation. */
+internal val ReadDetailSavedStateKey: CreationExtras.Key<SavedStateHandle> =
+    object : CreationExtras.Key<SavedStateHandle> {}
 
 /**
  * One read: its record (from the cache, null on a miss), its rating, editable, and its highlights and journal.
@@ -46,15 +48,8 @@ class ReadDetailViewModel(
     @ContributesIntoMap(ViewModelScope::class)
     interface Factory : ViewModelAssistedFactory {
         override fun create(extras: CreationExtras): ReadDetailViewModel =
-            create(extras.createSavedStateHandle())
+            create(extras[ReadDetailSavedStateKey] ?: extras.createSavedStateHandle())
 
-        fun create(savedStateHandle: SavedStateHandle): ReadDetailViewModel
-    }
-
-    @AssistedFactory
-    @ManualViewModelAssistedFactoryKey(ManualFactory::class)
-    @ContributesIntoMap(ViewModelScope::class)
-    interface ManualFactory : ManualViewModelAssistedFactory {
         fun create(savedStateHandle: SavedStateHandle): ReadDetailViewModel
     }
 

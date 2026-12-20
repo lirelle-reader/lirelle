@@ -27,6 +27,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import app.tfdn.lirelle.feature.search.resources.Res
@@ -180,7 +185,12 @@ fun SearchContent(
 @Composable
 private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifier = Modifier) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val field = remember { SearchFieldText(text) }
+    val dismissKeyboard: () -> Unit = {
+        keyboard?.hide()
+        focusManager.clearFocus()
+    }
     OutlinedTextField(
         value = field.showing(text),
         onValueChange = { field.onEdit(it, onText) },
@@ -191,14 +201,19 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         trailingIcon = {
             if (text.isNotEmpty()) {
-                IconButton(onClick = { onText("") }) {
+                IconButton(
+                    onClick = {
+                        onText("")
+                        dismissKeyboard()
+                    },
+                ) {
                     Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.search_clear))
                 }
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         // The search already ran while typing: the key only puts the keyboard away.
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
         singleLine = true,
         shape = CircleShape,
     )
@@ -217,9 +232,23 @@ internal fun ScrollingZone(
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val dismissOnScroll = remember(keyboard, focusManager) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) {
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                }
+                return Offset.Zero
+            }
+        }
+    }
     Column(
         modifier = modifier
             .then(if (tag == null) Modifier else Modifier.testTag(tag))
+            .nestedScroll(dismissOnScroll)
             .verticalScroll(scroll)
             .padding(horizontal = CollectionEdgePadding)
             .padding(bottom = CollectionEdgePadding),

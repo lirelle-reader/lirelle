@@ -61,7 +61,10 @@ import app.tfdn.lirelle.feature.history.resources.read_detail_remove_from_histor
 import app.tfdn.lirelle.feature.history.resources.read_detail_removed
 import app.tfdn.lirelle.feature.history.resources.read_detail_title
 import app.tfdn.lirelle.feature.history.resources.read_detail_untitled
-import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
 
@@ -84,18 +87,21 @@ fun ReadDetailRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel = assistedMetroViewModel<ReadDetailViewModel, ReadDetailViewModel.ManualFactory>(
-        key = "read-detail-${readId.value}",
-    ) {
-        create(
-            SavedStateHandle(
+    val extras = remember(readId, bookId) {
+        MutableCreationExtras().apply {
+            this[ReadDetailSavedStateKey] = SavedStateHandle(
                 buildMap {
                     put("readId", readId.value)
                     if (bookId != null) put("bookId", bookId.value)
                 },
-            ),
-        )
+            )
+        }
     }
+    val viewModel: ReadDetailViewModel = viewModel(
+        factory = LocalMetroViewModelFactory.current,
+        key = "read-detail-${readId.value}",
+        extras = extras,
+    )
     ReadDetailRoute(
         onOpenBook = onOpenBook,
         onBack = onBack,
