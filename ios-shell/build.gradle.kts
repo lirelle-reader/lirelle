@@ -42,6 +42,8 @@ kotlin {
             implementation(project(":feature:reader"))
             implementation(project(":feature:search"))
             implementation(project(":feature:history"))
+            implementation(project(":feature:account"))
+            implementation(project(":feature:settings"))
 
             implementation(compose.runtime)
             implementation(compose.foundation)

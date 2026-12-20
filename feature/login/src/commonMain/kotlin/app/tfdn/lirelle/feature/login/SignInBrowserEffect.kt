@@ -8,4 +8,4 @@ import androidx.compose.runtime.Composable
  * to [viewModel].
  */
 @Composable
-internal expect fun SignInBrowserEffect(viewModel: SignInViewModel)
+internal expect fun SignInBrowserEffect(viewModel: SignInViewModel, ephemeral: Boolean = false)

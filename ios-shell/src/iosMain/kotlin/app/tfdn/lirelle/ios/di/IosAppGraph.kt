@@ -3,11 +3,14 @@ package app.tfdn.lirelle.ios.di
 import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.network.OidcRedirectRelay
+import app.tfdn.lirelle.core.network.di.AppVersion
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
 import app.tfdn.lirelle.core.session.profile.OpenProfiles
 import app.tfdn.lirelle.core.session.profile.ProfileGraphs
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import app.tfdn.lirelle.feature.settings.appearance.AppearanceStore
+import app.tfdn.lirelle.feature.settings.appearance.NightMode
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.DependencyGraph
@@ -29,6 +32,11 @@ interface IosAppGraph {
     val signals: DeviceSignals
     val oidcRedirects: OidcRedirectRelay
     val authRepository: AuthRepository
+    val appearanceStore: AppearanceStore
+    val nightMode: NightMode
+
+    @AppVersion
+    val appVersion: String
     val viewModelSubgraphFactory: IosViewModelSubgraph.Factory
 }
 

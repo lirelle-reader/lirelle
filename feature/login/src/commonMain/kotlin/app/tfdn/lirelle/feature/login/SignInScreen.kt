@@ -85,7 +85,7 @@ fun SignInRoute(
         if (providerPage != null) showProviderPage()
     }
 
-    SignInBrowserEffect(viewModel)
+    SignInBrowserEffect(viewModel, ephemeral = purpose == SignInPurpose.Add)
 
     LaunchedEffect(state.needsServer) {
         if (state.needsServer) onChangeServer()

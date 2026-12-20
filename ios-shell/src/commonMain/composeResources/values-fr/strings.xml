@@ -4,6 +4,8 @@
     <string name="tab_library">Bibliothèque</string>
     <string name="tab_search">Recherche</string>
     <string name="tab_more">Plus</string>
+    <string name="more_account">Profils</string>
+    <string name="more_account_description">Comptes, serveurs et connexion</string>
     <string name="more_history">Historique</string>
     <string name="more_history_description">Votre journal de lecture</string>
     <string name="more_notebook">Carnet</string>
@@ -22,8 +24,11 @@
     <string name="more_achievements">Succès</string>
     <string name="more_achievements_description">Jalons de lecture et progression</string>
     <string name="more_achievements_progress">%1$d / %2$d débloqués · %3$d %</string>
-    <string name="sign_out">Se déconnecter</string>
-    <string name="sign_out_description">Déconnecter ce compte de Lirelle</string>
+    <string name="more_settings">Réglages</string>
+    <string name="more_settings_description">Apparence, lecture, audio, téléchargements</string>
+    <string name="more_about">À propos</string>
+    <string name="more_about_description">Version, licences</string>
+    <string name="settings_coming_soon">Ces réglages arriveront dans une prochaine étape iOS.</string>
     <string name="reader_coming_soon_title">Lecteur bientôt disponible</string>
     <string name="reader_coming_soon_message">La lecture et l’écoute sur iOS arrivent dans la prochaine étape.</string>
     <string name="reader_coming_soon_close">Fermer</string>

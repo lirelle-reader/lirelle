@@ -6,9 +6,9 @@ import app.tfdn.lirelle.core.session.IosWebAuthSession
 import app.tfdn.lirelle.core.session.WebAuthResult
 
 @Composable
-internal actual fun SignInBrowserEffect(viewModel: SignInViewModel) {
-    LaunchedEffect(viewModel) {
-        val session = IosWebAuthSession()
+internal actual fun SignInBrowserEffect(viewModel: SignInViewModel, ephemeral: Boolean) {
+    LaunchedEffect(viewModel, ephemeral) {
+        val session = IosWebAuthSession(prefersEphemeralSession = ephemeral)
         viewModel.browserUrls.collect { start ->
             val callbackScheme = start.redirectScheme
             if (callbackScheme == null) {

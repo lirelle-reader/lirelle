@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,7 +30,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,15 +56,36 @@ import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
+import app.tfdn.lirelle.core.ui.SettingsPageFrame
+import app.tfdn.lirelle.feature.account.ProfilesRoute
 import app.tfdn.lirelle.feature.history.HistoryRoute
 import app.tfdn.lirelle.feature.history.ReadDetailRoute
 import app.tfdn.lirelle.feature.history.achievements.AchievementsRoute
 import app.tfdn.lirelle.feature.history.notebook.NotebookRoute
+import app.tfdn.lirelle.feature.login.ProviderPageRoute
+import app.tfdn.lirelle.feature.login.ServerRoute
+import app.tfdn.lirelle.feature.login.SignInOverProfile
+import app.tfdn.lirelle.feature.login.SignInPurpose
+import app.tfdn.lirelle.feature.login.SignInRoute
 import app.tfdn.lirelle.feature.reader.EndPanelSheet
 import app.tfdn.lirelle.feature.reader.ReaderScreen
 import app.tfdn.lirelle.feature.reader.ReaderSheets
 import app.tfdn.lirelle.feature.reader.ReaderViewModel
+import app.tfdn.lirelle.feature.reader.settings.ReadingSettingsRoute
+import app.tfdn.lirelle.feature.settings.SettingsHost
+import app.tfdn.lirelle.feature.settings.SettingsPage
+import app.tfdn.lirelle.feature.settings.about.AboutHost
+import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
+import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
+import app.tfdn.lirelle.feature.settings.resources.Res as SettingsRes
+import app.tfdn.lirelle.feature.settings.resources.settings_comics
+import app.tfdn.lirelle.feature.settings.resources.settings_downloads
+import app.tfdn.lirelle.feature.settings.resources.settings_player
 import app.tfdn.lirelle.ios.resources.Res
+import app.tfdn.lirelle.ios.resources.more_about
+import app.tfdn.lirelle.ios.resources.more_about_description
+import app.tfdn.lirelle.ios.resources.more_account
+import app.tfdn.lirelle.ios.resources.more_account_description
 import app.tfdn.lirelle.ios.resources.more_achievements
 import app.tfdn.lirelle.ios.resources.more_achievements_description
 import app.tfdn.lirelle.ios.resources.more_achievements_progress
@@ -71,11 +96,12 @@ import app.tfdn.lirelle.ios.resources.more_notebook_books
 import app.tfdn.lirelle.ios.resources.more_notebook_description
 import app.tfdn.lirelle.ios.resources.more_notebook_entries
 import app.tfdn.lirelle.ios.resources.more_notebook_progress
+import app.tfdn.lirelle.ios.resources.more_settings
+import app.tfdn.lirelle.ios.resources.more_settings_description
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_close
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_message
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_title
-import app.tfdn.lirelle.ios.resources.sign_out
-import app.tfdn.lirelle.ios.resources.sign_out_description
+import app.tfdn.lirelle.ios.resources.settings_coming_soon
 import app.tfdn.lirelle.ios.resources.tab_more
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -187,13 +213,15 @@ internal class IosMoreViewModel(
     }
 }
 
-/** iOS More tab hosting reading history, notebook, achievements, and sign-out until Account/Settings land. */
+/** iOS More tab mirroring Android's More screen: profiles, history, notebook, achievements, settings, and about. */
 @Composable
 internal fun IosMoreRoute(
+    onOpenProfiles: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenNotebook: () -> Unit,
     onOpenAchievements: () -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: IosMoreViewModel = metroViewModel(),
 ) {
@@ -226,6 +254,12 @@ internal fun IosMoreRoute(
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 24.dp)
                     .semantics { heading() },
+            )
+            MoreRow(
+                icon = Icons.Outlined.AccountCircle,
+                name = stringResource(Res.string.more_account),
+                about = stringResource(Res.string.more_account_description),
+                onClick = onOpenProfiles,
             )
             if (viewModel.history) {
                 MoreRow(
@@ -268,10 +302,16 @@ internal fun IosMoreRoute(
                 )
             }
             MoreRow(
-                icon = Icons.AutoMirrored.Outlined.Logout,
-                name = stringResource(Res.string.sign_out),
-                about = stringResource(Res.string.sign_out_description),
-                onClick = onSignOut,
+                icon = Icons.Outlined.Tune,
+                name = stringResource(Res.string.more_settings),
+                about = stringResource(Res.string.more_settings_description),
+                onClick = onOpenSettings,
+            )
+            MoreRow(
+                icon = Icons.Outlined.Info,
+                name = stringResource(Res.string.more_about),
+                about = stringResource(Res.string.more_about_description),
+                onClick = onOpenAbout,
             )
         }
     }
@@ -323,6 +363,123 @@ internal fun HistoryDetailHost(
             onBack = onBack,
             onOpenBook = onOpenBook,
         )
+    }
+}
+
+@Composable
+internal fun MoreDetailHost(
+    route: IosDetailRoute.MoreArea,
+    appVersion: String,
+    onBack: () -> Unit,
+    onAddProfile: () -> Unit,
+    onSignInAgain: (String) -> Unit,
+) {
+    when (route) {
+        IosDetailRoute.MoreArea.Profiles -> ProfilesRoute(
+            onBack = onBack,
+            onAddProfile = onAddProfile,
+            onSignInAgain = onSignInAgain,
+        )
+        IosDetailRoute.MoreArea.Settings -> {
+            val appTheme by metroViewModel<AppearanceViewModel>().theme.collectAsStateWithLifecycle()
+            SettingsHost(
+                appTheme = appTheme,
+                page = { page, pageBack ->
+                    when (page) {
+                        SettingsPage.Appearance -> AppearanceRoute(pageBack)
+                        SettingsPage.Reading -> ReadingSettingsRoute(pageBack)
+                        SettingsPage.Comics -> SettingsComingSoonPage(
+                            title = stringResource(SettingsRes.string.settings_comics),
+                            onBack = pageBack,
+                        )
+                        SettingsPage.Player -> SettingsComingSoonPage(
+                            title = stringResource(SettingsRes.string.settings_player),
+                            onBack = pageBack,
+                        )
+                        SettingsPage.Downloads -> SettingsComingSoonPage(
+                            title = stringResource(SettingsRes.string.settings_downloads),
+                            onBack = pageBack,
+                        )
+                    }
+                },
+                onBack = onBack,
+            )
+        }
+        IosDetailRoute.MoreArea.About -> AboutHost(
+            appVersion = appVersion,
+            onBack = onBack,
+        )
+    }
+}
+
+@Composable
+private fun SettingsComingSoonPage(title: String, onBack: (() -> Unit)?) {
+    SettingsPageFrame(title = title, onBack = onBack) {
+        Text(
+            text = stringResource(Res.string.settings_coming_soon),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+internal fun SignInOverProfileHost(
+    purpose: SignInPurpose,
+    onLeave: () -> Unit,
+) {
+    val flowOwner = remember(purpose) { ScopedViewModelStoreOwner() }
+    DisposableEffect(flowOwner) {
+        onDispose { flowOwner.viewModelStore.clear() }
+    }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides flowOwner) {
+        SignInOverProfile(
+            purpose = purpose,
+            onLeave = onLeave,
+        ) { again, onSignedIn ->
+            var step by remember(purpose) {
+                mutableStateOf(if (purpose is SignInPurpose.Again) 1 else 0)
+            }
+            var providerCloseSignal by remember(purpose) { mutableStateOf(0) }
+            val signInOwner = remember(purpose) { ScopedViewModelStoreOwner() }
+            DisposableEffect(signInOwner) {
+                onDispose { signInOwner.viewModelStore.clear() }
+            }
+            when (step) {
+                0 -> ServerRoute(
+                    onConnected = {
+                        signInOwner.viewModelStore.clear()
+                        step = 1
+                    },
+                    purpose = purpose,
+                )
+                1 -> CompositionLocalProvider(LocalViewModelStoreOwner provides signInOwner) {
+                    SignInRoute(
+                        onChangeServer = {
+                            if (purpose is SignInPurpose.Again) {
+                                onLeave()
+                            } else {
+                                signInOwner.viewModelStore.clear()
+                                step = 0
+                            }
+                        },
+                        purpose = purpose,
+                        again = again,
+                        onSignedIn = onSignedIn,
+                        onProviderPage = {
+                            providerCloseSignal = 0
+                            step = 2
+                        },
+                    )
+                }
+                else -> ProviderPageRoute(
+                    signInStep = signInOwner,
+                    onClose = { step = 1 },
+                    purpose = purpose,
+                    closeSignal = providerCloseSignal,
+                )
+            }
+        }
     }
 }
 

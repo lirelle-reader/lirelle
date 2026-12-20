@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.ios
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalLibrary
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -20,11 +20,11 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,9 +63,10 @@ import app.tfdn.lirelle.core.library.model.BookListSource
 import app.tfdn.lirelle.core.library.model.HomeRowKind
 import app.tfdn.lirelle.core.library.model.Shelf
 import app.tfdn.lirelle.core.library.model.ShelfKind
-import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.session.SessionState
 import app.tfdn.lirelle.core.ui.LocalLirelleImageLoader
+import app.tfdn.lirelle.feature.account.switcher.ProfileSwitcher
+import app.tfdn.lirelle.feature.account.switcher.ProfilesHost
 import app.tfdn.lirelle.feature.book.BookScreen
 import app.tfdn.lirelle.feature.home.HomeRoute
 import app.tfdn.lirelle.feature.home.HomeRowScreen
@@ -75,6 +78,7 @@ import app.tfdn.lirelle.feature.library.series.SeriesScreen
 import app.tfdn.lirelle.feature.library.shelves.ShelfScreen
 import app.tfdn.lirelle.feature.login.ProviderPageRoute
 import app.tfdn.lirelle.feature.login.ServerRoute
+import app.tfdn.lirelle.feature.login.SignInPurpose
 import app.tfdn.lirelle.feature.login.SignInRoute
 import app.tfdn.lirelle.feature.search.AuthorResultsScreen
 import app.tfdn.lirelle.feature.search.SearchActions
@@ -82,10 +86,10 @@ import app.tfdn.lirelle.feature.search.SearchRoute
 import app.tfdn.lirelle.feature.search.SeriesResultsScreen
 import app.tfdn.lirelle.feature.search.resources.Res as SearchRes
 import app.tfdn.lirelle.feature.search.resources.search_books_title
+import app.tfdn.lirelle.feature.settings.appearance.AppTheme
 import app.tfdn.lirelle.ios.di.IosAppProfileEntry
 import app.tfdn.lirelle.ios.resources.Res
 import app.tfdn.lirelle.ios.resources.downloads_coming_soon
-import app.tfdn.lirelle.ios.resources.sign_out
 import app.tfdn.lirelle.ios.resources.tab_home
 import app.tfdn.lirelle.ios.resources.tab_library
 import app.tfdn.lirelle.ios.resources.tab_more
@@ -94,6 +98,8 @@ import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+private val RailMenuGap = 24.dp
 
 private enum class SignedOutStep {
     Server,
@@ -129,6 +135,11 @@ internal sealed interface IosDetailRoute {
         data object Notebook : HistoryArea
         data object Achievements : HistoryArea
     }
+    sealed interface MoreArea : IosDetailRoute {
+        data object Profiles : MoreArea
+        data object Settings : MoreArea
+        data object About : MoreArea
+    }
 }
 
 internal class ScopedViewModelStoreOwner : ViewModelStoreOwner {
@@ -142,11 +153,22 @@ internal fun LirelleIosRoot(holder: IosAppHolder) {
     val widthClass = currentWindowWidthClass()
     val shown by graph.openProfiles.shown.collectAsStateWithLifecycle()
     val currentProfile by graph.openProfiles.current.collectAsStateWithLifecycle()
+    val appTheme by graph.appearanceStore.theme.collectAsStateWithLifecycle(initialValue = AppTheme.System)
     val imageLoader = remember(currentProfile) {
         (currentProfile?.component as? IosAppProfileEntry)?.coverImageLoader()
     }
 
-    LirelleTheme {
+    LaunchedEffect(appTheme) {
+        graph.nightMode.apply(appTheme)
+    }
+
+    val darkTheme = when (appTheme) {
+        AppTheme.System -> isSystemInDarkTheme()
+        AppTheme.Light -> false
+        AppTheme.Dark -> true
+    }
+
+    LirelleTheme(darkTheme = darkTheme) {
         CompositionLocalProvider(
             LocalMetroViewModelFactory provides viewModelFactory,
             LocalWindowWidthClass provides widthClass,
@@ -165,7 +187,7 @@ internal fun LirelleIosRoot(holder: IosAppHolder) {
                             key(profileId) {
                                 SignedInFlow(
                                     profileId = profileId,
-                                    authRepository = graph.authRepository,
+                                    appVersion = graph.appVersion,
                                 )
                             }
                         } else {
@@ -248,7 +270,7 @@ private fun SignedOutFlow() {
 @Composable
 private fun SignedInFlow(
     profileId: String,
-    authRepository: AuthRepository,
+    appVersion: String,
 ) {
     val profileOwner = remember { ScopedViewModelStoreOwner() }
     DisposableEffect(profileOwner) {
@@ -264,13 +286,12 @@ private fun SignedInFlow(
     val tabStateHolder = rememberSaveableStateHolder()
     val detailStack = remember { mutableStateListOf<IosDetailRoute>() }
     var readerComingSoonOpen by remember { mutableStateOf(false) }
+    var signInPurpose by remember { mutableStateOf<SignInPurpose?>(null) }
 
-    val onSignOut: () -> Unit = {
-        scope.launch { authRepository.signOut(profileId) }
-    }
-    val onOpenBook: (BookId) -> Unit = { bookId ->
-        detailStack.add(IosDetailRoute.Book(bookId))
-    }
+    val onAddProfile: () -> Unit = { signInPurpose = SignInPurpose.Add }
+    val onSignInAgain: (String) -> Unit = { targetId -> signInPurpose = SignInPurpose.Again(targetId) }
+    val onOpenProfiles: () -> Unit = { detailStack.add(IosDetailRoute.MoreArea.Profiles) }
+    val onOpenBook: (BookId) -> Unit = { bookId -> detailStack.add(IosDetailRoute.Book(bookId)) }
     val onOpenReader: (BookId, Boolean) -> Unit = { bookId, fromStart ->
         detailStack.add(IosDetailRoute.Reader(bookId, fromStart))
     }
@@ -279,6 +300,15 @@ private fun SignedInFlow(
     }
 
     CompositionLocalProvider(LocalViewModelStoreOwner provides profileOwner) {
+        val activeSignIn = signInPurpose
+        if (activeSignIn != null) {
+            SignInOverProfileHost(
+                purpose = activeSignIn,
+                onLeave = { signInPurpose = null },
+            )
+            return@CompositionLocalProvider
+        }
+
         val currentDetail = detailStack.lastOrNull()
         val isReader = currentDetail is IosDetailRoute.Reader
         val showChrome = currentDetail == null
@@ -292,6 +322,7 @@ private fun SignedInFlow(
                 if (currentDetail != null) {
                     DetailScreenHost(
                         route = currentDetail,
+                        appVersion = appVersion,
                         onBack = { detailStack.removeLastOrNull() },
                         onOpenBook = onOpenBook,
                         onOpenAuthor = { detailStack.add(IosDetailRoute.Author(it)) },
@@ -305,12 +336,15 @@ private fun SignedInFlow(
                             detailStack.add(IosDetailRoute.HistoryArea.ReadDetail(readId, bookId))
                         },
                         onOpenAchievements = { detailStack.add(IosDetailRoute.HistoryArea.Achievements) },
+                        onAddProfile = onAddProfile,
+                        onSignInAgain = onSignInAgain,
                         onComingSoon = { readerComingSoonOpen = true },
                     )
                 } else {
                     tabStateHolder.SaveableStateProvider(selectedTab) {
                         TabContentHost(
                             tab = selectedTab,
+                            profileId = profileId,
                             onOpenBook = onOpenBook,
                             onRead = { bookId -> onOpenReader(bookId, false) },
                             onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
@@ -330,10 +364,14 @@ private fun SignedInFlow(
                             onSeeAllSearchBooks = { detailStack.add(IosDetailRoute.SearchBooks(it)) },
                             onSeeAllSearchSeries = { detailStack.add(IosDetailRoute.SearchSeries(it)) },
                             onSeeAllSearchAuthors = { detailStack.add(IosDetailRoute.SearchAuthors(it)) },
+                            onOpenProfiles = onOpenProfiles,
                             onOpenHistory = { detailStack.add(IosDetailRoute.HistoryArea.History) },
                             onOpenNotebook = { detailStack.add(IosDetailRoute.HistoryArea.Notebook) },
                             onOpenAchievements = { detailStack.add(IosDetailRoute.HistoryArea.Achievements) },
-                            onSignOut = onSignOut,
+                            onOpenSettings = { detailStack.add(IosDetailRoute.MoreArea.Settings) },
+                            onOpenAbout = { detailStack.add(IosDetailRoute.MoreArea.About) },
+                            onAddProfile = onAddProfile,
+                            onSignInAgain = onSignInAgain,
                             onOpenDownloads = onOpenDownloads,
                         )
                     }
@@ -376,7 +414,8 @@ private fun SignedInFlow(
                         IosNavigationRail(
                             selected = selectedTab,
                             onSelect = { selectedTab = it },
-                            onSignOut = onSignOut,
+                            onAddProfile = onAddProfile,
+                            onManageProfiles = onOpenProfiles,
                         )
                     }
                     content(Modifier.weight(1f).fillMaxHeight())
@@ -393,6 +432,7 @@ private fun SignedInFlow(
 @Composable
 private fun TabContentHost(
     tab: IosTab,
+    profileId: String,
     onOpenBook: (BookId) -> Unit,
     onRead: (BookId) -> Unit,
     onSeeAll: (HomeRowKind) -> Unit,
@@ -403,14 +443,25 @@ private fun TabContentHost(
     onSeeAllSearchBooks: (String) -> Unit,
     onSeeAllSearchSeries: (String) -> Unit,
     onSeeAllSearchAuthors: (String) -> Unit,
+    onOpenProfiles: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenNotebook: () -> Unit,
     onOpenAchievements: () -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onAddProfile: () -> Unit,
+    onSignInAgain: (String) -> Unit,
     onOpenDownloads: () -> Unit,
 ) {
-    val signOutAction: @Composable () -> Unit = {
-        SignOutIconButton(onClick = onSignOut)
+    val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
+    val profileButtonAction: @Composable () -> Unit = {
+        if (compact) {
+            ProfileSwitcher(
+                host = ProfilesHost.Sheet,
+                onAddProfile = onAddProfile,
+                onManageProfiles = onOpenProfiles,
+            )
+        }
     }
     when (tab) {
         IosTab.Home -> HomeRoute(
@@ -420,16 +471,16 @@ private fun TabContentHost(
             onNarrate = onOpenBook,
             onReadComic = onOpenBook,
             onSeeAll = onSeeAll,
-            onSignInAgain = { onSignOut() },
+            onSignInAgain = { onSignInAgain(profileId) },
             onOpenDownloads = onOpenDownloads,
-            titleAction = signOutAction,
+            titleAction = profileButtonAction,
         )
         IosTab.Library -> LibraryRoute(
             onOpenBook = onOpenBook,
             onOpenSeries = onOpenSeries,
             onOpenAuthor = onOpenAuthor,
             onOpenShelf = onOpenShelf,
-            titleAction = signOutAction,
+            titleAction = profileButtonAction,
         )
         IosTab.Search -> SearchRoute(
             actions = SearchActions(
@@ -443,10 +494,12 @@ private fun TabContentHost(
             ),
         )
         IosTab.More -> IosMoreRoute(
+            onOpenProfiles = onOpenProfiles,
             onOpenHistory = onOpenHistory,
             onOpenNotebook = onOpenNotebook,
             onOpenAchievements = onOpenAchievements,
-            onSignOut = onSignOut,
+            onOpenSettings = onOpenSettings,
+            onOpenAbout = onOpenAbout,
         )
     }
 }
@@ -454,6 +507,7 @@ private fun TabContentHost(
 @Composable
 private fun DetailScreenHost(
     route: IosDetailRoute,
+    appVersion: String,
     onBack: () -> Unit,
     onOpenBook: (BookId) -> Unit,
     onOpenAuthor: (AuthorId) -> Unit,
@@ -463,6 +517,8 @@ private fun DetailScreenHost(
     onOpenReader: (BookId, Boolean) -> Unit,
     onOpenRead: (ReadId, BookId?) -> Unit,
     onOpenAchievements: () -> Unit,
+    onAddProfile: () -> Unit,
+    onSignInAgain: (String) -> Unit,
     onComingSoon: () -> Unit,
 ) {
     when (route) {
@@ -534,6 +590,13 @@ private fun DetailScreenHost(
             onOpenRead = onOpenRead,
             onOpenAchievements = onOpenAchievements,
         )
+        is IosDetailRoute.MoreArea -> MoreDetailHost(
+            route = route,
+            appVersion = appVersion,
+            onBack = onBack,
+            onAddProfile = onAddProfile,
+            onSignInAgain = onSignInAgain,
+        )
     }
 }
 
@@ -565,7 +628,8 @@ private fun IosNavigationBar(
 private fun IosNavigationRail(
     selected: IosTab,
     onSelect: (IosTab) -> Unit,
-    onSignOut: () -> Unit,
+    onAddProfile: () -> Unit,
+    onManageProfiles: () -> Unit,
 ) {
     NavigationRail {
         IosTab.entries.forEach { tab ->
@@ -584,16 +648,11 @@ private fun IosNavigationRail(
             )
         }
         Spacer(modifier = Modifier.weight(1f))
-        SignOutIconButton(onClick = onSignOut)
-    }
-}
-
-@Composable
-private fun SignOutIconButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.Logout,
-            contentDescription = stringResource(Res.string.sign_out),
+        ProfileSwitcher(
+            host = ProfilesHost.Menu(RailMenuGap),
+            onAddProfile = onAddProfile,
+            onManageProfiles = onManageProfiles,
+            ringColor = NavigationRailDefaults.ContainerColor,
         )
     }
 }

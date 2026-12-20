@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-internal actual fun SignInBrowserEffect(viewModel: SignInViewModel) {
+internal actual fun SignInBrowserEffect(viewModel: SignInViewModel, ephemeral: Boolean) {
     val context = LocalContext.current
     // Registered under a saved key: the answer still finds its way here when the activity,
     // or the whole process, was recreated while the browser was in front.
