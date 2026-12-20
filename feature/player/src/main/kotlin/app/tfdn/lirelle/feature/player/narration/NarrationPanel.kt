@@ -41,6 +41,11 @@ import app.tfdn.lirelle.feature.player.GoBackButton
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.RoundButton
 import app.tfdn.lirelle.feature.player.SkipButton
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_section_bar
+import app.tfdn.lirelle.feature.player.resources.narration_sections
+import app.tfdn.lirelle.feature.player.resources.player_button_back
+import app.tfdn.lirelle.feature.player.resources.player_button_forward
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import kotlin.math.roundToInt
 
@@ -87,7 +92,7 @@ fun NarrationPanel(state: NarrationUi, colors: NarrationColors, actions: Narrati
                     ),
                     onSeek = actions::seekInSection,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
-                    label = R.string.narration_section_bar,
+                    label = Res.string.narration_section_bar,
                 )
                 PanelTransport(state, actions)
                 BottomRow(
@@ -98,7 +103,7 @@ fun NarrationPanel(state: NarrationUi, colors: NarrationColors, actions: Narrati
                     onSleep = { sheet = NarrationSheet.Sleep },
                     onChapters = { sheet = NarrationSheet.Sections },
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                    chaptersName = R.string.narration_sections,
+                    chaptersName = Res.string.narration_sections,
                 )
                 StopButton {
                     actions.stop()
@@ -151,7 +156,7 @@ private fun PanelTransport(state: NarrationUi, actions: NarrationActions) {
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SkipButton(state.settings.backSeconds, R.string.player_button_back, mirrored = false, actions::back)
+        SkipButton(state.settings.backSeconds, Res.string.player_button_back, mirrored = false, actions::back)
         SentenceButton(Icons.Rounded.SkipPrevious, R.string.narration_previous_sentence, actions::previousSentence)
         RoundButton(
             icon = if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -159,7 +164,7 @@ private fun PanelTransport(state: NarrationUi, actions: NarrationActions) {
             onClick = actions::playPause,
         )
         SentenceButton(Icons.Rounded.SkipNext, R.string.narration_next_sentence, actions::nextSentence)
-        SkipButton(state.settings.forwardSeconds, R.string.player_button_forward, mirrored = true, actions::forward)
+        SkipButton(state.settings.forwardSeconds, Res.string.player_button_forward, mirrored = true, actions::forward)
     }
 }
 

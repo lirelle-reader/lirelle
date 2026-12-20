@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From strings_player_screen.xml -->
+    <string name="player_now_playing">Now playing</string>
+    <string name="player_minimise">Minimise the player</string>
+    <string name="player_more">More options</string>
+    <string name="player_menu_book">Book page</string>
+    <string name="player_menu_settings">Player settings</string>
+    <string name="player_credits_both">%1$s · read by %2$s</string>
+    <string name="player_credits_narrators">Read by %1$s</string>
+    <string name="player_names_two">%1$s and %2$s</string>
+    <plurals name="player_names_others">
+        <item quantity="one">%1$s and %2$d other</item>
+        <item quantity="other">%1$s and %2$d others</item>
+    </plurals>
+    <string name="player_joined">%1$s · %2$s</string>
+    <string name="player_book_chapter">Chapter %1$d of %2$d</string>
+    <string name="player_book_part">Part %1$d of %2$d</string>
+    <string name="player_book_percent">%1$d%</string>
+    <plurals name="player_book_left">
+        <item quantity="one">%1$s left</item>
+        <item quantity="other">%1$s left</item>
+    </plurals>
+    <string name="player_duration_minutes">%1$d min</string>
+    <string name="player_duration_hours">%1$d h %2$s</string>
+    <string name="player_remaining">−%1$s</string>
+    <string name="player_chapter_bar">Position in the chapter</string>
+    <string name="player_chapter_bar_state">%1$s of %2$s</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_rate">Rate the book</string>
+    <string name="player_speed">Speed</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep">Sleep</string>
+    <string name="player_chapters">Chapters</string>
+    <string name="player_parts">Parts</string>
+    <string name="player_offline">No connection: playback will resume when the network is back</string>
+    <string name="player_unreachable">The server cannot be reached: press play to try again</string>
+    <string name="player_loading">Loading the book</string>
+    <string name="player_load_failed">This book could not be loaded</string>
+    <string name="player_nothing">Nothing is playing</string>
+    <string name="player_finished">Finished</string>
+    <string name="player_newer_position">Go to %1$s</string>
+    <string name="player_newer_position_at">Go to %1$s (%2$s)</string>
+    <string name="player_newer_position_in_chapter">%1$s · %2$s</string>
+    <string name="player_newer_position_go">Go there</string>
+    <string name="player_newer_position_ignore">Ignore</string>
+    <string name="player_load_retry">Try again</string>
+    <string name="player_dismiss">Dismiss</string>
+    <string name="player_go_back">Go back</string>
+    <!-- From strings_player_mini.xml -->
+    <string name="player_mini_open">Open the player</string>
+    <string name="player_mini_rate">Rate</string>
+    <string name="player_mini_rate_book">Rate the book</string>
+    <string name="player_stop_listening">Stop listening</string>
+    <string name="player_stopped">Listening stopped</string>
+    <string name="player_stopped_undo">Undo</string>
+    <string name="player_mini_narration">Narration · %1$s</string>
+    <string name="player_mini_narration_finished">Narration finished</string>
+    <string name="player_mini_open_reader">Open the reader</string>
+    <!-- From strings_player_sheets.xml -->
+    <plurals name="player_chapters_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <plurals name="player_parts_count">
+        <item quantity="one">%1$d part</item>
+        <item quantity="other">%1$d parts</item>
+    </plurals>
+    <string name="player_chapter_heard">heard</string>
+    <string name="player_chapter_playing">playing</string>
+    <string name="player_speed_for_book">For this book</string>
+    <string name="player_speed_slower">Slower</string>
+    <string name="player_speed_faster">Faster</string>
+    <string name="player_speed_time_left">Time left at this speed: %1$s</string>
+    <string name="player_sleep_title">Sleep timer</string>
+    <string name="player_sleep_stops_in">Stops in %1$s</string>
+    <string name="player_sleep_stops_chapter">Stops at the end of the chapter</string>
+    <string name="player_sleep_end_of_chapter">End of chapter</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="player_sleep_shake">Shake to extend</string>
+    <string name="player_sleep_shake_hint">During the last minute</string>
+    <string name="player_sleep_stop">Stop the timer</string>
+    <!-- From strings_player_settings.xml -->
+    <string name="player_settings_title">Audio player</string>
+    <string name="player_settings_back">Back</string>
+    <string name="player_settings_skip_back">Skip back</string>
+    <string name="player_settings_skip_forward">Skip forward</string>
+    <string name="player_settings_seconds_short">%1$d s</string>
+    <plurals name="player_settings_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="player_settings_playback">Playback</string>
+    <string name="player_settings_rewind">Rewind on resume</string>
+    <string name="player_settings_rewind_hint">After a pause, playback goes back 2 to 10 seconds, the longer the pause the further</string>
+    <string name="player_settings_fade">Fade out before stopping</string>
+    <string name="player_settings_fade_hint">The sound fades out gently over the last minute of the timer</string>
+    <string name="player_settings_shake">Shake to extend</string>
+    <string name="player_settings_shake_hint">Shaking the phone during the last minute of the timer starts it again</string>
+    <!-- From strings_player_bookmarks.xml -->
+    <string name="player_bookmark">Bookmark</string>
+    <string name="player_bookmark_added">Bookmark added</string>
+    <string name="player_bookmark_edit">Edit</string>
+    <string name="player_bookmark_exists">A bookmark is already there</string>
+    <string name="player_bookmark_failed">The bookmark could not be added</string>
+    <string name="player_bookmark_go">Go to the bookmark</string>
+    <string name="player_bookmark_delete">Delete</string>
+    <string name="player_bookmark_deleted">Bookmark deleted</string>
+    <string name="player_bookmark_undo">Undo</string>
+    <string name="player_bookmark_options">Edit or delete</string>
+    <string name="player_bookmarks_tab">Bookmarks · %1$d</string>
+    <string name="player_bookmarks_empty">Add a bookmark with the Bookmark button</string>
+    <string name="player_bookmark_dialog_title">Edit the bookmark</string>
+    <string name="player_bookmark_title">Title</string>
+    <string name="player_bookmark_title_needed">A title is needed</string>
+    <string name="player_bookmark_note">Note (optional)</string>
+    <string name="player_bookmark_note_hint">A thought, a quote, why this passage…</string>
+    <string name="player_bookmark_cancel">Cancel</string>
+    <string name="player_bookmark_save">Save</string>
+    <!-- From strings_player_end.xml -->
+    <string name="player_end_finished">Book finished</string>
+    <string name="player_end_listened">%1$s of listening</string>
+    <string name="player_end_rating">Your rating (optional)</string>
+    <string name="player_end_rating_failed">The rating could not be sent.</string>
+    <string name="player_end_retry">Try again</string>
+    <string name="player_end_close">Close</string>
+    <string name="player_end_sending">Sending the rating</string>
+    <string name="player_end_device">On this device</string>
+    <string name="player_end_device_delete">Delete</string>
+    <string name="player_end_device_deleted">Deleted from this device</string>
+    <string name="player_end_device_undo">Undo</string>
+    <!-- From strings_player_cast.xml -->
+    <string name="player_cast_button">Cast</string>
+    <string name="player_cast_connected_to">Casting to %1$s</string>
+    <string name="player_cast_connecting">Connecting to %1$s…</string>
+    <string name="player_cast_sheet_title">Cast to device</string>
+    <string name="player_cast_searching">Searching…</string>
+    <string name="player_cast_empty">No Chromecast devices found on this Wi-Fi network.</string>
+    <string name="player_cast_wifi_hint">Devices must be on the same Wi-Fi network as this device.</string>
+    <string name="player_cast_permission_needed">Allow local network access to find Chromecast devices on your Wi-Fi network.</string>
+    <string name="player_cast_permission_grant">Allow local network</string>
+    <string name="player_cast_volume">Device volume</string>
+    <string name="player_cast_volume_percent">%1$d%</string>
+    <string name="player_cast_mute">Mute device</string>
+    <string name="player_cast_unmute">Unmute device</string>
+    <string name="player_cast_switch_device">Switch device (%1$d)</string>
+    <string name="player_cast_back">Back</string>
+    <string name="player_cast_stop">Stop casting</string>
+    <string name="player_cast_error_no_wifi">Connect to Wi-Fi to cast to a Chromecast device.</string>
+    <string name="player_cast_error_connect_failed">Could not connect to %1$s.</string>
+    <string name="player_cast_error_disconnected">Disconnected from %1$s.</string>
+    <string name="player_mini_casting">%1$s · %2$s</string>
+    <!-- From strings_player_service.xml -->
+    <string name="player_notification_channel">Playback</string>
+    <string name="player_button_back">Back %1$d seconds</string>
+    <string name="player_button_forward">Forward %1$d seconds</string>
+    <string name="player_button_previous_chapter">Previous chapter</string>
+    <string name="player_button_next_chapter">Next chapter</string>
+    <string name="player_button_listen_next">Listen to the next one</string>
+    <string name="player_button_speed">Speed: %1$s×</string>
+    <string name="player_notification_finished">%1$s — finished</string>
+    <string name="player_notification_next_available">The next volume is available</string>
+    <string name="player_notification_sleep_minutes">Stops in %1$d min</string>
+    <string name="player_notification_sleep_chapter">Stops at the end of the chapter</string>
+    <string name="player_notification_with_sleep">%1$s · %2$s</string>
+    <string name="player_notification_continue">Tap to continue listening</string>
+    <string name="player_part">Part %1$d</string>
+    <string name="player_notification_section">Section %1$d</string>
+    <string name="player_notification_narration_finished">Narration finished</string>
+    <!-- From strings_tts.xml -->
+    <string name="tts_notification_channel">Read aloud</string>
+    <string name="tts_mini_subtitle">Read aloud</string>
+    <string name="tts_mini_subtitle_voice">Read aloud · %1$s</string>
+    <string name="tts_status_synthesizing">Synthesizing…</string>
+    <string name="tts_error_unavailable">Voice service unavailable</string>
+    <string name="tts_action_prev">Previous paragraph</string>
+    <string name="tts_action_next">Next paragraph</string>
+    <string name="tts_action_stop">Stop reading aloud</string>
+    <!-- From strings_narration.xml -->
+    <string name="narration_controls">Narration controls</string>
+    <string name="narration_previous_sentence">Previous sentence</string>
+    <string name="narration_next_sentence">Next sentence</string>
+    <string name="narration_sections">Sections</string>
+    <plurals name="narration_sections_count">
+        <item quantity="one">%1$d section</item>
+        <item quantity="other">%1$d sections</item>
+    </plurals>
+    <string name="narration_section_line">Section %1$d of %2$d · %3$d% of the book</string>
+    <string name="narration_section_bar">Position in the section</string>
+    <string name="narration_back_to_sentence">Back to the sentence</string>
+    <string name="narration_read_page">Read this page</string>
+    <string name="narration_skipped_titled">“%1$s” has no narration: it was skipped</string>
+    <string name="narration_sleep_end_of_section">End of section</string>
+    <string name="narration_sleep_stops_section">Stops at the end of the section</string>
+    <string name="narration_part_then">%1$s ·</string>
+    <string name="narration_skipped">A section without narration was skipped</string>
+    <string name="narration_skipped_read">Read</string>
+    <string name="narration_finished">Narration finished</string>
+    <string name="narration_finished_rest">The rest of the book has no narration</string>
+    <string name="narration_finish_book">Finish the book</string>
+</resources>

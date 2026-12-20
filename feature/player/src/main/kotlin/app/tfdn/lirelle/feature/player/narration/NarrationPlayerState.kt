@@ -1,15 +1,20 @@
 package app.tfdn.lirelle.feature.player.narration
 
 import androidx.compose.runtime.Composable
-import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.SleepNames
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import app.tfdn.lirelle.feature.player.controller.PlayerUiState
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_sleep_end_of_section
+import app.tfdn.lirelle.feature.player.resources.narration_sleep_stops_section
 import app.tfdn.lirelle.feature.player.sleepLeftText
 import kotlin.math.roundToLong
 
 /** A narration's timer stops at the end of a section, not of a chapter. */
-internal val SectionSleep = SleepNames(R.string.narration_sleep_end_of_section, R.string.narration_sleep_stops_section)
+internal val SectionSleep = SleepNames(
+    Res.string.narration_sleep_end_of_section,
+    Res.string.narration_sleep_stops_section,
+)
 
 /**
  * The narration as the 3a player's state, for the 3a pieces it reuses: its sections as the chapters, the

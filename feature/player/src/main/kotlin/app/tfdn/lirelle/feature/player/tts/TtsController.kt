@@ -50,9 +50,9 @@ class TtsController(
     private val serviceHost: TtsServiceHost,
     private val scope: CoroutineScope,
     private val stopOtherPlayback: () -> Unit,
-) {
+) : TtsPlaybackControls {
     private val mutableState = MutableStateFlow<TtsSessionState?>(null)
-    val state: StateFlow<TtsSessionState?> = mutableState.asStateFlow()
+    override val state: StateFlow<TtsSessionState?> = mutableState.asStateFlow()
 
     private val chapterBlocks = mutableMapOf<Int, List<TtsChapterBlock>>()
     private val clipCache = LinkedHashMap<ClipCacheKey, TtsCaptionedAudio>(MaxCachedClips, 0.75f, true)
@@ -109,7 +109,7 @@ class TtsController(
         }
     }
 
-    fun playPause() {
+    override fun playPause() {
         val current = mutableState.value ?: return
         when (current.status) {
             TtsStatus.Playing -> {
@@ -148,7 +148,7 @@ class TtsController(
         }
     }
 
-    fun previousBlock() {
+    override fun previousBlock() {
         val current = mutableState.value ?: return
         resetPlayback()
         activeJob = scope.launch {
@@ -253,7 +253,7 @@ class TtsController(
         }
     }
 
-    fun stop() {
+    override fun stop() {
         previewJob?.cancel()
         previewJob = null
         engine.stopPreview()

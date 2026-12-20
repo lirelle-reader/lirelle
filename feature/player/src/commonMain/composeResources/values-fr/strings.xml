@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From strings_player_screen.xml -->
+    <string name="player_now_playing">En écoute</string>
+    <string name="player_minimise">Réduire le lecteur</string>
+    <string name="player_more">Plus d’options</string>
+    <string name="player_menu_book">Page du livre</string>
+    <string name="player_menu_settings">Réglages du lecteur</string>
+    <string name="player_credits_both">%1$s · lu par %2$s</string>
+    <string name="player_credits_narrators">Lu par %1$s</string>
+    <string name="player_names_two">%1$s et %2$s</string>
+    <plurals name="player_names_others">
+        <item quantity="one">%1$s et %2$d autre</item>
+        <item quantity="many">%1$s et %2$d autres</item>
+        <item quantity="other">%1$s et %2$d autres</item>
+    </plurals>
+    <string name="player_joined">%1$s · %2$s</string>
+    <string name="player_book_chapter">Chapitre %1$d sur %2$d</string>
+    <string name="player_book_part">Partie %1$d sur %2$d</string>
+    <string name="player_book_percent">%1$d %</string>
+    <plurals name="player_book_left">
+        <item quantity="one">%1$s restante</item>
+        <item quantity="many">%1$s restantes</item>
+        <item quantity="other">%1$s restantes</item>
+    </plurals>
+    <string name="player_duration_minutes">%1$d min</string>
+    <string name="player_duration_hours">%1$d h %2$s</string>
+    <string name="player_remaining">−%1$s</string>
+    <string name="player_chapter_bar">Position dans le chapitre</string>
+    <string name="player_chapter_bar_state">%1$s sur %2$s</string>
+    <string name="player_play">Lecture</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_rate">Noter le livre</string>
+    <string name="player_speed">Vitesse</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep">Sommeil</string>
+    <string name="player_chapters">Chapitres</string>
+    <string name="player_parts">Parties</string>
+    <string name="player_offline">Pas de connexion : la lecture reprendra au retour du réseau</string>
+    <string name="player_unreachable">Le serveur est injoignable : appuyez sur lecture pour réessayer</string>
+    <string name="player_loading">Chargement du livre</string>
+    <string name="player_load_failed">Ce livre n’a pas pu être chargé</string>
+    <string name="player_nothing">Aucune écoute en cours</string>
+    <string name="player_finished">Terminé</string>
+    <string name="player_newer_position">Aller à %1$s</string>
+    <string name="player_newer_position_at">Aller à %1$s (%2$s)</string>
+    <string name="player_newer_position_in_chapter">%1$s · %2$s</string>
+    <string name="player_newer_position_go">Y aller</string>
+    <string name="player_newer_position_ignore">Ignorer</string>
+    <string name="player_load_retry">Réessayer</string>
+    <string name="player_dismiss">Masquer</string>
+    <string name="player_go_back">Revenir</string>
+    <!-- From strings_player_mini.xml -->
+    <string name="player_mini_open">Ouvrir le lecteur</string>
+    <string name="player_mini_rate">Noter</string>
+    <string name="player_mini_rate_book">Noter le livre</string>
+    <string name="player_stop_listening">Arrêter l’écoute</string>
+    <string name="player_stopped">Écoute arrêtée</string>
+    <string name="player_stopped_undo">Annuler</string>
+    <string name="player_mini_narration">Narration · %1$s</string>
+    <string name="player_mini_narration_finished">Narration terminée</string>
+    <string name="player_mini_open_reader">Ouvrir la lecture</string>
+    <!-- From strings_player_sheets.xml -->
+    <plurals name="player_chapters_count">
+        <item quantity="one">%1$d chapitre</item>
+        <item quantity="many">%1$d chapitres</item>
+        <item quantity="other">%1$d chapitres</item>
+    </plurals>
+    <plurals name="player_parts_count">
+        <item quantity="one">%1$d partie</item>
+        <item quantity="many">%1$d parties</item>
+        <item quantity="other">%1$d parties</item>
+    </plurals>
+    <string name="player_chapter_heard">écouté</string>
+    <string name="player_chapter_playing">en cours</string>
+    <string name="player_speed_for_book">Pour ce livre</string>
+    <string name="player_speed_slower">Moins vite</string>
+    <string name="player_speed_faster">Plus vite</string>
+    <string name="player_speed_time_left">Durée restante à cette vitesse : %1$s</string>
+    <string name="player_sleep_title">Minuterie de sommeil</string>
+    <string name="player_sleep_stops_in">Arrêt dans %1$s</string>
+    <string name="player_sleep_stops_chapter">Arrêt en fin de chapitre</string>
+    <string name="player_sleep_end_of_chapter">Fin du chapitre</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="player_sleep_shake">Secouer pour prolonger</string>
+    <string name="player_sleep_shake_hint">Pendant la dernière minute</string>
+    <string name="player_sleep_stop">Arrêter la minuterie</string>
+    <!-- From strings_player_settings.xml -->
+    <string name="player_settings_title">Lecteur audio</string>
+    <string name="player_settings_back">Retour</string>
+    <string name="player_settings_skip_back">Saut en arrière</string>
+    <string name="player_settings_skip_forward">Saut en avant</string>
+    <string name="player_settings_seconds_short">%1$d s</string>
+    <plurals name="player_settings_seconds">
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
+        <item quantity="other">%1$d secondes</item>
+    </plurals>
+    <string name="player_settings_playback">Lecture</string>
+    <string name="player_settings_rewind">Reculer à la reprise</string>
+    <string name="player_settings_rewind_hint">Après une pause, la lecture recule de 2 à 10 secondes, d’autant plus que la pause a été longue</string>
+    <string name="player_settings_fade">Fondu avant l’arrêt</string>
+    <string name="player_settings_fade_hint">Le son baisse doucement pendant la dernière minute de la minuterie</string>
+    <string name="player_settings_shake">Secouer pour prolonger</string>
+    <string name="player_settings_shake_hint">Secouer le téléphone pendant la dernière minute de la minuterie la relance</string>
+    <!-- From strings_player_bookmarks.xml -->
+    <string name="player_bookmark">Marque-page</string>
+    <string name="player_bookmark_added">Marque-page ajouté</string>
+    <string name="player_bookmark_edit">Modifier</string>
+    <string name="player_bookmark_exists">Un marque-page existe déjà ici</string>
+    <string name="player_bookmark_failed">Le marque-page n’a pas pu être ajouté</string>
+    <string name="player_bookmark_go">Aller au marque-page</string>
+    <string name="player_bookmark_delete">Supprimer</string>
+    <string name="player_bookmark_deleted">Marque-page supprimé</string>
+    <string name="player_bookmark_undo">Annuler</string>
+    <string name="player_bookmark_options">Modifier ou supprimer</string>
+    <string name="player_bookmarks_tab">Marque-pages · %1$d</string>
+    <string name="player_bookmarks_empty">Ajoutez un marque-page avec le bouton Marque-page</string>
+    <string name="player_bookmark_dialog_title">Modifier le marque-page</string>
+    <string name="player_bookmark_title">Titre</string>
+    <string name="player_bookmark_title_needed">Un titre est nécessaire</string>
+    <string name="player_bookmark_note">Note (facultative)</string>
+    <string name="player_bookmark_note_hint">Une idée, une citation, pourquoi ce passage…</string>
+    <string name="player_bookmark_cancel">Annuler</string>
+    <string name="player_bookmark_save">Enregistrer</string>
+    <!-- From strings_player_end.xml -->
+    <string name="player_end_finished">Livre terminé</string>
+    <string name="player_end_listened">%1$s d’écoute</string>
+    <string name="player_end_rating">Votre note (facultative)</string>
+    <string name="player_end_rating_failed">La note n’a pas pu être envoyée.</string>
+    <string name="player_end_retry">Réessayer</string>
+    <string name="player_end_close">Fermer</string>
+    <string name="player_end_sending">Envoi de la note</string>
+    <string name="player_end_device">Sur cet appareil</string>
+    <string name="player_end_device_delete">Supprimer</string>
+    <string name="player_end_device_deleted">Supprimé de cet appareil</string>
+    <string name="player_end_device_undo">Annuler</string>
+    <!-- From strings_player_cast.xml -->
+    <string name="player_cast_button">Diffuser</string>
+    <string name="player_cast_connected_to">Diffusé sur %1$s</string>
+    <string name="player_cast_connecting">Connexion à %1$s…</string>
+    <string name="player_cast_sheet_title">Diffuser sur un appareil</string>
+    <string name="player_cast_searching">Recherche…</string>
+    <string name="player_cast_empty">Aucun appareil Chromecast détecté sur ce réseau Wi-Fi.</string>
+    <string name="player_cast_wifi_hint">Les appareils doivent être sur le même réseau Wi-Fi.</string>
+    <string name="player_cast_permission_needed">Autorisez l’accès au réseau local pour détecter les appareils Chromecast sur votre Wi-Fi.</string>
+    <string name="player_cast_permission_grant">Autoriser le réseau local</string>
+    <string name="player_cast_volume">Volume de l’appareil</string>
+    <string name="player_cast_volume_percent">%1$d %</string>
+    <string name="player_cast_mute">Couper le son</string>
+    <string name="player_cast_unmute">Rétablir le son</string>
+    <string name="player_cast_switch_device">Changer d’appareil (%1$d)</string>
+    <string name="player_cast_back">Retour</string>
+    <string name="player_cast_stop">Arrêter la diffusion</string>
+    <string name="player_cast_error_no_wifi">Connectez-vous au Wi-Fi pour diffuser sur un appareil Chromecast.</string>
+    <string name="player_cast_error_connect_failed">Impossible de se connecter à %1$s.</string>
+    <string name="player_cast_error_disconnected">Déconnecté de %1$s.</string>
+    <string name="player_mini_casting">%1$s · %2$s</string>
+    <!-- From strings_player_service.xml -->
+    <string name="player_notification_channel">Lecture</string>
+    <string name="player_button_back">Reculer de %1$d secondes</string>
+    <string name="player_button_forward">Avancer de %1$d secondes</string>
+    <string name="player_button_previous_chapter">Chapitre précédent</string>
+    <string name="player_button_next_chapter">Chapitre suivant</string>
+    <string name="player_button_listen_next">Écouter la suite</string>
+    <string name="player_button_speed">Vitesse : %1$s×</string>
+    <string name="player_notification_finished">%1$s — terminé</string>
+    <string name="player_notification_next_available">Le tome suivant est disponible</string>
+    <string name="player_notification_sleep_minutes">Arrêt dans %1$d min</string>
+    <string name="player_notification_sleep_chapter">Arrêt en fin de chapitre</string>
+    <string name="player_notification_with_sleep">%1$s · %2$s</string>
+    <string name="player_notification_continue">Touchez pour reprendre l’écoute</string>
+    <string name="player_part">Partie %1$d</string>
+    <string name="player_notification_section">Section %1$d</string>
+    <string name="player_notification_narration_finished">Narration terminée</string>
+    <!-- From strings_tts.xml -->
+    <string name="tts_notification_channel">Lecture à voix haute</string>
+    <string name="tts_mini_subtitle">Lecture à voix haute</string>
+    <string name="tts_mini_subtitle_voice">Lecture à voix haute · %1$s</string>
+    <string name="tts_status_synthesizing">Synthèse en cours…</string>
+    <string name="tts_error_unavailable">Service vocal indisponible</string>
+    <string name="tts_action_prev">Paragraphe précédent</string>
+    <string name="tts_action_next">Paragraphe suivant</string>
+    <string name="tts_action_stop">Arrêter la lecture</string>
+    <!-- From strings_narration.xml -->
+    <string name="narration_controls">Commandes de la narration</string>
+    <string name="narration_previous_sentence">Phrase précédente</string>
+    <string name="narration_next_sentence">Phrase suivante</string>
+    <string name="narration_sections">Sections</string>
+    <plurals name="narration_sections_count">
+        <item quantity="one">%1$d section</item>
+        <item quantity="other">%1$d sections</item>
+    </plurals>
+    <string name="narration_section_line">Section %1$d sur %2$d · %3$d\u00A0% du livre</string>
+    <string name="narration_section_bar">Position dans la section</string>
+    <string name="narration_back_to_sentence">Retour à la phrase</string>
+    <string name="narration_read_page">Lire cette page</string>
+    <string name="narration_skipped_titled">«\u00A0%1$s\u00A0» n’a pas de narration\u00A0: elle a été passée</string>
+    <string name="narration_sleep_end_of_section">Fin de la section</string>
+    <string name="narration_sleep_stops_section">Arrêt en fin de section</string>
+    <string name="narration_part_then">%1$s ·</string>
+    <string name="narration_skipped">Une section sans narration a été passée</string>
+    <string name="narration_skipped_read">Lire</string>
+    <string name="narration_finished">Narration terminée</string>
+    <string name="narration_finished_rest">La suite du livre n’est pas narrée</string>
+    <string name="narration_finish_book">Terminer le livre</string>
+</resources>

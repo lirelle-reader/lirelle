@@ -14,6 +14,7 @@ import androidx.media3.session.SessionError
 import app.tfdn.lirelle.core.ui.R as UiR
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
+import app.tfdn.lirelle.feature.player.service.sessionCommand
 import java.text.NumberFormat
 import kotlin.math.abs
 

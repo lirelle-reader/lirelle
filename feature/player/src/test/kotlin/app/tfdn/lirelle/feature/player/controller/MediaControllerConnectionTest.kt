@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import app.tfdn.lirelle.feature.player.service.PlayerSessionExtras
+import app.tfdn.lirelle.feature.player.service.toBundle
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope

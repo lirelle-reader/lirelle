@@ -3,13 +3,15 @@ package app.tfdn.lirelle.feature.player.narration
 import androidx.compose.runtime.Composable
 import app.tfdn.lirelle.feature.player.ChapterNames
 import app.tfdn.lirelle.feature.player.ChaptersSheet
-import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.SleepSheet
 import app.tfdn.lirelle.feature.player.SpeedSheet
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_sections
+import app.tfdn.lirelle.feature.player.resources.narration_sections_count
 
 /** A narration's sections. */
-private val Sections = ChapterNames(R.string.narration_sections, R.plurals.narration_sections_count)
+private val Sections = ChapterNames(Res.string.narration_sections, Res.plurals.narration_sections_count)
 
 /**
  * The narrated sections in the 3a chapters' sheet, titled "Sections": the ones heard greyed, the current one with

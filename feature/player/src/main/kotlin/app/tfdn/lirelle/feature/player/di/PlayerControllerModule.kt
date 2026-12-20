@@ -1,13 +1,13 @@
+@file:JvmName("PlayerControllerModuleAndroidKt")
+
 package app.tfdn.lirelle.feature.player.di
 
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.core.content.ContextCompat
 import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.session.profile.AppScope
-import app.tfdn.lirelle.core.session.profile.ProfileLife
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.controller.MediaControllerConnection
 import app.tfdn.lirelle.feature.player.controller.MediaSessionConnector
@@ -20,38 +20,24 @@ import app.tfdn.lirelle.feature.player.service.PlaybackServiceRunning
 import app.tfdn.lirelle.feature.player.tts.AndroidTtsServiceHost
 import app.tfdn.lirelle.feature.player.tts.ExoTtsAudioEngine
 import app.tfdn.lirelle.feature.player.tts.TtsController
+import app.tfdn.lirelle.feature.player.tts.TtsPlaybackControls
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private const val Tag = "PlayerController"
-
 /**
- * The app's side of the player, for one profile: the controller remembers the books of its account, so
- * another profile gets another, and the connection to the service is let go when the profile closes.
+ * Android-side player bindings for one profile: MediaController connection and ExoPlayer-backed TTS.
  */
 @BindingContainer
 @ContributesTo(ProfileScope::class)
-object PlayerControllerModule {
-
-    /** As long as the profile, on the main thread, the MediaController's; a failure in it is logged, not fatal. */
-    @Provides
-    @SingleIn(ProfileScope::class)
-    @PlayerControllerScope
-    fun controllerScope(@ProfileLife life: CoroutineScope): CoroutineScope = CoroutineScope(
-        life.coroutineContext + SupervisorJob(life.coroutineContext[Job]) + Dispatchers.Main.immediate +
-            CoroutineExceptionHandler { _, failure -> Log.w(Tag, "The player controller failed", failure) },
-    )
+object PlayerAndroidControllerModule {
 
     /** One connection to the playback service for the profile's screens. */
     @Provides
@@ -108,6 +94,9 @@ object PlayerControllerModule {
         }
         return tts
     }
+
+    @Provides
+    fun ttsPlaybackControls(ttsController: TtsController): TtsPlaybackControls = ttsController
 }
 
 /** What the player takes from the device, whoever is signed in. */

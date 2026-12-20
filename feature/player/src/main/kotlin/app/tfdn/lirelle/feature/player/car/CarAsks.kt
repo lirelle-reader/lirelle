@@ -8,6 +8,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.SessionError
 import app.tfdn.lirelle.feature.player.service.LastBook
 import app.tfdn.lirelle.feature.player.service.PlayerSessionContract
+import app.tfdn.lirelle.feature.player.service.resumeItem
+import app.tfdn.lirelle.feature.player.service.startItem
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope

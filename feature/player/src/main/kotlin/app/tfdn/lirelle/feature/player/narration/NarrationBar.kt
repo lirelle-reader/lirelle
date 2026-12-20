@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.SkipButton
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.player_button_back
+import app.tfdn.lirelle.feature.player.resources.player_button_forward
 import app.tfdn.lirelle.feature.player.clockTime
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import app.tfdn.lirelle.feature.player.controller.timeLeft
@@ -131,9 +134,9 @@ private fun WideBarRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BarTexts(state, colors, onOpen, Modifier.weight(1f))
-        SkipButton(state.settings.backSeconds, R.string.player_button_back, mirrored = false, actions::back)
+        SkipButton(state.settings.backSeconds, Res.string.player_button_back, mirrored = false, actions::back)
         SentenceButtons(state, actions, WidePlaySize)
-        SkipButton(state.settings.forwardSeconds, R.string.player_button_forward, mirrored = true, actions::forward)
+        SkipButton(state.settings.forwardSeconds, Res.string.player_button_forward, mirrored = true, actions::forward)
         Spacer(Modifier.width(12.dp))
         SpeedButton(state.speed, colors) { onSheet(NarrationSheet.Speed) }
         // While a timer runs, the moon is in the accent and a screen reader hears the time left.

@@ -1,9 +1,11 @@
+@file:JvmName("PlayerBridgesAndroidKt")
+
 package app.tfdn.lirelle.feature.player.di
 
 import app.tfdn.lirelle.core.session.profile.AppScope
-import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.ProfileScope
+import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.session.profile.entry
 import app.tfdn.lirelle.feature.player.car.CarCoverFiles
 import app.tfdn.lirelle.feature.player.controller.PlayerController
@@ -16,7 +18,7 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.CoroutineScope
 
-/** The player's objects of the open profile, bridged into [AppScope]. */
+/** The player's Android objects of the open profile, bridged into [AppScope]. */
 @ContributesTo(ProfileScope::class)
 interface PlayerProfileEntry {
     fun playerController(): PlayerController
@@ -48,26 +50,11 @@ interface PlayerReceiverEntry {
     fun currentProfile(): CurrentProfile
 }
 
-/**
- * Gives view models the player's objects of the open profile. Unscoped, so each view model gets those of
- * the profile open when it is made.
- *
- * The playback service has no such bridge: a bridge gives a screen that is leaving the objects of the profile
- * closed last, and each one asks for the profile anew. The service plays, so it takes one open profile, once
- * ([PlayerProfileEntry.playbackParts]).
- */
+/** Gives Android view models the full [TtsController] of the open profile. */
 @BindingContainer
 @ContributesTo(ViewModelScope::class)
-object PlayerBridges {
-
-    @Provides
-    fun controller(current: CurrentProfile): PlayerController = current.entry<PlayerProfileEntry>().playerController()
+object PlayerAndroidBridges {
 
     @Provides
     fun ttsController(current: CurrentProfile): TtsController = current.entry<PlayerProfileEntry>().ttsController()
-
-    @Provides
-    @PlayerControllerScope
-    fun controllerScope(current: CurrentProfile): CoroutineScope =
-        current.entry<PlayerProfileEntry>().playerControllerScope()
 }

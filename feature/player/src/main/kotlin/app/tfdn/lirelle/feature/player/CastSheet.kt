@@ -86,7 +86,7 @@ private const val PercentScale = 100
  * stop casting). Discovery runs only while this sheet is open and local network access is granted.
  */
 @Composable
-internal fun CastSheet(
+internal actual fun CastSheet(
     state: PlayerUiState,
     actions: CastActions,
     onDismiss: () -> Unit,
