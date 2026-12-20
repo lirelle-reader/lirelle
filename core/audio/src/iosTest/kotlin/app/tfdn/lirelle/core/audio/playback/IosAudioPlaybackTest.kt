@@ -184,6 +184,7 @@ class IosAudioPlaybackTest {
 
             player.stop()
             assertFalse(fileManager.fileExistsAtPath(linkPath))
+            assertTrue(fileManager.fileExistsAtPath(rawPath))
         } finally {
             player.close()
             fileManager.removeItemAtPath(rawPath, error = null)

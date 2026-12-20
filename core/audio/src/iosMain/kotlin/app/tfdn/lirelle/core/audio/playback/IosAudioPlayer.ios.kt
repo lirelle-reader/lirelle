@@ -98,8 +98,9 @@ class IosAudioPlayer(
     /**
      * Loads [url] (either a `file://` URI, a local path starting with `/`, or an HTTP(S) URL) with optional
      * HTTP [headers], seeks to [startPositionMs], and starts playing immediately when [autoPlay] is true.
-     * When [url] points to a local file whose extension is not recognized by `AVURLAsset` (such as `.audio`),
-     * a temporary symlink using [fileExtensionHint] (e.g. `m4b`, `mp3`) is created so CoreMedia can open it.
+     * When [url] points to a local file whose extension is not recognized by `AVURLAsset` (such as `.audio`
+     * or extensionless download names), a temporary hard link (falling back to a symlink) using
+     * [fileExtensionHint] (e.g. `m4b`, `mp3`) is created so `mediaserverd` can open it inside the iOS sandbox.
      * When [onItemEnded] is provided, it is invoked on the main queue when this item finishes playing.
      * Returns false when [url] cannot be parsed as a valid `NSURL`.
      */
@@ -308,7 +309,7 @@ private fun resolvePlayableUrl(url: String, fileExtensionHint: String?): Playabl
         val linkPath = if (currentExt in KnownAudioExtensions) {
             null
         } else {
-            createTempAudioSymlink(localPath, normalizeAudioExtension(fileExtensionHint))
+            createTempAudioLink(localPath, normalizeAudioExtension(fileExtensionHint))
         }
         PlayableUrl(NSURL.fileURLWithPath(linkPath ?: localPath), tempLinkPath = linkPath)
     } else {
@@ -332,7 +333,11 @@ internal fun normalizeAudioExtension(hint: String?): String {
     }
 }
 
-private fun createTempAudioSymlink(targetPath: String, extension: String): String? {
+/**
+ * Creates a temporary hard link (0-copy on APFS, readable by out-of-process `mediaserverd` without
+ * cross-directory symlink sandbox denial) with [extension], falling back to a symbolic link if needed.
+ */
+private fun createTempAudioLink(targetPath: String, extension: String): String? {
     val fileManager = NSFileManager.defaultManager
     val dirPath = NSTemporaryDirectory().trimEnd('/') + "/" + TempAudioLinkDir
     fileManager.createDirectoryAtPath(
@@ -342,12 +347,9 @@ private fun createTempAudioSymlink(targetPath: String, extension: String): Strin
         error = null,
     )
     val linkPath = "$dirPath/${NSUUID.UUID().UUIDString}.$extension"
-    val created = fileManager.createSymbolicLinkAtPath(
-        path = linkPath,
-        withDestinationPath = targetPath,
-        error = null,
-    )
-    return if (created) linkPath else null
+    val linked = fileManager.linkItemAtPath(srcPath = targetPath, toPath = linkPath, error = null) ||
+        fileManager.createSymbolicLinkAtPath(path = linkPath, withDestinationPath = targetPath, error = null)
+    return if (linked) linkPath else null
 }
 
 private fun readDurationMs(player: AVPlayer): Long? {
