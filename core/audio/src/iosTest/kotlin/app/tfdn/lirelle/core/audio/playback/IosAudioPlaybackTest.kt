@@ -6,11 +6,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
+import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.asset
 import platform.AVFoundation.currentItem
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
 import platform.MediaPlayer.MPMediaItemPropertyAlbumTitle
 import platform.MediaPlayer.MPMediaItemPropertyArtist
 import platform.MediaPlayer.MPMediaItemPropertyPlaybackDuration
@@ -151,5 +158,46 @@ class IosAudioPlaybackTest {
         } finally {
             player.close()
         }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun localDotAudioFileUsesTypedSymlinkAndCleansUpOnStop() {
+        val avPlayer = AVPlayer()
+        val center = NSNotificationCenter.defaultCenter
+        val player = IosAudioPlayer(player = avPlayer, notificationCenter = center)
+        val fileManager = NSFileManager.defaultManager
+        val rawPath = NSTemporaryDirectory().trimEnd('/') + "/test-${NSUUID.UUID().UUIDString}.audio"
+        fileManager.createFileAtPath(rawPath, contents = null, attributes = null)
+        try {
+            assertTrue(player.load(url = rawPath, fileExtensionHint = "m4b", autoPlay = false))
+            val urlAsset = avPlayer.currentItem?.asset as? AVURLAsset
+            assertNotNull(urlAsset)
+            val linkPath = urlAsset.URL.path
+            assertNotNull(linkPath)
+            assertTrue(linkPath.endsWith(".m4b"), "Expected .m4b symlink, got $linkPath")
+            assertTrue(fileManager.fileExistsAtPath(linkPath))
+
+            center.postNotificationName(AVPlayerItemFailedToPlayToEndTimeNotification, `object` = avPlayer.currentItem)
+            assertTrue(player.state.value.hasFailed)
+            assertFalse(player.state.value.isBuffering)
+
+            player.stop()
+            assertFalse(fileManager.fileExistsAtPath(linkPath))
+        } finally {
+            player.close()
+            fileManager.removeItemAtPath(rawPath, error = null)
+        }
+    }
+
+    @Test
+    fun normalizeAudioExtensionMapsFormatsAndMimeTypes() {
+        assertEquals("m4b", normalizeAudioExtension("m4b"))
+        assertEquals("mp3", normalizeAudioExtension(".MP3"))
+        assertEquals("mp3", normalizeAudioExtension("audio/mpeg"))
+        assertEquals("m4a", normalizeAudioExtension("audio/mp4"))
+        assertEquals("flac", normalizeAudioExtension("flac"))
+        assertEquals("m4a", normalizeAudioExtension(null))
+        assertEquals("m4a", normalizeAudioExtension(""))
     }
 }

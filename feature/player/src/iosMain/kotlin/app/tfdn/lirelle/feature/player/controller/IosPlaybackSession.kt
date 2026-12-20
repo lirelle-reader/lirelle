@@ -370,7 +370,13 @@ internal class IosPlaybackSession(
     ): Boolean {
         val asset = playlist.assets.getOrNull(assetIndex) ?: return false
         val rawUrl = sources.audio.assetUrl(playlist.bookId, asset.assetId) ?: return false
-        val request = resolveStreamRequest(rawUrl, sources.downloaded, sources.userAgent, sources.authorizer)
+        val request = resolveStreamRequest(
+            rawUrl = rawUrl,
+            downloaded = sources.downloaded,
+            userAgent = sources.userAgent,
+            authorizer = sources.authorizer,
+            format = asset.format,
+        )
         currentAssetIndex = assetIndex
         currentAssetPositionMs = positionMs
         desiredPlaying = autoPlay

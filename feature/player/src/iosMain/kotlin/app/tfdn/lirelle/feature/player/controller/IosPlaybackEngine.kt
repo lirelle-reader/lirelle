@@ -40,6 +40,7 @@ internal data class IosStreamRequest(
     val url: String,
     val headers: Map<String, String>,
     val isLocal: Boolean,
+    val format: String? = null,
 )
 
 /**
@@ -51,10 +52,11 @@ internal suspend fun resolveStreamRequest(
     downloaded: DownloadedFiles,
     userAgent: UserAgent,
     authorizer: IosSessionAuthorizer,
+    format: String? = null,
 ): IosStreamRequest {
     val localPath = downloaded.audio(rawUrl)
     if (localPath != null) {
-        return IosStreamRequest(url = localPath.toString(), headers = emptyMap(), isLocal = true)
+        return IosStreamRequest(url = localPath.toString(), headers = emptyMap(), isLocal = true, format = format)
     }
     val parsedUrl = parseUrl(rawUrl)
     val serverOrigin = parseUrl(authorizer.serverUrl)
@@ -68,7 +70,7 @@ internal suspend fun resolveStreamRequest(
     } else {
         rawUrl
     }
-    return IosStreamRequest(url = finalUrl, headers = headers, isLocal = false)
+    return IosStreamRequest(url = finalUrl, headers = headers, isLocal = false, format = format)
 }
 
 private fun isSameOrigin(request: Url, server: Url): Boolean =
@@ -136,6 +138,7 @@ internal class DefaultIosPlaybackEngine(
         headers = request.headers,
         startPositionMs = startPositionMs,
         autoPlay = autoPlay,
+        fileExtensionHint = request.format,
         onItemEnded = onItemEnded,
     )
 
