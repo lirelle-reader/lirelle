@@ -15,10 +15,10 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okio.Path
 
 private const val CoverName = "cover"
@@ -27,13 +27,13 @@ private const val AudioCoverName = "audio-cover"
 /**
  * In the book's directory of the downloads, beside its formats.
  *
- * @param client the authenticated one: it fetches the cover.
+ * @param imageFetcher the authenticated image fetcher: it fetches the cover.
  * @param maps where the copy of a read-along map comes from.
  * @param registry what the device keeps whole of each book: the files a kept page must go on naming.
  */
 class FileKeptBookData(
     private val files: DownloadFiles,
-    private val client: OkHttpClient,
+    private val imageFetcher: KeptImageFetcher,
     private val maps: ReadAlongMapStore,
     private val registry: DownloadRegistry,
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -63,8 +63,8 @@ class FileKeptBookData(
         )
         withContext(io) {
             files.kept(detail.id, DetailName).writeJson(files.folders, StoredPage.serializer(), page)
-            client.keepImage(detail.coverUrl, files.kept(detail.id, CoverName), files.folders)
-            client.keepImage(detail.audioCover?.url, files.kept(detail.id, AudioCoverName), files.folders)
+            imageFetcher.keepImage(detail.coverUrl, files.kept(detail.id, CoverName), files.folders)
+            imageFetcher.keepImage(detail.audioCover?.url, files.kept(detail.id, AudioCoverName), files.folders)
         }
         // What is written once the profile closed is stopped where its folders are made (DownloadFolders).
         Unit

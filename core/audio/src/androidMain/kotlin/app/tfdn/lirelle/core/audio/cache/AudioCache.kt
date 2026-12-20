@@ -124,7 +124,7 @@ class AudioCache(
         private const val IndexSuffix = ".db"
 
         /** The cache key of a file of a book: its asset and its version. */
-        fun key(assetId: String, etag: String?): String = "$assetId:${etag.orEmpty()}"
+        fun key(assetId: String, etag: String?): String = audioCacheKey(assetId, etag)
 
         /** The key set on the media item when there is one, the address otherwise. */
         val keyFactory = CacheKeyFactory { spec -> spec.key ?: spec.uri.toString() }

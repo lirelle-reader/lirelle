@@ -4,7 +4,7 @@ import app.tfdn.lirelle.core.audio.narration.ReadAlongMapStore
 import app.tfdn.lirelle.core.downloads.engine.CachedFiles
 import app.tfdn.lirelle.core.downloads.offline.FileKeptBookData
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
-import app.tfdn.lirelle.core.downloads.offline.PlayerCachedAudio
+import app.tfdn.lirelle.core.downloads.offline.KeptImageFetcher
 import app.tfdn.lirelle.core.downloads.offline.ReaderCachedEpubs
 import app.tfdn.lirelle.core.downloads.offline.ReaderCachedPages
 import app.tfdn.lirelle.core.downloads.offline.RegistryDownloadMarks
@@ -21,7 +21,6 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import okhttp3.OkHttpClient
 
 /** What a profile keeps with its books to open them without the server. */
 @BindingContainer
@@ -33,10 +32,10 @@ object DownloadsOfflineModule {
     @SingleIn(ProfileScope::class)
     fun keptBookData(
         files: DownloadFiles,
-        @DownloadClient client: OkHttpClient,
+        imageFetcher: KeptImageFetcher,
         maps: ReadAlongMapStore,
         registry: DownloadRegistry,
-    ): KeptBookData = FileKeptBookData(files, client, maps, registry)
+    ): KeptBookData = FileKeptBookData(files, imageFetcher, maps, registry)
 
     /** What an update keeps beside the kept copy until the swap. */
     @Provides
@@ -64,9 +63,4 @@ interface DownloadsOfflineBindings {
     @Binds
     @IntoSet
     fun pageCache(pages: ReaderCachedPages): CachedFiles
-
-    /** An audiobook's file listened to whole before it was downloaded is not fetched again. */
-    @Binds
-    @IntoSet
-    fun playerCache(audio: PlayerCachedAudio): CachedFiles
 }

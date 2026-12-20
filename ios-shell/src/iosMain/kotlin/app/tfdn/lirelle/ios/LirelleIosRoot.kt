@@ -54,6 +54,7 @@ import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.designsystem.currentWindowWidthClass
+import app.tfdn.lirelle.core.downloads.di.DownloadsProfileEntry
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
@@ -62,7 +63,9 @@ import app.tfdn.lirelle.core.library.model.BookListSource
 import app.tfdn.lirelle.core.library.model.HomeRowKind
 import app.tfdn.lirelle.core.library.model.Shelf
 import app.tfdn.lirelle.core.library.model.ShelfKind
+import app.tfdn.lirelle.core.library.offline.DownloadMark
 import app.tfdn.lirelle.core.session.SessionState
+import app.tfdn.lirelle.core.ui.LocalDownloadMarks
 import app.tfdn.lirelle.core.ui.LocalLirelleImageLoader
 import app.tfdn.lirelle.feature.account.switcher.ProfileSwitcher
 import app.tfdn.lirelle.feature.account.switcher.ProfilesHost
@@ -97,6 +100,7 @@ import app.tfdn.lirelle.ios.resources.tab_library
 import app.tfdn.lirelle.ios.resources.tab_more
 import app.tfdn.lirelle.ios.resources.tab_search
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -159,6 +163,14 @@ internal fun LirelleIosRoot(holder: IosAppHolder) {
     val imageLoader = remember(currentProfile) {
         (currentProfile?.component as? IosAppProfileEntry)?.coverImageLoader()
     }
+    val downloadMarks = remember(currentProfile) {
+        (currentProfile?.component as? DownloadsProfileEntry)?.downloadMarks()
+    }
+    val marksFlow = remember(downloadMarks) { MutableStateFlow<Map<BookId, DownloadMark>>(emptyMap()) }
+
+    LaunchedEffect(downloadMarks) {
+        downloadMarks?.marks?.collect { marksFlow.value = it }
+    }
 
     LaunchedEffect(appTheme) {
         graph.nightMode.apply(appTheme)
@@ -175,6 +187,7 @@ internal fun LirelleIosRoot(holder: IosAppHolder) {
             LocalMetroViewModelFactory provides viewModelFactory,
             LocalWindowWidthClass provides widthClass,
             LocalLirelleImageLoader provides imageLoader,
+            LocalDownloadMarks provides marksFlow.takeIf { downloadMarks != null },
         ) {
             Surface(
                 modifier = Modifier.fillMaxSize(),

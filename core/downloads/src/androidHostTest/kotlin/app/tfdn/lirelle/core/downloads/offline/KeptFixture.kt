@@ -60,7 +60,7 @@ internal class KeptFixture : ExternalResource() {
     val registry = MemoryRegistry()
 
     /** A new instance each time, as after the app was closed. */
-    fun kept(): KeptBookData = FileKeptBookData(files, OkHttpClient(), maps, registry)
+    fun kept(): KeptBookData = FileKeptBookData(files, OkHttpClient().asKeptImageFetcher(), maps, registry)
 
     fun coverUrl(bookId: BookId): String = server.url("/api/v1/books/$bookId/cover").toString()
 

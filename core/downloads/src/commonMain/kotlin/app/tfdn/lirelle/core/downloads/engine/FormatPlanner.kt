@@ -1,9 +1,6 @@
 package app.tfdn.lirelle.core.downloads.engine
 
-import androidx.annotation.OptIn
-import app.tfdn.lirelle.core.ids.BookId
-import androidx.media3.common.util.UnstableApi
-import app.tfdn.lirelle.core.audio.cache.AudioCache
+import app.tfdn.lirelle.core.audio.cache.audioCacheKey
 import app.tfdn.lirelle.core.audio.narration.ReadAlongMap
 import app.tfdn.lirelle.core.audio.narration.ReadAlongMapStore
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
@@ -12,6 +9,7 @@ import app.tfdn.lirelle.core.downloads.model.FileSource
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.model.TextName
 import app.tfdn.lirelle.core.downloads.offline.KeptPositions
+import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
@@ -103,7 +101,6 @@ class FormatPlanner(
         kind = textKind(file),
     )
 
-    @OptIn(UnstableApi::class)
     private suspend fun audiobook(detail: BookDetail, purpose: PlanFor): ApiResult<FormatPlan> {
         // As for a text file: audio its source cannot serve to keep is kept nowhere, and a copy kept before stays.
         val audioFiles = detail.files.filter { it.kind == BookFileKind.Audio }
@@ -117,7 +114,7 @@ class FormatPlanner(
         val files = manifest.assets.sortedBy { it.sequence }.map { asset ->
             val name = assetName(asset.sequence, asset.assetId)
             // Under the key the player caches it: a file already listened to whole is not fetched again.
-            val key = AudioCache.key(asset.assetId, asset.etag)
+            val key = audioCacheKey(asset.assetId, asset.etag)
             val source = FileSource.AudioAsset(asset.assetId)
             PlannedFile(name, source, asset.etag, asset.sizeBytes, resumable = true, FileKind.Audio, cacheKey = key)
         }

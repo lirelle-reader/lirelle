@@ -13,6 +13,9 @@ import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.network.ApiError
+import app.tfdn.lirelle.core.network.IosSessionAuthorizer
+import app.tfdn.lirelle.core.network.UserAgent
+import io.ktor.http.URLBuilder
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -203,7 +206,66 @@ class IosUrlSessionDownloaderTest {
         }
     }
 
-    private fun newDownloader(files: DownloadFiles): IosUrlSessionDownloader {
+    @Test
+    fun attachesUserAgentAndSessionAuthAndRetriesOnceAfter401() = runTest {
+        val pdfBytes = "%PDF-1.5\n%authed-body\n".encodeToByteArray()
+        val root = tempRoot()
+        try {
+            val observedAgents = mutableListOf<String?>()
+            val observedAuths = mutableListOf<String?>()
+            val observedUrls = mutableListOf<String?>()
+            val sessionAuth = RefreshingTestAuthorizer()
+            var attempt = 0
+            fakeDownloadHandler = { request ->
+                attempt++
+                observedAgents += request.valueForHTTPHeaderField("User-Agent")
+                observedAuths += request.valueForHTTPHeaderField("Authorization")
+                observedUrls += request.URL?.absoluteString
+                if (attempt == 1) {
+                    FakeResponse(401, emptyMap(), "expired".encodeToByteArray())
+                } else {
+                    FakeResponse(200, mapOf("Content-Length" to pdfBytes.size.toString()), pdfBytes)
+                }
+            }
+
+            val files = DownloadFiles(root, FileSystem.SYSTEM)
+            val agent = UserAgent("Lirelle/test", "Lirelle/test (iOS 18; Test)")
+            val downloader = newDownloader(files, agent, sessionAuth)
+            val planned = PlannedFile(
+                name = "authed.pdf",
+                source = FileSource.Whole(FileId("f5")),
+                version = "v1",
+                expectedBytes = pdfBytes.size.toLong(),
+                resumable = true,
+                kind = FileKind.Pdf,
+            )
+
+            val result = downloader.fetch(BookId("b5"), DownloadFormat.Text, planned) {}
+
+            assertEquals(FetchResult.Done, result)
+            assertEquals("Bearer initial", sessionAuth.unauthorizedSeen)
+            assertEquals(listOf<String?>(agent.value, agent.value), observedAgents)
+            assertEquals(listOf<String?>("Bearer initial", "Bearer refreshed"), observedAuths)
+            assertEquals(
+                listOf<String?>(
+                    "https://mock.lirelle.test/books/b5?rewritten=1",
+                    "https://mock.lirelle.test/books/b5?rewritten=1",
+                ),
+                observedUrls,
+            )
+            val finalPath = files.file(BookId("b5"), DownloadFormat.Text, "authed.pdf")
+            assertContentEquals(pdfBytes, FileSystem.SYSTEM.read(finalPath) { readByteArray() })
+        } finally {
+            FileSystem.SYSTEM.deleteRecursively(root, mustExist = false)
+            fakeDownloadHandler = null
+        }
+    }
+
+    private fun newDownloader(
+        files: DownloadFiles,
+        userAgent: UserAgent? = null,
+        sessionAuthorizer: IosSessionAuthorizer? = null,
+    ): IosUrlSessionDownloader {
         val config = NSURLSessionConfiguration.ephemeralSessionConfiguration().apply {
             protocolClasses = listOf(FakeDownloadUrlProtocol)
         }
@@ -212,10 +274,32 @@ class IosUrlSessionDownloaderTest {
             locations = DownloadLocations { bookId, _ -> "https://mock.lirelle.test/books/${bookId.value}" },
             configuration = config,
             freeBytes = { 1024L * 1024L * 1024L },
+            userAgent = userAgent,
+            sessionAuthorizer = sessionAuthorizer,
         )
     }
 
     private fun tempRoot(): Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "ios-dl-test-${Uuid.random()}"
+}
+
+private class RefreshingTestAuthorizer : IosSessionAuthorizer {
+    private var currentToken = "Bearer initial"
+    var unauthorizedSeen: String? = null
+        private set
+
+    override val serverUrl: String = "https://mock.lirelle.test"
+
+    override suspend fun authHeader(): Pair<String, String> = "Authorization" to currentToken
+
+    override suspend fun onUnauthorized(sentHeaderValue: String?): Boolean {
+        unauthorizedSeen = sentHeaderValue
+        currentToken = "Bearer refreshed"
+        return true
+    }
+
+    override fun rewriteSameOriginUrl(url: URLBuilder) {
+        url.parameters.append("rewritten", "1")
+    }
 }
 
 private data class FakeResponse(

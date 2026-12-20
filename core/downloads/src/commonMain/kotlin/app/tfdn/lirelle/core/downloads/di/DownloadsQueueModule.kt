@@ -9,7 +9,7 @@ import app.tfdn.lirelle.core.downloads.engine.Disposal
 import app.tfdn.lirelle.core.downloads.engine.DownloadQueue
 import app.tfdn.lirelle.core.downloads.engine.DownloadRemover
 import app.tfdn.lirelle.core.downloads.engine.DownloadRunner
-import app.tfdn.lirelle.core.downloads.engine.Downloader
+import app.tfdn.lirelle.core.downloads.engine.FileFetcher
 import app.tfdn.lirelle.core.downloads.engine.FlaggedBooks
 import app.tfdn.lirelle.core.downloads.engine.FormatPlanner
 import app.tfdn.lirelle.core.downloads.engine.FormatRun
@@ -17,7 +17,6 @@ import app.tfdn.lirelle.core.downloads.engine.FormatSources
 import app.tfdn.lirelle.core.downloads.engine.QueueInputs
 import app.tfdn.lirelle.core.downloads.engine.RecordStates
 import app.tfdn.lirelle.core.downloads.engine.StartCheck
-import app.tfdn.lirelle.core.downloads.job.DownloadJobScheduler
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
@@ -27,7 +26,6 @@ import app.tfdn.lirelle.core.downloads.update.UpdateRun
 import app.tfdn.lirelle.core.downloads.update.UpdateSwap
 import app.tfdn.lirelle.core.library.net.ProfileNetwork
 import app.tfdn.lirelle.core.library.offline.BookHolds
-import app.tfdn.lirelle.core.session.profile.ProfileCloser
 import app.tfdn.lirelle.core.session.profile.ProfileLife
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
@@ -35,18 +33,18 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Multibinds
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlin.time.Clock
 
 /** The queue of one profile, what runs it and what deletes from it: one of each for as long as it is open. */
 @BindingContainer
@@ -117,7 +115,7 @@ object DownloadsQueueModule {
         registry: DownloadRegistry,
         files: DownloadFiles,
         planner: FormatPlanner,
-        downloader: Downloader,
+        downloader: FileFetcher,
         caches: Set<CachedFiles>,
     ): FormatRun = FormatRun(
         states = RecordStates(registry, Clock.System::now),
@@ -143,15 +141,6 @@ object DownloadsQueueModule {
         start = StartCheck(registry, files, parts.remover, parts.flagged, parts.swap, Dispatchers.IO),
         disposal = parts.disposal,
     ).also { runner -> parts.remover.haltWith { block -> runner.halted(block) } }
-
-    /**
-     * The profile closes: the system's job is taken away, running or not, so that none runs for a profile that
-     * is not open; the next one to open asks for its own. Nothing is deleted here: a profile that is removed
-     * loses its folders, and the downloads with them.
-     */
-    @Provides
-    @IntoSet
-    fun cancelJobAtClose(scheduler: DownloadJobScheduler): ProfileCloser = ProfileCloser { scheduler.cancel() }
 }
 
 /** What the runner shares with the queue and the removals, and what it runs the updates with. */

@@ -12,6 +12,11 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.platform.PlatformLock
 import app.tfdn.lirelle.core.ids.platform.withLock
 import app.tfdn.lirelle.core.network.ApiError
+import app.tfdn.lirelle.core.network.IosSessionAuthorizer
+import app.tfdn.lirelle.core.network.UserAgent
+import io.ktor.http.URLBuilder
+import io.ktor.http.Url
+import io.ktor.http.parseUrl
 import kotlin.coroutines.resume
 import kotlin.time.TimeSource
 import kotlinx.cinterop.BetaInteropApi
@@ -61,6 +66,7 @@ private const val HttpForbidden = 403
 private const val HttpNotFound = 404
 private const val HttpTooManyRequests = 429
 private const val MaxRefusalBodyBytes = 4096
+private const val UserAgentHeader = "User-Agent"
 
 private val ContentRangeRegex = Regex("""bytes (\d+)-\d+/(\d+|\*)""")
 private val UnsatisfiableRangeRegex = Regex("""bytes \*/\d+""")
@@ -98,6 +104,7 @@ fun backgroundUrlSessionConfiguration(identifier: String): NSURLSessionConfigura
  * `NSURLSession`-backed [FileFetcher] for iOS. Streams chunks directly into [PartFile] on Okio `FileSystem`
  * with HTTP `Range` resume, disk free-space guard, and coroutine cancellation propagation.
  */
+@Suppress("LongParameterList")
 class IosUrlSessionDownloader(
     private val files: FilePlaces,
     private val locations: DownloadLocations,
@@ -107,6 +114,8 @@ class IosUrlSessionDownloader(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val freeBytes: () -> Long = files::freeBytes,
     private val nowMillis: () -> Long = defaultMonotonicMillis(),
+    private val userAgent: UserAgent? = null,
+    private val sessionAuthorizer: IosSessionAuthorizer? = null,
 ) : FileFetcher {
 
     override suspend fun fetch(
@@ -142,10 +151,49 @@ class IosUrlSessionDownloader(
         from: Long,
         onProgress: (Long) -> Unit,
     ): FetchResult {
-        val nsUrl = NSURL.URLWithString(url)
-            ?: return FetchResult.Cut(files.fileSystem.fileSize(place.part), ApiError.Unexpected)
+        val parsedUrl = parseUrl(url)
+        val serverOrigin = sessionAuthorizer?.serverUrl?.let(::parseUrl)
+        val sameOrigin = parsedUrl != null && serverOrigin != null && isSameOrigin(parsedUrl, serverOrigin)
+
+        val initialAuth = if (sameOrigin) sessionAuthorizer?.authHeader() else null
+        val initialUrl = rewriteUrlIfSameOrigin(url, parsedUrl, sameOrigin)
+        val first = runAttempt(place, file, AttemptRequest(initialUrl, from, initialAuth), onProgress)
+        if (sameOrigin && sessionAuthorizer != null && first.statusCode == HttpUnauthorized) {
+            if (sessionAuthorizer.onUnauthorized(initialAuth?.second)) {
+                val refreshedAuth = sessionAuthorizer.authHeader()
+                if (refreshedAuth != null) {
+                    val refreshedUrl = rewriteUrlIfSameOrigin(url, parsedUrl, sameOrigin = true)
+                    val retry = AttemptRequest(refreshedUrl, from, refreshedAuth)
+                    return runAttempt(place, file, retry, onProgress).result
+                }
+            }
+        }
+        return first.result
+    }
+
+    private fun rewriteUrlIfSameOrigin(rawUrl: String, parsedUrl: Url?, sameOrigin: Boolean): String {
+        val auth = sessionAuthorizer
+        if (!sameOrigin || parsedUrl == null || auth == null) return rawUrl
+        val builder = URLBuilder(parsedUrl)
+        auth.rewriteSameOriginUrl(builder)
+        return builder.buildString()
+    }
+
+    private suspend fun runAttempt(
+        place: PartFile,
+        file: PlannedFile,
+        attempt: AttemptRequest,
+        onProgress: (Long) -> Unit,
+    ): AttemptResult {
+        val nsUrl = NSURL.URLWithString(attempt.url)
+            ?: return AttemptResult(
+                result = FetchResult.Cut(files.fileSystem.fileSize(place.part), ApiError.Unexpected),
+                statusCode = 0,
+            )
         val request = NSMutableURLRequest.requestWithURL(nsUrl).apply {
-            if (from > 0L) setValue("bytes=$from-", forHTTPHeaderField = "Range")
+            if (attempt.from > 0L) setValue("bytes=${attempt.from}-", forHTTPHeaderField = "Range")
+            userAgent?.let { setValue(it.value, forHTTPHeaderField = UserAgentHeader) }
+            attempt.authHeader?.let { (name, value) -> setValue(value, forHTTPHeaderField = name) }
             authorizer?.authorize(this)
         }
 
@@ -153,12 +201,12 @@ class IosUrlSessionDownloader(
             val transfer = TransferState(
                 place = place,
                 file = file,
-                from = from,
+                from = attempt.from,
                 onProgress = onProgress,
                 host = this,
             )
-            val delegate = TransferDelegate(transfer) { result ->
-                if (continuation.isActive) continuation.resume(result)
+            val delegate = TransferDelegate(transfer) { outcome ->
+                if (continuation.isActive) continuation.resume(outcome)
             }
             val session = NSURLSession.sessionWithConfiguration(
                 configuration = configuration,
@@ -234,9 +282,13 @@ private class TransferState(
     var collectRefusalBody: Boolean = false
 }
 
+private data class AttemptRequest(val url: String, val from: Long, val authHeader: Pair<String, String>?)
+
+private data class AttemptResult(val result: FetchResult, val statusCode: Int)
+
 private class TransferDelegate(
     private val state: TransferState,
-    private val onComplete: (FetchResult) -> Unit,
+    private val onComplete: (AttemptResult) -> Unit,
 ) : NSObject(),
     NSURLSessionDataDelegateProtocol {
 
@@ -385,9 +437,15 @@ private class TransferDelegate(
                 }
             }
         }
-        onComplete(result)
+        val code = state.lock.withLock { state.statusCode }
+        onComplete(AttemptResult(result, code))
     }
 }
+
+private fun isSameOrigin(request: Url, server: Url): Boolean =
+    request.protocol.name.equals(server.protocol.name, ignoreCase = true) &&
+        request.host.equals(server.host, ignoreCase = true) &&
+        request.port == server.port
 
 private data class IosBodyStart(val from: Long, val totalBytes: Long?)
 

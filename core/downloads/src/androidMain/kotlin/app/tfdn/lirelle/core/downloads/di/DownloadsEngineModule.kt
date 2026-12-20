@@ -3,11 +3,13 @@ package app.tfdn.lirelle.core.downloads.di
 import app.tfdn.lirelle.core.downloads.DownloadLocations
 import app.tfdn.lirelle.core.downloads.DownloadRefusals
 import app.tfdn.lirelle.core.downloads.engine.Downloader
+import app.tfdn.lirelle.core.downloads.engine.FileFetcher
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransfer
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.Qualifier
@@ -24,11 +26,6 @@ import okhttp3.OkHttpClient
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class DownloadClient
-
-/** What works in the places of the updates, beside the kept files, and not in the kept places. */
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class BesideKept
 
 /** What fetches a profile's files: with its client, into its folders. */
 @BindingContainer
@@ -68,4 +65,15 @@ object DownloadsEngineModule {
         locations: DownloadLocations,
         refusals: DownloadRefusals,
     ): Downloader = Downloader(client, files.updates, locations, refusals, Dispatchers.IO)
+}
+
+@ContributesTo(ProfileScope::class)
+interface DownloadsEngineBindings {
+
+    @Binds
+    fun fileFetcher(downloader: Downloader): FileFetcher
+
+    @Binds
+    @BesideKept
+    fun updateFileFetcher(@BesideKept downloader: Downloader): FileFetcher
 }

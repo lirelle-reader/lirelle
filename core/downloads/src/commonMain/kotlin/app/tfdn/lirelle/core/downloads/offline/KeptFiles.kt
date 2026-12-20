@@ -16,15 +16,15 @@ private const val PartSuffix = ".part"
 
 private val KeptJson = Json { ignoreUnknownKeys = true }
 
-private val Path.part: Path get() = (toString() + PartSuffix).toPath()
+internal fun Path.partPath(): Path = (toString() + PartSuffix).toPath()
 
 /**
  * Whole or not at all: written beside the file, then moved onto it. What cannot be written is only not kept,
  * and nothing is once the profile closed: [folders] makes the file's folder, or refuses to.
  */
-internal fun Path.replaceWith(folders: DownloadFolders, write: (Path) -> Boolean): Boolean {
+internal inline fun Path.replaceWith(folders: DownloadFolders, write: (Path) -> Boolean): Boolean {
     val fileSystem = folders.fileSystem
-    val part = part
+    val part = partPath()
     val written = try {
         if (folders.make(parent) && write(part)) {
             fileSystem.atomicMove(part, this)
@@ -63,5 +63,5 @@ internal fun <T> Path.readJson(serializer: KSerializer<T>, fileSystem: FileSyste
 /** With what an interrupted write left beside it. */
 internal fun Path.deleteKept(fileSystem: FileSystem = PlatformFileSystem) {
     fileSystem.deleteQuietly(this)
-    fileSystem.deleteQuietly(part)
+    fileSystem.deleteQuietly(partPath())
 }

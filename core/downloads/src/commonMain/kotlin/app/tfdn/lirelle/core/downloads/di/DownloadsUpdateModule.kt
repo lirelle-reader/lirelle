@@ -4,7 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.tfdn.lirelle.core.downloads.engine.CachedFiles
 import app.tfdn.lirelle.core.downloads.engine.DownloadRemover
-import app.tfdn.lirelle.core.downloads.engine.Downloader
+import app.tfdn.lirelle.core.downloads.engine.FileFetcher
 import app.tfdn.lirelle.core.downloads.engine.FileRun
 import app.tfdn.lirelle.core.downloads.engine.FlaggedBooks
 import app.tfdn.lirelle.core.downloads.engine.FormatPlanner
@@ -27,8 +27,9 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.Dispatchers
 import kotlin.time.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 
 /** How a profile's kept books follow the server: the check, its clock, and the update fetched beside the copy. */
 @BindingContainer
@@ -84,7 +85,7 @@ object DownloadsUpdateModule {
     fun updateFileRun(
         files: DownloadFiles,
         planner: FormatPlanner,
-        @BesideKept downloader: Downloader,
+        @BesideKept downloader: FileFetcher,
         caches: Set<CachedFiles>,
     ): FileRun = FileRun(files.updates, FormatSources(planner, downloader, caches), Dispatchers.IO)
 

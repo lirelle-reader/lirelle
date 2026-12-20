@@ -4,7 +4,7 @@ import android.app.Notification
 import android.app.job.JobParameters
 import android.app.job.JobService
 import app.tfdn.lirelle.core.downloads.di.DownloadsAppEntry
-import app.tfdn.lirelle.core.downloads.di.DownloadsProfileEntry
+import app.tfdn.lirelle.core.downloads.di.DownloadsJobProfileEntry
 import app.tfdn.lirelle.core.session.profile.OpenEntry
 import app.tfdn.lirelle.core.session.profile.appEntry
 import app.tfdn.lirelle.core.session.profile.openEntryOrNull
@@ -30,14 +30,15 @@ class DownloadJobService : JobService() {
     private var scope: CoroutineScope? = null
 
     /** The profile the running job fetches for. */
-    private var taken: OpenEntry<DownloadsProfileEntry>? = null
+    private var taken: OpenEntry<DownloadsJobProfileEntry>? = null
 
     /** Whether something is still to fetch, for a stop that comes from the system. */
     private var left = true
 
     override fun onStartJob(params: JobParameters): Boolean {
         // A job kept across a sign-out or a restart, and nobody signed in: done, the next profile asks its own.
-        val open = appEntry<DownloadsAppEntry>().currentProfile.openEntryOrNull<DownloadsProfileEntry>() ?: return false
+        val open = appEntry<DownloadsAppEntry>().currentProfile.openEntryOrNull<DownloadsJobProfileEntry>()
+            ?: return false
         taken = open
         val work = open.entry.downloadJobWork()
         val notices = open.entry.downloadNotices()

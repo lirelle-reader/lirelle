@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.downloads.model.FormatRecord
 import app.tfdn.lirelle.core.downloads.model.FormatState
 import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.offline.FileKeptBookData
+import app.tfdn.lirelle.core.downloads.offline.asKeptImageFetcher
 import app.tfdn.lirelle.core.downloads.offline.ReaderCachedEpubs
 import app.tfdn.lirelle.core.downloads.offline.RegistryDownloadedFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
@@ -167,7 +168,7 @@ class StoragePathsUpgradeCompatibilityTest {
             server.enqueue(MockResponse(body = "new-cover-bytes"))
             val files = DownloadFiles(downloadsRoot.toOkioPath())
             val maps = FileReadAlongMapStore(readAlongRoot.toOkioPath(), FakeReadAlongRepository())
-            val kept = FileKeptBookData(files, OkHttpClient(), maps, MemoryRegistry())
+            val kept = FileKeptBookData(files, OkHttpClient().asKeptImageFetcher(), maps, MemoryRegistry())
 
             // Legacy cover created with java.io.File is discovered immediately.
             assertThat(kept.coverFile(bookId)?.toFile()?.canonicalPath).isEqualTo(legacyCover.canonicalPath)
