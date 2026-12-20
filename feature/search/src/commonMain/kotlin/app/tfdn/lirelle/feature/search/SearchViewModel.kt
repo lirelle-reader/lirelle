@@ -1,6 +1,8 @@
 package app.tfdn.lirelle.feature.search
 
+import androidx.lifecycle.SAVED_STATE_REGISTRY_OWNER_KEY
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.VIEW_MODEL_STORE_OWNER_KEY
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -87,8 +89,17 @@ class SearchViewModel(
     @ViewModelAssistedFactoryKey(SearchViewModel::class)
     @ContributesIntoMap(ViewModelScope::class)
     interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): SearchViewModel =
-            create(extras.createSavedStateHandle())
+        override fun create(extras: CreationExtras): SearchViewModel {
+            val saved = if (
+                extras[SAVED_STATE_REGISTRY_OWNER_KEY] != null &&
+                extras[VIEW_MODEL_STORE_OWNER_KEY] != null
+            ) {
+                extras.createSavedStateHandle()
+            } else {
+                SavedStateHandle()
+            }
+            return create(saved)
+        }
         fun create(saved: SavedStateHandle): SearchViewModel
     }
     private val attempts = MutableStateFlow(0)
