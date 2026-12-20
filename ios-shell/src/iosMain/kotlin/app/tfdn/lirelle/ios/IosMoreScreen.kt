@@ -68,6 +68,9 @@ import app.tfdn.lirelle.feature.login.ServerRoute
 import app.tfdn.lirelle.feature.login.SignInOverProfile
 import app.tfdn.lirelle.feature.login.SignInPurpose
 import app.tfdn.lirelle.feature.login.SignInRoute
+import app.tfdn.lirelle.feature.player.PlayerScreen
+import app.tfdn.lirelle.feature.player.PlayerSettingsRoute
+import app.tfdn.lirelle.feature.player.PlayerViewModel
 import app.tfdn.lirelle.feature.reader.EndPanelSheet
 import app.tfdn.lirelle.feature.reader.ReaderScreen
 import app.tfdn.lirelle.feature.reader.ReaderSheets
@@ -80,7 +83,6 @@ import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
 import app.tfdn.lirelle.feature.settings.resources.Res as SettingsRes
 import app.tfdn.lirelle.feature.settings.resources.settings_comics
-import app.tfdn.lirelle.feature.settings.resources.settings_player
 import app.tfdn.lirelle.ios.resources.Res
 import app.tfdn.lirelle.ios.resources.more_about
 import app.tfdn.lirelle.ios.resources.more_about_description
@@ -392,10 +394,7 @@ internal fun MoreDetailHost(
                             title = stringResource(SettingsRes.string.settings_comics),
                             onBack = pageBack,
                         )
-                        SettingsPage.Player -> SettingsComingSoonPage(
-                            title = stringResource(SettingsRes.string.settings_player),
-                            onBack = pageBack,
-                        )
+                        SettingsPage.Player -> PlayerSettingsRoute(pageBack)
                         SettingsPage.Downloads -> DownloadsSettingsRoute(pageBack)
                     }
                 },
@@ -508,6 +507,29 @@ internal fun ReaderDetailHost(
             endPanel = { state, actions ->
                 state.endPanel?.let { EndPanelSheet(it, state.title, state.colours, actions) }
             },
+        )
+    }
+}
+
+@Composable
+internal fun PlayerDetailHost(
+    onBack: () -> Unit,
+    onOpenBook: (BookId) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val playerOwner = remember { ScopedViewModelStoreOwner() }
+    DisposableEffect(playerOwner) {
+        onDispose { playerOwner.viewModelStore.clear() }
+    }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides playerOwner) {
+        PlayerScreen(
+            viewModel = metroViewModel<PlayerViewModel>(),
+            onMinimise = onBack,
+            onOpenBook = { bookId ->
+                onBack()
+                onOpenBook(bookId)
+            },
+            onOpenSettings = onOpenSettings,
         )
     }
 }

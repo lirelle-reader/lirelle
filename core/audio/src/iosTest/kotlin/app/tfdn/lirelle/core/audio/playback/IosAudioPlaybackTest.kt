@@ -6,6 +6,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.currentItem
+import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.MediaPlayer.MPMediaItemPropertyAlbumTitle
 import platform.MediaPlayer.MPMediaItemPropertyArtist
@@ -112,8 +116,38 @@ class IosAudioPlaybackTest {
 
             player.stop()
             assertFalse(player.state.value.isLoaded)
+            assertFalse(player.state.value.isBuffering)
+            assertFalse(player.state.value.hasFailed)
             assertEquals(0L, player.state.value.positionMs)
             assertEquals(1.5f, player.state.value.rate)
+        } finally {
+            player.close()
+        }
+    }
+
+    @Test
+    fun audioPlayerNotifiesOnItemEndedAndCleansUpObserver() {
+        val avPlayer = AVPlayer()
+        val center = NSNotificationCenter.defaultCenter
+        val player = IosAudioPlayer(player = avPlayer, notificationCenter = center)
+        var endedCount = 0
+        try {
+            assertTrue(
+                player.load(
+                    url = "https://books.example/api/v1/audio/part1",
+                    autoPlay = false,
+                    onItemEnded = { endedCount++ },
+                ),
+            )
+            player.setVolume(0.5f)
+            val firstItem = avPlayer.currentItem
+            assertNotNull(firstItem)
+            center.postNotificationName(AVPlayerItemDidPlayToEndTimeNotification, `object` = firstItem)
+            assertEquals(1, endedCount)
+
+            player.stop()
+            center.postNotificationName(AVPlayerItemDidPlayToEndTimeNotification, `object` = firstItem)
+            assertEquals(1, endedCount)
         } finally {
             player.close()
         }

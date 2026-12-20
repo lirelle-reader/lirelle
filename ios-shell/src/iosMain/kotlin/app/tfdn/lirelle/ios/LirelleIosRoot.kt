@@ -2,11 +2,13 @@ package app.tfdn.lirelle.ios
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
@@ -29,6 +31,8 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -83,6 +87,11 @@ import app.tfdn.lirelle.feature.login.ProviderPageRoute
 import app.tfdn.lirelle.feature.login.ServerRoute
 import app.tfdn.lirelle.feature.login.SignInPurpose
 import app.tfdn.lirelle.feature.login.SignInRoute
+import app.tfdn.lirelle.feature.player.MiniPlayer
+import app.tfdn.lirelle.feature.player.MiniPlayerViewModel
+import app.tfdn.lirelle.feature.player.PlayerSettingsRoute
+import app.tfdn.lirelle.feature.player.controller.PlayerController
+import app.tfdn.lirelle.feature.player.di.SharedPlayerProfileEntry
 import app.tfdn.lirelle.feature.search.AuthorResultsScreen
 import app.tfdn.lirelle.feature.search.SearchActions
 import app.tfdn.lirelle.feature.search.SearchRoute
@@ -100,6 +109,7 @@ import app.tfdn.lirelle.ios.resources.tab_library
 import app.tfdn.lirelle.ios.resources.tab_more
 import app.tfdn.lirelle.ios.resources.tab_search
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -135,6 +145,8 @@ internal sealed interface IosDetailRoute {
     data class SearchAuthors(val text: String) : IosDetailRoute
     data class Book(val bookId: BookId) : IosDetailRoute
     data class Reader(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
+    data class Player(val bookId: BookId? = null, val fromStart: Boolean = false) : IosDetailRoute
+    data object PlayerSettings : IosDetailRoute
     sealed interface HistoryArea : IosDetailRoute {
         data object History : HistoryArea
         data class ReadDetail(val readId: ReadId, val bookId: BookId?) : HistoryArea
@@ -165,6 +177,9 @@ internal fun LirelleIosRoot(holder: IosAppHolder) {
     }
     val downloadMarks = remember(currentProfile) {
         (currentProfile?.component as? DownloadsProfileEntry)?.downloadMarks()
+    }
+    val playerController = remember(currentProfile) {
+        (currentProfile?.component as? SharedPlayerProfileEntry)?.playerController()
     }
     val marksFlow = remember(downloadMarks) { MutableStateFlow<Map<BookId, DownloadMark>>(emptyMap()) }
 
@@ -203,6 +218,7 @@ internal fun LirelleIosRoot(holder: IosAppHolder) {
                                 SignedInFlow(
                                     profileId = profileId,
                                     appVersion = graph.appVersion,
+                                    playerController = playerController,
                                 )
                             }
                         } else {
@@ -286,9 +302,11 @@ private fun SignedOutFlow() {
 private fun SignedInFlow(
     profileId: String,
     appVersion: String,
+    playerController: PlayerController?,
 ) {
     val profileOwner = remember { ScopedViewModelStoreOwner() }
     val settingsBackDispatcher = remember { IosSettingsBackDispatcher() }
+    val snackbars = remember { SnackbarHostState() }
     DisposableEffect(profileOwner) {
         onDispose { profileOwner.viewModelStore.clear() }
     }
@@ -308,6 +326,12 @@ private fun SignedInFlow(
     val onOpenReader: (BookId, Boolean) -> Unit = { bookId, fromStart ->
         detailStack.add(IosDetailRoute.Reader(bookId, fromStart))
     }
+    val onListen: (BookId, Boolean) -> Unit = { bookId, fromStart ->
+        playerController?.load(bookId, fromStart = fromStart, play = true)
+        detailStack.add(IosDetailRoute.Player(bookId, fromStart))
+    }
+    val onOpenPlayer: () -> Unit = { detailStack.add(IosDetailRoute.Player()) }
+    val onOpenPlayerSettings: () -> Unit = { detailStack.add(IosDetailRoute.PlayerSettings) }
     val onOpenDownloads: () -> Unit = {
         detailStack.clear()
         selectedTab = IosTab.Downloads
@@ -328,6 +352,7 @@ private fun SignedInFlow(
 
         val currentDetail = detailStack.lastOrNull()
         val isReader = currentDetail is IosDetailRoute.Reader
+        val isPlayer = currentDetail is IosDetailRoute.Player
         val showChrome = currentDetail == null
 
         val content: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -353,6 +378,8 @@ private fun SignedInFlow(
                         onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                         onOpenDownloads = onOpenDownloads,
                         onOpenReader = onOpenReader,
+                        onListen = onListen,
+                        onOpenPlayerSettings = onOpenPlayerSettings,
                         onOpenRead = { readId, bookId ->
                             detailStack.add(IosDetailRoute.HistoryArea.ReadDetail(readId, bookId))
                         },
@@ -368,6 +395,7 @@ private fun SignedInFlow(
                             profileId = profileId,
                             onOpenBook = onOpenBook,
                             onRead = { bookId -> onOpenReader(bookId, false) },
+                            onListen = { bookId -> onListen(bookId, false) },
                             onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
                             onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                             onOpenAuthor = { detailStack.add(IosDetailRoute.Author(it)) },
@@ -401,16 +429,25 @@ private fun SignedInFlow(
             }
         }
 
-        if (isReader) {
+        if (isReader || isPlayer) {
             content(Modifier.fillMaxSize())
         } else if (widthClass == WindowWidthClass.Compact) {
             Scaffold(
+                snackbarHost = { SnackbarHost(snackbars) },
                 bottomBar = {
                     if (showChrome) {
-                        IosNavigationBar(
-                            selected = selectedTab,
-                            onSelect = { selectedTab = it },
-                        )
+                        Column {
+                            MiniPlayer(
+                                viewModel = metroViewModel<MiniPlayerViewModel>(),
+                                onOpenPlayer = onOpenPlayer,
+                                onOpenReader = { bookId -> onOpenReader(bookId, false) },
+                                snackbars = snackbars,
+                            )
+                            IosNavigationBar(
+                                selected = selectedTab,
+                                onSelect = { selectedTab = it },
+                            )
+                        }
                     }
                 },
             ) { innerPadding ->
@@ -422,7 +459,9 @@ private fun SignedInFlow(
                 )
             }
         } else {
-            Scaffold { innerPadding ->
+            Scaffold(
+                snackbarHost = { SnackbarHost(snackbars) },
+            ) { innerPadding ->
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -437,7 +476,17 @@ private fun SignedInFlow(
                             onManageProfiles = onOpenProfiles,
                         )
                     }
-                    content(Modifier.weight(1f).fillMaxHeight())
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        content(Modifier.weight(1f).fillMaxWidth())
+                        if (showChrome) {
+                            MiniPlayer(
+                                viewModel = metroViewModel<MiniPlayerViewModel>(),
+                                onOpenPlayer = onOpenPlayer,
+                                onOpenReader = { bookId -> onOpenReader(bookId, false) },
+                                snackbars = snackbars,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -454,6 +503,7 @@ private fun TabContentHost(
     profileId: String,
     onOpenBook: (BookId) -> Unit,
     onRead: (BookId) -> Unit,
+    onListen: (BookId) -> Unit,
     onSeeAll: (HomeRowKind) -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
     onOpenAuthor: (AuthorId) -> Unit,
@@ -487,7 +537,7 @@ private fun TabContentHost(
         IosTab.Home -> HomeRoute(
             onOpenBook = onOpenBook,
             onRead = onRead,
-            onListen = onOpenBook,
+            onListen = onListen,
             onNarrate = onOpenBook,
             onReadComic = onOpenBook,
             onSeeAll = onSeeAll,
@@ -539,6 +589,8 @@ private fun DetailScreenHost(
     onOpenSeries: (SeriesId) -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenReader: (BookId, Boolean) -> Unit,
+    onListen: (BookId, Boolean) -> Unit,
+    onOpenPlayerSettings: () -> Unit,
     onOpenRead: (ReadId, BookId?) -> Unit,
     onOpenAchievements: () -> Unit,
     onAddProfile: () -> Unit,
@@ -573,6 +625,66 @@ private fun DetailScreenHost(
             onBack = onBack,
             onOpenBook = onOpenBook,
         )
+        is IosDetailRoute.SearchBooks,
+        is IosDetailRoute.SearchSeries,
+        is IosDetailRoute.SearchAuthors,
+        -> SearchDetailHost(
+            route = route,
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+            onOpenSeries = onOpenSeries,
+            onOpenAuthor = onOpenAuthor,
+        )
+        is IosDetailRoute.Book -> BookScreen(
+            bookId = route.bookId,
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+            onOpenAuthor = onOpenAuthor,
+            onOpenGenre = onOpenGenre,
+            onOpenSeries = onOpenSeries,
+            onRead = { bookId, fromStart -> onOpenReader(bookId, fromStart) },
+            onListen = { bookId, fromStart -> onListen(bookId, fromStart) },
+            onNarrate = { _ -> onComingSoon() },
+            onOpenDownloads = onOpenDownloads,
+            onReadComic = { _, _ -> onComingSoon() },
+        )
+        is IosDetailRoute.Reader -> ReaderDetailHost(
+            route = route,
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+        )
+        is IosDetailRoute.Player -> PlayerDetailHost(
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+            onOpenSettings = onOpenPlayerSettings,
+        )
+        IosDetailRoute.PlayerSettings -> PlayerSettingsRoute(onBack = onBack)
+        is IosDetailRoute.HistoryArea -> HistoryDetailHost(
+            route = route,
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+            onOpenRead = onOpenRead,
+            onOpenAchievements = onOpenAchievements,
+        )
+        is IosDetailRoute.MoreArea -> MoreDetailHost(
+            route = route,
+            appVersion = appVersion,
+            onBack = onBack,
+            onAddProfile = onAddProfile,
+            onSignInAgain = onSignInAgain,
+        )
+    }
+}
+
+@Composable
+private fun SearchDetailHost(
+    route: IosDetailRoute,
+    onBack: () -> Unit,
+    onOpenBook: (BookId) -> Unit,
+    onOpenSeries: (SeriesId) -> Unit,
+    onOpenAuthor: (AuthorId) -> Unit,
+) {
+    when (route) {
         is IosDetailRoute.SearchBooks -> BookListDetailScreen(
             title = stringResource(SearchRes.string.search_books_title, route.text),
             scope = BookListScope.search(route.text),
@@ -589,38 +701,7 @@ private fun DetailScreenHost(
             onBack = onBack,
             onOpenAuthor = onOpenAuthor,
         )
-        is IosDetailRoute.Book -> BookScreen(
-            bookId = route.bookId,
-            onBack = onBack,
-            onOpenBook = onOpenBook,
-            onOpenAuthor = onOpenAuthor,
-            onOpenGenre = onOpenGenre,
-            onOpenSeries = onOpenSeries,
-            onRead = { bookId, fromStart -> onOpenReader(bookId, fromStart) },
-            onListen = { _, _ -> onComingSoon() },
-            onNarrate = { _ -> onComingSoon() },
-            onOpenDownloads = onOpenDownloads,
-            onReadComic = { _, _ -> onComingSoon() },
-        )
-        is IosDetailRoute.Reader -> ReaderDetailHost(
-            route = route,
-            onBack = onBack,
-            onOpenBook = onOpenBook,
-        )
-        is IosDetailRoute.HistoryArea -> HistoryDetailHost(
-            route = route,
-            onBack = onBack,
-            onOpenBook = onOpenBook,
-            onOpenRead = onOpenRead,
-            onOpenAchievements = onOpenAchievements,
-        )
-        is IosDetailRoute.MoreArea -> MoreDetailHost(
-            route = route,
-            appVersion = appVersion,
-            onBack = onBack,
-            onAddProfile = onAddProfile,
-            onSignInAgain = onSignInAgain,
-        )
+        else -> Unit
     }
 }
 

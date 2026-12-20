@@ -43,6 +43,7 @@ kotlin {
             implementation(project(":feature:library"))
             implementation(project(":feature:book"))
             implementation(project(":feature:reader"))
+            implementation(project(":feature:player"))
             implementation(project(":feature:search"))
             implementation(project(":feature:history"))
             implementation(project(":feature:account"))
