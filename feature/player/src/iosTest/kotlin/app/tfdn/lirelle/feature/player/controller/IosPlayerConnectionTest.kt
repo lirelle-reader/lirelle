@@ -243,6 +243,45 @@ class IosPlayerConnectionTest {
         assertEquals("Dune", harness.engine.lastNowPlaying?.title)
     }
 
+    @Test
+    fun appliesRewindOnResumeAfterPause() = runTest {
+        val harness = createHarness()
+        val connection = harness.connection
+
+        connection.send(PlayerCommand.LoadBook(bookId, fromStart = true, play = true))
+        advanceUntilIdle()
+        harness.engine.seekTo(20_000L)
+        advanceUntilIdle()
+
+        connection.playPause()
+        advanceUntilIdle()
+        connection.playPause()
+        advanceUntilIdle()
+
+        assertEquals(18_000L, connection.snapshot.value.positionMs)
+        assertTrue(connection.snapshot.value.playWhenReady)
+    }
+
+    @Test
+    fun clearsPlaybackIntentOnEngineFailureSoSinglePlayPauseRetries() = runTest {
+        val harness = createHarness()
+        val connection = harness.connection
+
+        connection.send(PlayerCommand.LoadBook(bookId, fromStart = true, play = true))
+        advanceUntilIdle()
+        val loadsBefore = harness.engine.loadedRequests.size
+
+        harness.engine.fail()
+        advanceUntilIdle()
+        assertTrue(connection.snapshot.value.error)
+        assertFalse(connection.snapshot.value.playWhenReady)
+
+        connection.playPause()
+        advanceUntilIdle()
+        assertEquals(loadsBefore + 1, harness.engine.loadedRequests.size)
+        assertTrue(connection.snapshot.value.playWhenReady)
+    }
+
     private fun TestScope.createHarness(offline: Boolean = false): TestHarness {
         val engine = FakeIosPlaybackEngine()
         val holds = RecordingBookHolds()
@@ -373,6 +412,8 @@ private class FakeIosPlaybackEngine : IosPlaybackEngine {
     override fun pause() = mutableState.update { it.copy(isPlaying = false) }
 
     override fun seekTo(positionMs: Long) = mutableState.update { it.copy(positionMs = positionMs) }
+
+    fun fail() = mutableState.update { it.copy(isPlaying = false, isBuffering = false, hasFailed = true) }
 
     override fun setRate(rate: Float) = mutableState.update { it.copy(rate = rate) }
 
