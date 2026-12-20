@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.metro) apply false
+    alias(libs.plugins.aboutLibraries) apply false
     alias(libs.plugins.aboutLibraries.android) apply false
     alias(libs.plugins.detekt)
 }
