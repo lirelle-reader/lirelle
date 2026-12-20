@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -260,6 +261,7 @@ private fun SignedInFlow(
     val downloadsMessage = stringResource(Res.string.downloads_coming_soon)
 
     var selectedTab by remember { mutableStateOf(IosTab.Home) }
+    val tabStateHolder = rememberSaveableStateHolder()
     val detailStack = remember { mutableStateListOf<IosDetailRoute>() }
     var readerComingSoonOpen by remember { mutableStateOf(false) }
 
@@ -306,33 +308,35 @@ private fun SignedInFlow(
                         onComingSoon = { readerComingSoonOpen = true },
                     )
                 } else {
-                    TabContentHost(
-                        tab = selectedTab,
-                        onOpenBook = onOpenBook,
-                        onRead = { bookId -> onOpenReader(bookId, false) },
-                        onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
-                        onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
-                        onOpenAuthor = { detailStack.add(IosDetailRoute.Author(it)) },
-                        onOpenGenre = { genre ->
-                            detailStack.add(IosDetailRoute.BookList(genre, BookListScope.genre(genre)))
-                        },
-                        onOpenShelf = { shelf ->
-                            val source = if (shelf.kind == ShelfKind.SmartList) {
-                                BookListSource.SmartList(shelf.id)
-                            } else {
-                                BookListSource.Collection(shelf.id)
-                            }
-                            detailStack.add(IosDetailRoute.Shelf(source, shelf.name))
-                        },
-                        onSeeAllSearchBooks = { detailStack.add(IosDetailRoute.SearchBooks(it)) },
-                        onSeeAllSearchSeries = { detailStack.add(IosDetailRoute.SearchSeries(it)) },
-                        onSeeAllSearchAuthors = { detailStack.add(IosDetailRoute.SearchAuthors(it)) },
-                        onOpenHistory = { detailStack.add(IosDetailRoute.HistoryArea.History) },
-                        onOpenNotebook = { detailStack.add(IosDetailRoute.HistoryArea.Notebook) },
-                        onOpenAchievements = { detailStack.add(IosDetailRoute.HistoryArea.Achievements) },
-                        onSignOut = onSignOut,
-                        onOpenDownloads = onOpenDownloads,
-                    )
+                    tabStateHolder.SaveableStateProvider(selectedTab) {
+                        TabContentHost(
+                            tab = selectedTab,
+                            onOpenBook = onOpenBook,
+                            onRead = { bookId -> onOpenReader(bookId, false) },
+                            onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
+                            onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
+                            onOpenAuthor = { detailStack.add(IosDetailRoute.Author(it)) },
+                            onOpenGenre = { genre ->
+                                detailStack.add(IosDetailRoute.BookList(genre, BookListScope.genre(genre)))
+                            },
+                            onOpenShelf = { shelf ->
+                                val source = if (shelf.kind == ShelfKind.SmartList) {
+                                    BookListSource.SmartList(shelf.id)
+                                } else {
+                                    BookListSource.Collection(shelf.id)
+                                }
+                                detailStack.add(IosDetailRoute.Shelf(source, shelf.name))
+                            },
+                            onSeeAllSearchBooks = { detailStack.add(IosDetailRoute.SearchBooks(it)) },
+                            onSeeAllSearchSeries = { detailStack.add(IosDetailRoute.SearchSeries(it)) },
+                            onSeeAllSearchAuthors = { detailStack.add(IosDetailRoute.SearchAuthors(it)) },
+                            onOpenHistory = { detailStack.add(IosDetailRoute.HistoryArea.History) },
+                            onOpenNotebook = { detailStack.add(IosDetailRoute.HistoryArea.Notebook) },
+                            onOpenAchievements = { detailStack.add(IosDetailRoute.HistoryArea.Achievements) },
+                            onSignOut = onSignOut,
+                            onOpenDownloads = onOpenDownloads,
+                        )
+                    }
                 }
             }
         }

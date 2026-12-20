@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
@@ -28,6 +29,9 @@ private const val NoonHour = 12L
 @Composable
 internal actual fun currentLocaleTag(): String = defaultLocaleTag()
 
+private val GregorianCalendar: NSCalendar
+    get() = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)
+
 internal actual fun formatMonthYear(month: YearMonth, localeTag: String): String {
     val components = NSDateComponents().apply {
         year = month.year.toLong()
@@ -35,7 +39,7 @@ internal actual fun formatMonthYear(month: YearMonth, localeTag: String): String
         day = MidMonthDay
         hour = NoonHour
     }
-    val nsDate = NSCalendar.currentCalendar.dateFromComponents(components) ?: return month.toString()
+    val nsDate = GregorianCalendar.dateFromComponents(components) ?: return month.toString()
     val formatter = NSDateFormatter().apply {
         locale = NSLocale.localeWithLocaleIdentifier(localeTag)
         dateFormat = "LLLL yyyy"
@@ -52,7 +56,7 @@ internal actual fun formatMediumDate(date: LocalDate, localeTag: String): String
         day = date.day.toLong()
         hour = NoonHour
     }
-    val nsDate = NSCalendar.currentCalendar.dateFromComponents(components) ?: return date.toString()
+    val nsDate = GregorianCalendar.dateFromComponents(components) ?: return date.toString()
     val formatter = NSDateFormatter().apply {
         locale = NSLocale.localeWithLocaleIdentifier(localeTag)
         dateStyle = NSDateFormatterMediumStyle
@@ -68,7 +72,7 @@ internal actual fun formatLongDate(date: LocalDate, localeTag: String): String {
         day = date.day.toLong()
         hour = NoonHour
     }
-    val nsDate = NSCalendar.currentCalendar.dateFromComponents(components) ?: return date.toString()
+    val nsDate = GregorianCalendar.dateFromComponents(components) ?: return date.toString()
     val formatter = NSDateFormatter().apply {
         locale = NSLocale.localeWithLocaleIdentifier(localeTag)
         dateStyle = NSDateFormatterLongStyle

@@ -8,7 +8,15 @@
     <string name="more_history_description">Your reading log and activity</string>
     <string name="more_notebook">Notebook</string>
     <string name="more_notebook_description">Highlights, notes and reviews across books</string>
-    <string name="more_notebook_progress">%1$d entries · %2$d books</string>
+    <string name="more_notebook_progress">%1$s · %2$s</string>
+    <plurals name="more_notebook_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="more_notebook_books">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
     <string name="more_achievements">Achievements</string>
     <string name="more_achievements_description">Reading milestones and progress</string>
     <string name="more_achievements_progress">%1$d / %2$d unlocked · %3$d%</string>

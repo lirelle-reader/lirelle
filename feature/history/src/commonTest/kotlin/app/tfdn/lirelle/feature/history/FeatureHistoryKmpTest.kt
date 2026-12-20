@@ -50,8 +50,8 @@ class FeatureHistoryKmpTest {
 
     @Test
     fun formatIntegerCountFormatsZeroAndPositiveValues() {
-        assertEquals("0", formatIntegerCount(0))
-        assertTrue(formatIntegerCount(1234).filter { it.isDigit() } == "1234")
+        assertEquals(listOf(0), formatIntegerCount(0).mapNotNull { it.digitToIntOrNull() })
+        assertEquals(listOf(1, 2, 3, 4), formatIntegerCount(1234).mapNotNull { it.digitToIntOrNull() })
     }
 
     @Test

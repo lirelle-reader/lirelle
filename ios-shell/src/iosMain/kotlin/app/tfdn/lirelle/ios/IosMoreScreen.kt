@@ -35,7 +35,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -65,7 +67,9 @@ import app.tfdn.lirelle.ios.resources.more_achievements_progress
 import app.tfdn.lirelle.ios.resources.more_history
 import app.tfdn.lirelle.ios.resources.more_history_description
 import app.tfdn.lirelle.ios.resources.more_notebook
+import app.tfdn.lirelle.ios.resources.more_notebook_books
 import app.tfdn.lirelle.ios.resources.more_notebook_description
+import app.tfdn.lirelle.ios.resources.more_notebook_entries
 import app.tfdn.lirelle.ios.resources.more_notebook_progress
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_close
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_message
@@ -83,6 +87,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val MoreContentMaxWidth = 600.dp
@@ -129,6 +134,7 @@ internal class IosMoreViewModel(
     )
     val notebook: StateFlow<IosNotebookMoreState> = _notebook.asStateFlow()
 
+    private var achievementsRefreshGen = 0L
     private var notebookRefreshGen = 0L
 
     init {
@@ -137,23 +143,22 @@ internal class IosMoreViewModel(
     }
 
     fun refreshAchievements() {
+        val gen = ++achievementsRefreshGen
         if (!achievementsRepository.supported) {
             _achievements.value = IosAchievementsMoreState(supported = false)
             return
         }
         viewModelScope.launch {
             when (val result = achievementsRepository.catalogue()) {
-                is ApiResult.Success -> {
+                is ApiResult.Success -> if (gen == achievementsRefreshGen && achievementsRepository.supported) {
                     _achievements.value = IosAchievementsMoreState(
                         supported = true,
                         earned = result.value.totalEarned,
                         total = result.value.totalAvailable,
                     )
                 }
-                is ApiResult.Failure -> {
-                    if (result.error == ApiError.NotFound) {
-                        _achievements.value = IosAchievementsMoreState(supported = false)
-                    }
+                is ApiResult.Failure -> if (gen == achievementsRefreshGen && result.error == ApiError.NotFound) {
+                    _achievements.value = IosAchievementsMoreState(supported = false)
                 }
             }
         }
@@ -199,6 +204,10 @@ internal fun IosMoreRoute(
         viewModel.refreshNotebook()
         viewModel.refreshAchievements()
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshNotebook()
+        viewModel.refreshAchievements()
+    }
 
     Box(
         modifier = modifier
@@ -229,7 +238,9 @@ internal fun IosMoreRoute(
             if (notebook.supported) {
                 val summary = notebook.summary
                 val supporting = if (summary != null) {
-                    stringResource(Res.string.more_notebook_progress, summary.first, summary.second)
+                    val entries = pluralStringResource(Res.plurals.more_notebook_entries, summary.first, summary.first)
+                    val books = pluralStringResource(Res.plurals.more_notebook_books, summary.second, summary.second)
+                    stringResource(Res.string.more_notebook_progress, entries, books)
                 } else {
                     stringResource(Res.string.more_notebook_description)
                 }
