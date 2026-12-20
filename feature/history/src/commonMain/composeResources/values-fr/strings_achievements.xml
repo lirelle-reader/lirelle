@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="achievements_title">Succès</string>
+    <string name="achievements_ratio">%1$s / %2$s</string>
+    <string name="achievements_percent_value">%1$d %</string>
+    <string name="achievements_more_subtitle">%1$d / %2$d débloqués · %3$d %</string>
+    <string name="achievements_summary_heading">SUCCÈS DE LECTURE</string>
+    <string name="achievements_summary_action">Voir les succès</string>
+    <string name="achievements_hero_percent">%1$d % des succès débloqués</string>
+    <string name="achievements_filter_all_categories">Toutes (%1$d/%2$d)</string>
+    <string name="achievements_filter_category_item">%1$s (%2$d/%3$d)</string>
+    <string name="achievements_status_all">Tous</string>
+    <string name="achievements_status_earned">Débloqués</string>
+    <string name="achievements_status_upcoming">À venir</string>
+    <string name="achievements_empty_filter">Aucun succès ne correspond à ce filtre.</string>
+    <string name="achievements_error_load">Impossible de charger les succès.</string>
+    <string name="achievements_retry">Réessayer</string>
+
+    <string name="achievements_rarity_common">Commun</string>
+    <string name="achievements_rarity_rare">Rare</string>
+    <string name="achievements_rarity_epic">Épique</string>
+    <string name="achievements_rarity_legendary">Légendaire</string>
+    <string name="achievements_rarity_secret">Secret</string>
+
+    <string name="achievements_tier_progress">Palier %1$d/%2$d</string>
+    <string name="achievements_tier_progress_numbers">Palier %1$d/%2$d · %3$s / %4$s</string>
+    <string name="achievements_tier_complete">Palier %1$d/%2$d · Complet</string>
+    <string name="achievements_tier_label">Palier %1$d</string>
+    <string name="achievements_tiers_heading">PALIERS DE LA SÉRIE</string>
+    <string name="achievements_progress_heading">Progression vers le palier suivant</string>
+    <string name="achievements_earned_on">Débloqué le %1$s</string>
+    <string name="achievements_earned_with">Débloqué avec : %1$s</string>
+    <string name="achievements_hint_heading">Indice</string>
+    <string name="achievements_hint_badge">Indice disponible</string>
+    <string name="achievements_select_prompt">Sélectionnez un succès pour voir ses paliers et indices.</string>
+
+    <string name="achievements_hint_reading_pace">À votre rythme actuel (%1$s h sur les %2$s derniers jours), environ %3$s jours restants pour atteindre ce palier.</string>
+    <string name="achievements_hint_nearly_finished">%1$d livre(s) en cours sont presque terminés.</string>
+    <string name="achievements_hint_long_books">%1$d livre(s) long(s) dans votre bibliothèque peuvent débloquer ce succès.</string>
+    <string name="achievements_hint_stalled_book">Reprenez un livre mis en pause pour débloquer ce succès.</string>
+    <string name="achievements_hint_unrated_finished">Vous avez %1$d livre(s) terminé(s) sans note.</string>
+    <string name="achievements_hint_period_unread">%1$d livre(s) non lu(s) de cette époque vous attendent.</string>
+    <string name="achievements_hint_short_books">%1$d livre(s) court(s) de votre bibliothèque conviennent pour ce succès.</string>
+    <string name="achievements_hint_old_books">%1$d livre(s) ancien(s) de votre bibliothèque conviennent pour ce succès.</string>
+    <string name="achievements_hint_author_unread">Explorez d’autres livres non lus du même auteur.</string>
+    <string name="achievements_hint_language_unread">%1$d livre(s) non lu(s) dans une autre langue sont dans votre bibliothèque.</string>
+    <string name="achievements_hint_months_left">Continuez à lire chaque mois pour compléter ce défi annuel.</string>
+    <string name="achievements_hint_unavailable">Ce succès annuel ne peut plus être complété sur la période en cours.</string>
+
+    <string name="achievements_celebration_badge">Succès débloqué · %1$s</string>
+    <string name="achievements_celebration_dismiss">Super !</string>
+    <string name="achievements_celebration_open_catalogue">Voir dans les succès</string>
+    <string name="achievements_celebration_skip_all">Tout marquer comme vu</string>
+</resources>

@@ -1,27 +1,26 @@
 package app.tfdn.lirelle.ios
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalLibrary
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalLibrary
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -30,7 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -44,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +53,7 @@ import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.designsystem.currentWindowWidthClass
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.BookListSource
 import app.tfdn.lirelle.core.library.model.HomeRowKind
@@ -76,21 +74,21 @@ import app.tfdn.lirelle.feature.library.shelves.ShelfScreen
 import app.tfdn.lirelle.feature.login.ProviderPageRoute
 import app.tfdn.lirelle.feature.login.ServerRoute
 import app.tfdn.lirelle.feature.login.SignInRoute
-import app.tfdn.lirelle.feature.reader.EndPanelSheet
-import app.tfdn.lirelle.feature.reader.ReaderScreen
-import app.tfdn.lirelle.feature.reader.ReaderSheets
-import app.tfdn.lirelle.feature.reader.ReaderViewModel
+import app.tfdn.lirelle.feature.search.AuthorResultsScreen
+import app.tfdn.lirelle.feature.search.SearchActions
+import app.tfdn.lirelle.feature.search.SearchRoute
+import app.tfdn.lirelle.feature.search.SeriesResultsScreen
+import app.tfdn.lirelle.feature.search.resources.Res as SearchRes
+import app.tfdn.lirelle.feature.search.resources.search_books_title
 import app.tfdn.lirelle.ios.di.IosAppProfileEntry
 import app.tfdn.lirelle.ios.resources.Res
 import app.tfdn.lirelle.ios.resources.downloads_coming_soon
-import app.tfdn.lirelle.ios.resources.reader_coming_soon_close
-import app.tfdn.lirelle.ios.resources.reader_coming_soon_message
-import app.tfdn.lirelle.ios.resources.reader_coming_soon_title
 import app.tfdn.lirelle.ios.resources.sign_out
 import app.tfdn.lirelle.ios.resources.tab_home
 import app.tfdn.lirelle.ios.resources.tab_library
+import app.tfdn.lirelle.ios.resources.tab_more
+import app.tfdn.lirelle.ios.resources.tab_search
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
-import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -108,19 +106,30 @@ private enum class IosTab(
 ) {
     Home(Res.string.tab_home, Icons.Filled.Home, Icons.Outlined.Home),
     Library(Res.string.tab_library, Icons.Filled.LocalLibrary, Icons.Outlined.LocalLibrary),
+    Search(Res.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
+    More(Res.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
 }
 
-private sealed interface IosDetailRoute {
+internal sealed interface IosDetailRoute {
     data class HomeRow(val kind: HomeRowKind) : IosDetailRoute
     data class Series(val seriesId: SeriesId) : IosDetailRoute
     data class Author(val authorId: AuthorId) : IosDetailRoute
     data class Shelf(val source: BookListSource, val name: String) : IosDetailRoute
     data class BookList(val title: String, val scope: BookListScope) : IosDetailRoute
+    data class SearchBooks(val text: String) : IosDetailRoute
+    data class SearchSeries(val text: String) : IosDetailRoute
+    data class SearchAuthors(val text: String) : IosDetailRoute
     data class Book(val bookId: BookId) : IosDetailRoute
     data class Reader(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
+    sealed interface HistoryArea : IosDetailRoute {
+        data object History : HistoryArea
+        data class ReadDetail(val readId: ReadId, val bookId: BookId?) : HistoryArea
+        data object Notebook : HistoryArea
+        data object Achievements : HistoryArea
+    }
 }
 
-private class ScopedViewModelStoreOwner : ViewModelStoreOwner {
+internal class ScopedViewModelStoreOwner : ViewModelStoreOwner {
     override val viewModelStore: ViewModelStore = ViewModelStore()
 }
 
@@ -289,6 +298,10 @@ private fun SignedInFlow(
                         onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                         onOpenDownloads = onOpenDownloads,
                         onOpenReader = onOpenReader,
+                        onOpenRead = { readId, bookId ->
+                            detailStack.add(IosDetailRoute.HistoryArea.ReadDetail(readId, bookId))
+                        },
+                        onOpenAchievements = { detailStack.add(IosDetailRoute.HistoryArea.Achievements) },
                         onComingSoon = { readerComingSoonOpen = true },
                     )
                 } else {
@@ -299,6 +312,9 @@ private fun SignedInFlow(
                         onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
                         onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                         onOpenAuthor = { detailStack.add(IosDetailRoute.Author(it)) },
+                        onOpenGenre = { genre ->
+                            detailStack.add(IosDetailRoute.BookList(genre, BookListScope.genre(genre)))
+                        },
                         onOpenShelf = { shelf ->
                             val source = if (shelf.kind == ShelfKind.SmartList) {
                                 BookListSource.SmartList(shelf.id)
@@ -307,6 +323,12 @@ private fun SignedInFlow(
                             }
                             detailStack.add(IosDetailRoute.Shelf(source, shelf.name))
                         },
+                        onSeeAllSearchBooks = { detailStack.add(IosDetailRoute.SearchBooks(it)) },
+                        onSeeAllSearchSeries = { detailStack.add(IosDetailRoute.SearchSeries(it)) },
+                        onSeeAllSearchAuthors = { detailStack.add(IosDetailRoute.SearchAuthors(it)) },
+                        onOpenHistory = { detailStack.add(IosDetailRoute.HistoryArea.History) },
+                        onOpenNotebook = { detailStack.add(IosDetailRoute.HistoryArea.Notebook) },
+                        onOpenAchievements = { detailStack.add(IosDetailRoute.HistoryArea.Achievements) },
                         onSignOut = onSignOut,
                         onOpenDownloads = onOpenDownloads,
                     )
@@ -361,7 +383,14 @@ private fun TabContentHost(
     onSeeAll: (HomeRowKind) -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
     onOpenAuthor: (AuthorId) -> Unit,
+    onOpenGenre: (String) -> Unit,
     onOpenShelf: (Shelf) -> Unit,
+    onSeeAllSearchBooks: (String) -> Unit,
+    onSeeAllSearchSeries: (String) -> Unit,
+    onSeeAllSearchAuthors: (String) -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenNotebook: () -> Unit,
+    onOpenAchievements: () -> Unit,
     onSignOut: () -> Unit,
     onOpenDownloads: () -> Unit,
 ) {
@@ -387,6 +416,23 @@ private fun TabContentHost(
             onOpenShelf = onOpenShelf,
             titleAction = signOutAction,
         )
+        IosTab.Search -> SearchRoute(
+            actions = SearchActions(
+                onOpenBook = onOpenBook,
+                onOpenSeries = onOpenSeries,
+                onOpenAuthor = onOpenAuthor,
+                onOpenGenre = onOpenGenre,
+                onSeeAllBooks = onSeeAllSearchBooks,
+                onSeeAllSeries = onSeeAllSearchSeries,
+                onSeeAllAuthors = onSeeAllSearchAuthors,
+            ),
+        )
+        IosTab.More -> IosMoreRoute(
+            onOpenHistory = onOpenHistory,
+            onOpenNotebook = onOpenNotebook,
+            onOpenAchievements = onOpenAchievements,
+            onSignOut = onSignOut,
+        )
     }
 }
 
@@ -400,6 +446,8 @@ private fun DetailScreenHost(
     onOpenSeries: (SeriesId) -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenReader: (BookId, Boolean) -> Unit,
+    onOpenRead: (ReadId, BookId?) -> Unit,
+    onOpenAchievements: () -> Unit,
     onComingSoon: () -> Unit,
 ) {
     when (route) {
@@ -430,6 +478,22 @@ private fun DetailScreenHost(
             onBack = onBack,
             onOpenBook = onOpenBook,
         )
+        is IosDetailRoute.SearchBooks -> BookListDetailScreen(
+            title = stringResource(SearchRes.string.search_books_title, route.text),
+            scope = BookListScope.search(route.text),
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+        )
+        is IosDetailRoute.SearchSeries -> SeriesResultsScreen(
+            text = route.text,
+            onBack = onBack,
+            onOpenSeries = onOpenSeries,
+        )
+        is IosDetailRoute.SearchAuthors -> AuthorResultsScreen(
+            text = route.text,
+            onBack = onBack,
+            onOpenAuthor = onOpenAuthor,
+        )
         is IosDetailRoute.Book -> BookScreen(
             bookId = route.bookId,
             onBack = onBack,
@@ -443,28 +507,18 @@ private fun DetailScreenHost(
             onOpenDownloads = onOpenDownloads,
             onReadComic = { _, _ -> onComingSoon() },
         )
-        is IosDetailRoute.Reader -> {
-            val readerOwner = remember(route) { ScopedViewModelStoreOwner() }
-            DisposableEffect(readerOwner) {
-                onDispose { readerOwner.viewModelStore.clear() }
-            }
-            CompositionLocalProvider(LocalViewModelStoreOwner provides readerOwner) {
-                ReaderScreen(
-                    viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
-                        key = "reader-${route.bookId}-${route.fromStart}",
-                    ) { create(route.bookId.value, route.fromStart, narrate = false) },
-                    onLeave = onBack,
-                    onOpenBook = { bookId ->
-                        onBack()
-                        onOpenBook(bookId)
-                    },
-                    sheets = { state, actions -> ReaderSheets(state, actions) },
-                    endPanel = { state, actions ->
-                        state.endPanel?.let { EndPanelSheet(it, state.title, state.colours, actions) }
-                    },
-                )
-            }
-        }
+        is IosDetailRoute.Reader -> ReaderDetailHost(
+            route = route,
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+        )
+        is IosDetailRoute.HistoryArea -> HistoryDetailHost(
+            route = route,
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+            onOpenRead = onOpenRead,
+            onOpenAchievements = onOpenAchievements,
+        )
     }
 }
 
@@ -526,34 +580,5 @@ private fun SignOutIconButton(onClick: () -> Unit) {
             imageVector = Icons.AutoMirrored.Outlined.Logout,
             contentDescription = stringResource(Res.string.sign_out),
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReaderComingSoonSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.reader_coming_soon_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(Res.string.reader_coming_soon_message),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                SingleLineLabel(stringResource(Res.string.reader_coming_soon_close))
-            }
-        }
     }
 }
