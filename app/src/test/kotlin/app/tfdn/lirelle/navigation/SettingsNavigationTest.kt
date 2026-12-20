@@ -39,6 +39,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.tfdn.lirelle.feature.comics.R as ComicsR
+import app.tfdn.lirelle.feature.downloads.R as DownloadsR
 import app.tfdn.lirelle.feature.player.R as PlayerR
 import app.tfdn.lirelle.feature.settings.R as SettingsR
 
@@ -191,7 +192,7 @@ class SettingsNavigationTest {
 
     @Test
     fun `Settings opens Downloads, and Back returns to the list`() =
-        assertOpensAndBackReturns(SettingsR.string.settings_downloads_about, R.string.more_downloads_metered)
+        assertOpensAndBackReturns(SettingsR.string.settings_downloads_about, DownloadsR.string.more_downloads_metered)
 
     @Test
     fun `the row of Appearance tells the app's theme`() {

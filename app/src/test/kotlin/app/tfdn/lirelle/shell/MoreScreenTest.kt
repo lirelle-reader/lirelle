@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.tfdn.lirelle.feature.downloads.R as DownloadsR
 
 @RunWith(RobolectricTestRunner::class)
 class MoreScreenTest {
@@ -83,8 +84,8 @@ class MoreScreenTest {
 
         // The player's row is gone: nothing else can be tapped.
         compose.onAllNodes(hasClickAction()).assertCountEquals(4)
-        compose.onNodeWithText(string(R.string.more_downloads)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.more_downloads_metered)).assertDoesNotExist()
+        compose.onNodeWithText(string(DownloadsR.string.more_downloads)).assertDoesNotExist()
+        compose.onNodeWithText(string(DownloadsR.string.more_downloads_metered)).assertDoesNotExist()
     }
 
     @Test

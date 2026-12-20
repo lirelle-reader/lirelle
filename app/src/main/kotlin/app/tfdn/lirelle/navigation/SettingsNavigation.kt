@@ -6,6 +6,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.tfdn.lirelle.feature.comics.settings.ComicSettingsRoute
+import app.tfdn.lirelle.feature.downloads.settings.DownloadsSettingsRoute
 import app.tfdn.lirelle.feature.player.PlayerSettingsRoute
 import app.tfdn.lirelle.feature.reader.settings.ReadingSettingsRoute
 import app.tfdn.lirelle.feature.settings.SettingsHost
@@ -13,7 +14,6 @@ import app.tfdn.lirelle.feature.settings.SettingsPage
 import app.tfdn.lirelle.feature.settings.about.AboutHost
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
-import app.tfdn.lirelle.shell.DownloadsSettingsRoute
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**

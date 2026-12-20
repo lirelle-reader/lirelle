@@ -47,6 +47,7 @@ kotlin {
             implementation(project(":feature:history"))
             implementation(project(":feature:account"))
             implementation(project(":feature:settings"))
+            implementation(project(":feature:downloads"))
 
             implementation(compose.runtime)
             implementation(compose.foundation)

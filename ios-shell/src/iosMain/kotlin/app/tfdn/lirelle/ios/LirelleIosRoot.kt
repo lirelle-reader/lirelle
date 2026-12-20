@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalLibrary
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -27,8 +29,6 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,7 +39,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +67,7 @@ import app.tfdn.lirelle.core.ui.LocalLirelleImageLoader
 import app.tfdn.lirelle.feature.account.switcher.ProfileSwitcher
 import app.tfdn.lirelle.feature.account.switcher.ProfilesHost
 import app.tfdn.lirelle.feature.book.BookScreen
+import app.tfdn.lirelle.feature.downloads.DownloadsRoute
 import app.tfdn.lirelle.feature.home.HomeRoute
 import app.tfdn.lirelle.feature.home.HomeRowScreen
 import app.tfdn.lirelle.feature.library.LibraryRoute
@@ -91,13 +91,12 @@ import app.tfdn.lirelle.feature.settings.LocalIosSettingsBackDispatcher
 import app.tfdn.lirelle.feature.settings.appearance.AppTheme
 import app.tfdn.lirelle.ios.di.IosAppProfileEntry
 import app.tfdn.lirelle.ios.resources.Res
-import app.tfdn.lirelle.ios.resources.downloads_coming_soon
+import app.tfdn.lirelle.ios.resources.tab_downloads
 import app.tfdn.lirelle.ios.resources.tab_home
 import app.tfdn.lirelle.ios.resources.tab_library
 import app.tfdn.lirelle.ios.resources.tab_more
 import app.tfdn.lirelle.ios.resources.tab_search
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -117,6 +116,7 @@ private enum class IosTab(
     Home(Res.string.tab_home, Icons.Filled.Home, Icons.Outlined.Home),
     Library(Res.string.tab_library, Icons.Filled.LocalLibrary, Icons.Outlined.LocalLibrary),
     Search(Res.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
+    Downloads(Res.string.tab_downloads, Icons.Filled.Download, Icons.Outlined.Download),
     More(Res.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
 }
 
@@ -281,9 +281,6 @@ private fun SignedInFlow(
     }
 
     val widthClass = LocalWindowWidthClass.current
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val downloadsMessage = stringResource(Res.string.downloads_coming_soon)
 
     var selectedTab by remember { mutableStateOf(IosTab.Home) }
     val tabStateHolder = rememberSaveableStateHolder()
@@ -299,7 +296,8 @@ private fun SignedInFlow(
         detailStack.add(IosDetailRoute.Reader(bookId, fromStart))
     }
     val onOpenDownloads: () -> Unit = {
-        scope.launch { snackbarHostState.showSnackbar(downloadsMessage) }
+        detailStack.clear()
+        selectedTab = IosTab.Downloads
     }
 
     CompositionLocalProvider(
@@ -383,6 +381,7 @@ private fun SignedInFlow(
                             onAddProfile = onAddProfile,
                             onSignInAgain = onSignInAgain,
                             onOpenDownloads = onOpenDownloads,
+                            onBrowseLibrary = { selectedTab = IosTab.Library },
                         )
                     }
                 }
@@ -393,7 +392,6 @@ private fun SignedInFlow(
             content(Modifier.fillMaxSize())
         } else if (widthClass == WindowWidthClass.Compact) {
             Scaffold(
-                snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (showChrome) {
                         IosNavigationBar(
@@ -411,9 +409,7 @@ private fun SignedInFlow(
                 )
             }
         } else {
-            Scaffold(
-                snackbarHost = { SnackbarHost(snackbarHostState) },
-            ) { innerPadding ->
+            Scaffold { innerPadding ->
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -462,6 +458,7 @@ private fun TabContentHost(
     onAddProfile: () -> Unit,
     onSignInAgain: (String) -> Unit,
     onOpenDownloads: () -> Unit,
+    onBrowseLibrary: () -> Unit,
 ) {
     val compact = LocalWindowWidthClass.current == WindowWidthClass.Compact
     val profileButtonAction: @Composable () -> Unit = {
@@ -502,6 +499,10 @@ private fun TabContentHost(
                 onSeeAllSeries = onSeeAllSearchSeries,
                 onSeeAllAuthors = onSeeAllSearchAuthors,
             ),
+        )
+        IosTab.Downloads -> DownloadsRoute(
+            onOpenBook = onOpenBook,
+            onBrowseLibrary = onBrowseLibrary,
         )
         IosTab.More -> IosMoreRoute(
             onOpenProfiles = onOpenProfiles,

@@ -12,6 +12,7 @@ import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.downloads.offline.KeptReading
+import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.update.DownloadUpdates
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
@@ -75,6 +76,7 @@ interface IosDownloadsProfileEntry {
     fun downloadRemovals(): DownloadRemovals
     fun downloadUpdates(): DownloadUpdates
     fun downloadClosingDeletions(): ClosingDeletions
+    fun downloadFiles(): DownloadFiles
 }
 
 @BindingContainer
@@ -104,6 +106,10 @@ object IosDownloadsBridges {
     @Provides
     fun closingDeletions(current: CurrentProfile): ClosingDeletions =
         current.entry<IosDownloadsProfileEntry>().downloadClosingDeletions()
+
+    @Provides
+    fun files(current: CurrentProfile): DownloadFiles =
+        current.entry<IosDownloadsProfileEntry>().downloadFiles()
 }
 
 private object NoOpIosClosingDeletions : ClosingDeletions {

@@ -58,6 +58,7 @@ import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
 import app.tfdn.lirelle.core.ui.SettingsPageFrame
 import app.tfdn.lirelle.feature.account.ProfilesRoute
+import app.tfdn.lirelle.feature.downloads.settings.DownloadsSettingsRoute
 import app.tfdn.lirelle.feature.history.HistoryRoute
 import app.tfdn.lirelle.feature.history.ReadDetailRoute
 import app.tfdn.lirelle.feature.history.achievements.AchievementsRoute
@@ -79,7 +80,6 @@ import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
 import app.tfdn.lirelle.feature.settings.resources.Res as SettingsRes
 import app.tfdn.lirelle.feature.settings.resources.settings_comics
-import app.tfdn.lirelle.feature.settings.resources.settings_downloads
 import app.tfdn.lirelle.feature.settings.resources.settings_player
 import app.tfdn.lirelle.ios.resources.Res
 import app.tfdn.lirelle.ios.resources.more_about
@@ -396,10 +396,7 @@ internal fun MoreDetailHost(
                             title = stringResource(SettingsRes.string.settings_player),
                             onBack = pageBack,
                         )
-                        SettingsPage.Downloads -> SettingsComingSoonPage(
-                            title = stringResource(SettingsRes.string.settings_downloads),
-                            onBack = pageBack,
-                        )
+                        SettingsPage.Downloads -> DownloadsSettingsRoute(pageBack)
                     }
                 },
                 onBack = onBack,
