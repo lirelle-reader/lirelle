@@ -1,0 +1,79 @@
+# Automated iOS TestFlight publishing via Fastlane:
+# - Every push to main uploads a private (internal) TestFlight build.
+# - Pushing an ios-beta-* tag distributes a public (external) TestFlight build.
+# - Manual workflow_dispatch can target either channel.
+name: iOS TestFlight
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'ios-beta-*'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: TestFlight distribution channel
+        required: true
+        default: internal
+        type: choice
+        options:
+          - internal
+          - public
+      bootstrap_certs:
+        description: Allow fastlane match to create/update certificates and profiles (first-time setup only)
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: xcode-27
+    environment: release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - id: match_token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: lirelle-ios-certs
+      - name: Build and publish to TestFlight
+        working-directory: iosApp
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_TOKEN: ${{ steps.match_token.outputs.token }}
+          TESTFLIGHT_PUBLIC_GROUP: ${{ vars.TESTFLIGHT_PUBLIC_GROUP }}
+          BOOTSTRAP_CERTS: ${{ inputs.bootstrap_certs }}
+          DISPATCH_CHANNEL: ${{ inputs.channel }}
+          DELIVER_ITMSTRANSPORTER_ADDITIONAL_UPLOAD_PARAMETERS: "-t DAV"
+        run: |
+          export MATCH_GIT_BASIC_AUTHORIZATION=$(printf 'x-access-token:%s' "$MATCH_TOKEN" | base64)
+          LANE="testflight_internal"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] || [ "${DISPATCH_CHANNEL:-}" = "public" ]; then
+            LANE="testflight_public"
+          fi
+          READONLY="true"
+          if [ "${BOOTSTRAP_CERTS:-}" = "true" ]; then
+            READONLY="false"
+          fi
+          fastlane ios "$LANE" readonly:"$READONLY" --verbose
