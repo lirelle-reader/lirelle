@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.offline.FileKeptBookData
+import app.tfdn.lirelle.core.downloads.offline.KeptImageFetcher
 import app.tfdn.lirelle.core.downloads.store.DownloadFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.ids.BookId
@@ -28,7 +29,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
@@ -145,8 +145,9 @@ class BookNarrationPermissionTest {
             override suspend fun map(bookId: BookId, fileId: FileId, contentVersion: String?): ReadAlongMap? = null
         }
         val files = DownloadFiles(folder.newFolder("downloads").toOkioPath())
-        FileKeptBookData(files, OkHttpClient(), noMaps, NothingRecorded).keep(this@keptAndReadBack)
-        checkNotNull(FileKeptBookData(files, OkHttpClient(), noMaps, NothingRecorded).detail(id))
+        val noImages = KeptImageFetcher { _, _, _ -> false }
+        FileKeptBookData(files, noImages, noMaps, NothingRecorded).keep(this@keptAndReadBack)
+        checkNotNull(FileKeptBookData(files, noImages, noMaps, NothingRecorded).detail(id))
     }
 
     /** No download recorded: the page is kept as it is given. */

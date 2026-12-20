@@ -22,6 +22,7 @@ import kotlin.time.TimeSource
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
 import platform.Foundation.NSURLResponse
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
@@ -56,6 +58,7 @@ import okio.IOException
 import okio.buffer
 
 private const val FreeFloorBytes = 16L * 1024 * 1024
+private const val FreeCheckIntervalBytes = 2L * 1024 * 1024
 private const val PartialContent = 206
 private const val RangeNotSatisfiable = 416
 private const val ProgressEveryMillis = 250L
@@ -100,6 +103,13 @@ fun backgroundUrlSessionConfiguration(identifier: String): NSURLSessionConfigura
         discretionary = false
     }
 
+/** Default ephemeral `NSURLSessionConfiguration` with caching disabled so large files stream straight to disk. */
+private fun defaultDownloadSessionConfiguration(): NSURLSessionConfiguration =
+    NSURLSessionConfiguration.ephemeralSessionConfiguration().apply {
+        URLCache = null
+        requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData
+    }
+
 /**
  * `NSURLSession`-backed [FileFetcher] for iOS. Streams chunks directly into [PartFile] on Okio `FileSystem`
  * with HTTP `Range` resume, disk free-space guard, and coroutine cancellation propagation.
@@ -109,7 +119,7 @@ class IosUrlSessionDownloader(
     private val files: FilePlaces,
     private val locations: DownloadLocations,
     private val refusals: IosDownloadRefusals = DefaultIosDownloadRefusals,
-    private val configuration: NSURLSessionConfiguration = NSURLSessionConfiguration.defaultSessionConfiguration(),
+    private val configuration: NSURLSessionConfiguration = defaultDownloadSessionConfiguration(),
     private val authorizer: IosRequestAuthorizer? = null,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val freeBytes: () -> Long = files::freeBytes,
@@ -208,10 +218,13 @@ class IosUrlSessionDownloader(
             val delegate = TransferDelegate(transfer) { outcome ->
                 if (continuation.isActive) continuation.resume(outcome)
             }
+            val delegateQueue = NSOperationQueue().apply {
+                maxConcurrentOperationCount = 1
+            }
             val session = NSURLSession.sessionWithConfiguration(
                 configuration = configuration,
                 delegate = delegate,
-                delegateQueue = NSOperationQueue(),
+                delegateQueue = delegateQueue,
             )
             val task = session.dataTaskWithRequest(request)
             continuation.invokeOnCancellation {
@@ -275,6 +288,7 @@ private class TransferState(
     var sink: BufferedSink? = null
     var expectedTotalBytes: Long? = null
     var received: Long = 0L
+    var bytesSinceFreeCheck: Long = FreeCheckIntervalBytes
     var progress: ProgressTracker? = null
     var earlyOutcome: FetchResult? = null
     var statusCode: Int = 0
@@ -364,11 +378,12 @@ private class TransferDelegate(
         session: NSURLSession,
         dataTask: NSURLSessionDataTask,
         didReceiveData: NSData,
-    ) {
+    ) = autoreleasepool {
         val bytes = didReceiveData.toByteArray()
-        if (bytes.isEmpty()) return
+        if (bytes.isEmpty()) return@autoreleasepool
 
         var cancelTask = false
+        var progressUpdate: Pair<ProgressTracker, Long>? = null
         state.lock.withLock {
             if (state.collectRefusalBody) {
                 val remaining = MaxRefusalBodyBytes - state.refusalBody.size.toInt()
@@ -378,22 +393,28 @@ private class TransferDelegate(
                 return@withLock
             }
             val sink = state.sink ?: return@withLock
-            if (state.freeBytes() < FreeFloorBytes) {
-                val left = state.expectedTotalBytes?.minus(state.received)
-                val missing = (left ?: 0L).coerceAtLeast(0L) + FreeFloorBytes - state.freeBytes()
-                state.earlyOutcome = FetchResult.Refused(DownloadFailure.NoSpace(missing.coerceAtLeast(1L)))
-                cancelTask = true
-                return@withLock
+            state.bytesSinceFreeCheck += bytes.size
+            if (state.bytesSinceFreeCheck >= FreeCheckIntervalBytes) {
+                state.bytesSinceFreeCheck = 0L
+                val available = state.freeBytes()
+                if (available < FreeFloorBytes) {
+                    val left = state.expectedTotalBytes?.minus(state.received)
+                    val missing = (left ?: 0L).coerceAtLeast(0L) + FreeFloorBytes - available
+                    state.earlyOutcome = FetchResult.Refused(DownloadFailure.NoSpace(missing.coerceAtLeast(1L)))
+                    cancelTask = true
+                    return@withLock
+                }
             }
             try {
                 sink.write(bytes)
                 state.received += bytes.size
-                state.progress?.received(state.received)
+                state.progress?.let { progressUpdate = it to state.received }
             } catch (failure: IOException) {
                 state.earlyOutcome = state.failed(IosWriteFailed(failure), state.place, state.file)
                 cancelTask = true
             }
         }
+        progressUpdate?.let { (tracker, received) -> tracker.received(received) }
         if (cancelTask) dataTask.cancel()
     }
 
@@ -401,7 +422,7 @@ private class TransferDelegate(
         session: NSURLSession,
         task: NSURLSessionTask,
         didCompleteWithError: NSError?,
-    ) {
+    ) = autoreleasepool {
         val result = state.lock.withLock {
             val sink = state.sink
             state.sink = null
