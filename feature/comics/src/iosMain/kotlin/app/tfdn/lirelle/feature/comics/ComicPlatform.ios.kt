@@ -33,7 +33,7 @@ import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterNoStyle
 import platform.Foundation.NSLocale
-import platform.Foundation.NSLog
+import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
@@ -42,6 +42,7 @@ import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
 
 private const val AppleEpochOffsetSeconds = 978_307_200L
+private const val StatusBarHiddenNotification = "LirelleStatusBarHiddenChanged"
 
 @Composable
 internal actual fun ComicWindowEffects(barsOver: Boolean, darkGround: Boolean) {
@@ -49,7 +50,22 @@ internal actual fun ComicWindowEffects(barsOver: Boolean, darkGround: Boolean) {
         val app = UIApplication.sharedApplication
         val previous = app.idleTimerDisabled
         app.idleTimerDisabled = true
-        onDispose { app.idleTimerDisabled = previous }
+        onDispose {
+            app.idleTimerDisabled = previous
+            NSNotificationCenter.defaultCenter.postNotificationName(
+                aName = StatusBarHiddenNotification,
+                `object` = null,
+                userInfo = mapOf("hidden" to false),
+            )
+        }
+    }
+    DisposableEffect(barsOver) {
+        NSNotificationCenter.defaultCenter.postNotificationName(
+            aName = StatusBarHiddenNotification,
+            `object` = null,
+            userInfo = mapOf("hidden" to !barsOver),
+        )
+        onDispose {}
     }
 }
 
@@ -64,7 +80,7 @@ internal actual fun ComicsBackHandler(enabled: Boolean, onBack: () -> Unit) = Un
 internal actual fun systemAnimates(): Boolean = remember { !UIAccessibilityIsReduceMotionEnabled() }
 
 internal actual fun logPanelDebug(tag: String, message: String) {
-    NSLog("%@: %@", tag, message)
+    println("$tag: $message")
 }
 
 @Composable

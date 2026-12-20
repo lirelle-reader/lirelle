@@ -11,8 +11,17 @@ struct ComposeView: UIViewControllerRepresentable {
 }
 
 struct ContentView: View {
+    @State private var statusBarHidden = false
+
     var body: some View {
         ComposeView()
             .ignoresSafeArea()
+            .statusBarHidden(statusBarHidden)
+            .persistentSystemOverlays(statusBarHidden ? .hidden : .automatic)
+            .onReceive(
+                NotificationCenter.default.publisher(for: Notification.Name("LirelleStatusBarHiddenChanged"))
+            ) { notification in
+                statusBarHidden = (notification.userInfo?["hidden"] as? Bool) ?? false
+            }
     }
 }
