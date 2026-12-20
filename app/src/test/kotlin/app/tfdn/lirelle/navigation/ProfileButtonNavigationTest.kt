@@ -1,6 +1,5 @@
 package app.tfdn.lirelle.navigation
 
-import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.composable
-import androidx.test.core.app.ApplicationProvider
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
@@ -112,10 +110,9 @@ class ProfileButtonNavigationTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val context: Context = ApplicationProvider.getApplicationContext()
     private val store = ListedProfiles(profile("p0", "camille"), profile("p1", "sacha"))
     private val viewModel by lazy {
-        ProfilesSwitcherViewModel(store, FileProfileAvatars(folder.newFolder().toOkioPath()), context)
+        ProfilesSwitcherViewModel(store, FileProfileAvatars(folder.newFolder().toOkioPath()))
     }
     private var added = 0
     private val entrances = ProfileEntrances(addProfile = { added++ }, signInAgain = {})

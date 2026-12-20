@@ -70,7 +70,7 @@ platform :ios do
       project: "Lirelle.xcodeproj",
       scheme: "Lirelle",
       configuration: "Release",
-      export_method: "app-store",
+      export_method: "app-store-connect",
       output_directory: "build/ipa",
       output_name: "Lirelle.ipa",
       xcargs: [

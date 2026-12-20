@@ -1,13 +1,18 @@
 # Automated iOS TestFlight publishing via Fastlane:
-# - Every push to main uploads a private (internal) TestFlight build.
-# - Pushing an ios-beta-* tag distributes a public (external) TestFlight build.
+# - Called by Release (release.yml) on every push to main for private (internal) TestFlight.
+# - Triggered directly by ios-beta-* tags for public (external) TestFlight.
 # - Manual workflow_dispatch can target either channel.
 name: iOS TestFlight
 
 on:
+  workflow_call:
+    inputs:
+      channel:
+        description: TestFlight distribution channel
+        required: false
+        default: internal
+        type: string
   push:
-    branches:
-      - main
     tags:
       - 'ios-beta-*'
   workflow_dispatch:

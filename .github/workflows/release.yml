@@ -118,3 +118,10 @@ jobs:
       - name: Keys removed
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json"
+
+  publish-testflight:
+    needs: release-please
+    uses: ./.github/workflows/ios-testflight.yml
+    with:
+      channel: internal
+    secrets: inherit
