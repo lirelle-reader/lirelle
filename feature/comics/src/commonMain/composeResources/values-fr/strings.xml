@@ -98,4 +98,16 @@
     <string name="comics_note_color_blue">Bleu</string>
     <string name="comics_note_color_pink">Rose</string>
     <string name="comics_note_color_custom">Couleur actuelle</string>
+    <string name="comics_device_format_text">Texte</string>
+    <string name="comics_device_format_pdf">PDF</string>
+    <string name="comics_device_format_cbz">CBZ</string>
+    <string name="comics_device_format_cbr">CBR</string>
+    <string name="comics_device_format_cb7">CB7</string>
+    <string name="comics_device_format_djvu">DjVu</string>
+    <string name="comics_device_format_audiobook">Livre audio</string>
+    <string name="comics_device_format_narration">Narration</string>
+    <string name="comics_device_formats_text_audiobook">%1$s et livre audio</string>
+    <string name="comics_device_formats_text_narration">%1$s et narration</string>
+    <string name="comics_device_formats_audiobook_narration">Livre audio et narration</string>
+    <string name="comics_device_formats_all">%1$s, livre audio et narration</string>
 </resources>
