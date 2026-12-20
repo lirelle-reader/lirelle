@@ -145,6 +145,7 @@ internal sealed interface IosDetailRoute {
     data class SearchAuthors(val text: String) : IosDetailRoute
     data class Book(val bookId: BookId) : IosDetailRoute
     data class Reader(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
+    data class Comics(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
     data class Player(val bookId: BookId? = null, val fromStart: Boolean = false) : IosDetailRoute
     data object PlayerSettings : IosDetailRoute
     sealed interface HistoryArea : IosDetailRoute {
@@ -162,6 +163,16 @@ internal sealed interface IosDetailRoute {
 
 internal class ScopedViewModelStoreOwner : ViewModelStoreOwner {
     override val viewModelStore: ViewModelStore = ViewModelStore()
+}
+
+private val IosDetailRoute?.allowsSwipeBack: Boolean
+    get() = this != null && this !is IosDetailRoute.Reader && this !is IosDetailRoute.Comics
+
+private val IosDetailRoute?.isFullScreen: Boolean
+    get() = this is IosDetailRoute.Reader || this is IosDetailRoute.Comics || this is IosDetailRoute.Player
+
+private fun replaceTopDetail(stack: MutableList<IosDetailRoute>, route: IosDetailRoute) {
+    if (stack.isNotEmpty()) stack[stack.lastIndex] = route else stack.add(route)
 }
 
 @Composable
@@ -326,6 +337,12 @@ private fun SignedInFlow(
     val onOpenReader: (BookId, Boolean) -> Unit = { bookId, fromStart ->
         detailStack.add(IosDetailRoute.Reader(bookId, fromStart))
     }
+    val onOpenComics: (BookId, Boolean) -> Unit = { bookId, fromStart ->
+        detailStack.add(IosDetailRoute.Comics(bookId, fromStart))
+    }
+    val onReplaceComics: (BookId) -> Unit = { nextId ->
+        replaceTopDetail(detailStack, IosDetailRoute.Comics(nextId, fromStart = false))
+    }
     val onListen: (BookId, Boolean) -> Unit = { bookId, fromStart ->
         playerController?.load(bookId, fromStart = fromStart, play = true)
         detailStack.add(IosDetailRoute.Player(bookId, fromStart))
@@ -351,13 +368,11 @@ private fun SignedInFlow(
         }
 
         val currentDetail = detailStack.lastOrNull()
-        val isReader = currentDetail is IosDetailRoute.Reader
-        val isPlayer = currentDetail is IosDetailRoute.Player
         val showChrome = currentDetail == null
 
         val content: @Composable (Modifier) -> Unit = { contentModifier ->
             SwipeBackContainer(
-                enabled = currentDetail != null && !isReader,
+                enabled = currentDetail.allowsSwipeBack,
                 onBack = {
                     if (!settingsBackDispatcher.dispatch()) {
                         detailStack.removeLastOrNull()
@@ -378,6 +393,8 @@ private fun SignedInFlow(
                         onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                         onOpenDownloads = onOpenDownloads,
                         onOpenReader = onOpenReader,
+                        onOpenComics = onOpenComics,
+                        onReplaceComics = onReplaceComics,
                         onListen = onListen,
                         onOpenPlayerSettings = onOpenPlayerSettings,
                         onOpenRead = { readId, bookId ->
@@ -395,6 +412,7 @@ private fun SignedInFlow(
                             profileId = profileId,
                             onOpenBook = onOpenBook,
                             onRead = { bookId -> onOpenReader(bookId, false) },
+                            onReadComic = { bookId -> onOpenComics(bookId, false) },
                             onListen = { bookId -> onListen(bookId, false) },
                             onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
                             onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
@@ -429,7 +447,7 @@ private fun SignedInFlow(
             }
         }
 
-        if (isReader || isPlayer) {
+        if (currentDetail.isFullScreen) {
             content(Modifier.fillMaxSize())
         } else if (widthClass == WindowWidthClass.Compact) {
             Scaffold(
@@ -503,6 +521,7 @@ private fun TabContentHost(
     profileId: String,
     onOpenBook: (BookId) -> Unit,
     onRead: (BookId) -> Unit,
+    onReadComic: (BookId) -> Unit,
     onListen: (BookId) -> Unit,
     onSeeAll: (HomeRowKind) -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
@@ -539,7 +558,7 @@ private fun TabContentHost(
             onRead = onRead,
             onListen = onListen,
             onNarrate = onOpenBook,
-            onReadComic = onOpenBook,
+            onReadComic = onReadComic,
             onSeeAll = onSeeAll,
             onSignInAgain = { onSignInAgain(profileId) },
             onOpenDownloads = onOpenDownloads,
@@ -589,6 +608,8 @@ private fun DetailScreenHost(
     onOpenSeries: (SeriesId) -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenReader: (BookId, Boolean) -> Unit,
+    onOpenComics: (BookId, Boolean) -> Unit,
+    onReplaceComics: (BookId) -> Unit,
     onListen: (BookId, Boolean) -> Unit,
     onOpenPlayerSettings: () -> Unit,
     onOpenRead: (ReadId, BookId?) -> Unit,
@@ -646,12 +667,17 @@ private fun DetailScreenHost(
             onListen = { bookId, fromStart -> onListen(bookId, fromStart) },
             onNarrate = { _ -> onComingSoon() },
             onOpenDownloads = onOpenDownloads,
-            onReadComic = { _, _ -> onComingSoon() },
+            onReadComic = { bookId, fromStart -> onOpenComics(bookId, fromStart) },
         )
         is IosDetailRoute.Reader -> ReaderDetailHost(
             route = route,
             onBack = onBack,
             onOpenBook = onOpenBook,
+        )
+        is IosDetailRoute.Comics -> ComicsDetailHost(
+            route = route,
+            onBack = onBack,
+            onOpenNext = onReplaceComics,
         )
         is IosDetailRoute.Player -> PlayerDetailHost(
             onBack = onBack,

@@ -56,8 +56,10 @@ import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
-import app.tfdn.lirelle.core.ui.SettingsPageFrame
 import app.tfdn.lirelle.feature.account.ProfilesRoute
+import app.tfdn.lirelle.feature.comics.ComicReaderScreen
+import app.tfdn.lirelle.feature.comics.ComicReaderViewModel
+import app.tfdn.lirelle.feature.comics.settings.ComicSettingsRoute
 import app.tfdn.lirelle.feature.downloads.settings.DownloadsSettingsRoute
 import app.tfdn.lirelle.feature.history.HistoryRoute
 import app.tfdn.lirelle.feature.history.ReadDetailRoute
@@ -81,8 +83,6 @@ import app.tfdn.lirelle.feature.settings.SettingsPage
 import app.tfdn.lirelle.feature.settings.about.AboutHost
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
-import app.tfdn.lirelle.feature.settings.resources.Res as SettingsRes
-import app.tfdn.lirelle.feature.settings.resources.settings_comics
 import app.tfdn.lirelle.ios.resources.Res
 import app.tfdn.lirelle.ios.resources.more_about
 import app.tfdn.lirelle.ios.resources.more_about_description
@@ -103,7 +103,6 @@ import app.tfdn.lirelle.ios.resources.more_settings_description
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_close
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_message
 import app.tfdn.lirelle.ios.resources.reader_coming_soon_title
-import app.tfdn.lirelle.ios.resources.settings_coming_soon
 import app.tfdn.lirelle.ios.resources.tab_more
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -390,10 +389,7 @@ internal fun MoreDetailHost(
                     when (page) {
                         SettingsPage.Appearance -> AppearanceRoute(pageBack)
                         SettingsPage.Reading -> ReadingSettingsRoute(pageBack)
-                        SettingsPage.Comics -> SettingsComingSoonPage(
-                            title = stringResource(SettingsRes.string.settings_comics),
-                            onBack = pageBack,
-                        )
+                        SettingsPage.Comics -> ComicSettingsRoute(pageBack)
                         SettingsPage.Player -> PlayerSettingsRoute(pageBack)
                         SettingsPage.Downloads -> DownloadsSettingsRoute(pageBack)
                     }
@@ -404,17 +400,6 @@ internal fun MoreDetailHost(
         IosDetailRoute.MoreArea.About -> AboutHost(
             appVersion = appVersion,
             onBack = onBack,
-        )
-    }
-}
-
-@Composable
-private fun SettingsComingSoonPage(title: String, onBack: (() -> Unit)?) {
-    SettingsPageFrame(title = title, onBack = onBack) {
-        Text(
-            text = stringResource(Res.string.settings_coming_soon),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -507,6 +492,27 @@ internal fun ReaderDetailHost(
             endPanel = { state, actions ->
                 state.endPanel?.let { EndPanelSheet(it, state.title, state.colours, actions) }
             },
+        )
+    }
+}
+
+@Composable
+internal fun ComicsDetailHost(
+    route: IosDetailRoute.Comics,
+    onBack: () -> Unit,
+    onOpenNext: (BookId) -> Unit,
+) {
+    val comicsOwner = remember(route) { ScopedViewModelStoreOwner() }
+    DisposableEffect(comicsOwner) {
+        onDispose { comicsOwner.viewModelStore.clear() }
+    }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides comicsOwner) {
+        ComicReaderScreen(
+            viewModel = assistedMetroViewModel<ComicReaderViewModel, ComicReaderViewModel.Factory>(
+                key = "comics-${route.bookId}-${route.fromStart}",
+            ) { create(route.bookId.value, route.fromStart) },
+            onLeave = onBack,
+            onOpenNext = onOpenNext,
         )
     }
 }
