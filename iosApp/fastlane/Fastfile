@@ -201,6 +201,8 @@ platform :ios do
       - EPUB reading: "Alice's Adventures in Wonderland"
       - Comics & panel-by-panel reading: "Pepper's Birthday Party" or "Rainbow Potions"
       - Audiobooks & Read-Along synchronized narration: "The Strange Case of Dr. Jekyll and Mr. Hyde"
+
+      Note on ATS (NSAllowsArbitraryLoads): Lirelle connects only to user-configured self-hosted servers, which frequently run over HTTP on local networks or private VPNs with custom domains (e.g. .lan, .home.arpa).
     NOTES
   end
 

@@ -10,6 +10,7 @@
 		A10000010000000000000001 /* LirelleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* LirelleApp.swift */; };
 		A10000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* ContentView.swift */; };
 		A10000030000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* Assets.xcassets */; };
+		A10000040000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A40000040000000000000001 /* InfoPlist.strings */; };
 		B10000010000000000000001 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* ScreenshotTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -29,6 +30,8 @@
 		A20000030000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000040000000000000001 /* Lirelle.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lirelle.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000050000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A20000060000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A20000070000000000000001 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		B20000010000000000000001 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		B20000020000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B20000030000000000000001 /* LirelleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LirelleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -67,6 +70,7 @@
 				A20000010000000000000001 /* LirelleApp.swift */,
 				A20000020000000000000001 /* ContentView.swift */,
 				A20000030000000000000001 /* Info.plist */,
+				A40000040000000000000001 /* InfoPlist.strings */,
 				A20000050000000000000001 /* Assets.xcassets */,
 			);
 			path = Lirelle;
@@ -191,6 +195,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000030000000000000001 /* Assets.xcassets in Resources */,
+				A10000040000000000000001 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -223,6 +228,18 @@
 			targetProxy = B00000010000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		A40000040000000000000001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A20000060000000000000001 /* en */,
+				A20000070000000000000001 /* fr */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		AA0000010000000000000001 /* Debug */ = {

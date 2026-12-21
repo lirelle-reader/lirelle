@@ -38,9 +38,13 @@
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Lirelle uses your local network to connect to self-hosted book, comic, and audiobook servers.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
