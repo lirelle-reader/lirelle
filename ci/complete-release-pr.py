@@ -41,15 +41,29 @@ FALLBACK_NOTES = {
     'en-US': 'Fixes and improvements.\n',
     'fr-FR': 'Corrections et améliorations.\n',
 }
+BOT_AUTHOR = 'lirelle-release[bot]'
 
 
 def git(*args, cwd=ROOT):
     return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def git_show_optional(ref_path, cwd=ROOT):
-    res = subprocess.run(['git', 'show', ref_path], cwd=cwd, capture_output=True, text=True)
-    return res.stdout if res.returncode == 0 else None
+def was_edited_by_human(rel_path, cwd=ROOT):
+    """True if rel_path has uncommitted changes or a non-bot commit on origin/main..HEAD."""
+    status = subprocess.run(
+        ['git', 'status', '--porcelain', '--', rel_path],
+        cwd=cwd, capture_output=True, text=True,
+    )
+    if status.returncode == 0 and status.stdout.strip():
+        return True
+    log = subprocess.run(
+        ['git', 'log', '--follow', '--format=%an', 'origin/main..HEAD', '--', rel_path],
+        cwd=cwd, capture_output=True, text=True,
+    )
+    if log.returncode != 0:
+        return False
+    authors = [a.strip() for a in log.stdout.splitlines() if a.strip()]
+    return any(author != BOT_AUTHOR for author in authors)
 
 
 def version_code(cwd=ROOT):
@@ -147,24 +161,27 @@ def write_android_changelogs(code, changelog, version, force=False, root=ROOT, c
             if p.relative_to(root).as_posix() not in on_main
         )
         target = directory / f'{code}.txt'
+        target_rel = target.relative_to(root).as_posix()
 
-        if not force and target.exists():
-            # Already generated or manually edited for this versionCode; remove any older PR-only drafts.
+        if not force and target.exists() and was_edited_by_human(target_rel, cwd=root):
+            # Manually edited for this versionCode; keep it and remove any older PR-only drafts.
             for old in pr_only:
                 if old != target:
                     old.unlink()
                     print(f'removed {old.relative_to(root)}')
             continue
 
-        if not force and pr_only:
-            # versionCode advanced while the release PR was open: preserve existing (possibly edited) notes.
+        if not force and not target.exists() and pr_only:
             latest = pr_only[-1]
-            latest.rename(target)
-            print(f'renamed {latest.relative_to(root)} -> {target.relative_to(root)}')
-            for old in pr_only[:-1]:
-                old.unlink()
-                print(f'removed {old.relative_to(root)}')
-            continue
+            latest_rel = latest.relative_to(root).as_posix()
+            if was_edited_by_human(latest_rel, cwd=root):
+                # versionCode advanced after manual edits: rename to preserve them.
+                latest.rename(target)
+                print(f'renamed {latest.relative_to(root)} -> {target.relative_to(root)}')
+                for old in pr_only[:-1]:
+                    old.unlink()
+                    print(f'removed {old.relative_to(root)}')
+                continue
 
         for old in pr_only:
             if old != target:
@@ -183,11 +200,10 @@ def write_ios_release_notes(changelog, version, force=False, root=ROOT, notes_by
     for locale, path in notes_by_locale.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         rel_path = path.relative_to(root).as_posix()
-        main_content = git_show_optional(f'origin/main:{rel_path}', cwd=root)
         current_content = path.read_text() if path.exists() else None
 
-        if not force and current_content is not None and main_content is not None and current_content != main_content:
-            # Already edited on this release PR branch; keep manual edits intact.
+        if not force and current_content is not None and was_edited_by_human(rel_path, cwd=root):
+            # Manually edited on this release PR branch; keep manual edits intact.
             continue
 
         text = notes_from_changelog(changelog, version, platform='ios', locale=locale)

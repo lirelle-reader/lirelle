@@ -107,7 +107,7 @@ class CompleteReleasePrTests(unittest.TestCase):
             }
             ios_files = {'en-US': ios_en, 'fr-FR': ios_fr}
 
-            # First run generates drafts for code 1080.
+            # First run generates drafts for code 1080 and commits them as the release bot.
             complete.write_android_changelogs(
                 1080, SAMPLE_CHANGELOG, '1.3.0', root=repo, changelogs_by_locale=android_dirs
             )
@@ -116,21 +116,50 @@ class CompleteReleasePrTests(unittest.TestCase):
             )
             self.assertTrue((android_dirs['en-US'] / '1080.txt').exists())
             self.assertIn('Support custom margins', ios_en.read_text())
+            subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+            subprocess.run(
+                ['git', '-c', 'user.name=lirelle-release[bot]', 'commit', '-m', 'bot draft'],
+                cwd=repo, check=True, capture_output=True,
+            )
 
-            # Simulate human polish + French translation.
-            (android_dirs['fr-FR'] / '1080.txt').write_text('Nouvelles marges personnalisées.\n')
-            ios_fr.write_text('Nouvelles marges et geste retour.\n')
-
-            # Second run with bumped versionCode 1081 renames Android file & keeps iOS edit.
+            # A new bullet arrives in CHANGELOG.md while drafts are still bot-only -> unedited drafts refresh!
+            updated_changelog = SAMPLE_CHANGELOG + '* **reader:** add sepia contrast toggle ([#292](https://example.com/292)) ([7777777](https://example.com/7777777))\n'
             complete.write_android_changelogs(
-                1081, SAMPLE_CHANGELOG, '1.3.0', root=repo, changelogs_by_locale=android_dirs
+                1080, updated_changelog, '1.3.0', root=repo, changelogs_by_locale=android_dirs
             )
             complete.write_ios_release_notes(
-                SAMPLE_CHANGELOG, '1.3.0', root=repo, notes_by_locale=ios_files
+                updated_changelog, '1.3.0', root=repo, notes_by_locale=ios_files
+            )
+            self.assertIn('Add sepia contrast toggle', (android_dirs['en-US'] / '1080.txt').read_text())
+            self.assertIn('Add sepia contrast toggle', ios_en.read_text())
+            subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+            subprocess.run(
+                ['git', '-c', 'user.name=lirelle-release[bot]', 'commit', '-m', 'bot refresh'],
+                cwd=repo, check=True, capture_output=True,
+            )
+
+            # Simulate human polish + French translation committed by a maintainer.
+            (android_dirs['fr-FR'] / '1080.txt').write_text('Nouvelles marges personnalisées.\n')
+            ios_fr.write_text('Nouvelles marges et geste retour.\n')
+            subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+            subprocess.run(
+                ['git', '-c', 'user.name=Maintainer', 'commit', '-m', 'translate FR'],
+                cwd=repo, check=True, capture_output=True,
+            )
+
+            # Next run with bumped versionCode 1081:
+            # - Human-edited fr-FR is renamed (Android) and preserved (iOS).
+            # - Unedited en-US refreshes to the new versionCode with latest changelog.
+            complete.write_android_changelogs(
+                1081, updated_changelog, '1.3.0', root=repo, changelogs_by_locale=android_dirs
+            )
+            complete.write_ios_release_notes(
+                updated_changelog, '1.3.0', root=repo, notes_by_locale=ios_files
             )
             self.assertFalse((android_dirs['fr-FR'] / '1080.txt').exists())
             self.assertEqual((android_dirs['fr-FR'] / '1081.txt').read_text(), 'Nouvelles marges personnalisées.\n')
             self.assertEqual(ios_fr.read_text(), 'Nouvelles marges et geste retour.\n')
+            self.assertIn('Add sepia contrast toggle', (android_dirs['en-US'] / '1081.txt').read_text())
 
 
 class CheckStoreChangelogsTests(unittest.TestCase):
