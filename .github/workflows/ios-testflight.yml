@@ -18,13 +18,14 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: TestFlight distribution channel
+        description: iOS distribution channel (internal TestFlight, public TestFlight, or App Store)
         required: true
         default: internal
         type: choice
         options:
           - internal
           - public
+          - appstore
       bootstrap_certs:
         description: Allow fastlane match to create/update certificates and profiles (first-time setup only)
         required: false
@@ -48,6 +49,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+          lfs: ${{ inputs.channel == 'appstore' }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -68,13 +70,18 @@ jobs:
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           MATCH_TOKEN: ${{ steps.match_token.outputs.token }}
           TESTFLIGHT_PUBLIC_GROUP: ${{ vars.TESTFLIGHT_PUBLIC_GROUP }}
+          DEMO_SERVER_HOST: ${{ secrets.DEMO_SERVER_HOST }}
+          DEMO_SERVER_USER: ${{ secrets.DEMO_SERVER_USER }}
+          DEMO_SERVER_PASSWORD: ${{ secrets.DEMO_SERVER_PASSWORD }}
           BOOTSTRAP_CERTS: ${{ inputs.bootstrap_certs }}
           DISPATCH_CHANNEL: ${{ inputs.channel }}
           DELIVER_ITMSTRANSPORTER_ADDITIONAL_UPLOAD_PARAMETERS: "-t DAV"
         run: |
           export MATCH_GIT_BASIC_AUTHORIZATION=$(printf 'x-access-token:%s' "$MATCH_TOKEN" | base64)
           LANE="testflight_internal"
-          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] || [ "${DISPATCH_CHANNEL:-}" = "public" ]; then
+          if [ "${DISPATCH_CHANNEL:-}" = "appstore" ]; then
+            LANE="appstore_release"
+          elif [ "${GITHUB_REF_TYPE:-}" = "tag" ] || [ "${DISPATCH_CHANNEL:-}" = "public" ]; then
             LANE="testflight_public"
           fi
           READONLY="true"

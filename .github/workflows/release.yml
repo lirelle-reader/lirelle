@@ -123,5 +123,5 @@ jobs:
     needs: release-please
     uses: ./.github/workflows/ios-testflight.yml
     with:
-      channel: internal
+      channel: ${{ (needs.release-please.outputs.release_created == 'true' && vars.APPSTORE_PUBLISH == 'true') && 'appstore' || 'internal' }}
     secrets: inherit
