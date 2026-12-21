@@ -43,7 +43,7 @@ class IosTtsControllerTest {
         assertEquals(0, state.chapterIndex)
         assertEquals(0, state.blockIndex)
         assertTrue(state.voiceId in setOf("ff_siwis", "af_heart"))
-        assertEquals(state, host.lastState)
+        assertEquals(state.copy(activeWord = null), host.lastState)
         assertEquals(
             listOf("First paragraph of the chapter.", "Second paragraph of the chapter."),
             repo.synthesizedTexts,
