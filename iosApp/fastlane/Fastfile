@@ -47,7 +47,7 @@ platform :ios do
       skip_binary_upload: true,
       skip_screenshots: options.fetch(:skip_screenshots, false),
       sync_screenshots: true,
-      overwrite_preview_videos: options.fetch(:overwrite_preview_videos, true),
+      overwrite_preview_videos: options.fetch(:overwrite_preview_videos, false),
       submit_for_review: false,
       force: true,
       precheck_include_in_app_purchases: false,
