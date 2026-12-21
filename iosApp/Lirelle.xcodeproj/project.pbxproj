@@ -10,7 +10,18 @@
 		A10000010000000000000001 /* LirelleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* LirelleApp.swift */; };
 		A10000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* ContentView.swift */; };
 		A10000030000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* Assets.xcassets */; };
+		B10000010000000000000001 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* ScreenshotTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B00000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A90000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000010000000000000001;
+			remoteInfo = Lirelle;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A20000010000000000000001 /* LirelleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LirelleApp.swift; sourceTree = "<group>"; };
@@ -18,10 +29,20 @@
 		A20000030000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000040000000000000001 /* Lirelle.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lirelle.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000050000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B20000010000000000000001 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
+		B20000020000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000030000000000000001 /* LirelleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LirelleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B30000010000000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -35,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				A40000020000000000000001 /* Lirelle */,
+				B40000010000000000000001 /* LirelleUITests */,
 				A40000030000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -50,10 +72,20 @@
 			path = Lirelle;
 			sourceTree = "<group>";
 		};
+		B40000010000000000000001 /* LirelleUITests */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000001 /* ScreenshotTests.swift */,
+				B20000020000000000000001 /* Info.plist */,
+			);
+			path = LirelleUITests;
+			sourceTree = "<group>";
+		};
 		A40000030000000000000001 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				A20000040000000000000001 /* Lirelle.app */,
+				B20000030000000000000001 /* LirelleUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -79,6 +111,23 @@
 			productReference = A20000040000000000000001 /* Lirelle.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B50000010000000000000001 /* LirelleUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B80000010000000000000001 /* Build configuration list for PBXNativeTarget "LirelleUITests" */;
+			buildPhases = (
+				B70000010000000000000001 /* Sources */,
+				B30000010000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B00000020000000000000001 /* PBXTargetDependency */,
+			);
+			name = LirelleUITests;
+			productName = LirelleUITests;
+			productReference = B20000030000000000000001 /* LirelleUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -88,6 +137,11 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					B50000010000000000000001 = {
+						TestTargetID = A50000010000000000000001;
+					};
+				};
 			};
 			buildConfigurationList = A80000010000000000000001 /* Build configuration list for PBXProject "Lirelle" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -104,6 +158,7 @@
 			projectRoot = "";
 			targets = (
 				A50000010000000000000001 /* Lirelle */,
+				B50000010000000000000001 /* LirelleUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -151,7 +206,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B70000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000010000000000000001 /* ScreenshotTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B00000020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000010000000000000001 /* Lirelle */;
+			targetProxy = B00000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AA0000010000000000000001 /* Debug */ = {
@@ -242,6 +313,42 @@
 			};
 			name = Release;
 		};
+		BA0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LirelleUITests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tfdn.lirelle.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Lirelle;
+			};
+			name = Debug;
+		};
+		BA0000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LirelleUITests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tfdn.lirelle.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Lirelle;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -259,6 +366,15 @@
 			buildConfigurations = (
 				AA0000030000000000000001 /* Debug */,
 				AA0000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B80000010000000000000001 /* Build configuration list for PBXNativeTarget "LirelleUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA0000010000000000000001 /* Debug */,
+				BA0000020000000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

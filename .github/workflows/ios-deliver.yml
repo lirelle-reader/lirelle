@@ -1,0 +1,31 @@
+# Manual App Store Connect metadata, screenshots, and App Previews upload via Fastlane deliver.
+# Uploads everything to the draft App Store listing without uploading a binary or submitting for review.
+name: iOS App Store Deliver
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-deliver
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deliver:
+    runs-on: macos-latest
+    environment: release
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - name: Upload metadata, screenshots, and App Previews
+        working-directory: iosApp
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          DELIVER_ITMSTRANSPORTER_ADDITIONAL_UPLOAD_PARAMETERS: "-t DAV"
+        run: fastlane ios metadata_upload --verbose
