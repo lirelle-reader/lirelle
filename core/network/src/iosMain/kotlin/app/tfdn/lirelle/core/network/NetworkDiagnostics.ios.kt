@@ -4,7 +4,6 @@ import io.ktor.client.engine.darwin.DarwinHttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.io.IOException as KotlinxIOException
 import okio.IOException as OkioIOException
-import platform.Foundation.NSLog
 import platform.Foundation.NSURLErrorCannotConnectToHost
 import platform.Foundation.NSURLErrorCannotFindHost
 import platform.Foundation.NSURLErrorDNSLookupFailed
@@ -41,7 +40,7 @@ actual fun Throwable.isTransportFailure(): Boolean =
         this is HttpRequestTimeoutException ||
         neverReachedServer()
 
-actual val PlatformNetworkLog: NetworkLog = NetworkLog { NSLog("Network: %@", it) }
+actual val PlatformNetworkLog: NetworkLog = NetworkLog { println("Network: $it") }
 
 actual fun Throwable.diagnosis(): String {
     val causes = generateSequence(cause) { it.cause }

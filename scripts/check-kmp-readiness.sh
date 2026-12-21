@@ -152,6 +152,17 @@ check_absent "retrofit2.* -> use Ktor HttpClient" '^import retrofit2\.' "${main_
 # Lot 1D (complete): Hilt / Dagger / javax.inject removed repo-wide in favour of Metro.
 check_absent "dagger.* / javax.inject.* / androidx.hilt.* -> use dev.zacsweers.metro.*" '^import (dagger|javax\.inject|androidx\.hilt)\.' "${main_dirs[@]}"
 
+# iOS Kotlin/Native safety: variadic NSLog("%@", kotlinString) can SIGTRAP in objc_opt_respondsToSelector.
+ios_main_dirs=()
+for dir in core/*/src/iosMain source/*/src/iosMain feature/*/src/iosMain ios-shell/src/iosMain; do
+  if [ -d "$dir" ]; then
+    ios_main_dirs+=("$dir")
+  fi
+done
+if [ "${#ios_main_dirs[@]}" -gt 0 ]; then
+  check_absent "NSLog(...) in Kotlin/Native -> use println(...)" '\bNSLog\s*\(' "${ios_main_dirs[@]}"
+fi
+
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi
