@@ -51,6 +51,7 @@ class TtsController(
     private var prefetchKey: ClipCacheKey? = null
     private var chapterPrefetchJob: Job? = null
     private var previewJob: Job? = null
+    private var voicesJob: Job? = null
     private var savePrefsJob: Job? = null
     private var wordTickerJob: Job? = null
     private var currentWords: List<TtsWordTiming> = emptyList()
@@ -70,6 +71,11 @@ class TtsController(
     /** Starts TTS playback for [request]. */
     override fun start(request: TtsStartRequest) {
         stopOtherPlayback()
+        voicesJob?.cancel()
+        voicesJob = null
+        previewJob?.cancel()
+        previewJob = null
+        engine.stopPreview()
         resetPlayback()
         chapterBlocks.clear()
         clipCache.clear()
@@ -112,8 +118,10 @@ class TtsController(
                     clipStale = false
                     retry()
                 } else {
+                    previewJob?.cancel()
+                    previewJob = null
                     engine.resume()
-                    publish(current.copy(status = TtsStatus.Playing))
+                    publish(current.copy(status = TtsStatus.Playing, previewingVoiceId = null))
                     startWordTicker()
                 }
             }
@@ -159,6 +167,12 @@ class TtsController(
 
     override fun retry() {
         val current = mutableState.value ?: return
+        previewJob?.cancel()
+        previewJob = null
+        engine.stopPreview()
+        if (current.previewingVoiceId != null) {
+            publish(current.copy(previewingVoiceId = null))
+        }
         resetPlayback()
         activeJob = scope.launch {
             if (current.providerId == null || current.voiceId == null) {
@@ -177,7 +191,8 @@ class TtsController(
         val current = mutableState.value ?: return
         if (current.voices.isNotEmpty() || current.voicesLoading) return
         publish(current.copy(voicesLoading = true, voicesError = false))
-        scope.launch {
+        voicesJob?.cancel()
+        voicesJob = scope.launch {
             when (val res = repository.voices()) {
                 is ApiResult.Success -> publish(
                     mutableState.value?.copy(voices = res.value, voicesLoading = false, voicesError = false),
@@ -244,6 +259,8 @@ class TtsController(
     }
 
     override fun stop() {
+        voicesJob?.cancel()
+        voicesJob = null
         previewJob?.cancel()
         previewJob = null
         engine.stopPreview()
@@ -303,6 +320,7 @@ class TtsController(
                 blockText = block.text,
                 status = TtsStatus.Loading,
                 activeWord = null,
+                previewingVoiceId = null,
             ),
         )
 

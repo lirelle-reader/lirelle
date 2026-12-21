@@ -107,6 +107,13 @@ class IosPlayerConnection internal constructor(
 
     override val connected: StateFlow<Boolean> = MutableStateFlow(true)
 
+    /**
+     * Synchronous hook invoked before audiobook or read-along playback starts or resumes, so
+     * mutually exclusive audio engines (such as EPUB TTS) can stop and release Now Playing commands
+     * before [IosPlaybackSession] binds its own.
+     */
+    internal var onBeforePlaybackStart: (() -> Unit)? = null
+
     private val session = IosPlaybackSession(
         sources = sources,
         stores = stores,
@@ -123,8 +130,14 @@ class IosPlayerConnection internal constructor(
 
     override fun send(command: PlayerCommand) {
         when (command) {
-            is PlayerCommand.LoadBook -> session.load(command)
-            is PlayerCommand.LoadNarration -> session.load(command)
+            is PlayerCommand.LoadBook -> {
+                onBeforePlaybackStart?.invoke()
+                session.load(command)
+            }
+            is PlayerCommand.LoadNarration -> {
+                onBeforePlaybackStart?.invoke()
+                session.load(command)
+            }
             is PlayerCommand.SeekBookTime -> scope.launch { session.seekBookTime(command.bookTimeMs) }
             PlayerCommand.Back -> session.skipOrJump(deltaMs = -session.settings.backSeconds * MillisPerSecond)
             PlayerCommand.Forward -> session.skipOrJump(deltaMs = session.settings.forwardSeconds * MillisPerSecond)
@@ -137,9 +150,16 @@ class IosPlayerConnection internal constructor(
         }
     }
 
-    override fun playPause() = session.setPlaying(!session.isPlayingDesired)
+    override fun playPause() {
+        val next = !session.isPlayingDesired
+        if (next) onBeforePlaybackStart?.invoke()
+        session.setPlaying(next)
+    }
 
-    override fun setPlaying(playing: Boolean) = session.setPlaying(playing)
+    override fun setPlaying(playing: Boolean) {
+        if (playing) onBeforePlaybackStart?.invoke()
+        session.setPlaying(playing)
+    }
 
     override fun seekTo(chapterIndex: Int, positionMs: Long) {
         val chapterStart = session.chapters.getOrNull(chapterIndex)?.startMs ?: 0L
@@ -165,6 +185,7 @@ class IosPlayerConnection internal constructor(
             PlayerCommand.CancelSleep -> session.updateSpeedOrSleep(cancel = true)
             PlayerCommand.ListenToNext -> {
                 val nextId = mutableSnapshot.value.extras.finished?.nextVolume?.bookId ?: return
+                onBeforePlaybackStart?.invoke()
                 session.load(PlayerCommand.LoadBook(nextId, fromStart = false, play = true))
             }
             else -> Unit

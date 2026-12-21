@@ -19,10 +19,6 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 @BindingContainer
 @ContributesTo(ProfileScope::class)
@@ -39,6 +35,7 @@ object PlayerIosControllerModule {
     @SingleIn(ProfileScope::class)
     fun ttsController(
         repository: TtsRepository,
+        playerConnection: IosPlayerConnection,
         playerController: PlayerController,
         @PlayerControllerScope scope: CoroutineScope,
     ): TtsController {
@@ -50,19 +47,15 @@ object PlayerIosControllerModule {
             serviceHost = serviceHost,
             scope = scope,
             stopOtherPlayback = {
-                if (playerController.state.value.bookId != null) {
+                if (playerConnection.snapshot.value.bookId != null) {
                     playerController.stopListening()
                 }
             },
         )
         serviceHost.attachControls(tts)
-        scope.launch {
-            tts.state.map { it != null }.distinctUntilChanged().collectLatest { active ->
-                if (active) {
-                    playerController.state.collect { audio ->
-                        if (audio.playing) tts.stop()
-                    }
-                }
+        playerConnection.onBeforePlaybackStart = {
+            if (tts.state.value != null) {
+                tts.stop()
             }
         }
         return tts

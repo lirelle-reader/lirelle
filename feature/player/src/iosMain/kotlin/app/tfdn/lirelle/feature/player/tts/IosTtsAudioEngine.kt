@@ -44,6 +44,7 @@ internal class IosTtsAudioEngine(
     private var completedCallback: (() -> Unit)? = null
     private var errorCallback: (() -> Unit)? = null
     private var externalPauseCallback: (() -> Unit)? = null
+    private var previewFinishCallback: (() -> Unit)? = null
     private var resumeMainAfterPreview = false
     private var sessionActive = false
     private var lastCurrentFilePath: String? = null
@@ -54,7 +55,7 @@ internal class IosTtsAudioEngine(
     }
 
     override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) {
-        resumeMainAfterPreview = false
+        stopPreview()
         val safeExt = sanitizeExtension(format)
         val filePath = "$tempDirPath/tts_current.$safeExt"
         if (!writeAudioFile(tempDirPath, filePath, audioBytes)) {
@@ -62,10 +63,7 @@ internal class IosTtsAudioEngine(
             return
         }
         lastCurrentFilePath = filePath
-        sessionActive = ensureTtsAudioSession(audioSession, sessionActive) {
-            pause()
-            externalPauseCallback?.invoke()
-        }
+        sessionActive = ensureTtsAudioSession(audioSession, sessionActive, onExternalPause)
         completedCallback = onCompleted
         errorCallback = onError
         mainFailureJob?.cancel()
@@ -127,15 +125,13 @@ internal class IosTtsAudioEngine(
             return
         }
         lastPreviewFilePath = filePath
-        sessionActive = ensureTtsAudioSession(audioSession, sessionActive) {
-            pause()
-            externalPauseCallback?.invoke()
-        }
+        sessionActive = ensureTtsAudioSession(audioSession, sessionActive, onExternalPause)
 
         var finished = false
         val finish = {
             if (!finished) {
                 finished = true
+                previewFinishCallback = null
                 previewFailureJob?.cancel()
                 previewFailureJob = null
                 previewPlayer?.close()
@@ -146,6 +142,7 @@ internal class IosTtsAudioEngine(
                 onDone()
             }
         }
+        previewFinishCallback = finish
         val preview = playerFactory()
         previewPlayer = preview
         val loaded = preview.load(
@@ -166,6 +163,7 @@ internal class IosTtsAudioEngine(
     }
 
     override fun stopPreview() {
+        previewFinishCallback = null
         previewFailureJob?.cancel()
         previewFailureJob = null
         previewPlayer?.close()
@@ -179,11 +177,18 @@ internal class IosTtsAudioEngine(
     }
 
     override fun resume() {
-        sessionActive = ensureTtsAudioSession(audioSession, sessionActive) {
-            pause()
-            externalPauseCallback?.invoke()
-        }
+        stopPreview()
+        sessionActive = ensureTtsAudioSession(audioSession, sessionActive, onExternalPause)
         mainPlayer?.play()
+    }
+
+    private val onExternalPause: () -> Unit = {
+        resumeMainAfterPreview = false
+        val previewFinish = previewFinishCallback
+        previewFinishCallback = null
+        previewFinish?.invoke()
+        mainPlayer?.pause()
+        externalPauseCallback?.invoke()
     }
 
     override fun stop() {
@@ -263,9 +268,6 @@ internal class IosTtsServiceHost(
                         if (c.state.value?.status == TtsStatus.Playing) c.playPause()
                     },
                     onTogglePlayPause = { controls?.playPause() },
-                    onSkipBackward = { controls?.previousBlock() },
-                    onSkipForward = { controls?.nextBlock() },
-                    onSeekToMs = { },
                     onNextChapter = { controls?.nextBlock() },
                     onPreviousChapter = { controls?.previousBlock() },
                 ),

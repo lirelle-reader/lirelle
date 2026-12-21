@@ -69,9 +69,9 @@ data class RemoteCommandHandlers(
     val onPlay: () -> Unit,
     val onPause: () -> Unit,
     val onTogglePlayPause: () -> Unit,
-    val onSkipBackward: (seconds: Double) -> Unit,
-    val onSkipForward: (seconds: Double) -> Unit,
-    val onSeekToMs: (positionMs: Long) -> Unit,
+    val onSkipBackward: ((seconds: Double) -> Unit)? = null,
+    val onSkipForward: ((seconds: Double) -> Unit)? = null,
+    val onSeekToMs: ((positionMs: Long) -> Unit)? = null,
     val onNextChapter: (() -> Unit)? = null,
     val onPreviousChapter: (() -> Unit)? = null,
 )
@@ -120,23 +120,39 @@ class IosNowPlaying(
             handlers.onTogglePlayPause()
             MPRemoteCommandHandlerStatusSuccess
         }
-        commandCenter.skipBackwardCommand.preferredIntervals = listOf(NSNumber(int = handlers.skipBackwardSeconds))
-        register(commandCenter.skipBackwardCommand) { event ->
-            val interval = (event as? MPSkipIntervalCommandEvent)?.interval ?: handlers.skipBackwardSeconds.toDouble()
-            handlers.onSkipBackward(interval)
-            MPRemoteCommandHandlerStatusSuccess
+        val skipBackward = handlers.onSkipBackward
+        commandCenter.skipBackwardCommand.enabled = skipBackward != null
+        if (skipBackward != null) {
+            commandCenter.skipBackwardCommand.preferredIntervals =
+                listOf(NSNumber(int = handlers.skipBackwardSeconds))
+            register(commandCenter.skipBackwardCommand) { event ->
+                val interval = (event as? MPSkipIntervalCommandEvent)?.interval
+                    ?: handlers.skipBackwardSeconds.toDouble()
+                skipBackward(interval)
+                MPRemoteCommandHandlerStatusSuccess
+            }
         }
-        commandCenter.skipForwardCommand.preferredIntervals = listOf(NSNumber(int = handlers.skipForwardSeconds))
-        register(commandCenter.skipForwardCommand) { event ->
-            val interval = (event as? MPSkipIntervalCommandEvent)?.interval ?: handlers.skipForwardSeconds.toDouble()
-            handlers.onSkipForward(interval)
-            MPRemoteCommandHandlerStatusSuccess
+        val skipForward = handlers.onSkipForward
+        commandCenter.skipForwardCommand.enabled = skipForward != null
+        if (skipForward != null) {
+            commandCenter.skipForwardCommand.preferredIntervals =
+                listOf(NSNumber(int = handlers.skipForwardSeconds))
+            register(commandCenter.skipForwardCommand) { event ->
+                val interval = (event as? MPSkipIntervalCommandEvent)?.interval
+                    ?: handlers.skipForwardSeconds.toDouble()
+                skipForward(interval)
+                MPRemoteCommandHandlerStatusSuccess
+            }
         }
-        register(commandCenter.changePlaybackPositionCommand) { event ->
-            val positionEvent = event as? MPChangePlaybackPositionCommandEvent
-                ?: return@register MPRemoteCommandHandlerStatusCommandFailed
-            handlers.onSeekToMs((positionEvent.positionTime * MillisPerSecond).toLong().coerceAtLeast(0L))
-            MPRemoteCommandHandlerStatusSuccess
+        val seekToMs = handlers.onSeekToMs
+        commandCenter.changePlaybackPositionCommand.enabled = seekToMs != null
+        if (seekToMs != null) {
+            register(commandCenter.changePlaybackPositionCommand) { event ->
+                val positionEvent = event as? MPChangePlaybackPositionCommandEvent
+                    ?: return@register MPRemoteCommandHandlerStatusCommandFailed
+                seekToMs((positionEvent.positionTime * MillisPerSecond).toLong().coerceAtLeast(0L))
+                MPRemoteCommandHandlerStatusSuccess
+            }
         }
         bindOptionalTrackCommand(commandCenter.nextTrackCommand, handlers.onNextChapter)
         bindOptionalTrackCommand(commandCenter.previousTrackCommand, handlers.onPreviousChapter)
