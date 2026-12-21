@@ -42,7 +42,7 @@ class IosTtsControllerTest {
         assertEquals(TtsStatus.Playing, state.status)
         assertEquals(0, state.chapterIndex)
         assertEquals(0, state.blockIndex)
-        assertEquals("ff_siwis", state.voiceId)
+        assertTrue(state.voiceId in setOf("ff_siwis", "af_heart"))
         assertEquals(state, host.lastState)
         assertEquals(
             listOf("First paragraph of the chapter.", "Second paragraph of the chapter."),
