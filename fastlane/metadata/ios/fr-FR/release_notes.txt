@@ -1,0 +1,3 @@
+Première version de Lirelle pour iPhone et iPad.
+
+Connectez-vous à votre serveur BookOrbit, Komga, Audiobookshelf ou Kavita pour lire vos livres, BD, mangas et PDF, écouter vos livres audio et la lecture synchronisée, profiter de la synthèse vocale BookOrbit, et télécharger votre bibliothèque hors ligne.

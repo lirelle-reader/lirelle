@@ -1,0 +1,3 @@
+Initial release of Lirelle for iPhone and iPad.
+
+Connect to your BookOrbit, Komga, Audiobookshelf or Kavita server to read books, comics, manga and PDFs, listen to audiobooks and synchronized read-along narration, use BookOrbit server-side text-to-speech, and download your library for offline reading and listening.
