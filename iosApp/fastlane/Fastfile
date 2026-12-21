@@ -207,9 +207,17 @@ platform :ios do
     host = ENV["DEMO_SERVER_HOST"].to_s.strip
     user = ENV["DEMO_SERVER_USER"].to_s.strip
     pass = ENV["DEMO_SERVER_PASSWORD"].to_s.strip
-    return {} if host.empty? || user.empty? || pass.empty?
+    first = ENV["APP_REVIEW_FIRST_NAME"].to_s.strip
+    last = ENV["APP_REVIEW_LAST_NAME"].to_s.strip
+    email = ENV["APP_REVIEW_EMAIL"].to_s.strip
+    phone = ENV["APP_REVIEW_PHONE"].to_s.strip
+    return {} if [host, user, pass, first, last, email, phone].any?(&:empty?)
 
     {
+      contact_first_name: first,
+      contact_last_name: last,
+      contact_email: email,
+      contact_phone: phone,
       demo_account_required: true,
       demo_account_name: user,
       demo_account_password: pass,
@@ -221,9 +229,17 @@ platform :ios do
     host = ENV["DEMO_SERVER_HOST"].to_s.strip
     user = ENV["DEMO_SERVER_USER"].to_s.strip
     pass = ENV["DEMO_SERVER_PASSWORD"].to_s.strip
-    return {} if host.empty? || user.empty? || pass.empty?
+    first = ENV["APP_REVIEW_FIRST_NAME"].to_s.strip
+    last = ENV["APP_REVIEW_LAST_NAME"].to_s.strip
+    email = ENV["APP_REVIEW_EMAIL"].to_s.strip
+    phone = ENV["APP_REVIEW_PHONE"].to_s.strip
+    return {} if [host, user, pass, first, last, email, phone].any?(&:empty?)
 
     {
+      first_name: first,
+      last_name: last,
+      email_address: email,
+      phone_number: phone,
       demo_account_required: true,
       demo_user: user,
       demo_password: pass,
