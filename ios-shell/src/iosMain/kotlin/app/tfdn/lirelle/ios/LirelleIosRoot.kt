@@ -144,7 +144,8 @@ internal sealed interface IosDetailRoute {
     data class SearchSeries(val text: String) : IosDetailRoute
     data class SearchAuthors(val text: String) : IosDetailRoute
     data class Book(val bookId: BookId) : IosDetailRoute
-    data class Reader(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
+    data class Reader(val bookId: BookId, val fromStart: Boolean = false, val narrate: Boolean = false) :
+        IosDetailRoute
     data class Comics(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
     data class Player(val bookId: BookId? = null, val fromStart: Boolean = false) : IosDetailRoute
     data object PlayerSettings : IosDetailRoute
@@ -327,7 +328,6 @@ private fun SignedInFlow(
     var selectedTab by remember { mutableStateOf(IosTab.Home) }
     val tabStateHolder = rememberSaveableStateHolder()
     val detailStack = remember { mutableStateListOf<IosDetailRoute>() }
-    var readerComingSoonOpen by remember { mutableStateOf(false) }
     var signInPurpose by remember { mutableStateOf<SignInPurpose?>(null) }
 
     val onAddProfile: () -> Unit = { signInPurpose = SignInPurpose.Add }
@@ -336,6 +336,9 @@ private fun SignedInFlow(
     val onOpenBook: (BookId) -> Unit = { bookId -> detailStack.add(IosDetailRoute.Book(bookId)) }
     val onOpenReader: (BookId, Boolean) -> Unit = { bookId, fromStart ->
         detailStack.add(IosDetailRoute.Reader(bookId, fromStart))
+    }
+    val onNarrate: (BookId) -> Unit = { bookId ->
+        detailStack.add(IosDetailRoute.Reader(bookId, fromStart = false, narrate = true))
     }
     val onOpenComics: (BookId, Boolean) -> Unit = { bookId, fromStart ->
         detailStack.add(IosDetailRoute.Comics(bookId, fromStart))
@@ -393,6 +396,7 @@ private fun SignedInFlow(
                         onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
                         onOpenDownloads = onOpenDownloads,
                         onOpenReader = onOpenReader,
+                        onNarrate = onNarrate,
                         onOpenComics = onOpenComics,
                         onReplaceComics = onReplaceComics,
                         onListen = onListen,
@@ -403,7 +407,6 @@ private fun SignedInFlow(
                         onOpenAchievements = { detailStack.add(IosDetailRoute.HistoryArea.Achievements) },
                         onAddProfile = onAddProfile,
                         onSignInAgain = onSignInAgain,
-                        onComingSoon = { readerComingSoonOpen = true },
                     )
                 } else {
                     tabStateHolder.SaveableStateProvider(selectedTab) {
@@ -412,6 +415,7 @@ private fun SignedInFlow(
                             profileId = profileId,
                             onOpenBook = onOpenBook,
                             onRead = { bookId -> onOpenReader(bookId, false) },
+                            onNarrate = onNarrate,
                             onReadComic = { bookId -> onOpenComics(bookId, false) },
                             onListen = { bookId -> onListen(bookId, false) },
                             onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
@@ -508,10 +512,6 @@ private fun SignedInFlow(
                 }
             }
         }
-
-        if (readerComingSoonOpen) {
-            ReaderComingSoonSheet(onDismiss = { readerComingSoonOpen = false })
-        }
     }
 }
 
@@ -521,6 +521,7 @@ private fun TabContentHost(
     profileId: String,
     onOpenBook: (BookId) -> Unit,
     onRead: (BookId) -> Unit,
+    onNarrate: (BookId) -> Unit,
     onReadComic: (BookId) -> Unit,
     onListen: (BookId) -> Unit,
     onSeeAll: (HomeRowKind) -> Unit,
@@ -557,7 +558,7 @@ private fun TabContentHost(
             onOpenBook = onOpenBook,
             onRead = onRead,
             onListen = onListen,
-            onNarrate = onOpenBook,
+            onNarrate = onNarrate,
             onReadComic = onReadComic,
             onSeeAll = onSeeAll,
             onSignInAgain = { onSignInAgain(profileId) },
@@ -608,6 +609,7 @@ private fun DetailScreenHost(
     onOpenSeries: (SeriesId) -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenReader: (BookId, Boolean) -> Unit,
+    onNarrate: (BookId) -> Unit,
     onOpenComics: (BookId, Boolean) -> Unit,
     onReplaceComics: (BookId) -> Unit,
     onListen: (BookId, Boolean) -> Unit,
@@ -616,7 +618,6 @@ private fun DetailScreenHost(
     onOpenAchievements: () -> Unit,
     onAddProfile: () -> Unit,
     onSignInAgain: (String) -> Unit,
-    onComingSoon: () -> Unit,
 ) {
     when (route) {
         is IosDetailRoute.HomeRow -> HomeRowScreen(
@@ -665,7 +666,7 @@ private fun DetailScreenHost(
             onOpenSeries = onOpenSeries,
             onRead = { bookId, fromStart -> onOpenReader(bookId, fromStart) },
             onListen = { bookId, fromStart -> onListen(bookId, fromStart) },
-            onNarrate = { _ -> onComingSoon() },
+            onNarrate = onNarrate,
             onOpenDownloads = onOpenDownloads,
             onReadComic = { bookId, fromStart -> onOpenComics(bookId, fromStart) },
         )

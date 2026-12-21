@@ -1,17 +1,21 @@
 package app.tfdn.lirelle.feature.player.controller
 
+import app.tfdn.lirelle.core.audio.narration.trackOf
 import app.tfdn.lirelle.core.audio.position.LocalPlayback
 import app.tfdn.lirelle.core.audio.position.WrittenPlace
 import app.tfdn.lirelle.core.audio.timeline.BookTimeline
 import app.tfdn.lirelle.core.audio.timeline.chaptersAreParts
 import app.tfdn.lirelle.core.audio.timeline.displayChapterTitles
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.AudioAsset
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.PlaybackState
+import app.tfdn.lirelle.feature.player.service.BookSource
 import app.tfdn.lirelle.feature.player.service.SessionBook
+import app.tfdn.lirelle.feature.player.service.narrationFileId
 import kotlin.time.Instant
 import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
@@ -44,13 +48,16 @@ internal class IosAudioPlaylist(
     val detail: BookDetail?,
     val coverUrl: String?,
     val artworkUrl: String?,
+    val source: BookSource = BookSource.Audiobook,
     partLabel: (Int) -> String = ::defaultPartLabel,
 ) {
+    val narration: BookSource.Narration? get() = source as? BookSource.Narration
+    val narrationFileId: FileId? get() = source.narrationFileId
     val timeline: BookTimeline = BookTimeline(manifest)
     val assets: List<AudioAsset> = manifest.assets.sortedBy { it.sequence }
-    val seriesId: SeriesId? = detail?.series?.id
-    val inParts: Boolean = chaptersAreParts(manifest)
-    val chapters: List<SessionChapter> = buildSessionChapters(manifest, timeline, partLabel)
+    val seriesId: SeriesId? = if (source is BookSource.Narration) null else detail?.series?.id
+    val inParts: Boolean = source !is BookSource.Narration && chaptersAreParts(manifest)
+    val chapters: List<SessionChapter> = buildSessionChapters(manifest, timeline, source, partLabel)
 
     val sessionBook: SessionBook = SessionBook(
         id = bookId,
@@ -122,6 +129,18 @@ internal class IosAudioPlaylist(
     }
 }
 
+internal fun IosAudioPlaylist.assetUrl(sources: IosPlayerSources, assetId: String): String? = when (source) {
+    BookSource.Audiobook -> sources.audio.assetUrl(bookId, assetId)
+    is BookSource.Narration -> source.map.trackOf(assetId)?.let {
+        sources.readAlong.trackUrl(bookId, source.fileId, it.href)
+    }
+}
+
+internal fun IosAudioPlaylist.clipRange(assetId: String): Pair<Long, Long>? = when (source) {
+    BookSource.Audiobook -> null
+    is BookSource.Narration -> source.map.trackOf(assetId)?.let { it.clipStartMs to it.clipEndMs }
+}
+
 private fun keepsOwnPosition(kept: LocalPlayback, server: PlaybackState, input: StartResolutionInput): Boolean {
     if (input.standing) return true
     val chosen = server.version == input.knownVersion && !input.waiting && !isOwnServerState(server, input)
@@ -137,6 +156,7 @@ private fun isOwnServerState(server: PlaybackState, input: StartResolutionInput)
 private fun buildSessionChapters(
     manifest: AudioManifest,
     timeline: BookTimeline,
+    source: BookSource,
     partLabel: (Int) -> String,
 ): List<SessionChapter> {
     val sorted = manifest.chapters.sortedBy { it.startMs }
@@ -149,12 +169,14 @@ private fun buildSessionChapters(
             ),
         )
     }
-    val titles = displayChapterTitles(manifest, partLabel)
+    val narrated = source is BookSource.Narration
+    val titles = if (narrated) sorted.map { it.title } else displayChapterTitles(manifest, partLabel)
     return sorted.mapIndexed { index, chapter ->
         SessionChapter(
             title = titles[index],
             startMs = chapter.startMs,
             endMs = chapter.endMs.coerceAtLeast(chapter.startMs),
+            sectionIndex = if (narrated) chapter.id?.toIntOrNull() else null,
             chapterId = chapter.id,
         )
     }

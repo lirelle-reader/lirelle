@@ -1,5 +1,8 @@
 package app.tfdn.lirelle.feature.player.controller
 
+import app.tfdn.lirelle.core.audio.narration.NarrationCursor
+import app.tfdn.lirelle.core.audio.narration.NarrationPositionWriter
+import app.tfdn.lirelle.core.audio.narration.ReadAlongMapStore
 import app.tfdn.lirelle.core.audio.position.ListeningConflicts
 import app.tfdn.lirelle.core.audio.position.PlaybackOutbox
 import app.tfdn.lirelle.core.audio.position.PlaybackStore
@@ -9,10 +12,13 @@ import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MonotonicClock
+import app.tfdn.lirelle.core.library.ReadAlongRepository
+import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.offline.BookHolds
 import app.tfdn.lirelle.core.library.offline.DownloadedFiles
 import app.tfdn.lirelle.core.network.IosSessionAuthorizer
 import app.tfdn.lirelle.core.network.UserAgent
+import app.tfdn.lirelle.core.reader.sync.NarrationStore
 import app.tfdn.lirelle.core.session.profile.ProfileLife
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.nextSpeedShortcut
@@ -37,6 +43,8 @@ private const val MillisPerSecond = 1_000L
 class IosPlayerSources @Inject constructor(
     val library: LibraryRepository,
     val audio: AudioRepository,
+    val readAlong: ReadAlongRepository,
+    val reader: ReaderRepository,
     val kept: KeptBookData,
     val downloaded: DownloadedFiles,
     val holds: BookHolds,
@@ -44,12 +52,21 @@ class IosPlayerSources @Inject constructor(
     val authorizer: IosSessionAuthorizer,
 )
 
-/** Position persistence, settings, and clock dependencies for [IosPlayerConnection]. */
+/** Read-Along narration map, position, and cursor dependencies for [IosPlayerConnection]. */
+class IosNarrationStores @Inject constructor(
+    val maps: ReadAlongMapStore,
+    val narrations: NarrationStore,
+    val positionWriter: NarrationPositionWriter,
+    val cursor: NarrationCursor,
+)
+
+/** Position persistence, narration sync, settings, and clock dependencies for [IosPlayerConnection]. */
 class IosPlayerStores @Inject constructor(
     val playbackStore: PlaybackStore,
     val playbackOutbox: PlaybackOutbox,
     val conflicts: ListeningConflicts,
     val positionWriter: PositionWriter,
+    val narration: IosNarrationStores,
     val settings: PlayerSettingsStore,
     val clock: Clock,
     val monotonicClock: MonotonicClock,
@@ -106,12 +123,15 @@ class IosPlayerConnection internal constructor(
 
     override fun send(command: PlayerCommand) {
         when (command) {
-            is PlayerCommand.LoadBook -> session.loadBook(command.bookId, command.fromStart, command.play)
+            is PlayerCommand.LoadBook -> session.load(command)
+            is PlayerCommand.LoadNarration -> session.load(command)
             is PlayerCommand.SeekBookTime -> scope.launch { session.seekBookTime(command.bookTimeMs) }
             PlayerCommand.Back -> session.skipOrJump(deltaMs = -session.settings.backSeconds * MillisPerSecond)
             PlayerCommand.Forward -> session.skipOrJump(deltaMs = session.settings.forwardSeconds * MillisPerSecond)
             PlayerCommand.PreviousChapter -> session.skipOrJump(nextChapter = false)
             PlayerCommand.NextChapter -> session.skipOrJump(nextChapter = true)
+            PlayerCommand.PreviousSentence -> session.skipOrJump(nextSentence = false)
+            PlayerCommand.NextSentence -> session.skipOrJump(nextSentence = true)
             PlayerCommand.CloseBook -> clear()
             else -> handleSecondaryCommand(command)
         }
@@ -145,7 +165,7 @@ class IosPlayerConnection internal constructor(
             PlayerCommand.CancelSleep -> session.updateSpeedOrSleep(cancel = true)
             PlayerCommand.ListenToNext -> {
                 val nextId = mutableSnapshot.value.extras.finished?.nextVolume?.bookId ?: return
-                session.loadBook(nextId, fromStart = false, play = true)
+                session.load(PlayerCommand.LoadBook(nextId, fromStart = false, play = true))
             }
             else -> Unit
         }

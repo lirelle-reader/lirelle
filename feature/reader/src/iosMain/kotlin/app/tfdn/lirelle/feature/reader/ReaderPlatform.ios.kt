@@ -250,3 +250,7 @@ internal actual fun rememberSliderState(
 
 @Composable
 internal actual fun readerPageInsets(): WindowInsets = WindowInsets.safeDrawing
+
+internal actual fun logReaderDebug(tag: String, message: String) {
+    println("[$tag] $message")
+}

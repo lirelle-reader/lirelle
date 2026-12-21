@@ -18,15 +18,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.audio.narration.SkippedNotice
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
-import app.tfdn.lirelle.feature.player.R
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_skipped
+import app.tfdn.lirelle.feature.player.resources.narration_skipped_read
+import app.tfdn.lirelle.feature.player.resources.narration_skipped_titled
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /** How long a notice stays, unless the accessibility settings ask for longer. */
 private const val NoticeShownMs = 8_000L
@@ -62,8 +65,8 @@ fun NarrationNotice(
         delay(shown)
         timeout()
     }
-    val text = notice.title?.let { stringResource(R.string.narration_skipped_titled, it) }
-        ?: stringResource(R.string.narration_skipped)
+    val text = notice.title?.let { stringResource(Res.string.narration_skipped_titled, it) }
+        ?: stringResource(Res.string.narration_skipped)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -92,7 +95,7 @@ fun NarrationNotice(
                 modifier = Modifier.heightIn(min = TouchTarget),
                 colors = ButtonDefaults.textButtonColors(contentColor = colors.background),
             ) {
-                SingleLineLabel(stringResource(R.string.narration_skipped_read))
+                SingleLineLabel(stringResource(Res.string.narration_skipped_read))
             }
         }
     }

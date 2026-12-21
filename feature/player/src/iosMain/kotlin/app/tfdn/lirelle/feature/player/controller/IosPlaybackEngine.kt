@@ -41,22 +41,34 @@ internal data class IosStreamRequest(
     val headers: Map<String, String>,
     val isLocal: Boolean,
     val format: String? = null,
+    val clipStartMs: Long = 0L,
+    val clipEndMs: Long? = null,
 )
 
 /**
  * Resolves [rawUrl] to a local downloaded file (when present on disk, with empty headers for offline playback)
  * or an authenticated HTTP stream (attaching `User-Agent`, same-origin auth header, and URL query rewrites).
  */
+@Suppress("LongParameterList")
 internal suspend fun resolveStreamRequest(
     rawUrl: String,
     downloaded: DownloadedFiles,
     userAgent: UserAgent,
     authorizer: IosSessionAuthorizer,
     format: String? = null,
+    clipStartMs: Long = 0L,
+    clipEndMs: Long? = null,
 ): IosStreamRequest {
     val localPath = downloaded.audio(rawUrl)
     if (localPath != null) {
-        return IosStreamRequest(url = localPath.toString(), headers = emptyMap(), isLocal = true, format = format)
+        return IosStreamRequest(
+            url = localPath.toString(),
+            headers = emptyMap(),
+            isLocal = true,
+            format = format,
+            clipStartMs = clipStartMs,
+            clipEndMs = clipEndMs,
+        )
     }
     val parsedUrl = parseUrl(rawUrl)
     val serverOrigin = parseUrl(authorizer.serverUrl)
@@ -70,7 +82,14 @@ internal suspend fun resolveStreamRequest(
     } else {
         rawUrl
     }
-    return IosStreamRequest(url = finalUrl, headers = headers, isLocal = false, format = format)
+    return IosStreamRequest(
+        url = finalUrl,
+        headers = headers,
+        isLocal = false,
+        format = format,
+        clipStartMs = clipStartMs,
+        clipEndMs = clipEndMs,
+    )
 }
 
 private fun isSameOrigin(request: Url, server: Url): Boolean =
@@ -97,6 +116,8 @@ internal interface IosPlaybackEngine {
     fun pause()
 
     fun seekTo(positionMs: Long)
+
+    fun currentPositionMs(): Long = state.value.positionMs
 
     fun setRate(rate: Float)
 
@@ -139,6 +160,8 @@ internal class DefaultIosPlaybackEngine(
         startPositionMs = startPositionMs,
         autoPlay = autoPlay,
         fileExtensionHint = request.format,
+        clipStartMs = request.clipStartMs,
+        clipEndMs = request.clipEndMs,
         onItemEnded = onItemEnded,
     )
 
@@ -150,6 +173,8 @@ internal class DefaultIosPlaybackEngine(
     override fun pause() = player.pause()
 
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+
+    override fun currentPositionMs(): Long = player.currentPositionMs()
 
     override fun setRate(rate: Float) = player.setRate(rate)
 

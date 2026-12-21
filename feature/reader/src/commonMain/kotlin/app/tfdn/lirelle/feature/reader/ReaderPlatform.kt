@@ -61,3 +61,5 @@ internal expect fun rememberSliderState(
 
 @Composable
 internal expect fun readerPageInsets(): WindowInsets
+
+internal expect fun logReaderDebug(tag: String, message: String)

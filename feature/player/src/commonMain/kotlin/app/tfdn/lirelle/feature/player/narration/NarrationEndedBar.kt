@@ -20,11 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
-import app.tfdn.lirelle.feature.player.R
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_finish_book
+import app.tfdn.lirelle.feature.player.resources.narration_finished
+import app.tfdn.lirelle.feature.player.resources.narration_finished_rest
+import org.jetbrains.compose.resources.stringResource
 
 private val EndedRowMinHeight = 60.dp
 
@@ -59,7 +62,7 @@ fun NarrationEndedBar(colors: NarrationColors, onFinishBook: () -> Unit, modifie
                 ) {
                     EndedTexts(colors, Modifier.weight(1f).widthIn(min = EndedTextsMinWidth))
                     Button(onClick = onFinishBook, modifier = Modifier.heightIn(min = TouchTarget)) {
-                        SingleLineLabel(stringResource(R.string.narration_finish_book))
+                        SingleLineLabel(stringResource(Res.string.narration_finish_book))
                     }
                 }
             }
@@ -73,13 +76,13 @@ private fun EndedTexts(colors: NarrationColors, modifier: Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.GraphicEq, contentDescription = null, Modifier.size(WaveSize), tint = colors.muted)
             Text(
-                text = stringResource(R.string.narration_finished),
+                text = stringResource(Res.string.narration_finished),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.foreground,
             )
         }
         Text(
-            text = stringResource(R.string.narration_finished_rest),
+            text = stringResource(Res.string.narration_finished_rest),
             style = MaterialTheme.typography.bodySmall,
             color = colors.muted,
             maxLines = 1,

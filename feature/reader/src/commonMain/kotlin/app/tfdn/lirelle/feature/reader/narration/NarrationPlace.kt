@@ -7,26 +7,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.res.stringResource as androidStringResource
 import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.feature.player.narration.NarrationActions
 import app.tfdn.lirelle.feature.player.narration.NarrationColors
+import app.tfdn.lirelle.feature.player.resources.Res as PlayerRes
+import app.tfdn.lirelle.feature.player.resources.player_stopped
+import app.tfdn.lirelle.feature.player.resources.player_stopped_undo
 import app.tfdn.lirelle.feature.reader.ReaderPhase
 import app.tfdn.lirelle.feature.reader.ReaderUiState
 import kotlinx.coroutines.launch
-import app.tfdn.lirelle.feature.player.R as PlayerR
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Where the narration of the book is shown: its bar among the reader's controls, its panel opened by
  * [onOpenPanel], its messages in [snackbars]. Nothing without [controls].
  */
 @Stable
-internal actual class NarrationPlace(
+internal class NarrationPlace(
     val controls: NarrationActions?,
     val colors: NarrationColors,
     val wide: Boolean,
-    actual val onOpenPanel: () -> Unit,
+    val onOpenPanel: () -> Unit,
     val snackbars: SnackbarHostState,
 )
 
@@ -36,7 +38,7 @@ internal actual class NarrationPlace(
  * once, and must only set state.
  */
 @Composable
-internal actual fun rememberNarrationPlace(
+internal fun rememberNarrationPlace(
     controls: PlayerNarrationActions?,
     state: ReaderUiState,
     onOpenPanel: () -> Unit,
@@ -50,7 +52,7 @@ internal actual fun rememberNarrationPlace(
 }
 
 /** Whether the narration's bar is among the controls: the book has a narration loaded, and [place] shows it. */
-internal actual fun ReaderUiState.narrationDocked(place: NarrationPlace): Boolean =
+internal fun ReaderUiState.narrationDocked(place: NarrationPlace): Boolean =
     place.controls != null && narration.active?.loaded == true
 
 /**
@@ -58,10 +60,10 @@ internal actual fun ReaderUiState.narrationDocked(place: NarrationPlace): Boolea
  * that asks it goes with the narration it stops, and with the controls, while the message waits for its answer.
  */
 @Composable
-internal actual fun rememberNarrationStop(actions: ReaderNarrationActions, place: NarrationPlace): () -> Unit {
+internal fun rememberNarrationStop(actions: ReaderNarrationActions, place: NarrationPlace): () -> Unit {
     val scope = rememberCoroutineScope()
-    val stopped = androidStringResource(PlayerR.string.player_stopped)
-    val undo = androidStringResource(PlayerR.string.player_stopped_undo)
+    val stopped = stringResource(PlayerRes.string.player_stopped)
+    val undo = stringResource(PlayerRes.string.player_stopped_undo)
     return remember(actions, place, stopped, undo) {
         {
             actions.stopNarration()
@@ -75,7 +77,7 @@ internal actual fun rememberNarrationStop(actions: ReaderNarrationActions, place
 
 /** [NarrationDock] among the reader's controls, under their bottom bar. Nothing without a narration loaded. */
 @Composable
-internal actual fun ControlsNarrationDock(
+internal fun ControlsNarrationDock(
     state: ReaderUiState,
     actions: ReaderNarrationActions,
     place: NarrationPlace,

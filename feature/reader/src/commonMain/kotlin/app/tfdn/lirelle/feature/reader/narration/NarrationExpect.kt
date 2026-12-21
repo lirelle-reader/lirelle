@@ -1,19 +1,12 @@
 package app.tfdn.lirelle.feature.reader.narration
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import app.tfdn.lirelle.core.audio.narration.SkippedNotice
-import app.tfdn.lirelle.feature.reader.EndOfBook
-import app.tfdn.lirelle.feature.reader.ReaderCore
-import app.tfdn.lirelle.feature.reader.ReaderUiState
-import app.tfdn.lirelle.feature.reader.bridge.PageMessage
+import app.tfdn.lirelle.feature.player.controller.NarrationUi
+import app.tfdn.lirelle.feature.player.narration.NarrationActions
 
-expect class PlayerNarrationUi
+typealias PlayerNarrationUi = NarrationUi
 
-expect interface PlayerNarrationActions
-
-expect val PlayerNarrationUi.loaded: Boolean
+typealias PlayerNarrationActions = NarrationActions
 
 /** Whether the page goes along with the sentence heard. */
 enum class Following {
@@ -64,70 +57,3 @@ interface ReaderNarrationActions : ReaderNarrationStop {
     fun dismissNotice(notice: SkippedNotice)
     fun retryNarration()
 }
-
-expect class NarrationServices
-
-internal expect class NarrationPart(
-    core: ReaderCore,
-    services: NarrationServices,
-    endOfBook: EndOfBook,
-    endSelection: () -> Unit,
-    narrate: Boolean,
-) : ReaderNarrationActions, ReaderNarrationStop {
-    val panelActions: PlayerNarrationActions
-    fun start()
-    fun onMessage(message: PageMessage.Narrating)
-    fun onOpened()
-    fun onRelocated(moved: Boolean)
-    fun onNavigated()
-    fun follow()
-    fun forgetStarts()
-}
-
-internal expect class NarrationPlace {
-    val onOpenPanel: () -> Unit
-}
-
-@Composable
-internal expect fun rememberNarrationPlace(
-    controls: PlayerNarrationActions?,
-    state: ReaderUiState,
-    onOpenPanel: () -> Unit,
-): NarrationPlace
-
-@Composable
-internal expect fun rememberNarrationStop(actions: ReaderNarrationActions, place: NarrationPlace): () -> Unit
-
-internal expect fun ReaderUiState.narrationDocked(place: NarrationPlace): Boolean
-
-@Composable
-internal expect fun ControlsNarrationDock(
-    state: ReaderUiState,
-    actions: ReaderNarrationActions,
-    place: NarrationPlace,
-    onStop: () -> Unit,
-)
-
-@Composable
-internal expect fun NarrationWaysBack(
-    state: ReaderUiState,
-    actions: ReaderNarrationActions,
-    place: NarrationPlace,
-    headerCentre: Int,
-)
-
-@Composable
-internal expect fun WaveButton(active: Boolean, accent: Color, onStart: () -> Unit, onOpenPanel: () -> Unit)
-
-@Composable
-internal expect fun ReadFromHereRow(accent: Color, onClick: () -> Unit, modifier: Modifier = Modifier)
-
-@Composable
-internal expect fun ReaderNarrationOverlays(
-    state: ReaderUiState,
-    actions: ReaderNarrationActions,
-    place: NarrationPlace,
-    heights: Pair<Int, Int>,
-    panelOpen: Boolean,
-    onClosePanel: () -> Unit,
-)

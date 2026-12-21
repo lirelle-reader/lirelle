@@ -13,17 +13,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -55,11 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.res.stringResource as androidStringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -73,9 +71,12 @@ import app.tfdn.lirelle.feature.player.narration.NarrationEndedBar
 import app.tfdn.lirelle.feature.player.narration.NarrationNotice
 import app.tfdn.lirelle.feature.player.narration.NarrationPanel
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
+import app.tfdn.lirelle.feature.player.resources.Res as PlayerRes
+import app.tfdn.lirelle.feature.player.resources.player_load_failed
+import app.tfdn.lirelle.feature.player.resources.player_offline
+import app.tfdn.lirelle.feature.player.resources.player_unreachable
 import app.tfdn.lirelle.feature.reader.ReaderUiState
 import app.tfdn.lirelle.feature.reader.searchBarOnPage
-import app.tfdn.lirelle.feature.player.R as PlayerR
 
 internal const val NarrationDockTag = "reader-narration-dock"
 internal const val WaveButtonTag = "reader-wave-button"
@@ -105,7 +106,6 @@ private const val RoomyWidth = 400
  * While the narration does not play (paused, or ended), its bar is swiped away sideways to stop listening
  * ([onStop]); while it plays it stays, being where the pages are turned by a swipe.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NarrationDock(
     narration: ReaderNarrationUi,
@@ -119,7 +119,7 @@ internal fun NarrationDock(
 ) {
     // A narration that could not be loaded has nothing to show in a bar: its failure is told over the page.
     val active = narration.active?.takeIf { it.loaded } ?: return
-    val navigation = WindowInsets.navigationBarsIgnoringVisibility
+    val navigation = WindowInsets.safeDrawing
         .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
     Column(
         modifier = modifier
@@ -202,11 +202,13 @@ internal fun NarrationOverlays(
                     onTimeout = { actions.dismissNotice(notice) },
                 )
             }
-            SnackbarHost(snackbars) { data ->
-                // On a narrow window or at a large text size, "Try again" goes under the message rather than
-                // squeeze it.
-                val roomy = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale >= RoomyWidth
-                Snackbar(data, actionOnNewLine = !roomy)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val roomy = maxWidth.value / LocalDensity.current.fontScale >= RoomyWidth
+                SnackbarHost(snackbars) { data ->
+                    // On a narrow window or at a large text size, "Try again" goes under the message rather than
+                    // squeeze it.
+                    Snackbar(data, actionOnNewLine = !roomy)
+                }
             }
         }
     }
@@ -226,10 +228,10 @@ private fun NarrationProblem(narration: ReaderNarrationUi, colors: NarrationColo
     val active = narration.active
     val (text, retry) = when {
         narration.loadFailed || active?.loadFailed == true ->
-            androidStringResource(PlayerR.string.player_load_failed) to true
+            stringResource(PlayerRes.string.player_load_failed) to true
         active?.error == true -> stringResource(Res.string.reader_narration_error) to true
-        active?.offline == true -> androidStringResource(PlayerR.string.player_offline) to false
-        active?.unreachable == true -> androidStringResource(PlayerR.string.player_unreachable) to false
+        active?.offline == true -> stringResource(PlayerRes.string.player_offline) to false
+        active?.unreachable == true -> stringResource(PlayerRes.string.player_unreachable) to false
         else -> return
     }
     Surface(
@@ -273,7 +275,7 @@ private fun NarrationProblem(narration: ReaderNarrationUi, colors: NarrationColo
  * tinted with [accent], and opens the narration's panel.
  */
 @Composable
-internal actual fun WaveButton(active: Boolean, accent: Color, onStart: () -> Unit, onOpenPanel: () -> Unit) {
+internal fun WaveButton(active: Boolean, accent: Color, onStart: () -> Unit, onOpenPanel: () -> Unit) {
     val label = stringResource(if (active) Res.string.reader_narration_playing else Res.string.reader_narration_start)
     // While narrated, a screen reader hears what the button does now: it opens the controls.
     val action = if (active) stringResource(Res.string.reader_narration_open_controls) else null
@@ -296,7 +298,7 @@ internal actual fun WaveButton(active: Boolean, accent: Color, onStart: () -> Un
 
 /** The first row of the selection's card when the file has a narration: "Read from here", the wave in [accent]. */
 @Composable
-internal actual fun ReadFromHereRow(accent: Color, onClick: () -> Unit, modifier: Modifier) {
+internal fun ReadFromHereRow(accent: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -319,7 +321,7 @@ internal actual fun ReadFromHereRow(accent: Color, onClick: () -> Unit, modifier
  * search's bar's room, in pixels.
  */
 @Composable
-internal actual fun ReaderNarrationOverlays(
+internal fun ReaderNarrationOverlays(
     state: ReaderUiState,
     actions: ReaderNarrationActions,
     place: NarrationPlace,

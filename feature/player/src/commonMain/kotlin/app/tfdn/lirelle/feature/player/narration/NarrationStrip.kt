@@ -22,11 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
-import app.tfdn.lirelle.feature.player.R
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_back_to_sentence
+import app.tfdn.lirelle.feature.player.resources.narration_read_page
+import org.jetbrains.compose.resources.stringResource
 
 private val StripButtonHeight = 32.dp
 private val StripElevation = 3.dp
@@ -67,7 +69,10 @@ fun NarrationStrip(
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = StripElevation),
                     contentPadding = StripButtonPadding,
                 ) {
-                    IconLabel(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.narration_back_to_sentence))
+                    IconLabel(
+                        Icons.AutoMirrored.Rounded.Undo,
+                        stringResource(Res.string.narration_back_to_sentence),
+                    )
                 }
                 onReadPage?.let {
                     // On the page's text: filled with the bar's background, to be read over it.
@@ -82,7 +87,7 @@ fun NarrationStrip(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = StripElevation),
                         contentPadding = StripButtonPadding,
                     ) {
-                        IconLabel(Icons.Rounded.PlayArrow, stringResource(R.string.narration_read_page))
+                        IconLabel(Icons.Rounded.PlayArrow, stringResource(Res.string.narration_read_page))
                     }
                 }
             }

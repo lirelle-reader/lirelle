@@ -37,6 +37,8 @@ kotlin {
             api(project(":core:reader"))
             // What the device keeps of a downloaded book: its page, its read-along map, when it was last opened.
             api(project(":core:downloads"))
+            // The narration a read-along book is followed with appears in the reader's state.
+            api(project(":feature:player"))
             implementation(compose.materialIconsExtended)
             implementation(compose.components.resources)
             implementation(libs.kotlinx.serialization.json)
@@ -51,8 +53,6 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
-            // The narration a read-along book is followed with appears in the reader's state.
-            api(project(":feature:player"))
             implementation(libs.androidx.webkit)
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)

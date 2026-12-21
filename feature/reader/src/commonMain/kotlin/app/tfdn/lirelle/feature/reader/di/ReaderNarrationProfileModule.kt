@@ -14,7 +14,7 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 
-/** Android-only player narration bindings for the open profile. */
+/** Player narration bindings for the open profile. */
 @BindingContainer
 @ContributesTo(ProfileScope::class)
 object ReaderNarrationProfileModule {

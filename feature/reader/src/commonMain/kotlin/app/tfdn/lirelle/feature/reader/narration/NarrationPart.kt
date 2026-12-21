@@ -19,8 +19,8 @@ import kotlinx.coroutines.launch
  * @param endSelection ends the page's selection, once "Read from here" has asked for its sentence.
  * @param narrate the reader was opened to narrate the book.
  */
-@Suppress("TooManyFunctions") // Expect/actual lifecycle + ReaderNarrationActions bridge.
-internal actual class NarrationPart actual constructor(
+@Suppress("TooManyFunctions") // Lifecycle + ReaderNarrationActions bridge.
+internal class NarrationPart(
     private val core: ReaderCore,
     private val services: NarrationServices,
     private val endOfBook: EndOfBook,
@@ -33,14 +33,14 @@ internal actual class NarrationPart actual constructor(
     private val backJumps = PanelBackJumps(core, starts, following)
 
     /** The bar's and the panel's controls, a move back the user meant marked on the way. */
-    actual val panelActions: PlayerNarrationActions =
+    val panelActions: PlayerNarrationActions =
         ReaderPanelActions(services.player.actions, { core.current.narration.active }, backJumps::mark)
 
     init {
         following.onSentence = backJumps::onHeard
     }
 
-    actual fun start() {
+    fun start() {
         following.start()
         core.scope.launch {
             // Only the narration of the file read: a notice names no file, the sentence heard before it does.
@@ -53,22 +53,22 @@ internal actual class NarrationPart actual constructor(
         }
     }
 
-    actual fun onMessage(message: PageMessage.Narrating) = when (message) {
+    fun onMessage(message: PageMessage.Narrating) = when (message) {
         is PageMessage.NarrationFound -> starts.onFound(message)
         is PageMessage.NarrationCfiOf -> starts.onPosition(message)
         is PageMessage.NarrationVisible -> following.onVisible(message.visible)
         is PageMessage.NarrationMissing -> following.onMissing(message.sectionIndex, message.id)
     }
 
-    actual fun onOpened() = following.onOpened()
+    fun onOpened() = following.onOpened()
 
-    actual fun onRelocated(moved: Boolean) = starts.onRelocated(moved)
+    fun onRelocated(moved: Boolean) = starts.onRelocated(moved)
 
-    actual fun onNavigated() = following.navigated()
+    fun onNavigated() = following.navigated()
 
-    actual fun follow() = following.follow()
+    fun follow() = following.follow()
 
-    actual fun forgetStarts() = starts.forget()
+    fun forgetStarts() = starts.forget()
 
     override fun startHere() = starts.find(NarrationTarget.Page, core.sectionIndex)
 

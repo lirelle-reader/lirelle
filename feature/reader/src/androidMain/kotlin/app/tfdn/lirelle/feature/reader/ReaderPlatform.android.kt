@@ -172,3 +172,7 @@ internal actual fun rememberSliderState(
 
 @Composable
 internal actual fun readerPageInsets(): WindowInsets = WindowInsets.displayCutout
+
+internal actual fun logReaderDebug(tag: String, message: String) {
+    if (android.util.Log.isLoggable(tag, android.util.Log.DEBUG)) android.util.Log.d(tag, message)
+}

@@ -4,11 +4,11 @@ import app.tfdn.lirelle.core.audio.narration.HeardSentence
 import app.tfdn.lirelle.core.reader.marks.sectionStartCfi
 import app.tfdn.lirelle.feature.player.controller.NarrationFailure
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
-import android.util.Log
 import app.tfdn.lirelle.feature.reader.ReaderCore
 import app.tfdn.lirelle.feature.reader.ReaderUiState
-import app.tfdn.lirelle.feature.reader.panelWindowOpen
 import app.tfdn.lirelle.feature.reader.bridge.HostMessage
+import app.tfdn.lirelle.feature.reader.logReaderDebug
+import app.tfdn.lirelle.feature.reader.panelWindowOpen
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -82,7 +82,7 @@ internal class NarrationFollowing(private val core: ReaderCore, private val play
      * section it had not loaded).
      */
     fun onMissing(sectionIndex: Int, id: String) {
-        if (Log.isLoggable(Tag, Log.DEBUG)) Log.d(Tag, "The sentence $id is not in section $sectionIndex")
+        logReaderDebug(Tag, "The sentence $id is not in section $sectionIndex")
         if (following == Following.On && core.sectionIndex != sectionIndex) {
             core.follow(HostMessage.GoTo.Cfi(sectionStartCfi(sectionIndex)))
         }

@@ -47,10 +47,10 @@ interface ReaderNarrationPlayer {
 }
 
 /** Whether anything of the narration is known: one that could not be loaded is shown without sections. */
-actual val PlayerNarrationUi.loaded: Boolean get() = sectionCount > 0
+val PlayerNarrationUi.loaded: Boolean get() = sectionCount > 0
 
 /** What the reader needs for a narration, injected together. */
-actual class NarrationServices @Inject constructor(
+class NarrationServices @Inject constructor(
     internal val player: ReaderNarrationPlayer,
     internal val maps: ReadAlongMapStore,
     internal val places: NarrationStore,

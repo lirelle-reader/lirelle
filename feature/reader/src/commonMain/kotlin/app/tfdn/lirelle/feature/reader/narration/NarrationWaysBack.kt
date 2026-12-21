@@ -22,7 +22,7 @@ internal const val NarrationStripTag = "reader-narration-strip"
  * cut-out.
  */
 @Composable
-internal actual fun NarrationWaysBack(
+internal fun NarrationWaysBack(
     state: ReaderUiState,
     actions: ReaderNarrationActions,
     place: NarrationPlace,

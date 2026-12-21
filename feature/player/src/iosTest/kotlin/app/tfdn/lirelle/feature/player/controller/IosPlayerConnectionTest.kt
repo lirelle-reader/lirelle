@@ -1,6 +1,9 @@
 package app.tfdn.lirelle.feature.player.controller
 
+import app.tfdn.lirelle.core.audio.narration.DefaultNarrationCursor
+import app.tfdn.lirelle.core.audio.narration.NarrationPositionWriter
 import app.tfdn.lirelle.core.audio.narration.ReadAlongMap
+import app.tfdn.lirelle.core.audio.narration.ReadAlongMapStore
 import app.tfdn.lirelle.core.audio.playback.AudioSessionCallbacks
 import app.tfdn.lirelle.core.audio.playback.IosPlaybackSnapshot
 import app.tfdn.lirelle.core.audio.playback.NowPlayingMetadata
@@ -39,8 +42,14 @@ import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.IosSessionAuthorizer
 import app.tfdn.lirelle.core.network.UserAgent
+import app.tfdn.lirelle.core.reader.sync.LocalNarration
+import app.tfdn.lirelle.core.reader.sync.NarrationStore
+import app.tfdn.lirelle.core.reader.sync.OutboxFlusher
 import app.tfdn.lirelle.core.testing.FakeAudioRepository
 import app.tfdn.lirelle.core.testing.FakeLibraryRepository
+import app.tfdn.lirelle.core.testing.FakeReadAlongRepository
+import app.tfdn.lirelle.core.testing.FakeReaderRepository
+import app.tfdn.lirelle.core.testing.InMemoryOutbox
 import app.tfdn.lirelle.feature.player.service.PlayerCommand
 import io.ktor.http.URLBuilder
 import kotlin.test.Test
@@ -307,10 +316,14 @@ class IosPlayerConnectionTest {
             override val serverUrl: String = "https://books.example"
             override suspend fun authHeader(): Pair<String, String> = "Authorization" to "Bearer token"
         }
+        val readerRepo = FakeReaderRepository()
+        val narrationStores = createEmptyNarrationStores(readerRepo, clock, monotonic)
         val connection = IosPlayerConnection(
             sources = IosPlayerSources(
                 library = libraryRepo,
                 audio = audioRepo,
+                readAlong = FakeReadAlongRepository(),
+                reader = readerRepo,
                 kept = kept,
                 downloaded = DownloadedFiles.None,
                 holds = holds,
@@ -322,6 +335,7 @@ class IosPlayerConnectionTest {
                 playbackOutbox = playbackOutbox,
                 conflicts = conflicts,
                 positionWriter = writer,
+                narration = narrationStores,
                 settings = settings,
                 clock = clock,
                 monotonicClock = monotonic,
@@ -331,6 +345,24 @@ class IosPlayerConnectionTest {
             reportServiceRunning = serviceRunningLog::add,
         )
         return TestHarness(connection, engine, holds, settings, serviceRunningLog)
+    }
+
+    private fun TestScope.createEmptyNarrationStores(
+        readerRepo: FakeReaderRepository,
+        clock: Clock,
+        monotonic: MonotonicClock,
+    ): IosNarrationStores {
+        val narrationStore = MemoryNarrationStore()
+        val outbox = InMemoryOutbox()
+        val flusher = OutboxFlusher(outbox, readerRepo, backgroundScope, clock, ReadingChanges())
+        return IosNarrationStores(
+            maps = object : ReadAlongMapStore {
+                override suspend fun map(bookId: BookId, fileId: FileId, version: String?): ReadAlongMap? = null
+            },
+            narrations = narrationStore,
+            positionWriter = NarrationPositionWriter(narrationStore, outbox, flusher, monotonic),
+            cursor = DefaultNarrationCursor(),
+        )
     }
 
     private fun fakeAudioRepo(offline: Boolean) = FakeAudioRepository().apply {
@@ -534,4 +566,12 @@ private class FakeKeptBookData(private val manifest: AudioManifest) : KeptBookDa
     override suspend fun keepMap(bookId: BookId, fileId: FileId, version: String?): Boolean = false
     override suspend fun map(bookId: BookId, fileId: FileId): ReadAlongMap? = null
     override suspend fun remove(bookId: BookId, format: DownloadFormat?) = Unit
+}
+
+private class MemoryNarrationStore : NarrationStore {
+    private val places = mutableMapOf<FileId, LocalNarration>()
+    override suspend fun get(fileId: FileId): LocalNarration? = places[fileId]
+    override suspend fun put(n: LocalNarration) {
+        places[n.fileId] = n
+    }
 }

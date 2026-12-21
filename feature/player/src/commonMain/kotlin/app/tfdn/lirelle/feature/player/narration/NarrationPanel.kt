@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -38,16 +37,22 @@ import app.tfdn.lirelle.feature.player.BarPlace
 import app.tfdn.lirelle.feature.player.BottomRow
 import app.tfdn.lirelle.feature.player.ChapterBar
 import app.tfdn.lirelle.feature.player.GoBackButton
-import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.RoundButton
 import app.tfdn.lirelle.feature.player.SkipButton
+import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_next_sentence
+import app.tfdn.lirelle.feature.player.resources.narration_previous_sentence
 import app.tfdn.lirelle.feature.player.resources.narration_section_bar
+import app.tfdn.lirelle.feature.player.resources.narration_section_line
 import app.tfdn.lirelle.feature.player.resources.narration_sections
 import app.tfdn.lirelle.feature.player.resources.player_button_back
 import app.tfdn.lirelle.feature.player.resources.player_button_forward
-import app.tfdn.lirelle.feature.player.controller.NarrationUi
+import app.tfdn.lirelle.feature.player.resources.player_pause
+import app.tfdn.lirelle.feature.player.resources.player_play
+import app.tfdn.lirelle.feature.player.resources.player_stop_listening
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 internal const val NarrationPanelTag = "narration-panel"
 
@@ -135,7 +140,7 @@ private fun PanelHeader(state: NarrationUi, colors: NarrationColors) {
         }
         Text(
             text = stringResource(
-                R.string.narration_section_line,
+                Res.string.narration_section_line,
                 state.sectionNumber,
                 state.sectionCount,
                 state.bookPercent.roundToInt(),
@@ -157,13 +162,13 @@ private fun PanelTransport(state: NarrationUi, actions: NarrationActions) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SkipButton(state.settings.backSeconds, Res.string.player_button_back, mirrored = false, actions::back)
-        SentenceButton(Icons.Rounded.SkipPrevious, R.string.narration_previous_sentence, actions::previousSentence)
+        SentenceButton(Icons.Rounded.SkipPrevious, Res.string.narration_previous_sentence, actions::previousSentence)
         RoundButton(
             icon = if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            label = stringResource(if (state.playing) R.string.player_pause else R.string.player_play),
+            label = stringResource(if (state.playing) Res.string.player_pause else Res.string.player_play),
             onClick = actions::playPause,
         )
-        SentenceButton(Icons.Rounded.SkipNext, R.string.narration_next_sentence, actions::nextSentence)
+        SentenceButton(Icons.Rounded.SkipNext, Res.string.narration_next_sentence, actions::nextSentence)
         SkipButton(state.settings.forwardSeconds, Res.string.player_button_forward, mirrored = true, actions::forward)
     }
 }
@@ -177,6 +182,6 @@ private fun StopButton(onClick: () -> Unit) {
             .heightIn(min = TouchTarget),
     ) {
         Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(StopIconSize))
-        SingleLineLabel(stringResource(R.string.player_stop_listening), Modifier.padding(start = 8.dp))
+        SingleLineLabel(stringResource(Res.string.player_stop_listening), Modifier.padding(start = 8.dp))
     }
 }

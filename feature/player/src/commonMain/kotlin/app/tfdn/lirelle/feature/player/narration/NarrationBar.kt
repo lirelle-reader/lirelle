@@ -1,6 +1,5 @@
 package app.tfdn.lirelle.feature.player.narration
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,15 +47,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
-import app.tfdn.lirelle.feature.player.R
 import app.tfdn.lirelle.feature.player.SkipButton
-import app.tfdn.lirelle.feature.player.resources.Res
-import app.tfdn.lirelle.feature.player.resources.player_button_back
-import app.tfdn.lirelle.feature.player.resources.player_button_forward
 import app.tfdn.lirelle.feature.player.clockTime
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
 import app.tfdn.lirelle.feature.player.controller.timeLeft
+import app.tfdn.lirelle.feature.player.resources.Res
+import app.tfdn.lirelle.feature.player.resources.narration_controls
+import app.tfdn.lirelle.feature.player.resources.narration_next_sentence
+import app.tfdn.lirelle.feature.player.resources.narration_part_then
+import app.tfdn.lirelle.feature.player.resources.narration_previous_sentence
+import app.tfdn.lirelle.feature.player.resources.player_button_back
+import app.tfdn.lirelle.feature.player.resources.player_button_forward
+import app.tfdn.lirelle.feature.player.resources.player_joined
+import app.tfdn.lirelle.feature.player.resources.player_pause
+import app.tfdn.lirelle.feature.player.resources.player_play
+import app.tfdn.lirelle.feature.player.resources.player_remaining
+import app.tfdn.lirelle.feature.player.resources.player_sleep_title
+import app.tfdn.lirelle.feature.player.resources.player_speed
 import app.tfdn.lirelle.feature.player.speedText
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val BarRowMinHeight = 60.dp
 private val WideContentMax = 880.dp
@@ -149,7 +158,7 @@ private fun WideBarRow(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Bedtime,
-                contentDescription = stringResource(R.string.player_sleep_title),
+                contentDescription = stringResource(Res.string.player_sleep_title),
                 tint = if (state.sleep != null) colors.accent else colors.foreground,
             )
         }
@@ -167,7 +176,7 @@ private fun BarTexts(state: NarrationUi, colors: NarrationColors, onOpen: () -> 
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable(
-                onClickLabel = stringResource(R.string.narration_controls),
+                onClickLabel = stringResource(Res.string.narration_controls),
                 role = Role.Button,
                 onClick = onOpen,
             )
@@ -197,19 +206,19 @@ private fun BarTexts(state: NarrationUi, colors: NarrationColors, onOpen: () -> 
 /** The previous sentence, play or pause (a circle of [playSize] in the accent), the next sentence. */
 @Composable
 internal fun SentenceButtons(state: NarrationUi, actions: NarrationActions, playSize: Dp) {
-    SentenceButton(Icons.Rounded.SkipPrevious, R.string.narration_previous_sentence, actions::previousSentence)
+    SentenceButton(Icons.Rounded.SkipPrevious, Res.string.narration_previous_sentence, actions::previousSentence)
     FilledIconButton(onClick = actions::playPause, modifier = Modifier.size(playSize)) {
         Icon(
             imageVector = if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            contentDescription = stringResource(if (state.playing) R.string.player_pause else R.string.player_play),
+            contentDescription = stringResource(if (state.playing) Res.string.player_pause else Res.string.player_play),
             modifier = Modifier.size(PlayIconSize),
         )
     }
-    SentenceButton(Icons.Rounded.SkipNext, R.string.narration_next_sentence, actions::nextSentence)
+    SentenceButton(Icons.Rounded.SkipNext, Res.string.narration_next_sentence, actions::nextSentence)
 }
 
 @Composable
-internal fun SentenceButton(icon: ImageVector, @StringRes label: Int, onClick: () -> Unit) {
+internal fun SentenceButton(icon: ImageVector, label: StringResource, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(TouchTarget)) {
         Icon(icon, contentDescription = stringResource(label))
     }
@@ -219,7 +228,7 @@ internal fun SentenceButton(icon: ImageVector, @StringRes label: Int, onClick: (
 @Composable
 private fun SpeedButton(speed: Float, colors: NarrationColors, onClick: () -> Unit) {
     val value = speedText(speed)
-    val spoken = stringResource(R.string.player_joined, stringResource(R.string.player_speed), value)
+    val spoken = stringResource(Res.string.player_joined, stringResource(Res.string.player_speed), value)
     OutlinedButton(
         onClick = onClick,
         modifier = Modifier.semantics { contentDescription = spoken },
@@ -235,8 +244,8 @@ private fun SpeedButton(speed: Float, colors: NarrationColors, onClick: () -> Un
 private fun barTimesParts(state: NarrationUi): List<String> {
     val left = timeLeft(state.sectionDurationMs, state.elapsedMs, state.speed)
     return listOf(
-        stringResource(R.string.narration_part_then, clockTime(state.elapsedMs)),
-        stringResource(R.string.narration_part_then, stringResource(R.string.player_remaining, clockTime(left))),
+        stringResource(Res.string.narration_part_then, clockTime(state.elapsedMs)),
+        stringResource(Res.string.narration_part_then, stringResource(Res.string.player_remaining, clockTime(left))),
         speedText(state.speed),
     )
 }

@@ -481,8 +481,8 @@ internal fun ReaderDetailHost(
     CompositionLocalProvider(LocalViewModelStoreOwner provides readerOwner) {
         ReaderScreen(
             viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
-                key = "reader-${route.bookId}-${route.fromStart}",
-            ) { create(route.bookId.value, route.fromStart, narrate = false) },
+                key = "reader-${route.bookId}-${route.fromStart}-${route.narrate}",
+            ) { create(route.bookId.value, route.fromStart, narrate = route.narrate) },
             onLeave = onBack,
             onOpenBook = { bookId ->
                 onBack()

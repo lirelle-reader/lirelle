@@ -19,6 +19,7 @@ import platform.AVFoundation.addPeriodicTimeObserverForInterval
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
+import platform.AVFoundation.forwardPlaybackEndTime
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
 import platform.AVFoundation.rate
@@ -94,6 +95,8 @@ class IosAudioPlayer(
     private val itemObservers = mutableListOf<NSObjectProtocol>()
     private var statusTimer: NSTimer? = null
     private var activeTempLinkPath: String? = null
+    private var activeClipStartMs: Long = 0L
+    private var activeClipEndMs: Long? = null
 
     /**
      * Loads [url] (either a `file://` URI, a local path starting with `/`, or an HTTP(S) URL) with optional
@@ -111,51 +114,46 @@ class IosAudioPlayer(
         startPositionMs: Long = 0L,
         autoPlay: Boolean = false,
         fileExtensionHint: String? = null,
+        clipStartMs: Long = 0L,
+        clipEndMs: Long? = null,
         onItemEnded: (() -> Unit)? = null,
     ): Boolean {
         val resolved = resolvePlayableUrl(url, fileExtensionHint) ?: return false
         removeTempLink(activeTempLinkPath)
         activeTempLinkPath = resolved.tempLinkPath
-        val options: Map<Any?, Any?>? = if (headers.isEmpty()) {
-            null
-        } else {
-            val headerMap = mutableMapOf<Any?, Any?>()
-            headers.forEach { (k, v) -> headerMap[k] = v }
-            mapOf(HttpHeaderFieldsKey to headerMap)
-        }
-        val asset = AVURLAsset(uRL = resolved.nsUrl, options = options)
-        val item = AVPlayerItem(asset = asset)
+        activeClipStartMs = clipStartMs.coerceAtLeast(0L)
+        activeClipEndMs = clipEndMs?.takeIf { it > activeClipStartMs }
+        val item = buildPlayerItem(resolved.nsUrl, headers, activeClipEndMs)
         clearObservers(notificationCenter, itemObservers)
         setStatusPolling(false)
         player.pause()
         player.replaceCurrentItemWithPlayerItem(item)
-        if (onItemEnded != null) {
-            itemObservers += notificationCenter.addObserverForName(
-                name = AVPlayerItemDidPlayToEndTimeNotification,
-                `object` = item,
-                queue = NSOperationQueue.mainQueue,
-            ) { _ ->
-                onItemEnded()
-            }
-        }
-        itemObservers += notificationCenter.addObserverForName(
-            name = AVPlayerItemFailedToPlayToEndTimeNotification,
-            `object` = item,
-            queue = NSOperationQueue.mainQueue,
-        ) { _ ->
+        attachItemObservers(notificationCenter, itemObservers, item, onItemEnded) {
             setStatusPolling(false)
             mutableState.update { it.copy(isPlaying = false, isBuffering = false, hasFailed = true) }
         }
-        ensureTimeObserver()
-        val clampedStart = startPositionMs.coerceAtLeast(0L)
-        if (clampedStart > 0L) {
-            player.seekToTime(CMTimeMakeWithSeconds(clampedStart / MillisPerSecond, DefaultTimescale))
+        if (timeObserver == null) {
+            val interval = CMTimeMakeWithSeconds(ObserverIntervalSeconds, DefaultTimescale)
+            timeObserver = player.addPeriodicTimeObserverForInterval(interval, dispatch_get_main_queue()) { time ->
+                val seconds = CMTimeGetSeconds(time)
+                val rawMs = if (seconds.isFinite() && seconds >= 0.0) (seconds * MillisPerSecond).toLong() else 0L
+                val posMs = clampRelativePosition(rawMs - activeClipStartMs, activeClipStartMs, activeClipEndMs)
+                if (!syncPlayerSnapshot(player, mutableState, activeClipStartMs, activeClipEndMs, posMs)) {
+                    setStatusPolling(false)
+                }
+            }
         }
+        val clampedStart = clampRelativePosition(startPositionMs, activeClipStartMs, activeClipEndMs)
+        val absoluteStartMs = activeClipStartMs + clampedStart
+        if (absoluteStartMs > 0L) {
+            player.seekToTime(CMTimeMakeWithSeconds(absoluteStartMs / MillisPerSecond, DefaultTimescale))
+        }
+        val clipDuration = activeClipEndMs?.let { it - activeClipStartMs }
         mutableState.update {
             it.copy(
                 isLoaded = true,
                 positionMs = clampedStart,
-                durationMs = readDurationMs(player),
+                durationMs = clipDuration ?: readDurationMs(player),
                 isPlaying = false,
                 rate = desiredRate,
                 isBuffering = autoPlay,
@@ -164,6 +162,18 @@ class IosAudioPlayer(
         }
         if (autoPlay) play()
         return true
+    }
+
+    /**
+     * Reads the live playback position directly from `AVPlayer.currentTime()` (relative to any active clip
+     * start), falling back to [state]'s last observed `positionMs` when the player has no valid time.
+     */
+    fun currentPositionMs(): Long {
+        if (player.currentItem == null) return mutableState.value.positionMs
+        val seconds = CMTimeGetSeconds(player.currentTime())
+        if (!seconds.isFinite() || seconds < 0.0) return mutableState.value.positionMs
+        val rawMs = (seconds * MillisPerSecond).toLong()
+        return clampRelativePosition(rawMs - activeClipStartMs, activeClipStartMs, activeClipEndMs)
     }
 
     /** Starts or resumes playback at the configured [desiredRate]. */
@@ -191,10 +201,11 @@ class IosAudioPlayer(
         mutableState.update { it.copy(isPlaying = false, isBuffering = false) }
     }
 
-    /** Seeks to [positionMs] within the current item. */
+    /** Seeks to [positionMs] within the current item (or active clip segment). */
     fun seekTo(positionMs: Long) {
-        val clamped = positionMs.coerceAtLeast(0L)
-        player.seekToTime(CMTimeMakeWithSeconds(clamped / MillisPerSecond, DefaultTimescale))
+        val clamped = clampRelativePosition(positionMs, activeClipStartMs, activeClipEndMs)
+        val absoluteMs = activeClipStartMs + clamped
+        player.seekToTime(CMTimeMakeWithSeconds(absoluteMs / MillisPerSecond, DefaultTimescale))
         mutableState.update { it.copy(positionMs = clamped) }
     }
 
@@ -220,6 +231,8 @@ class IosAudioPlayer(
         player.replaceCurrentItemWithPlayerItem(null)
         removeTempLink(activeTempLinkPath)
         activeTempLinkPath = null
+        activeClipStartMs = 0L
+        activeClipEndMs = null
         mutableState.value = IosPlaybackSnapshot(rate = desiredRate)
     }
 
@@ -239,51 +252,90 @@ class IosAudioPlayer(
                 statusTimer = null
             } else if (statusTimer == null && player.currentItem != null) {
                 val timer = NSTimer.timerWithTimeInterval(ObserverIntervalSeconds, repeats = true) { _ ->
-                    if (!syncPlayerSnapshot(player, mutableState)) setStatusPolling(false)
+                    if (!syncPlayerSnapshot(player, mutableState, activeClipStartMs, activeClipEndMs)) {
+                        setStatusPolling(false)
+                    }
                 }
                 NSRunLoop.mainRunLoop.addTimer(timer, forMode = NSRunLoopCommonModes)
                 statusTimer = timer
             }
         }
     }
+}
 
-    private fun ensureTimeObserver() {
-        if (timeObserver != null) return
-        val interval = CMTimeMakeWithSeconds(ObserverIntervalSeconds, DefaultTimescale)
-        timeObserver = player.addPeriodicTimeObserverForInterval(interval, queue = dispatch_get_main_queue()) { time ->
-            val seconds = CMTimeGetSeconds(time)
-            val posMs = if (seconds.isFinite() && seconds >= 0.0) (seconds * MillisPerSecond).toLong() else 0L
-            if (!syncPlayerSnapshot(player, mutableState, explicitPositionMs = posMs)) {
-                setStatusPolling(false)
-            }
-        }
+private fun buildPlayerItem(url: NSURL, headers: Map<String, String>, clipEndMs: Long?): AVPlayerItem {
+    val options: Map<Any?, Any?>? = if (headers.isEmpty()) {
+        null
+    } else {
+        val headerMap = mutableMapOf<Any?, Any?>()
+        headers.forEach { (k, v) -> headerMap[k] = v }
+        mapOf(HttpHeaderFieldsKey to headerMap)
     }
+    val item = AVPlayerItem(asset = AVURLAsset(uRL = url, options = options))
+    clipEndMs?.let { endMs ->
+        item.forwardPlaybackEndTime = CMTimeMakeWithSeconds(endMs / MillisPerSecond, DefaultTimescale)
+    }
+    return item
+}
+
+private fun attachItemObservers(
+    center: NSNotificationCenter,
+    observers: MutableList<NSObjectProtocol>,
+    item: AVPlayerItem,
+    onItemEnded: (() -> Unit)?,
+    onItemFailed: () -> Unit,
+) {
+    if (onItemEnded != null) {
+        observers += center.addObserverForName(
+            name = AVPlayerItemDidPlayToEndTimeNotification,
+            `object` = item,
+            queue = NSOperationQueue.mainQueue,
+        ) { _ -> onItemEnded() }
+    }
+    observers += center.addObserverForName(
+        name = AVPlayerItemFailedToPlayToEndTimeNotification,
+        `object` = item,
+        queue = NSOperationQueue.mainQueue,
+    ) { _ -> onItemFailed() }
 }
 
 /** Updates [state] from [player]; returns true while status polling should remain active. */
 private fun syncPlayerSnapshot(
     player: AVPlayer,
     state: MutableStateFlow<IosPlaybackSnapshot>,
+    clipStartMs: Long,
+    clipEndMs: Long?,
     explicitPositionMs: Long? = null,
 ): Boolean {
     val item = player.currentItem ?: return false
     val posMs = explicitPositionMs ?: run {
         val seconds = CMTimeGetSeconds(player.currentTime())
-        if (seconds.isFinite() && seconds >= 0.0) (seconds * MillisPerSecond).toLong() else null
+        if (seconds.isFinite() && seconds >= 0.0) {
+            clampRelativePosition((seconds * MillisPerSecond).toLong() - clipStartMs, clipStartMs, clipEndMs)
+        } else {
+            null
+        }
     }
+    val clipDuration = clipEndMs?.let { (it - clipStartMs).coerceAtLeast(0L) }
     val failed = item.status == AVPlayerItemStatusFailed
     val buffering = !failed &&
         player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
     state.update {
         it.copy(
             positionMs = posMs ?: it.positionMs,
-            durationMs = readDurationMs(player) ?: it.durationMs,
+            durationMs = clipDuration ?: readDurationMs(player) ?: it.durationMs,
             isPlaying = !failed && player.rate > 0f,
             isBuffering = buffering,
             hasFailed = failed,
         )
     }
     return !failed && (buffering || item.status == AVPlayerItemStatusUnknown)
+}
+
+private fun clampRelativePosition(relativeMs: Long, clipStartMs: Long, clipEndMs: Long?): Long {
+    val clamped = relativeMs.coerceAtLeast(0L)
+    val maxDuration = clipEndMs?.let { (it - clipStartMs).coerceAtLeast(0L) }
+    return if (maxDuration != null) clamped.coerceAtMost(maxDuration) else clamped
 }
 
 private fun clearObservers(center: NSNotificationCenter, observers: MutableList<NSObjectProtocol>) {

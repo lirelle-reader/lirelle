@@ -6,7 +6,6 @@ import app.tfdn.lirelle.core.audio.playback.NowPlayingMetadata
 import app.tfdn.lirelle.core.audio.playback.RemoteCommandHandlers
 import app.tfdn.lirelle.core.audio.settings.PlayerSettings
 import app.tfdn.lirelle.core.audio.settings.toValidSpeed
-import app.tfdn.lirelle.core.audio.timer.ResumeRewind
 import app.tfdn.lirelle.core.audio.timer.SleepChoice
 import app.tfdn.lirelle.core.audio.timer.SleepTimer
 import app.tfdn.lirelle.core.ids.BookId
@@ -16,6 +15,8 @@ import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.usesKeptCopy
 import app.tfdn.lirelle.feature.player.service.FinishedBook
+import app.tfdn.lirelle.feature.player.service.PlayerCommand
+import app.tfdn.lirelle.feature.player.service.sameMedium
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +32,7 @@ import okio.IOException
 private const val MillisPerSecond = 1_000L
 private const val FullVolume = 1f
 
-private data class PreparedBook(
+internal data class PreparedBook(
     val playlist: IosAudioPlaylist,
     val startBookTimeMs: Long,
     val assetPos: IosAssetPosition,
@@ -42,6 +43,7 @@ private data class PreparedBook(
  * Stateful playback session coordinator for [IosPlayerConnection]: owns the loaded [IosAudioPlaylist],
  * multi-asset transitions, sleep timer ticks, position flushing, and `NowPlaying` updates.
  */
+@Suppress("TooManyFunctions") // Coordinates audiobook + narration lifecycle, seeks, and sleep timer.
 internal class IosPlaybackSession(
     private val sources: IosPlayerSources,
     private val stores: IosPlayerStores,
@@ -57,11 +59,21 @@ internal class IosPlaybackSession(
     private var activeSpeed: Float = 1f
     private var desiredPlaying: Boolean = false
     private var pausedAtMs: Long? = null
+    private var lastSleepChoice: SleepChoice? = null
     private var heldBookId: BookId? = null
     private var artworkBytes: ByteArray? = null
     private var artworkJob: Job? = null
     private var loadJob: Job? = null
     private var nextVolumeJob: Job? = null
+    private val narrationTicker = IosNarrationTicker(
+        cursor = stores.narration.cursor,
+        scope = scope,
+        readBookTimeMs = {
+            val playlist = activePlaylist ?: return@IosNarrationTicker null
+            playlist.bookTimeOf(currentAssetIndex, engine.currentPositionMs())
+        },
+        isPlaying = { desiredPlaying && !mutableSnapshot.value.ended && !mutableSnapshot.value.error },
+    )
 
     val isPlayingDesired: Boolean get() = desiredPlaying
     val currentSpeed: Float get() = activeSpeed
@@ -80,24 +92,61 @@ internal class IosPlaybackSession(
         get() = activePlaylist?.bookTimeOf(currentAssetIndex, currentAssetPositionMs)
             ?: mutableSnapshot.value.bookTimeMs
 
-    fun loadBook(bookId: BookId, fromStart: Boolean, play: Boolean) {
+    fun load(command: PlayerCommand) {
         reportServiceRunning(true)
+        when (command) {
+            is PlayerCommand.LoadBook -> {
+                if (tryResumeLoadedBook(command.bookId, command.fromStart, command.play)) return
+                launchLoad(command.play) { prepareBook(sources, stores, command.bookId, command.fromStart) }
+            }
+            is PlayerCommand.LoadNarration -> {
+                if (tryResumeLoadedNarration(command)) return
+                launchLoad(command.play) {
+                    prepareNarration(sources, stores, command.bookId, command.fileId, command.start)
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun tryResumeLoadedBook(bookId: BookId, fromStart: Boolean, play: Boolean): Boolean {
+        val ready = activePlaylist?.let { it.bookId == bookId && it.narration == null } == true &&
+            !mutableSnapshot.value.extras.loadFailed
+        if (!ready || fromStart) return false
         loadJob?.cancel()
         loadJob = null
-        val sameBookReady = activePlaylist?.bookId == bookId && !mutableSnapshot.value.extras.loadFailed
-        if (sameBookReady && !fromStart) {
-            mutableSnapshot.update { it.copy(extras = it.extras.copy(loading = false)) }
-            if (mutableSnapshot.value.ended) {
-                scope.launch { seekBookTime(0L, autoPlay = play) }
-            } else if (play) {
-                setPlaying(true)
-            }
-            return
+        mutableSnapshot.update { it.copy(extras = it.extras.copy(loading = false)) }
+        if (mutableSnapshot.value.ended) {
+            scope.launch { seekBookTime(0L, autoPlay = play) }
+        } else if (play) {
+            setPlaying(true)
         }
+        return true
+    }
+
+    private fun tryResumeLoadedNarration(command: PlayerCommand.LoadNarration): Boolean {
+        val current = activePlaylist ?: return false
+        val snap = mutableSnapshot.value
+        val ready = current.bookId == command.bookId && current.narrationFileId == command.fileId &&
+            loadJob?.isActive != true && !snap.extras.loadFailed && !snap.extras.narrationFinished && !snap.error
+        if (!ready) return false
+        val targetMs = targetForLoadedNarration(current, command.start)
+        mutableSnapshot.update { it.copy(extras = it.extras.copy(loading = false, loadFailed = false)) }
+        if (targetMs != null) {
+            scope.launch { seekBookTime(targetMs, autoPlay = command.play) }
+        } else if (command.play && !desiredPlaying) {
+            setPlaying(true)
+        }
+        return true
+    }
+
+    private fun launchLoad(play: Boolean, prepare: suspend () -> PreparedBook?) {
+        loadJob?.cancel()
+        loadJob = null
         nextVolumeJob?.cancel()
         mutableSnapshot.update { it.copy(extras = it.extras.copy(loading = true, loadFailed = false)) }
         loadJob = scope.launch {
-            val prepared = prepareBook(sources, stores, bookId, fromStart)
+            val prepared = prepare()
             if (prepared == null) {
                 mutableSnapshot.update { it.copy(extras = it.extras.copy(loading = false, loadFailed = true)) }
                 return@launch
@@ -109,59 +158,67 @@ internal class IosPlaybackSession(
     fun setPlaying(playing: Boolean) {
         val playlist = activePlaylist ?: return
         if (!playing) {
-            if (desiredPlaying) pausedAtMs = stores.monotonicClock.nowMillis()
-            desiredPlaying = false
-            engine.pause()
-            engine.setVolume(FullVolume)
-            mutableSnapshot.update {
-                it.copy(
-                    playWhenReady = false,
-                    buffering = false,
-                    extras = it.extras.copy(sleep = sleepTimer.state.value),
-                )
-            }
-            publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = 0f, artworkBytes)
-            val bookTimeMs = currentBookTimeMs
-            scope.launch { flushPosition(stores, playlist, bookTimeMs) }
+            pauseActive(playlist)
             return
         }
         when {
             mutableSnapshot.value.ended -> {
                 pausedAtMs = null
-                scope.launch { seekBookTime(0L, autoPlay = true) }
+                scope.launch { seekBookTime(restartTimeFor(playlist), autoPlay = true) }
             }
             mutableSnapshot.value.error -> {
                 pausedAtMs = null
                 scope.launch {
                     val req = resolveAssetRequest(sources, playlist, currentAssetIndex)
                     loadAsset(playlist, currentAssetIndex, currentAssetPositionMs, autoPlay = true, req)
+                    narrationTicker.onPlayingChanged(desiredPlaying)
                 }
             }
-            else -> {
-                val sleepResume = sleepTimer.consumeResumePoint()
-                val pausedAt = pausedAtMs
-                pausedAtMs = null
-                val rewindTarget = when {
-                    sleepResume != null -> sleepResume
-                    pausedAt != null && settings.rewindOnResume -> {
-                        val nowBookTime = currentBookTimeMs
-                        val pausedFor = (stores.monotonicClock.nowMillis() - pausedAt).coerceAtLeast(0L)
-                        ResumeRewind.resumeAt(nowBookTime, pausedFor, enabled = true)
-                            .takeIf { it != nowBookTime }
-                    }
-                    else -> null
-                }
-                if (rewindTarget != null) {
-                    scope.launch { seekBookTime(rewindTarget, autoPlay = true) }
-                    return
-                }
-                desiredPlaying = true
-                engine.setVolume(FullVolume)
-                engine.play()
-                mutableSnapshot.update { it.copy(playWhenReady = true, error = false) }
-                publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = activeSpeed, artworkBytes)
-            }
+            else -> resumeActive(playlist)
         }
+    }
+
+    private fun pauseActive(playlist: IosAudioPlaylist) {
+        if (desiredPlaying) pausedAtMs = stores.monotonicClock.nowMillis()
+        desiredPlaying = false
+        engine.pause()
+        engine.setVolume(FullVolume)
+        mutableSnapshot.update {
+            it.copy(
+                playWhenReady = false,
+                buffering = false,
+                extras = it.extras.copy(sleep = sleepTimer.state.value),
+            )
+        }
+        narrationTicker.onPlayingChanged(false)
+        publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = 0f, artworkBytes)
+        val bookTimeMs = currentBookTimeMs
+        scope.launch { flushSessionPosition(stores, playlist, bookTimeMs) }
+    }
+
+    private fun resumeActive(playlist: IosAudioPlaylist) {
+        val sleepResume = sleepTimer.consumeResumePoint()
+        val pausedAt = pausedAtMs
+        pausedAtMs = null
+        val rewindTarget = resolveResumeTarget(
+            playlist = playlist,
+            sleepResume = sleepResume,
+            lastSleepChoice = lastSleepChoice,
+            pausedAtMs = pausedAt,
+            nowBookTimeMs = currentBookTimeMs,
+            nowMonotonicMs = stores.monotonicClock.nowMillis(),
+            rewindOnResume = settings.rewindOnResume,
+        )
+        if (rewindTarget != null) {
+            scope.launch { seekBookTime(rewindTarget, autoPlay = true) }
+            return
+        }
+        desiredPlaying = true
+        engine.setVolume(FullVolume)
+        engine.play()
+        mutableSnapshot.update { it.copy(playWhenReady = true, error = false) }
+        narrationTicker.onPlayingChanged(true)
+        publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = activeSpeed, artworkBytes)
     }
 
     suspend fun seekBookTime(bookTimeMs: Long, autoPlay: Boolean? = null) {
@@ -188,6 +245,7 @@ internal class IosPlaybackSession(
             true
         }
 
+        if (mutableSnapshot.value.extras.narrationFinished) stores.narration.cursor.finish(null)
         mutableSnapshot.update {
             it.copy(
                 chapterIndex = chapterIndex,
@@ -195,28 +253,44 @@ internal class IosPlaybackSession(
                 playWhenReady = playAfter && loadedOk,
                 ended = false,
                 error = !loadedOk,
-                extras = it.extras.copy(finished = null, sleep = sleepTimer.state.value),
+                extras = it.extras.copy(
+                    finished = null,
+                    narrationFinished = false,
+                    sleep = sleepTimer.state.value,
+                ),
             )
         }
+        narrationTicker.onSeek()
+        narrationTicker.onPlayingChanged(playAfter && loadedOk)
         val rate = if (playAfter && loadedOk) activeSpeed else 0f
         publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = rate, artworkBytes)
-        flushPosition(stores, playlist, clamped)
+        flushSessionPosition(stores, playlist, clamped)
     }
 
-    fun skipOrJump(deltaMs: Long? = null, nextChapter: Boolean? = null, chapterOffsetMs: Long? = null) {
+    fun skipOrJump(
+        deltaMs: Long? = null,
+        nextChapter: Boolean? = null,
+        chapterOffsetMs: Long? = null,
+        nextSentence: Boolean? = null,
+    ) {
         val playlist = activePlaylist ?: return
         val now = currentBookTimeMs
-        val target = when {
+        val target: Long? = when {
             deltaMs != null -> now + deltaMs
             chapterOffsetMs != null -> {
                 val chapterStart = playlist.chapters.getOrNull(currentChapterIndex)?.startMs ?: 0L
                 chapterStart + chapterOffsetMs.coerceAtLeast(0L)
             }
-            nextChapter == true -> playlist.nextChapterTarget(now) ?: return
+            nextSentence != null -> {
+                val map = playlist.narration?.map
+                val sentence = if (nextSentence) map?.nextSentence(now) else map?.previousSentence(now)
+                sentence?.startMs
+            }
+            nextChapter == true -> playlist.nextChapterTarget(now)
             nextChapter == false -> playlist.previousChapterTarget(now)
-            else -> return
+            else -> null
         }
-        scope.launch { seekBookTime(target) }
+        target?.let { scope.launch { seekBookTime(it) } }
     }
 
     fun updateSpeedOrSleep(
@@ -234,13 +308,20 @@ internal class IosPlaybackSession(
                 val snap = mutableSnapshot.value
                 val rate = if (snap.playWhenReady) valid else 0f
                 publishNowPlaying(engine, playlist, snap, playbackRate = rate, artworkBytes)
-                scope.launch { stores.settings.setSpeed(playlist.bookId, valid) }
+                scope.launch {
+                    if (playlist.narration != null) {
+                        stores.settings.setNarrationSpeed(playlist.bookId, valid)
+                    } else {
+                        stores.settings.setSpeed(playlist.bookId, valid)
+                    }
+                }
             }
             return
         }
         val playlist = activePlaylist
         when {
             sleepChoice != null && playlist != null -> {
+                lastSleepChoice = sleepChoice
                 val now = currentBookTimeMs
                 val chapterIndex = playlist.chapterIndexAt(now)
                 sleepTimer.start(
@@ -269,7 +350,10 @@ internal class IosPlaybackSession(
         val playlist = activePlaylist ?: return
         if (!state.isLoaded || mutableSnapshot.value.ended) return
         currentAssetPositionMs = state.positionMs
-        if (state.hasFailed) desiredPlaying = false
+        if (state.hasFailed) {
+            desiredPlaying = false
+            narrationTicker.onPlayingChanged(false)
+        }
         val bookTimeMs = playlist.bookTimeOf(currentAssetIndex, state.positionMs)
         val chapterIndex = bookTimeMs?.let(playlist::chapterIndexAt)
         val pausedBySleep = state.isPlaying && !state.hasFailed &&
@@ -293,11 +377,13 @@ internal class IosPlaybackSession(
         val bookTimeMs = currentBookTimeMs
         if (playlist != null) {
             if (flushSync) {
-                flushPosition(stores, playlist, bookTimeMs)
+                flushSessionPosition(stores, playlist, bookTimeMs)
             } else {
-                scope.launch { flushPosition(stores, playlist, bookTimeMs) }
+                scope.launch { flushSessionPosition(stores, playlist, bookTimeMs) }
             }
         }
+        narrationTicker.stop()
+        stores.narration.cursor.finish(null)
         loadJob?.cancel()
         loadJob = null
         artworkJob?.cancel()
@@ -306,6 +392,7 @@ internal class IosPlaybackSession(
         nextVolumeJob?.cancel()
         nextVolumeJob = null
         sleepTimer.cancel()
+        lastSleepChoice = null
         if (closeEngine) engine.close() else engine.stop()
         heldBookId?.let(sources.holds::release)
         heldBookId = null
@@ -320,10 +407,11 @@ internal class IosPlaybackSession(
 
     private suspend fun activatePreparedBook(prepared: PreparedBook, play: Boolean) {
         val playlist = prepared.playlist
-        activePlaylist?.takeIf { it.bookId != playlist.bookId }?.let { previous ->
-            engine.pause()
-            flushPosition(stores, previous, currentBookTimeMs)
-        }
+        activePlaylist?.takeIf { it.bookId != playlist.bookId || !it.source.sameMedium(playlist.source) }
+            ?.let { previous ->
+                engine.pause()
+                flushSessionPosition(stores, previous, currentBookTimeMs)
+            }
         heldBookId?.let(sources.holds::release)
         sources.holds.hold(playlist.bookId)
         heldBookId = playlist.bookId
@@ -332,6 +420,7 @@ internal class IosPlaybackSession(
         val initialRequest = resolveAssetRequest(sources, playlist, prepared.assetPos.assetIndex)
 
         sleepTimer.cancel()
+        lastSleepChoice = null
         pausedAtMs = null
         artworkJob?.cancel()
         artworkJob = null
@@ -350,24 +439,8 @@ internal class IosPlaybackSession(
             autoPlay = play,
             request = initialRequest,
         )
-        val chapterIndex = playlist.chapterIndexAt(prepared.startBookTimeMs)
-        mutableSnapshot.value = SessionSnapshot(
-            extras = mutableSnapshot.value.extras.copy(
-                book = playlist.sessionBook,
-                loading = false,
-                loadFailed = !loadedOk,
-                finished = null,
-                sleep = null,
-            ),
-            chapters = playlist.chapters,
-            chapterIndex = chapterIndex,
-            positionMs = playlist.chapterElapsedMs(chapterIndex, prepared.startBookTimeMs),
-            playWhenReady = play && loadedOk,
-            buffering = play && loadedOk,
-            ended = false,
-            speed = prepared.speed,
-            error = !loadedOk,
-        )
+        mutableSnapshot.value = buildLoadedSnapshot(mutableSnapshot.value, playlist, prepared, play, loadedOk)
+        narrationTicker.follow(playlist)
         publishNowPlaying(engine, playlist, mutableSnapshot.value, if (play && loadedOk) activeSpeed else 0f, null)
         val artworkUrl = playlist.sessionBook.artworkUrl ?: playlist.sessionBook.coverUrl
         if (artworkUrl != null) {
@@ -419,6 +492,7 @@ internal class IosPlaybackSession(
         val endMs = playlist.timeline.totalMs
         val lastChapter = (playlist.chapters.size - 1).coerceAtLeast(0)
         val elapsed = playlist.chapterElapsedMs(lastChapter, endMs)
+        val isNarration = playlist.narration != null
         mutableSnapshot.update {
             it.copy(
                 chapterIndex = lastChapter,
@@ -427,11 +501,16 @@ internal class IosPlaybackSession(
                 buffering = false,
                 ended = true,
                 error = false,
-                extras = it.extras.copy(finished = FinishedBook(null), sleep = null),
+                extras = it.extras.copy(
+                    finished = if (isNarration) null else FinishedBook(null),
+                    narrationFinished = isNarration,
+                    sleep = null,
+                ),
             )
         }
+        if (isNarration) narrationTicker.onEnded(playlist.bookId)
         publishNowPlaying(engine, playlist, mutableSnapshot.value, playbackRate = 0f, artworkBytes)
-        scope.launch { flushPosition(stores, playlist, endMs) }
+        scope.launch { flushSessionPosition(stores, playlist, endMs) }
         val seriesId = playlist.seriesId ?: return
         nextVolumeJob?.cancel()
         nextVolumeJob = scope.launch {
@@ -445,6 +524,35 @@ internal class IosPlaybackSession(
         }
     }
 
+}
+
+private fun buildLoadedSnapshot(
+    previous: SessionSnapshot,
+    playlist: IosAudioPlaylist,
+    prepared: PreparedBook,
+    play: Boolean,
+    loadedOk: Boolean,
+): SessionSnapshot {
+    val chapterIndex = playlist.chapterIndexAt(prepared.startBookTimeMs)
+    return SessionSnapshot(
+        extras = previous.extras.copy(
+            book = playlist.sessionBook,
+            loading = false,
+            loadFailed = !loadedOk,
+            finished = null,
+            narrationFileId = playlist.narrationFileId,
+            narrationFinished = false,
+            sleep = null,
+        ),
+        chapters = playlist.chapters,
+        chapterIndex = chapterIndex,
+        positionMs = playlist.chapterElapsedMs(chapterIndex, prepared.startBookTimeMs),
+        playWhenReady = play && loadedOk,
+        buffering = play && loadedOk,
+        ended = false,
+        speed = prepared.speed,
+        error = !loadedOk,
+    )
 }
 
 private fun activateSession(
@@ -515,11 +623,6 @@ private suspend fun prepareBook(
     PreparedBook(playlist, resolved.bookTimeMs, assetPos, speed)
 }
 
-private suspend fun flushPosition(stores: IosPlayerStores, playlist: IosAudioPlaylist, bookTimeMs: Long) {
-    val local = playlist.localPlayback(bookTimeMs, stores.clock.now()) ?: return
-    stores.positionWriter.flushNow(local)
-}
-
 private fun publishNowPlaying(
     engine: IosPlaybackEngine,
     playlist: IosAudioPlaylist,
@@ -588,10 +691,7 @@ private suspend fun tickSleepAndPosition(
     engine.setVolume(tick.volume)
     if (tick.pauseNow) return true
     if (bookTimeMs != null) {
-        val tickedAt = stores.positionWriter.now()
-        playlist.localPlayback(bookTimeMs, stores.clock.now())?.let { local ->
-            stores.positionWriter.onTick(local, tickedAt)
-        }
+        tickSessionPosition(stores, playlist, bookTimeMs)
     }
     return false
 }
@@ -617,7 +717,8 @@ private suspend fun resolveAssetRequest(
     assetIndex: Int,
 ): IosStreamRequest? {
     val asset = playlist.assets.getOrNull(assetIndex) ?: return null
-    val rawUrl = sources.audio.assetUrl(playlist.bookId, asset.assetId) ?: return null
+    val rawUrl = playlist.assetUrl(sources, asset.assetId) ?: return null
+    val clip = playlist.clipRange(asset.assetId)
     return try {
         resolveStreamRequest(
             rawUrl = rawUrl,
@@ -625,6 +726,8 @@ private suspend fun resolveAssetRequest(
             userAgent = sources.userAgent,
             authorizer = sources.authorizer,
             format = asset.format,
+            clipStartMs = clip?.first ?: 0L,
+            clipEndMs = clip?.second,
         )
     } catch (cancelled: CancellationException) {
         throw cancelled
