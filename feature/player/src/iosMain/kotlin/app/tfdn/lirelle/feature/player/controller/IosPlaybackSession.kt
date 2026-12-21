@@ -283,7 +283,8 @@ internal class IosPlaybackSession(
             }
             nextSentence != null -> {
                 val map = playlist.narration?.map
-                val sentence = if (nextSentence) map?.nextSentence(now) else map?.previousSentence(now)
+                val liveNow = playlist.bookTimeOf(currentAssetIndex, engine.currentPositionMs()) ?: now
+                val sentence = if (nextSentence) map?.nextSentence(liveNow) else map?.previousSentence(liveNow)
                 sentence?.startMs
             }
             nextChapter == true -> playlist.nextChapterTarget(now)
