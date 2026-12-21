@@ -43,7 +43,7 @@ jobs:
   testflight:
     runs-on: xcode-27
     environment: release
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:

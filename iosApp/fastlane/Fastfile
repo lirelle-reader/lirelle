@@ -32,6 +32,7 @@ platform :ios do
       groups: [group],
       changelog: changelog,
       notify_external_testers: true,
+      localized_app_info: beta_localized_app_info,
     }
     review = beta_review_info
     upload_params[:beta_app_review_info] = review unless review.empty?
@@ -201,6 +202,28 @@ platform :ios do
       - Comics & panel-by-panel reading: "Pepper's Birthday Party" or "Rainbow Potions"
       - Audiobooks & Read-Along synchronized narration: "The Strange Case of Dr. Jekyll and Mr. Hyde"
     NOTES
+  end
+
+  def beta_localized_app_info
+    metadata_root = File.expand_path("../../fastlane/metadata/ios", __dir__)
+    feedback_email = ENV["APP_REVIEW_EMAIL"].to_s.strip
+    build_locale = lambda do |locale|
+      dir = File.join(metadata_root, locale)
+      info = {
+        description: File.read(File.join(dir, "description.txt")).strip,
+        marketing_url: File.read(File.join(dir, "marketing_url.txt")).strip,
+        privacy_policy_url: File.read(File.join(dir, "privacy_url.txt")).strip,
+      }
+      info[:feedback_email] = feedback_email unless feedback_email.empty?
+      info
+    end
+
+    en_info = build_locale.call("en-US")
+    {
+      "default" => en_info,
+      "en-US" => en_info,
+      "fr-FR" => build_locale.call("fr-FR"),
+    }
   end
 
   def beta_review_info

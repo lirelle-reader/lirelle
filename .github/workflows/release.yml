@@ -26,6 +26,7 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
+      appstore_publish: ${{ vars.APPSTORE_PUBLISH }}
     steps:
       # The app's token, not the workflow's: a pull request opened with the workflow's token starts no workflow, so
       # the release PR would never get the checks main requires.
@@ -123,5 +124,5 @@ jobs:
     needs: release-please
     uses: ./.github/workflows/ios-testflight.yml
     with:
-      channel: ${{ (needs.release-please.outputs.release_created == 'true' && vars.APPSTORE_PUBLISH == 'true') && 'appstore' || 'internal' }}
+      channel: ${{ (needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.appstore_publish == 'true') && 'appstore' || 'internal' }}
     secrets: inherit
