@@ -44,7 +44,6 @@ platform :ios do
       metadata_path: File.expand_path("../../fastlane/metadata/ios", __dir__),
       screenshots_path: File.expand_path("../../fastlane/screenshots", __dir__),
       app_previews_path: File.expand_path("../../fastlane/app-previews", __dir__),
-      preview_frame_time_code: "00:00:00:50",
       skip_binary_upload: true,
       skip_screenshots: options.fetch(:skip_screenshots, false),
       sync_screenshots: true,
