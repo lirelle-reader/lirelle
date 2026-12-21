@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Unit tests for ci/complete-release-pr.py and scripts/check-store-changelogs.py."""
+import importlib.util
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+complete = load_module('complete_release_pr', ROOT / 'ci/complete-release-pr.py')
+checker = load_module('check_store_changelogs', ROOT / 'scripts/check-store-changelogs.py')
+
+SAMPLE_CHANGELOG = """# Changelog
+
+## [1.3.0](https://github.com/lirelle-reader/lirelle/compare/v1.2.1...v1.3.0) (2026-12-22)
+
+### Features
+
+* **car:** switch profiles from Android Auto ([#106](https://example.com/106)) ([ef0643c](https://example.com/ef0643c))
+* **ios:** add native swipe-back gesture ([#242](https://example.com/242)) ([1234567](https://example.com/1234567))
+* **reader:** support custom margins ([#200](https://example.com/200)) ([abcdef0](https://example.com/abcdef0))
+
+### Fixes
+
+* **chromecast:** hide cast button offline ([#120](https://example.com/120)) ([3f39eb9](https://example.com/3f39eb9))
+* **carplay:** restore queue order ([#290](https://example.com/290)) ([9999999](https://example.com/9999999))
+* fix crash on empty shelf ([#291](https://example.com/291)) ([8888888](https://example.com/8888888))
+"""
+
+ANDROID_ONLY_CHANGELOG = """# Changelog
+
+## [1.3.1](https://github.com/lirelle-reader/lirelle/compare/v1.3.0...v1.3.1) (2026-12-23)
+
+### Fixes
+
+* **car:** handle launching Android Auto when signed out ([#133](https://example.com/133)) ([9d0668b](https://example.com/9d0668b))
+"""
+
+
+class CompleteReleasePrTests(unittest.TestCase):
+    def test_scope_filtering_android(self):
+        out = complete.notes_from_changelog(SAMPLE_CHANGELOG, '1.3.0', platform='android', locale='en-US')
+        self.assertIn('Switch profiles from Android Auto', out)
+        self.assertIn('Support custom margins', out)
+        self.assertIn('Hide cast button offline', out)
+        self.assertIn('Fix crash on empty shelf', out)
+        self.assertNotIn('swipe-back', out)
+        self.assertNotIn('queue order', out)
+
+    def test_scope_filtering_ios(self):
+        out = complete.notes_from_changelog(SAMPLE_CHANGELOG, '1.3.0', platform='ios', locale='en-US')
+        self.assertIn('Add native swipe-back gesture', out)
+        self.assertIn('Support custom margins', out)
+        self.assertIn('Restore queue order', out)
+        self.assertIn('Fix crash on empty shelf', out)
+        self.assertNotIn('Android Auto', out)
+        self.assertNotIn('cast button', out)
+
+    def test_single_platform_release_uses_locale_fallback(self):
+        en_ios = complete.notes_from_changelog(ANDROID_ONLY_CHANGELOG, '1.3.1', platform='ios', locale='en-US')
+        fr_ios = complete.notes_from_changelog(ANDROID_ONLY_CHANGELOG, '1.3.1', platform='ios', locale='fr-FR')
+        self.assertEqual(en_ios, 'Fixes and improvements.\n')
+        self.assertEqual(fr_ios, 'Corrections et améliorations.\n')
+
+    def test_android_limit_drops_trailing_empty_header(self):
+        long_item = 'a' * 460
+        changelog = (
+            '## [1.4.0] (2026-12-25)\n\n'
+            '### Features\n\n'
+            f'* {long_item}\n\n'
+            '### Fixes\n\n'
+            '* short fix that does not fit under 500\n'
+        )
+        out = complete.notes_from_changelog(changelog, '1.4.0', platform='android', locale='en-US')
+        self.assertLessEqual(len(out), 500)
+        self.assertNotIn('Fixes', out)
+
+    def test_preserves_manual_edits_and_renames_on_version_code_bump(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(['git', 'init', '-b', 'main'], cwd=repo, check=True, capture_output=True)
+            subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=repo, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=repo, check=True)
+
+            ios_en = repo / 'fastlane/metadata/ios/en-US/release_notes.txt'
+            ios_fr = repo / 'fastlane/metadata/ios/fr-FR/release_notes.txt'
+            ios_en.parent.mkdir(parents=True)
+            ios_fr.parent.mkdir(parents=True)
+            ios_en.write_text('Old EN notes.\n')
+            ios_fr.write_text('Anciennes notes FR.\n')
+            subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+            subprocess.run(['git', 'commit', '-m', 'init'], cwd=repo, check=True, capture_output=True)
+            subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd=repo, check=True)
+
+            android_dirs = {
+                'en-US': repo / 'fastlane/metadata/android/en-US/changelogs',
+                'fr-FR': repo / 'fastlane/metadata/android/fr-FR/changelogs',
+            }
+            ios_files = {'en-US': ios_en, 'fr-FR': ios_fr}
+
+            # First run generates drafts for code 1080.
+            complete.write_android_changelogs(
+                1080, SAMPLE_CHANGELOG, '1.3.0', root=repo, changelogs_by_locale=android_dirs
+            )
+            complete.write_ios_release_notes(
+                SAMPLE_CHANGELOG, '1.3.0', root=repo, notes_by_locale=ios_files
+            )
+            self.assertTrue((android_dirs['en-US'] / '1080.txt').exists())
+            self.assertIn('Support custom margins', ios_en.read_text())
+
+            # Simulate human polish + French translation.
+            (android_dirs['fr-FR'] / '1080.txt').write_text('Nouvelles marges personnalisées.\n')
+            ios_fr.write_text('Nouvelles marges et geste retour.\n')
+
+            # Second run with bumped versionCode 1081 renames Android file & keeps iOS edit.
+            complete.write_android_changelogs(
+                1081, SAMPLE_CHANGELOG, '1.3.0', root=repo, changelogs_by_locale=android_dirs
+            )
+            complete.write_ios_release_notes(
+                SAMPLE_CHANGELOG, '1.3.0', root=repo, notes_by_locale=ios_files
+            )
+            self.assertFalse((android_dirs['fr-FR'] / '1080.txt').exists())
+            self.assertEqual((android_dirs['fr-FR'] / '1081.txt').read_text(), 'Nouvelles marges personnalisées.\n')
+            self.assertEqual(ios_fr.read_text(), 'Nouvelles marges et geste retour.\n')
+
+
+class CheckStoreChangelogsTests(unittest.TestCase):
+    def test_rejects_apple_forbidden_terms_on_ios(self):
+        errs = checker.check_text('ios/en-US/release_notes.txt', 'Works great with Chromecast.\n', 4000, checker.IOS_FORBIDDEN)
+        self.assertTrue(any('Chromecast' in e for e in errs))
+
+    def test_rejects_ios_terms_on_android(self):
+        errs = checker.check_text('android/en-US/changelogs/1080.txt', 'Added CarPlay support.\n', 500, checker.ANDROID_FORBIDDEN)
+        self.assertTrue(any('CarPlay' in e for e in errs))
+
+    def test_rejects_over_limit(self):
+        errs = checker.check_text('android/en-US/changelogs/1080.txt', 'x' * 501, 500, checker.ANDROID_FORBIDDEN)
+        self.assertTrue(any('500' in e for e in errs))
+
+    def test_release_pr_requires_french_translation_and_ios_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(['git', 'init', '-b', 'main'], cwd=repo, check=True, capture_output=True)
+            subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=repo, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=repo, check=True)
+
+            (repo / 'gradle.properties').write_text('lirelle.versionCode=1080\n')
+            for loc, content in (('en-US', 'Initial release.\n'), ('fr-FR', 'Première version.\n')):
+                p = repo / f'fastlane/metadata/ios/{loc}/release_notes.txt'
+                p.parent.mkdir(parents=True)
+                p.write_text(content)
+            subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+            subprocess.run(['git', 'commit', '-m', 'init'], cwd=repo, check=True, capture_output=True)
+            subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd=repo, check=True)
+
+            # Untranslated Android FR + unchanged iOS notes should fail release PR check.
+            for loc in ('en-US', 'fr-FR'):
+                p = repo / f'fastlane/metadata/android/{loc}/changelogs/1080.txt'
+                p.parent.mkdir(parents=True)
+                p.write_text('Custom margins.\n')
+            errs = checker.validate_repo(repo, release_pr=True)
+            self.assertTrue(any('translate to French' in e for e in errs))
+            self.assertTrue(any('unchanged from main' in e for e in errs))
+
+            # Translate Android FR and update iOS EN+FR -> passes!
+            (repo / 'fastlane/metadata/android/fr-FR/changelogs/1080.txt').write_text('Marges personnalisées.\n')
+            (repo / 'fastlane/metadata/ios/en-US/release_notes.txt').write_text('Custom margins.\n')
+            (repo / 'fastlane/metadata/ios/fr-FR/release_notes.txt').write_text('Marges personnalisées.\n')
+            self.assertEqual(checker.validate_repo(repo, release_pr=True), [])
+
+            # Consecutive Android-only release: unchanged generic fallback on iOS is allowed.
+            (repo / 'fastlane/metadata/ios/en-US/release_notes.txt').write_text('Fixes and improvements.\n')
+            (repo / 'fastlane/metadata/ios/fr-FR/release_notes.txt').write_text('Corrections et améliorations.\n')
+            subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+            subprocess.run(['git', 'commit', '-m', 'fallback'], cwd=repo, check=True, capture_output=True)
+            subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd=repo, check=True)
+            self.assertEqual(checker.validate_repo(repo, release_pr=True), [])
+
+
+if __name__ == '__main__':
+    unittest.main()
