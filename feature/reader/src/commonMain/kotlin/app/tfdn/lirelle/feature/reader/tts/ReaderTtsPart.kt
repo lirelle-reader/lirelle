@@ -3,7 +3,7 @@ package app.tfdn.lirelle.feature.reader.tts
 import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.library.model.TtsVoice
 import app.tfdn.lirelle.core.library.net.NetworkState
-import app.tfdn.lirelle.feature.player.tts.TtsController
+import app.tfdn.lirelle.feature.player.tts.TtsPlaybackControls
 import app.tfdn.lirelle.feature.player.tts.TtsSessionState
 import app.tfdn.lirelle.feature.player.tts.TtsStartRequest
 import app.tfdn.lirelle.feature.player.tts.TtsStatus
@@ -13,11 +13,11 @@ import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** Bridges [TtsController] (background service + mini-player) with the EPUB reader's WebView. */
+/** Bridges [TtsPlaybackControls] (background audio + mini-player) with the EPUB reader's WebView. */
 @Suppress("TooManyFunctions") // Implements ReaderTtsActions + reader lifecycle hooks.
-internal actual class ReaderTtsPart actual constructor(
+internal class ReaderTtsPart(
     private val core: ReaderCore,
-    private val controller: PlayerTtsController?,
+    private val controller: TtsPlaybackControls?,
     private val repository: TtsRepository,
     private val network: StateFlow<NetworkState>,
     private val clearSelection: () -> Unit,
@@ -27,7 +27,7 @@ internal actual class ReaderTtsPart actual constructor(
     private var pendingRequestId: Int? = null
     private var lastSentMark: HostMessage.TtsMark? = null
 
-    actual fun start() {
+    fun start() {
         core.scope.launch {
             network.collect { net ->
                 val available = net.online && controller != null && repository.supportsTts() && network.value.online
@@ -54,7 +54,7 @@ internal actual class ReaderTtsPart actual constructor(
         }
     }
 
-    actual fun onResumed() {
+    fun onResumed() {
         if (!network.value.online || controller == null) return
         refreshAvailability()
     }
@@ -67,19 +67,19 @@ internal actual class ReaderTtsPart actual constructor(
         }
     }
 
-    actual fun onOpened() {
+    fun onOpened() {
         val mine = core.current.tts.session ?: return
         lastSentMark = null
         syncWebViewMark(mine, core.current.tts.following)
     }
 
-    actual fun onUserMove() {
+    fun onUserMove() {
         if (!core.current.tts.active || !core.current.tts.following) return
         core.update { it.copy(tts = it.tts.copy(following = false)) }
         syncWebViewMark(core.current.tts.session, follow = false)
     }
 
-    actual fun onMessage(message: PageMessage.TtsFound) {
+    fun onMessage(message: PageMessage.TtsFound) {
         if (message.requestId != pendingRequestId) return
         pendingRequestId = null
         val fileId = core.fileId ?: return
@@ -170,7 +170,7 @@ internal actual class ReaderTtsPart actual constructor(
         controller?.previewVoice(voice)
     }
 
-    actual fun onBack(): Boolean {
+    fun onBack(): Boolean {
         if (!core.current.tts.sheetOpen) return false
         closeTtsSettings()
         return true

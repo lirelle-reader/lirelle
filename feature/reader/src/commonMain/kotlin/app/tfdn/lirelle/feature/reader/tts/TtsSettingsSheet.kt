@@ -1,13 +1,5 @@
 package app.tfdn.lirelle.feature.reader.tts
 
-import app.tfdn.lirelle.feature.reader.resources.Res
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_close
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_error_unavailable
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_preview
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_sheet_title
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_speed_label
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_voices_heading
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +42,15 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.TtsVoice
 import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.feature.player.tts.TtsSessionState
+import app.tfdn.lirelle.feature.reader.resources.Res
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_close
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_error_unavailable
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_preview
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_sheet_title
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_speed_label
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_voices_heading
 import kotlin.math.abs
+import org.jetbrains.compose.resources.stringResource
 
 internal const val TtsSettingsSheetTag = "reader-tts-settings-sheet"
 
@@ -60,10 +59,10 @@ private val DialogMaxHeight = 640.dp
 private val SpeedPresets = listOf(0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
 private const val SpeedEpsilon = 0.02
 
-/** Voice & speed picker for server-side TTS: GripSheet on phones, centered Dialog on tablets. */
+/** Voice & speed picker for TTS: GripSheet on phones, centered Dialog on tablets. */
 @Composable
-internal actual fun TtsSettingsSheet(
-    session: PlayerTtsSession,
+internal fun TtsSettingsSheet(
+    session: TtsSessionState,
     actions: ReaderTtsActions,
 ) {
     if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {

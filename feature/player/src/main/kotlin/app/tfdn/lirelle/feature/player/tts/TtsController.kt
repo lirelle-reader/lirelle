@@ -28,16 +28,6 @@ private const val DefaultSpeed = 1.0
 private const val MinSpeed = 0.5
 private const val MaxSpeed = 2.5
 
-/** Request to start a server-side TTS session on a specific book, chapter, and block. */
-data class TtsStartRequest(
-    val bookId: BookId,
-    val fileId: FileId,
-    val title: String,
-    val coverUrl: String?,
-    val chapterIndex: Int,
-    val blockIndex: Int,
-)
-
 /**
  * Profile-scoped orchestrator for BookOrbit server-side captioned TTS read-along.
  * Drives chapter block loading, N+1 synthesis prefetching, word-level timing ticks, background
@@ -78,7 +68,7 @@ class TtsController(
     }
 
     /** Starts TTS playback for [request]. */
-    fun start(request: TtsStartRequest) {
+    override fun start(request: TtsStartRequest) {
         stopOtherPlayback()
         resetPlayback()
         chapterBlocks.clear()
@@ -132,7 +122,7 @@ class TtsController(
         }
     }
 
-    fun nextBlock() {
+    override fun nextBlock() {
         val current = mutableState.value ?: return
         resetPlayback()
         activeJob = scope.launch {
@@ -167,7 +157,7 @@ class TtsController(
         }
     }
 
-    fun retry() {
+    override fun retry() {
         val current = mutableState.value ?: return
         resetPlayback()
         activeJob = scope.launch {
@@ -183,7 +173,7 @@ class TtsController(
         }
     }
 
-    fun loadVoices() {
+    override fun loadVoices() {
         val current = mutableState.value ?: return
         if (current.voices.isNotEmpty() || current.voicesLoading) return
         publish(current.copy(voicesLoading = true, voicesError = false))
@@ -199,7 +189,7 @@ class TtsController(
         }
     }
 
-    fun selectVoice(voice: TtsVoice) {
+    override fun selectVoice(voice: TtsVoice) {
         val current = mutableState.value ?: return
         clipCache.clear()
         val updated = current.copy(
@@ -219,7 +209,7 @@ class TtsController(
         }
     }
 
-    fun setSpeed(speed: Double) {
+    override fun setSpeed(speed: Double) {
         val current = mutableState.value ?: return
         val clamped = speed.coerceIn(MinSpeed, MaxSpeed)
         clipCache.clear()
@@ -239,7 +229,7 @@ class TtsController(
         }
     }
 
-    fun previewVoice(voice: TtsVoice) {
+    override fun previewVoice(voice: TtsVoice) {
         val current = mutableState.value ?: return
         previewJob?.cancel()
         publish(current.copy(previewingVoiceId = voice.id))

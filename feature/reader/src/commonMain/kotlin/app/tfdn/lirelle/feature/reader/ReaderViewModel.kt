@@ -26,7 +26,7 @@ import app.tfdn.lirelle.feature.reader.narration.NarrationServices
 import app.tfdn.lirelle.feature.reader.narration.PlayerNarrationActions
 import app.tfdn.lirelle.feature.reader.narration.ReaderNarrationActions
 import app.tfdn.lirelle.feature.reader.text.TextActions
-import app.tfdn.lirelle.feature.reader.tts.PlayerTtsController
+import app.tfdn.lirelle.feature.player.tts.TtsPlaybackControls
 import app.tfdn.lirelle.feature.reader.tts.ReaderTtsActions
 import app.tfdn.lirelle.feature.reader.tts.ReaderTtsPart
 import dev.zacsweers.metro.Assisted
@@ -65,7 +65,7 @@ class ReaderServices internal constructor(
     internal val journal: BookJournalRepository,
     internal val network: StateFlow<NetworkState>,
     internal val ttsRepository: TtsRepository,
-    internal val ttsController: PlayerTtsController?,
+    internal val ttsController: TtsPlaybackControls?,
     internal val notebook: NotebookRepository = NoOpNotebookRepository,
 ) {
     @Inject
@@ -83,7 +83,7 @@ class ReaderServices internal constructor(
         journal: BookJournalRepository,
         deviceNetwork: DeviceNetwork,
         ttsRepository: TtsRepository,
-        ttsController: PlayerTtsController,
+        ttsController: TtsPlaybackControls,
         notebook: NotebookRepository,
     ) : this(
         opener,

@@ -1,17 +1,5 @@
 package app.tfdn.lirelle.feature.reader.tts
 
-import app.tfdn.lirelle.feature.reader.resources.Res
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_back_to_speech
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_error_unavailable
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_next
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_pause
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_play
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_prev
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_retry
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_settings
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_stop
-import app.tfdn.lirelle.feature.reader.resources.reader_tts_synthesizing
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
@@ -55,7 +42,19 @@ import app.tfdn.lirelle.feature.player.tts.TtsSessionState
 import app.tfdn.lirelle.feature.player.tts.TtsStatus
 import app.tfdn.lirelle.feature.reader.ReaderPhase
 import app.tfdn.lirelle.feature.reader.ReaderUiState
-import java.util.Locale
+import app.tfdn.lirelle.feature.reader.formatLocaleFloat
+import app.tfdn.lirelle.feature.reader.resources.Res
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_back_to_speech
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_error_unavailable
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_next
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_pause
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_play
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_prev
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_retry
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_settings
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_stop
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_synthesizing
+import org.jetbrains.compose.resources.stringResource
 
 internal const val ReaderTtsBarTag = "reader-tts-bar"
 internal const val ReaderTtsBackPillTag = "reader-tts-back-pill"
@@ -65,10 +64,10 @@ private val BarShape = RoundedCornerShape(18.dp)
 private val ControlSize = 40.dp
 
 @Composable
-internal actual fun ReaderTtsSlot(
+internal fun ReaderTtsSlot(
     shown: ReaderUiState,
     actions: ReaderTtsActions,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val canOverlay = shown.phase is ReaderPhase.Reading && shown.tts.active
     if (canOverlay && !shown.controlsShown && shown.selection == null) {
@@ -85,10 +84,10 @@ internal actual fun ReaderTtsSlot(
  * so the reading page stays completely unobstructed when the bars are hidden.
  */
 @Composable
-internal actual fun ControlsTtsDock(
-    session: PlayerTtsSession,
+internal fun ControlsTtsDock(
+    session: TtsSessionState,
     actions: ReaderTtsActions,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier
@@ -294,9 +293,5 @@ private fun TtsPlaybackRow(session: TtsSessionState, actions: ReaderTtsActions) 
     }
 }
 
-internal fun formatTtsSpeed(speed: Double): String {
-    val rounded = String.format(Locale.getDefault(), "%.2f", speed)
-        .trimEnd('0')
-        .trimEnd('.', ',')
-    return "${rounded}×"
-}
+@Composable
+internal fun formatTtsSpeed(speed: Double): String = "${formatLocaleFloat(speed.toFloat())}×"

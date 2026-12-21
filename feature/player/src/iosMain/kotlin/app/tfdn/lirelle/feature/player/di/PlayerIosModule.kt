@@ -1,17 +1,27 @@
 package app.tfdn.lirelle.feature.player.di
 
+import app.tfdn.lirelle.core.library.TtsRepository
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.controller.IosPlayerConnection
 import app.tfdn.lirelle.feature.player.controller.PlayerConnection
+import app.tfdn.lirelle.feature.player.controller.PlayerController
+import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.controller.SectionNames
-import app.tfdn.lirelle.feature.player.tts.NoOpTtsPlaybackControls
+import app.tfdn.lirelle.feature.player.tts.DefaultIosSpeechEngine
+import app.tfdn.lirelle.feature.player.tts.IosTtsController
 import app.tfdn.lirelle.feature.player.tts.TtsPlaybackControls
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 @BindingContainer
 @ContributesTo(ProfileScope::class)
@@ -25,7 +35,40 @@ object PlayerIosControllerModule {
     fun playerCloser(connection: IosPlayerConnection): ProfileCloser = ProfileCloser { connection.release() }
 
     @Provides
-    fun ttsPlaybackControls(): TtsPlaybackControls = NoOpTtsPlaybackControls
+    @SingleIn(ProfileScope::class)
+    fun iosTtsController(
+        repository: TtsRepository,
+        playerController: PlayerController,
+        @PlayerControllerScope scope: CoroutineScope,
+    ): IosTtsController {
+        val tts = IosTtsController(
+            repository = repository,
+            engine = DefaultIosSpeechEngine(),
+            scope = scope,
+            stopOtherPlayback = {
+                if (playerController.state.value.bookId != null) {
+                    playerController.stopListening()
+                }
+            },
+        )
+        scope.launch {
+            tts.state.map { it != null }.distinctUntilChanged().collectLatest { active ->
+                if (active) {
+                    playerController.state.collect { audio ->
+                        if (audio.playing) tts.stop()
+                    }
+                }
+            }
+        }
+        return tts
+    }
+
+    @Provides
+    fun ttsPlaybackControls(controller: IosTtsController): TtsPlaybackControls = controller
+
+    @Provides
+    @IntoSet
+    fun ttsCloser(controller: IosTtsController): ProfileCloser = ProfileCloser { controller.release() }
 }
 
 @BindingContainer

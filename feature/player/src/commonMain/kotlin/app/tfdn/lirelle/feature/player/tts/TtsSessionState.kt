@@ -20,6 +20,16 @@ data class TtsActiveWord(
     val endSec: Double,
 )
 
+/** Request to start a TTS session on a specific book, chapter, and block. */
+data class TtsStartRequest(
+    val bookId: BookId,
+    val fileId: FileId,
+    val title: String,
+    val coverUrl: String?,
+    val chapterIndex: Int,
+    val blockIndex: Int,
+)
+
 /** Immutable snapshot of the active server-side TTS read-along session (shared by reader & mini-player). */
 data class TtsSessionState(
     val bookId: BookId,
