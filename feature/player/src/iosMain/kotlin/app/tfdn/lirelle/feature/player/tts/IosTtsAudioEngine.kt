@@ -1,282 +1,206 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 
 package app.tfdn.lirelle.feature.player.tts
 
 import app.tfdn.lirelle.core.audio.playback.AudioSessionCallbacks
+import app.tfdn.lirelle.core.audio.playback.IosAudioPlayer
 import app.tfdn.lirelle.core.audio.playback.IosAudioSession
 import app.tfdn.lirelle.core.audio.playback.IosNowPlaying
 import app.tfdn.lirelle.core.audio.playback.NowPlayingMetadata
 import app.tfdn.lirelle.core.audio.playback.RemoteCommandHandlers
-import app.tfdn.lirelle.core.library.model.TtsVoice
-import kotlinx.cinterop.CValue
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.ObjCSignatureOverride
-import kotlinx.cinterop.useContents
-import platform.AVFAudio.AVSpeechBoundary
-import platform.AVFAudio.AVSpeechSynthesisVoice
-import platform.AVFAudio.AVSpeechSynthesisVoiceGender
-import platform.AVFAudio.AVSpeechSynthesisVoiceQualityEnhanced
-import platform.AVFAudio.AVSpeechSynthesisVoiceQualityPremium
-import platform.AVFAudio.AVSpeechSynthesizer
-import platform.AVFAudio.AVSpeechSynthesizerDelegateProtocol
-import platform.AVFAudio.AVSpeechUtterance
-import platform.AVFAudio.AVSpeechUtteranceDefaultSpeechRate
-import platform.AVFAudio.AVSpeechUtteranceMaximumSpeechRate
-import platform.AVFAudio.AVSpeechUtteranceMinimumSpeechRate
-import platform.Foundation.NSLocale
-import platform.Foundation.NSRange
-import platform.Foundation.autoupdatingCurrentLocale
-import platform.Foundation.languageCode
-import platform.Foundation.localizedStringForLanguageCode
-import platform.darwin.NSObject
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import platform.Foundation.NSData
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.create
+import platform.Foundation.writeToFile
 
-internal const val IosTtsProviderId = "apple-avspeech"
-internal const val IosTtsMinSpeed = 0.5
-internal const val IosTtsDefaultSpeed = 1.0
-internal const val IosTtsMaxSpeed = 3.0
-internal const val IosTtsMinPitch = 0.5f
-internal const val IosTtsDefaultPitch = 1.0f
-internal const val IosTtsMaxPitch = 2.0f
-
-private const val QualityRankPremium = 3
-private const val QualityRankEnhanced = 2
-private const val QualityRankDefault = 1
+private const val MillisPerSecond = 1000.0
+private const val TtsTempDirName = "lirelle-tts"
+private const val DefaultExtension = "mp3"
 
 /**
- * Maps Lirelle's TTS speed (`0.5..3.0`, default `1.0`) onto `AVSpeechUtterance.rate`.
- * Guarantees `1.0` maps exactly to [defaultRate] (`AVSpeechUtteranceDefaultSpeechRate`) and
- * `3.0` maps to [maxRate] (`AVSpeechUtteranceMaximumSpeechRate`) while keeping `0.5` well above
- * `AVSpeechUtteranceMinimumSpeechRate` so speech stays intelligible.
+ * `AVPlayer`-backed [TtsAudioEngine] for BookOrbit server-side Kokoro TTS clips on iOS.
+ * Writes synthesized audio bytes into `NSTemporaryDirectory()/lirelle-tts/` and drives playback
+ * through [IosAudioPlayer] + [IosAudioSession].
  */
-internal fun mapSpeedToAvRate(
-    speed: Double,
-    minRate: Float = AVSpeechUtteranceMinimumSpeechRate,
-    defaultRate: Float = AVSpeechUtteranceDefaultSpeechRate,
-    maxRate: Float = AVSpeechUtteranceMaximumSpeechRate,
-): Float {
-    val clamped = speed.coerceIn(IosTtsMinSpeed, IosTtsMaxSpeed)
-    val mapped = if (clamped <= IosTtsDefaultSpeed) {
-        val fraction = (clamped / IosTtsDefaultSpeed).toFloat()
-        minRate + (defaultRate - minRate) * fraction
-    } else {
-        val fraction = ((clamped - IosTtsDefaultSpeed) / (IosTtsMaxSpeed - IosTtsDefaultSpeed)).toFloat()
-        defaultRate + (maxRate - defaultRate) * fraction
-    }
-    return mapped.coerceIn(minRate, maxRate)
-}
-
-/** Utterance parameters for [IosSpeechEngine.speak] and [IosSpeechEngine.speakPreview]. */
-internal data class IosSpeechRequest(
-    val text: String,
-    val voiceId: String?,
-    val rate: Float,
-    val pitch: Float,
-)
-
-/** Lifecycle callbacks for an active [IosSpeechEngine.speak] utterance. */
-internal data class IosSpeechCallbacks(
-    val onWord: (charStart: Int, charLength: Int) -> Unit,
-    val onCompleted: () -> Unit,
-    val onCancelled: () -> Unit,
-)
-
-/**
- * Abstraction over Apple's `AVSpeechSynthesizer`, `IosAudioSession`, and `IosNowPlaying` so
- * [IosTtsController] can be unit-tested deterministically without live audio hardware.
- */
-internal interface IosSpeechEngine {
-    fun availableVoices(): List<TtsVoice>
-
-    fun deviceLanguageCode(): String
-
-    fun speak(request: IosSpeechRequest, callbacks: IosSpeechCallbacks)
-
-    fun speakPreview(request: IosSpeechRequest, onDone: () -> Unit)
-
-    fun stopPreview()
-
-    fun pause()
-
-    fun resume()
-
-    fun stop()
-
-    fun activateSession(callbacks: AudioSessionCallbacks, remoteHandlers: RemoteCommandHandlers)
-
-    fun updateNowPlaying(metadata: NowPlayingMetadata)
-
-    fun deactivateSession()
-
-    fun release()
-}
-
-/** Production [IosSpeechEngine] backed by `AVSpeechSynthesizer`, [IosAudioSession], and [IosNowPlaying]. */
-@Suppress("TooManyFunctions")
-internal class DefaultIosSpeechEngine(
+internal class IosTtsAudioEngine(
+    private val scope: CoroutineScope,
     private val audioSession: IosAudioSession = IosAudioSession(),
-    private val nowPlaying: IosNowPlaying = IosNowPlaying(),
-) : IosSpeechEngine {
+    private val playerFactory: () -> IosAudioPlayer = { IosAudioPlayer() },
+    private val tempDirPath: String = defaultTtsTempDir(),
+) : TtsAudioEngine {
 
-    private var mainSynthesizer: AVSpeechSynthesizer? = null
-    private var previewSynthesizer: AVSpeechSynthesizer? = null
-    private var mainDelegate: SpeechDelegate? = null
-    private var previewDelegate: PreviewDelegate? = null
-    private var currentUtterance: AVSpeechUtterance? = null
-    private var previewUtterance: AVSpeechUtterance? = null
-    private var resumeMainAfterPreview = false
-
-    private fun ensureMainSynthesizer(): AVSpeechSynthesizer {
-        mainSynthesizer?.let { return it }
-        val delegate = SpeechDelegate(
-            isCurrent = { it === currentUtterance },
-            onWord = { start, length -> wordCallback?.invoke(start, length) },
-            onCompleted = {
-                currentUtterance = null
-                completedCallback?.invoke()
-            },
-            onCancelled = {
-                currentUtterance = null
-                cancelledCallback?.invoke()
-            },
-        )
-        mainDelegate = delegate
-        return AVSpeechSynthesizer().also { synth ->
-            synth.delegate = delegate
-            mainSynthesizer = synth
-        }
-    }
-
-    private fun ensurePreviewSynthesizer(): AVSpeechSynthesizer {
-        previewSynthesizer?.let { return it }
-        val delegate = PreviewDelegate(
-            isCurrent = { it === previewUtterance },
-            onDone = { finishPreview() },
-        )
-        previewDelegate = delegate
-        return AVSpeechSynthesizer().also { synth ->
-            synth.delegate = delegate
-            previewSynthesizer = synth
-        }
-    }
-
-    private var wordCallback: ((Int, Int) -> Unit)? = null
+    private var mainPlayer: IosAudioPlayer? = null
+    private var previewPlayer: IosAudioPlayer? = null
+    private var mainFailureJob: Job? = null
+    private var previewFailureJob: Job? = null
     private var completedCallback: (() -> Unit)? = null
-    private var cancelledCallback: (() -> Unit)? = null
-    private var previewDoneCallback: (() -> Unit)? = null
+    private var errorCallback: (() -> Unit)? = null
+    private var externalPauseCallback: (() -> Unit)? = null
+    private var resumeMainAfterPreview = false
+    private var sessionActive = false
+    private var lastCurrentFilePath: String? = null
+    private var lastPreviewFilePath: String? = null
 
-    override fun availableVoices(): List<TtsVoice> {
-        val currentLocale = NSLocale.autoupdatingCurrentLocale
-        val deviceLang = currentLocale.languageCode.lowercase()
-        val rawVoices = AVSpeechSynthesisVoice.speechVoices().filterIsInstance<AVSpeechSynthesisVoice>()
-        return rawVoices
-            .sortedWith(
-                compareByDescending<AVSpeechSynthesisVoice> {
-                    it.language.lowercase().startsWith(deviceLang)
-                }.thenByDescending { voiceQualityRank(it.quality) }
-                    .thenBy { it.language.lowercase() }
-                    .thenBy { it.name.lowercase() },
-            )
-            .map { voice ->
-                val langCode = voice.language.substringBefore('-').substringBefore('_')
-                val displayLang = currentLocale.localizedStringForLanguageCode(langCode)
-                    ?.replaceFirstChar { it.uppercase() }
-                    ?: voice.language
-                TtsVoice(
-                    id = voice.identifier,
-                    name = voice.name,
-                    shortName = voice.name,
-                    language = displayLang,
-                    locale = voice.language,
-                    gender = voiceGenderLabel(voice.gender),
-                    providerId = IosTtsProviderId,
-                    providerName = voiceQualityLabel(voice.quality),
-                )
-            }
+    override fun setOnExternalPause(listener: (() -> Unit)?) {
+        externalPauseCallback = listener
     }
 
-    override fun deviceLanguageCode(): String = NSLocale.autoupdatingCurrentLocale.languageCode.lowercase()
-
-    override fun speak(request: IosSpeechRequest, callbacks: IosSpeechCallbacks) {
+    override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) {
         resumeMainAfterPreview = false
-        val synth = ensureMainSynthesizer()
-        currentUtterance = null
-        synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
-
-        wordCallback = callbacks.onWord
-        completedCallback = callbacks.onCompleted
-        cancelledCallback = callbacks.onCancelled
-
-        val utterance = AVSpeechUtterance.speechUtteranceWithString(request.text).apply {
-            this.rate = request.rate.coerceIn(AVSpeechUtteranceMinimumSpeechRate, AVSpeechUtteranceMaximumSpeechRate)
-            this.pitchMultiplier = request.pitch.coerceIn(IosTtsMinPitch, IosTtsMaxPitch)
-            this.voice = resolveAvVoice(request.voiceId)
+        val safeExt = sanitizeExtension(format)
+        val filePath = "$tempDirPath/tts_current.$safeExt"
+        if (!writeAudioFile(tempDirPath, filePath, audioBytes)) {
+            onError()
+            return
         }
-        currentUtterance = utterance
-        synth.speakUtterance(utterance)
+        lastCurrentFilePath = filePath
+        sessionActive = ensureTtsAudioSession(audioSession, sessionActive) {
+            pause()
+            externalPauseCallback?.invoke()
+        }
+        completedCallback = onCompleted
+        errorCallback = onError
+        mainFailureJob?.cancel()
+        mainFailureJob = null
+
+        val player = mainPlayer ?: playerFactory().also { mainPlayer = it }
+        val loaded = player.load(
+            url = filePath,
+            autoPlay = true,
+            fileExtensionHint = safeExt,
+            onItemEnded = {
+                val cb = completedCallback
+                completedCallback = null
+                errorCallback = null
+                mainFailureJob?.cancel()
+                mainFailureJob = null
+                cb?.invoke()
+            },
+        )
+        if (!loaded) {
+            val cb = errorCallback
+            completedCallback = null
+            errorCallback = null
+            cb?.invoke()
+            return
+        }
+        mainFailureJob = scope.launch {
+            player.state.collect { snapshot ->
+                if (snapshot.hasFailed) {
+                    val cb = errorCallback
+                    completedCallback = null
+                    errorCallback = null
+                    mainFailureJob?.cancel()
+                    mainFailureJob = null
+                    cb?.invoke()
+                }
+            }
+        }
     }
 
-    override fun speakPreview(request: IosSpeechRequest, onDone: () -> Unit) {
-        val replacingPreview = previewUtterance != null
-        previewUtterance = null
-        previewSynthesizer?.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+    override fun playPreview(audioBytes: ByteArray, onDone: () -> Unit) {
+        val replacingPreview = previewPlayer != null
+        previewFailureJob?.cancel()
+        previewFailureJob = null
+        previewPlayer?.close()
+        previewPlayer = null
         if (!replacingPreview) {
-            val main = mainSynthesizer
-            resumeMainAfterPreview = main != null && main.speaking && !main.paused
+            resumeMainAfterPreview = mainPlayer?.state?.value?.isPlaying == true
         }
         if (resumeMainAfterPreview) {
-            mainSynthesizer?.pauseSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+            mainPlayer?.pause()
         }
-        previewDoneCallback = onDone
-        val synth = ensurePreviewSynthesizer()
-        val utterance = AVSpeechUtterance.speechUtteranceWithString(request.text).apply {
-            this.rate = request.rate.coerceIn(AVSpeechUtteranceMinimumSpeechRate, AVSpeechUtteranceMaximumSpeechRate)
-            this.pitchMultiplier = request.pitch.coerceIn(IosTtsMinPitch, IosTtsMaxPitch)
-            this.voice = resolveAvVoice(request.voiceId)
+        val filePath = "$tempDirPath/tts_preview.$DefaultExtension"
+        if (!writeAudioFile(tempDirPath, filePath, audioBytes)) {
+            val shouldResume = resumeMainAfterPreview
+            resumeMainAfterPreview = false
+            if (shouldResume) mainPlayer?.play()
+            onDone()
+            return
         }
-        previewUtterance = utterance
-        synth.speakUtterance(utterance)
+        lastPreviewFilePath = filePath
+        sessionActive = ensureTtsAudioSession(audioSession, sessionActive) {
+            pause()
+            externalPauseCallback?.invoke()
+        }
+
+        var finished = false
+        val finish = {
+            if (!finished) {
+                finished = true
+                previewFailureJob?.cancel()
+                previewFailureJob = null
+                previewPlayer?.close()
+                previewPlayer = null
+                val shouldResume = resumeMainAfterPreview
+                resumeMainAfterPreview = false
+                if (shouldResume) mainPlayer?.play()
+                onDone()
+            }
+        }
+        val preview = playerFactory()
+        previewPlayer = preview
+        val loaded = preview.load(
+            url = filePath,
+            autoPlay = true,
+            fileExtensionHint = DefaultExtension,
+            onItemEnded = finish,
+        )
+        if (!loaded) {
+            finish()
+            return
+        }
+        previewFailureJob = scope.launch {
+            preview.state.collect { snapshot ->
+                if (snapshot.hasFailed) finish()
+            }
+        }
     }
 
     override fun stopPreview() {
-        previewUtterance = null
-        previewDoneCallback = null
-        previewSynthesizer?.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+        previewFailureJob?.cancel()
+        previewFailureJob = null
+        previewPlayer?.close()
+        previewPlayer = null
         resumeMainAfterPreview = false
     }
 
     override fun pause() {
         resumeMainAfterPreview = false
-        mainSynthesizer?.pauseSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+        mainPlayer?.pause()
     }
 
     override fun resume() {
-        audioSession.setActive(true)
-        mainSynthesizer?.continueSpeaking()
+        sessionActive = ensureTtsAudioSession(audioSession, sessionActive) {
+            pause()
+            externalPauseCallback?.invoke()
+        }
+        mainPlayer?.play()
     }
 
     override fun stop() {
         resumeMainAfterPreview = false
-        currentUtterance = null
-        wordCallback = null
         completedCallback = null
-        cancelledCallback = null
-        mainSynthesizer?.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+        errorCallback = null
+        mainFailureJob?.cancel()
+        mainFailureJob = null
+        mainPlayer?.stop()
     }
 
-    override fun activateSession(callbacks: AudioSessionCallbacks, remoteHandlers: RemoteCommandHandlers) {
-        audioSession.configureForSpokenAudio()
-        audioSession.setActive(true)
-        audioSession.observe(callbacks)
-        nowPlaying.bindCommands(remoteHandlers)
-    }
+    override fun currentPositionSec(): Double = (mainPlayer?.currentPositionMs() ?: 0L) / MillisPerSecond
 
-    override fun updateNowPlaying(metadata: NowPlayingMetadata) {
-        nowPlaying.update(metadata)
-    }
-
-    override fun deactivateSession() {
-        nowPlaying.clear()
-        nowPlaying.unbindCommands()
+    /** Stops observing system audio interruptions and deactivates the audio session when TTS ends. */
+    fun deactivateSession() {
+        if (!sessionActive) return
+        sessionActive = false
         audioSession.stopObserving()
         audioSession.setActive(false)
     }
@@ -284,110 +208,118 @@ internal class DefaultIosSpeechEngine(
     override fun release() {
         stopPreview()
         stop()
+        externalPauseCallback = null
+        mainPlayer?.close()
+        mainPlayer = null
         deactivateSession()
-        mainSynthesizer?.delegate = null
-        mainSynthesizer = null
-        mainDelegate = null
-        previewSynthesizer?.delegate = null
-        previewSynthesizer = null
-        previewDelegate = null
+        removeTempFiles(tempDirPath, lastCurrentFilePath, lastPreviewFilePath)
+        lastCurrentFilePath = null
+        lastPreviewFilePath = null
     }
 
-    private fun finishPreview() {
-        previewUtterance = null
-        val done = previewDoneCallback
-        previewDoneCallback = null
-        val shouldResume = resumeMainAfterPreview
-        resumeMainAfterPreview = false
-        if (shouldResume) {
-            mainSynthesizer?.continueSpeaking()
+    internal val currentClipFilePath: String?
+        get() = lastCurrentFilePath
+
+    internal val previewClipFilePath: String?
+        get() = lastPreviewFilePath
+}
+
+/**
+ * Publishes active TTS session metadata to `MPNowPlayingInfoCenter` and wires Lock Screen /
+ * Control Center remote commands to [TtsPlaybackControls].
+ */
+internal class IosTtsServiceHost(
+    private val nowPlaying: IosNowPlaying = IosNowPlaying(),
+    private val onSessionEnded: () -> Unit = {},
+) : TtsServiceHost {
+
+    private var commandsBound = false
+    private var controls: TtsPlaybackControls? = null
+
+    fun attachControls(controls: TtsPlaybackControls) {
+        this.controls = controls
+    }
+
+    override fun update(state: TtsSessionState?) {
+        if (state == null) {
+            if (commandsBound) {
+                commandsBound = false
+                nowPlaying.clear()
+                nowPlaying.unbindCommands()
+            }
+            onSessionEnded()
+            return
         }
-        done?.invoke()
-    }
-
-    private fun resolveAvVoice(voiceId: String?): AVSpeechSynthesisVoice? {
-        if (!voiceId.isNullOrBlank()) {
-            AVSpeechSynthesisVoice.voiceWithIdentifier(voiceId)?.let { return it }
+        if (!commandsBound) {
+            commandsBound = true
+            nowPlaying.bindCommands(
+                RemoteCommandHandlers(
+                    onPlay = {
+                        val c = controls ?: return@RemoteCommandHandlers
+                        if (c.state.value?.status != TtsStatus.Playing) c.playPause()
+                    },
+                    onPause = {
+                        val c = controls ?: return@RemoteCommandHandlers
+                        if (c.state.value?.status == TtsStatus.Playing) c.playPause()
+                    },
+                    onTogglePlayPause = { controls?.playPause() },
+                    onSkipBackward = { controls?.previousBlock() },
+                    onSkipForward = { controls?.nextBlock() },
+                    onSeekToMs = { },
+                    onNextChapter = { controls?.nextBlock() },
+                    onPreviousChapter = { controls?.previousBlock() },
+                ),
+            )
         }
-        val lang = NSLocale.autoupdatingCurrentLocale.languageCode
-        return AVSpeechSynthesisVoice.voiceWithLanguage(lang)
+        val rate = if (state.status == TtsStatus.Playing) state.speed.toFloat() else 0f
+        nowPlaying.update(
+            NowPlayingMetadata(
+                title = state.title,
+                artist = state.voiceName,
+                playbackRate = rate,
+            ),
+        )
     }
 }
 
-private class SpeechDelegate(
-    private val isCurrent: (AVSpeechUtterance) -> Boolean,
-    private val onWord: (Int, Int) -> Unit,
-    private val onCompleted: () -> Unit,
-    private val onCancelled: () -> Unit,
-) : NSObject(), AVSpeechSynthesizerDelegateProtocol {
+internal fun sanitizeExtension(format: String): String =
+    format.filter { it.isLetterOrDigit() }.lowercase().ifEmpty { DefaultExtension }
 
-    override fun speechSynthesizer(
-        synthesizer: AVSpeechSynthesizer,
-        willSpeakRangeOfSpeechString: CValue<NSRange>,
-        utterance: AVSpeechUtterance,
-    ) {
-        if (!isCurrent(utterance)) return
-        val (start, length) = willSpeakRangeOfSpeechString.useContents { location.toInt() to length.toInt() }
-        onWord(start, length)
-    }
+internal fun defaultTtsTempDir(): String =
+    NSTemporaryDirectory().trimEnd('/') + "/" + TtsTempDirName
 
-    @ObjCSignatureOverride
-    override fun speechSynthesizer(
-        synthesizer: AVSpeechSynthesizer,
-        didFinishSpeechUtterance: AVSpeechUtterance,
-    ) {
-        if (!isCurrent(didFinishSpeechUtterance)) return
-        onCompleted()
+private fun ensureTtsAudioSession(
+    audioSession: IosAudioSession,
+    alreadyActive: Boolean,
+    onExternalPause: () -> Unit,
+): Boolean {
+    if (!alreadyActive) {
+        audioSession.configureForSpokenAudio()
+        audioSession.setActive(true)
+        audioSession.observe(AudioSessionCallbacks(onPause = onExternalPause, onResume = {}))
+    } else {
+        audioSession.setActive(true)
     }
-
-    @ObjCSignatureOverride
-    override fun speechSynthesizer(
-        synthesizer: AVSpeechSynthesizer,
-        didCancelSpeechUtterance: AVSpeechUtterance,
-    ) {
-        if (!isCurrent(didCancelSpeechUtterance)) return
-        onCancelled()
-    }
+    return true
 }
 
-private class PreviewDelegate(
-    private val isCurrent: (AVSpeechUtterance) -> Boolean,
-    private val onDone: () -> Unit,
-) : NSObject(), AVSpeechSynthesizerDelegateProtocol {
+private fun removeTempFiles(tempDirPath: String, currentPath: String?, previewPath: String?) {
+    val fm = NSFileManager.defaultManager
+    currentPath?.let { fm.removeItemAtPath(it, error = null) }
+    previewPath?.let { fm.removeItemAtPath(it, error = null) }
+    fm.removeItemAtPath(tempDirPath, error = null)
+}
 
-    @ObjCSignatureOverride
-    override fun speechSynthesizer(
-        synthesizer: AVSpeechSynthesizer,
-        didFinishSpeechUtterance: AVSpeechUtterance,
-    ) {
-        if (!isCurrent(didFinishSpeechUtterance)) return
-        onDone()
+private fun writeAudioFile(dirPath: String, filePath: String, bytes: ByteArray): Boolean {
+    if (bytes.isEmpty()) return false
+    NSFileManager.defaultManager.createDirectoryAtPath(
+        path = dirPath,
+        withIntermediateDirectories = true,
+        attributes = null,
+        error = null,
+    )
+    val nsData = bytes.usePinned { pinned ->
+        NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong())
     }
-
-    @ObjCSignatureOverride
-    override fun speechSynthesizer(
-        synthesizer: AVSpeechSynthesizer,
-        didCancelSpeechUtterance: AVSpeechUtterance,
-    ) {
-        if (!isCurrent(didCancelSpeechUtterance)) return
-        onDone()
-    }
-}
-
-private fun voiceQualityRank(quality: Long): Int = when (quality) {
-    AVSpeechSynthesisVoiceQualityPremium -> QualityRankPremium
-    AVSpeechSynthesisVoiceQualityEnhanced -> QualityRankEnhanced
-    else -> QualityRankDefault
-}
-
-private fun voiceQualityLabel(quality: Long): String = when (quality) {
-    AVSpeechSynthesisVoiceQualityPremium -> "Premium"
-    AVSpeechSynthesisVoiceQualityEnhanced -> "Enhanced"
-    else -> "Apple"
-}
-
-private fun voiceGenderLabel(gender: AVSpeechSynthesisVoiceGender): String = when (gender) {
-    AVSpeechSynthesisVoiceGender.AVSpeechSynthesisVoiceGenderFemale -> "Female"
-    AVSpeechSynthesisVoiceGender.AVSpeechSynthesisVoiceGenderMale -> "Male"
-    else -> ""
+    return nsData.writeToFile(path = filePath, atomically = true)
 }

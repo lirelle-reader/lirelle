@@ -9,8 +9,9 @@ import app.tfdn.lirelle.feature.player.controller.PlayerConnection
 import app.tfdn.lirelle.feature.player.controller.PlayerController
 import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.controller.SectionNames
-import app.tfdn.lirelle.feature.player.tts.DefaultIosSpeechEngine
-import app.tfdn.lirelle.feature.player.tts.IosTtsController
+import app.tfdn.lirelle.feature.player.tts.IosTtsAudioEngine
+import app.tfdn.lirelle.feature.player.tts.IosTtsServiceHost
+import app.tfdn.lirelle.feature.player.tts.TtsController
 import app.tfdn.lirelle.feature.player.tts.TtsPlaybackControls
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -36,14 +37,17 @@ object PlayerIosControllerModule {
 
     @Provides
     @SingleIn(ProfileScope::class)
-    fun iosTtsController(
+    fun ttsController(
         repository: TtsRepository,
         playerController: PlayerController,
         @PlayerControllerScope scope: CoroutineScope,
-    ): IosTtsController {
-        val tts = IosTtsController(
+    ): TtsController {
+        val engine = IosTtsAudioEngine(scope)
+        val serviceHost = IosTtsServiceHost(onSessionEnded = engine::deactivateSession)
+        val tts = TtsController(
             repository = repository,
-            engine = DefaultIosSpeechEngine(),
+            engine = engine,
+            serviceHost = serviceHost,
             scope = scope,
             stopOtherPlayback = {
                 if (playerController.state.value.bookId != null) {
@@ -51,6 +55,7 @@ object PlayerIosControllerModule {
                 }
             },
         )
+        serviceHost.attachControls(tts)
         scope.launch {
             tts.state.map { it != null }.distinctUntilChanged().collectLatest { active ->
                 if (active) {
@@ -64,11 +69,11 @@ object PlayerIosControllerModule {
     }
 
     @Provides
-    fun ttsPlaybackControls(controller: IosTtsController): TtsPlaybackControls = controller
+    fun ttsPlaybackControls(controller: TtsController): TtsPlaybackControls = controller
 
     @Provides
     @IntoSet
-    fun ttsCloser(controller: IosTtsController): ProfileCloser = ProfileCloser { controller.release() }
+    fun ttsCloser(controller: TtsController): ProfileCloser = ProfileCloser { controller.release() }
 }
 
 @BindingContainer

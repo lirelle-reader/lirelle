@@ -14,32 +14,6 @@ import java.io.File
 
 private const val MillisPerSecond = 1000.0
 
-/** Plays synthesized TTS audio clips with audio focus and position reporting. */
-interface TtsAudioEngine {
-    fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit)
-
-    fun playPreview(audioBytes: ByteArray, onDone: () -> Unit)
-
-    fun stopPreview() = Unit
-
-    fun setOnExternalPause(listener: (() -> Unit)?) = Unit
-
-    fun pause()
-
-    fun resume()
-
-    fun stop()
-
-    fun currentPositionSec(): Double
-
-    fun release()
-}
-
-/** Manages the foreground notification service while TTS is active. */
-interface TtsServiceHost {
-    fun update(state: TtsSessionState?)
-}
-
 /** Media3 ExoPlayer implementation with speech AudioAttributes, AudioFocus, and network wake lock. */
 internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine {
 
