@@ -6,12 +6,13 @@
   <a href="https://github.com/lirelle-reader/lirelle/actions/workflows/release.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/lirelle-reader/lirelle/release.yml?branch=main&amp;label=main" alt="State of the checks on main"></a>
   <a href="https://github.com/lirelle-reader/lirelle/releases/latest"><img src="https://img.shields.io/github/v/release/lirelle-reader/lirelle" alt="Latest release"></a>
   <a href="https://play.google.com/store/apps/details?id=app.tfdn.lirelle"><img src="https://img.shields.io/badge/Google_Play-Lirelle-34A853?logo=googleplay&amp;logoColor=white" alt="Get it on Google Play"></a>
+  <a href="https://testflight.apple.com/join/1EjFu2kc"><img src="https://img.shields.io/badge/TestFlight-iOS_Beta-0D96F6?logo=apple&amp;logoColor=white" alt="Join the iOS Beta on TestFlight"></a>
   <a href="#requirements-and-install"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/lirelle-reader/lirelle/badges/downloads.json" alt="Downloads"></a>
 </p>
 
 Books, comics and audiobooks from your own [BookOrbit](https://github.com/bookorbit/bookorbit),
 [Komga](https://github.com/gotson/komga), [Audiobookshelf](https://github.com/advplyr/audiobookshelf) or
-[Kavita](https://github.com/Kareadita/Kavita) server, on Android.
+[Kavita](https://github.com/Kareadita/Kavita) server, on Android and iOS.
 
 Lirelle is a client: it signs in to a server you or a friend runs, and reads, shows and plays what that server holds.
 
@@ -40,9 +41,9 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **Comics panel by panel**: the panels are found on the device, with no server work and no editing by hand, and are
   shown one after the other; a page that does not cut well is shown whole.
 - **Audiobooks**, with read-along for the books that carry it, audio bookmarks, playback speed and a sleep timer.
-- **Chromecast**: cast audiobooks (online and downloaded offline) to Chromecast, Google TV and Google Home / Nest
+- **Chromecast (Android)**: cast audiobooks (online and downloaded offline) to Chromecast, Google TV and Google Home / Nest
   speakers over an open-source CastV2 client, with no Google Play Services required.
-- **In the car, with Android Auto**: the audiobooks and read-along books of the open profile — the Home rows, the
+- **In the car, with Android Auto (Android)**: the audiobooks and read-along books of the open profile — the Home rows, the
   audio library and its series, downloaded books, search, and switching profiles from **More → Profiles** when at
   least two qualifying profiles exist (BookOrbit or Audiobookshelf accounts, plus the active profile if it has no
   audio). A build installed outside Google Play shows in Android Auto once "Unknown sources" is turned on in
@@ -74,7 +75,7 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **Server-side TTS read-along**: read any plain EPUB aloud with synchronized paragraph and word highlighting, voice
   previews, per-book voice and speed preferences, background playback, and mini-player controls when connected to a
   BookOrbit server with a configured TTS provider and open TTS routes.
-- **English and French**, and layouts made for tablets as well as phones.
+- **English and French**, and layouts made for phones and tablets (Android, iPhone, and iPad).
 
 ## What it does not do
 
@@ -92,7 +93,8 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - With Kavita, there are no audiobooks, no bookmarks, highlights or notes, and no ratings; reading an EPUB and
   downloading need the account's Download role.
 - Cars with Android built in (Android Automotive) are not supported.
-- It runs on Android 14 or later only.
+- It runs on Android 14 or later, and iOS 18 / iPadOS 18 or later.
+- On iOS and iPadOS, Chromecast, CarPlay, and background downloads while the app is suspended are not supported yet.
 
 ## Built with AI
 
@@ -102,7 +104,8 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 
 ## Requirements and install
 
-- Android 14 or later. Books need Android System WebView 120 or later, which the Play Store keeps up to date.
+- **Android**: Android 14 or later. Books need Android System WebView 120 or later, which the Play Store keeps up to date.
+- **iOS and iPadOS**: iOS 18 or iPadOS 18 or later.
 - A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), an Audiobookshelf server, 2.26 or later
   (tested with Audiobookshelf 2.26.3 and 2.38.0), or a Kavita server, 0.8.9 or later (tested with Kavita 0.9.1.4). The
   editions of a book are grouped from BookOrbit 3.10.0; half-star ratings, rating a book from its page, series
@@ -119,6 +122,9 @@ new releases as they come outside Google Play, add the repository to
 [Obtainium](https://github.com/ImranR98/Obtainium). Google Play and the GitHub APKs use the same signing key, so you
 can switch between them without reinstalling.
 
+**iOS and iPadOS (public beta)**: join the open [TestFlight public beta](https://testflight.apple.com/join/1EjFu2kc) on
+iPhone and iPad. An App Store release is coming next.
+
 Every change to `main` is also built as a development pre-release on the
 [releases page](https://github.com/lirelle-reader/lirelle/releases): signed with the same key, but not a stable
 release.
@@ -133,6 +139,9 @@ export JAVA_HOME=/path/to/jdk ANDROID_HOME=/path/to/android/sdk
 ```
 
 The checks are `detekt`, `lintDebug` and `testDebugUnitTest`, with the same command.
+
+For iOS, open `iosApp/Lirelle.xcodeproj` in Xcode (on macOS with JDK 25 and the Android SDK configured) and run the
+`Lirelle` scheme.
 
 ## Contributing
 
