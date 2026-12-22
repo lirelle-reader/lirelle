@@ -13,3 +13,15 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
 fun handleOpenUrl(url: String) {
     IosAppHolder.graph.oidcRedirects.deliver(url)
 }
+
+/** Notifies app-scoped foreground observers that the SwiftUI scene became active. */
+fun onAppShown() {
+    IosAppHolder.graph.signals.onShown()
+    IosAppHolder.graph.silentProfileRefresher.onShown()
+}
+
+/** Notifies app-scoped foreground observers that the SwiftUI scene moved to the background. */
+fun onAppHidden() {
+    IosAppHolder.graph.signals.onHidden()
+    IosAppHolder.graph.silentProfileRefresher.onHidden()
+}

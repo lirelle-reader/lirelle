@@ -58,6 +58,13 @@ interface ProfileSession {
     suspend fun updateUser(user: UserProfile)
 
     /**
+     * Synchronises [session] and [signInNeeded] from the underlying store before reading them under a
+     * shared per-profile refresh lock, so tokens written by a silent renewal just before a profile switch
+     * are visible immediately without waiting for asynchronous flow collection.
+     */
+    suspend fun sync() = Unit
+
+    /**
      * The server refused [refused]: the profile is kept, marked as needing sign-in — unless it no longer holds
      * that sign-in, its account having signed in again while the answer was on its way: that refusal says
      * nothing of the new session. When this returns the mark is in [signInNeeded], or [session] carries the
@@ -137,6 +144,8 @@ class StoreProfileSession(
         mutableSession.value = stored.session
         if (!stored.signInNeeded) mutableSignInNeeded.value = false
     }
+
+    override suspend fun sync() = publish()
 
     override suspend fun expire(refused: Credential) {
         store.needSignIn(profileId, refused)

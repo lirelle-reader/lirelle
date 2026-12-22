@@ -2,8 +2,10 @@ package app.tfdn.lirelle.source.audiobookshelf.di
 
 import app.tfdn.lirelle.core.network.ServerProbe
 import app.tfdn.lirelle.core.network.SourceSignIn
+import app.tfdn.lirelle.core.network.SourceTokenRenewer
 import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.session.PendingOidcStore
+import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.profile.AppScope
@@ -11,9 +13,11 @@ import app.tfdn.lirelle.core.session.profile.SourceOf
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsErrors
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsLogout
 import app.tfdn.lirelle.source.audiobookshelf.network.AbsSignIn
+import app.tfdn.lirelle.source.audiobookshelf.network.AbsTokenRenewer
 import app.tfdn.lirelle.source.audiobookshelf.network.absOidcApi
 import app.tfdn.lirelle.source.audiobookshelf.network.absProbe
 import app.tfdn.lirelle.source.audiobookshelf.network.absPublicApi
+import app.tfdn.lirelle.source.audiobookshelf.network.absRefreshApi
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
@@ -54,4 +58,12 @@ object AbsNetworkModule {
         errors = AbsErrors(),
         logout = AbsLogout(client),
     )
+
+    @Provides
+    @SingleIn(AppScope::class)
+    @SourceOf(ServerKind.Audiobookshelf)
+    fun tokenRenewer(
+        store: ProfileStore,
+        @PublicClient client: OkHttpClient,
+    ): SourceTokenRenewer = AbsTokenRenewer(store, absRefreshApi(client))
 }

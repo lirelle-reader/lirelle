@@ -7,6 +7,7 @@ import app.tfdn.lirelle.core.network.di.AuthenticatedClient
 import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.session.ServerKind
+import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
@@ -46,6 +47,7 @@ object BookOrbitNetworkProfileModule {
     @SourceOf(ServerKind.BookOrbit)
     fun authorizer(
         session: ProfileSession,
+        locks: ProfileRefreshLocks,
         @PublicClient client: OkHttpClient,
         @SourceOf(ServerKind.BookOrbit) json: Json,
     ): SessionAuthorizer {
@@ -55,7 +57,12 @@ object BookOrbitNetworkProfileModule {
             .retryOnConnectionFailure(false)
             .callTimeout(RefreshCallTimeoutSeconds, TimeUnit.SECONDS)
             .build()
-        return TokenRefresher(session, ApiProvider(refreshClient, json, create = ::PublicApi), now = Clock.System::now)
+        return TokenRefresher(
+            session = session,
+            publicApi = ApiProvider(refreshClient, json, create = ::PublicApi),
+            now = Clock.System::now,
+            mutex = locks.lockFor(session.profileId),
+        )
     }
 
     @Provides

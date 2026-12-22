@@ -80,9 +80,9 @@ internal class TokenRefresher(
     private val session: ProfileSession,
     private val publicApi: ApiProvider<PublicApi>,
     private val retry: RefreshRetry = RefreshRetry(),
+    private val mutex: Mutex = Mutex(),
     private val now: () -> Instant,
 ) : SessionAuthorizer {
-    private val mutex = Mutex()
 
     /** The access token as a bearer header, renewed first when it is about to expire. */
     override suspend fun header(target: HttpUrl): AuthHeader? = freshTokens(target = target)?.bearer()
@@ -105,6 +105,7 @@ internal class TokenRefresher(
      * as long as the session then waits for a sign-in.
      */
     suspend fun freshTokens(rejectedAccessToken: String? = null, target: HttpUrl? = null): Tokens? = mutex.withLock {
+        session.sync()
         // Read before the session: the mark falls only once the session carries the tokens of the new sign-in.
         val signInNeeded = session.signInNeeded.value
         val known = session.session.value

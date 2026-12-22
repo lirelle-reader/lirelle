@@ -7,6 +7,7 @@ import android.net.Network
 import android.os.Bundle
 import app.tfdn.lirelle.core.network.NetworkDiagnostics
 import app.tfdn.lirelle.core.network.PlatformNetworkLog
+import app.tfdn.lirelle.core.network.SilentProfileRefresher
 import app.tfdn.lirelle.core.session.profile.AppGraphProvider
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
 import app.tfdn.lirelle.core.session.profile.ProfileGraphs
@@ -38,6 +39,8 @@ open class LirelleApplication : Application(), AppGraphProvider {
 
     val signals: DeviceSignals get() = appGraph.signals
 
+    val silentProfileRefresher: SilentProfileRefresher get() = appGraph.silentProfileRefresher
+
     override fun onCreate() {
         super.onCreate()
         // Why a call could not reach the server, in logcat: debug builds only.
@@ -49,6 +52,7 @@ open class LirelleApplication : Application(), AppGraphProvider {
         openProfiles(scope)
         // A restored or freshly installed app agrees with its store.
         appThemeAtStart.start(scope)
+        silentProfileRefresher.start(scope)
         watchNetwork()
         watchFront()
     }
@@ -108,8 +112,14 @@ open class LirelleApplication : Application(), AppGraphProvider {
     private fun watchFront() {
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
-                override fun onActivityStarted(activity: Activity) = signals.onShown()
-                override fun onActivityStopped(activity: Activity) = signals.onHidden()
+                override fun onActivityStarted(activity: Activity) {
+                    signals.onShown()
+                    silentProfileRefresher.onShown()
+                }
+                override fun onActivityStopped(activity: Activity) {
+                    signals.onHidden()
+                    silentProfileRefresher.onHidden()
+                }
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
                 override fun onActivityResumed(activity: Activity) = Unit
                 override fun onActivityPaused(activity: Activity) = Unit
@@ -124,7 +134,10 @@ open class LirelleApplication : Application(), AppGraphProvider {
         val connectivity = getSystemService(ConnectivityManager::class.java) ?: return
         connectivity.registerDefaultNetworkCallback(
             object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = signals.onNetworkAvailable()
+                override fun onAvailable(network: Network) {
+                    signals.onNetworkAvailable()
+                    silentProfileRefresher.onNetworkAvailable()
+                }
             },
         )
     }

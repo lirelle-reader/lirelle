@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.network.di.LongTransferOf
 import app.tfdn.lirelle.core.network.di.PublicClient
 import app.tfdn.lirelle.core.network.newKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
+import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
@@ -49,8 +50,16 @@ object AbsNetworkProfileModule {
     @Provides
     @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
-    fun authorizer(session: ProfileSession, @PublicClient client: OkHttpClient): SessionAuthorizer =
-        AbsTokenRefresher(session, absRefreshApi(client), Clock.System::now)
+    fun authorizer(
+        session: ProfileSession,
+        locks: ProfileRefreshLocks,
+        @PublicClient client: OkHttpClient,
+    ): SessionAuthorizer = AbsTokenRefresher(
+        session = session,
+        api = absRefreshApi(client),
+        now = Clock.System::now,
+        mutex = locks.lockFor(session.profileId),
+    )
 
     @Provides
     @SingleIn(ProfileScope::class)

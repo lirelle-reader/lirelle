@@ -84,9 +84,9 @@ private const val BearerPrefix = "Bearer "
 internal class AbsTokenRefresher(
     private val session: ProfileSession,
     private val api: AbsPublicApi,
+    private val mutex: Mutex = Mutex(),
     private val now: () -> Instant,
 ) : SessionAuthorizer {
-    private val mutex = Mutex()
     private val failures = AbsRenewalFailures(now)
 
     /** The access token as a bearer header, renewed first when it is about to expire. */
@@ -114,6 +114,7 @@ internal class AbsTokenRefresher(
         // Before the lock: a renewal that fails while this caller waits is one it waited behind.
         val arrival = failures.mark()
         return mutex.withLock {
+            session.sync()
             // Read before the session: the mark falls only once the session carries the tokens of the new sign-in.
             val signInNeeded = session.signInNeeded.value
             val known = session.session.value

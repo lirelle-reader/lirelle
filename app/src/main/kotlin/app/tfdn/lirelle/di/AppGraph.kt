@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.AppThemeAtStart
 import app.tfdn.lirelle.core.network.OidcRedirectRelay
+import app.tfdn.lirelle.core.network.SilentProfileRefresher
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
 import app.tfdn.lirelle.core.session.profile.OpenProfiles
@@ -30,6 +31,7 @@ interface AppGraph {
     val profileGraphs: ProfileGraphs
     val appThemeAtStart: AppThemeAtStart
     val signals: DeviceSignals
+    val silentProfileRefresher: SilentProfileRefresher
     val oidcRedirects: OidcRedirectRelay
     val openProfiles: OpenProfiles
     val viewModelSubgraphFactory: ViewModelSubgraph.Factory

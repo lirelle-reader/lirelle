@@ -16,6 +16,7 @@ internal object IosAppHolder {
     val graph: IosAppGraph by lazy {
         createGraph<IosAppGraph>().also { appGraph ->
             appGraph.profileGraphs.open(appScope)
+            appGraph.silentProfileRefresher.start(appScope)
         }
     }
 

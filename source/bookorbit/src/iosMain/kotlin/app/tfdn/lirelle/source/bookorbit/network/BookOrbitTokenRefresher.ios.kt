@@ -41,9 +41,9 @@ internal class BookOrbitTokenRefresher(
     private val session: ProfileSession,
     private val publicApi: ApiProvider<PublicApi>,
     private val retry: IosRefreshRetry = IosRefreshRetry(),
+    private val mutex: Mutex = Mutex(),
     private val now: () -> Instant,
 ) : IosSessionAuthorizer {
-    private val mutex = Mutex()
 
     override val serverUrl: String
         get() = session.session.value.serverUrl
@@ -59,6 +59,7 @@ internal class BookOrbitTokenRefresher(
     private fun Tokens.bearer(): Pair<String, String> = Authorization to (BearerPrefix + accessToken)
 
     suspend fun freshTokens(rejectedAccessToken: String? = null): Tokens = mutex.withLock {
+        session.sync()
         val signInNeeded = session.signInNeeded.value
         val known = session.session.value
         if (signInNeeded) throw IOException("The session needs a sign-in: nothing is asked in its name")

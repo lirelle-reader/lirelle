@@ -3,6 +3,7 @@ package app.tfdn.lirelle.ios.di
 import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.network.OidcRedirectRelay
+import app.tfdn.lirelle.core.network.SilentProfileRefresher
 import app.tfdn.lirelle.core.network.di.AppVersion
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.DeviceSignals
@@ -30,6 +31,7 @@ interface IosAppGraph {
     val profileGraphs: ProfileGraphs
     val openProfiles: OpenProfiles
     val signals: DeviceSignals
+    val silentProfileRefresher: SilentProfileRefresher
     val oidcRedirects: OidcRedirectRelay
     val authRepository: AuthRepository
     val appearanceStore: AppearanceStore

@@ -32,9 +32,9 @@ private const val BearerPrefix = "Bearer "
 internal class AbsTokenRefresher(
     private val session: ProfileSession,
     private val api: AbsPublicApi,
+    private val mutex: Mutex = Mutex(),
     private val now: () -> Instant,
 ) : IosSessionAuthorizer {
-    private val mutex = Mutex()
     private val failures = AbsRenewalFailures(now)
 
     override val serverUrl: String
@@ -53,6 +53,7 @@ internal class AbsTokenRefresher(
     suspend fun freshTokens(rejectedAccessToken: String? = null): Tokens {
         val arrival = failures.mark()
         return mutex.withLock {
+            session.sync()
             val signInNeeded = session.signInNeeded.value
             val known = session.session.value
             val current = usable(known.credential, signInNeeded)

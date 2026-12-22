@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.network.UserAgent
 import app.tfdn.lirelle.core.network.newIosAuthenticatedKtorClient
 import app.tfdn.lirelle.core.network.newIosKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
+import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
@@ -44,14 +45,23 @@ object AbsNetworkProfileModule {
     @Provides
     @SingleIn(ProfileScope::class)
     @SourceOf(ServerKind.Audiobookshelf)
-    fun authorizer(session: ProfileSession, agent: UserAgent): IosSessionAuthorizer {
+    fun authorizer(
+        session: ProfileSession,
+        locks: ProfileRefreshLocks,
+        agent: UserAgent,
+    ): IosSessionAuthorizer {
         val refreshClient = newIosKtorClient(
             agent = agent,
             json = AbsJson,
             followRedirects = false,
             requestTimeoutMs = RefreshCallTimeoutMs,
         )
-        return AbsTokenRefresher(session, AbsPublicApi(refreshClient), Clock.System::now)
+        return AbsTokenRefresher(
+            session = session,
+            api = AbsPublicApi(refreshClient),
+            now = Clock.System::now,
+            mutex = locks.lockFor(session.profileId),
+        )
     }
 
     @Provides

@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.network.UserAgent
 import app.tfdn.lirelle.core.network.newIosAuthenticatedKtorClient
 import app.tfdn.lirelle.core.network.newIosKtorClient
 import app.tfdn.lirelle.core.session.ServerKind
+import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
@@ -47,6 +48,7 @@ object BookOrbitNetworkProfileModule {
     @SourceOf(ServerKind.BookOrbit)
     fun authorizer(
         session: ProfileSession,
+        locks: ProfileRefreshLocks,
         agent: UserAgent,
         @SourceOf(ServerKind.BookOrbit) json: Json,
     ): IosSessionAuthorizer {
@@ -59,6 +61,7 @@ object BookOrbitNetworkProfileModule {
             session = session,
             publicApi = ApiProvider(refreshClient, create = ::PublicApi),
             now = Clock.System::now,
+            mutex = locks.lockFor(session.profileId),
         )
     }
 

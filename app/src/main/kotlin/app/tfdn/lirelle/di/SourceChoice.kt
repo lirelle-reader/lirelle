@@ -26,12 +26,16 @@ import app.tfdn.lirelle.core.network.AccountRepository
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.network.ServerProbe
 import app.tfdn.lirelle.core.network.SessionAuthorizer
+import app.tfdn.lirelle.core.network.SilentProfileRefresher
 import app.tfdn.lirelle.core.network.SourceSignIn
+import app.tfdn.lirelle.core.network.SourceTokenRenewer
 import app.tfdn.lirelle.core.network.di.LongTransfer
 import app.tfdn.lirelle.core.network.di.LongTransferOf
+import app.tfdn.lirelle.core.session.ProfileStore
 import app.tfdn.lirelle.core.session.ServerKind
 import app.tfdn.lirelle.core.session.SessionStore
 import app.tfdn.lirelle.core.session.profile.AppScope
+import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
@@ -114,6 +118,22 @@ object ChosenSignInModule {
     @SingleIn(AppScope::class)
     fun auth(store: SessionStore, probes: KindProbes, signIns: KindSignIns): AuthRepository =
         AuthByKind(store, probes = probes.inOrder, signIns = signIns.byKind)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun silentProfileRefresher(
+        store: ProfileStore,
+        locks: ProfileRefreshLocks,
+        @SourceOf(ServerKind.BookOrbit) bookOrbit: SourceTokenRenewer,
+        @SourceOf(ServerKind.Audiobookshelf) audiobookshelf: SourceTokenRenewer,
+    ): SilentProfileRefresher = SilentProfileRefresher(
+        store = store,
+        locks = locks,
+        renewers = mapOf(
+            ServerKind.BookOrbit to bookOrbit,
+            ServerKind.Audiobookshelf to audiobookshelf,
+        ),
+    )
 }
 
 /**
