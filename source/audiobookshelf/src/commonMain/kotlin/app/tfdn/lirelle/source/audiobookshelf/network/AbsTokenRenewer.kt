@@ -49,6 +49,8 @@ internal class AbsTokenRenewer(
     ): RenewalOutcome = try {
         attempt(profileId, serverUrl, current)
     } catch (_: SilentMayHaveRotated) {
+        val stillSameSignIn = store.profile(profileId)?.session?.credential?.isSameSignIn(current) == true
+        if (!stillSameSignIn) return RenewalOutcome.TransientFailure
         try {
             attempt(profileId, serverUrl, current)
         } catch (_: IOException) {
@@ -66,8 +68,8 @@ internal class AbsTokenRenewer(
         val answer = send(serverUrl, current.tokens.refreshToken)
         if (!answer.status.isSuccess()) return refused(profileId, answer.status.value, current)
         val renewed = readRenewed(answer).user.toTokens(previous = current.tokens)
-        store.updateCredential(profileId, current.copy(tokens = renewed), replacing = current)
-        return RenewalOutcome.Renewed
+        val written = store.updateCredential(profileId, current.copy(tokens = renewed), replacing = current)
+        return if (written != null) RenewalOutcome.Renewed else RenewalOutcome.TransientFailure
     }
 
     private suspend fun send(serverUrl: String, refreshToken: String): HttpResponse = try {

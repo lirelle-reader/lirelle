@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.session.Tokens
 import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -50,12 +51,7 @@ class SilentProfileRefresher(
     @Volatile
     private var inFront: Boolean = false
 
-    @Volatile
-    private var pendingSweep: Boolean = false
-
-    @Volatile
-    private var pendingNetworkReturned: Boolean = false
-
+    private val pending = AtomicInt(PendingNone)
     private val running = AtomicBoolean(false)
     private val attemptsLock = Mutex()
     private val lastAttempts = mutableMapOf<String, Attempt>()
@@ -85,8 +81,12 @@ class SilentProfileRefresher(
 
     private fun trigger(networkReturned: Boolean) {
         val activeScope = scope ?: return
-        pendingSweep = true
-        if (networkReturned) pendingNetworkReturned = true
+        val bit = if (networkReturned) PendingNetwork else PendingForeground
+        while (true) {
+            val prev = pending.load()
+            val next = prev or bit
+            if (prev == next || pending.compareAndSet(prev, next)) break
+        }
         if (running.compareAndSet(false, true)) {
             activeScope.launch { drain() }
         }
@@ -94,17 +94,16 @@ class SilentProfileRefresher(
 
     private suspend fun drain() {
         try {
-            while (true) {
-                if (!inFront || !pendingSweep) break
-                val networkReturned = pendingNetworkReturned
-                pendingSweep = false
-                pendingNetworkReturned = false
-                sweep(networkReturned)
+            while (inFront) {
+                val flags = pending.exchange(PendingNone)
+                if (flags == PendingNone) break
+                sweep(networkReturned = (flags and PendingNetwork) != 0)
             }
+            if (!inFront) pending.store(PendingNone)
         } finally {
             running.store(false)
             // Re-check in case a trigger landed between the loop exit and clearing [running].
-            if (inFront && pendingSweep && running.compareAndSet(false, true)) {
+            if (inFront && pending.load() != PendingNone && running.compareAndSet(false, true)) {
                 scope?.launch { drain() }
             }
         }
@@ -165,6 +164,10 @@ class SilentProfileRefresher(
 
         /** Short floor on connectivity callbacks after a transient failure to avoid callback bursts. */
         val DefaultNetworkRetryCooldown: Duration = 5.minutes
+
+        private const val PendingNone = 0
+        private const val PendingForeground = 1
+        private const val PendingNetwork = 2
     }
 }
 

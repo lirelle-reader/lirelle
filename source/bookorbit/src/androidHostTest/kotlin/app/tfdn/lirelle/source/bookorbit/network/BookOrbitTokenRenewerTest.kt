@@ -131,6 +131,41 @@ class BookOrbitTokenRenewerTest {
     }
 
     @Test
+    fun `returns TransientFailure when the profile was removed before persisting`() = runBlocking {
+        val profile = sleepingProfile()
+        val store = InMemoryProfileStore(profile)
+        store.removeSleeping(profile.id)
+        val renewer = BookOrbitTokenRenewer(
+            store,
+            ApiProvider(OkHttpClient(), ApiJson, create = ::PublicApi),
+            noWaitRetry,
+        )
+        server.enqueueFixture("refresh.json")
+
+        val outcome = renewer.renew(profile)
+
+        assertThat(outcome).isEqualTo(RenewalOutcome.TransientFailure)
+    }
+
+    @Test
+    fun `stops retrying on 500 when the profile was removed`() = runBlocking {
+        val profile = sleepingProfile()
+        val store = InMemoryProfileStore(profile)
+        store.removeSleeping(profile.id)
+        val renewer = BookOrbitTokenRenewer(
+            store,
+            ApiProvider(OkHttpClient(), ApiJson, create = ::PublicApi),
+            noWaitRetry,
+        )
+        server.enqueue(MockResponse(code = 500, body = "{}"))
+
+        val outcome = renewer.renew(profile)
+
+        assertThat(outcome).isEqualTo(RenewalOutcome.TransientFailure)
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
     fun `active TokenRefresher sharing lock sees tokens written by silent renewal without refreshing again`() =
         runBlocking {
             val profile = sleepingProfile()
@@ -214,7 +249,11 @@ private class InMemoryProfileStore(initial: Profile) : ProfileStore {
         return updated
     }
 
-    override suspend fun removeSleeping(id: String): Boolean = false
+    override suspend fun removeSleeping(id: String): Boolean {
+        val removed = map.remove(id) != null
+        if (removed) publish()
+        return removed
+    }
     override suspend fun beingRemoved(): List<String> = emptyList()
     override suspend fun beingMoved(): List<String> = emptyList()
     override suspend fun forget(id: String) = Unit

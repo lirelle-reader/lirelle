@@ -68,7 +68,10 @@ internal class BookOrbitTokenRenewer(
             }
             val pause = retry.pausesMs.getOrNull(retries++)
                 ?.takeIf { retry.elapsed() - started + it <= retry.withinMs }
-            if (pause == null || failure.neverReachedServer()) return RenewalOutcome.TransientFailure
+            val stillSameSignIn = store.profile(profileId)?.session?.credential?.isSameSignIn(current) == true
+            if (pause == null || failure.neverReachedServer() || !stillSameSignIn) {
+                return RenewalOutcome.TransientFailure
+            }
             retry.pause(pause)
         }
     }
@@ -81,8 +84,8 @@ internal class BookOrbitTokenRenewer(
         val renewed = publicApi.forServer(serverUrl)
             .refresh(RefreshRequest(current.tokens.refreshToken))
             .toTokens(previous = current.tokens)
-        store.updateCredential(profileId, current.copy(tokens = renewed), replacing = current)
-        RenewalOutcome.Renewed
+        val written = store.updateCredential(profileId, current.copy(tokens = renewed), replacing = current)
+        if (written != null) RenewalOutcome.Renewed else RenewalOutcome.TransientFailure
     } catch (exception: BookOrbitHttpException) {
         if (exception.code != Unauthorized) {
             throw IOException("Token renewal failed with HTTP ${exception.code}", exception)
