@@ -63,3 +63,5 @@ internal expect fun rememberSliderState(
 internal expect fun readerPageInsets(): WindowInsets
 
 internal expect fun logReaderDebug(tag: String, message: String)
+
+internal expect val supportsVolumeKeys: Boolean

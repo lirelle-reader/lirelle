@@ -168,7 +168,7 @@ class PlayerViewModel private constructor(
         .combine(jumps.shown) { state, goBackShown -> state.copy(goBackShown = goBackShown) }
         .combine(marks.shown) { state, bookmarks -> state.copy(bookmarks = bookmarks) }
         .combine(listening.listened, listening::applyTo)
-        .combine(network) { state, net -> state.copy(castAvailable = net.localNetwork) }
+        .combine(network) { state, net -> state.copy(castAvailable = supportsChromecast && net.localNetwork) }
         .combine(journalPart.state) { state, journal ->
             val online = network.value.online && !state.offline
             state.copy(
@@ -183,7 +183,7 @@ class PlayerViewModel private constructor(
             SharingStarted.WhileSubscribed(StopWatchingAfter.inWholeMilliseconds),
             PlayerUiState(
                 capabilities = capabilities,
-                castAvailable = network.value.localNetwork,
+                castAvailable = supportsChromecast && network.value.localNetwork,
             ),
         )
 

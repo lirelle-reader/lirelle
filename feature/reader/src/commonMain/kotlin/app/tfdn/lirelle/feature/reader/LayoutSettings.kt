@@ -46,12 +46,14 @@ internal fun LayoutSettings(
                 )
             }
         }
-        SwitchRow(
-            label = stringResource(Res.string.reader_more_volume_keys),
-            checked = settings.volumeKeys,
-            onChange = { on -> change { it.copy(volumeKeys = on) } },
-            hint = stringResource(Res.string.reader_more_volume_keys_hint),
-        )
+        if (supportsVolumeKeys) {
+            SwitchRow(
+                label = stringResource(Res.string.reader_more_volume_keys),
+                checked = settings.volumeKeys,
+                onChange = { on -> change { it.copy(volumeKeys = on) } },
+                hint = stringResource(Res.string.reader_more_volume_keys_hint),
+            )
+        }
         SwitchRow(
             label = stringResource(Res.string.reader_more_footnote_panel),
             checked = settings.footnotePanel,

@@ -7,6 +7,8 @@ import app.tfdn.lirelle.feature.player.controller.PlayerUiState
 
 internal expect fun logPlayerWarn(tag: String, message: String, throwable: Throwable? = null)
 
+internal expect val supportsChromecast: Boolean
+
 @Composable
 internal expect fun PlayerBackHandler(enabled: Boolean = true, onBack: () -> Unit)
 

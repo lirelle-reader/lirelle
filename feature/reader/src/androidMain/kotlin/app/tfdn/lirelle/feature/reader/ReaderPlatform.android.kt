@@ -46,6 +46,8 @@ import java.time.format.FormatStyle
 import java.util.Date
 import kotlinx.coroutines.delay
 
+internal actual val supportsVolumeKeys: Boolean = true
+
 private val SharedRandom = SecureRandom()
 
 @Composable

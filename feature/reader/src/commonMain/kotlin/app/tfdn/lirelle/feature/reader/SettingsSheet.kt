@@ -124,7 +124,7 @@ private fun runningLinesSummary(settings: ReaderSettings): String {
 @Composable
 private fun moreOptionsSummary(settings: ReaderSettings): String = listOfNotNull(
     stringResource(settings.flow.label),
-    if (settings.volumeKeys) stringResource(Res.string.reader_more_summary_volume_keys) else null,
+    if (supportsVolumeKeys && settings.volumeKeys) stringResource(Res.string.reader_more_summary_volume_keys) else null,
     when (settings.brightnessEdge) {
         BrightnessEdge.Left -> stringResource(Res.string.reader_more_summary_edge_left)
         BrightnessEdge.Right -> stringResource(Res.string.reader_more_summary_edge_right)

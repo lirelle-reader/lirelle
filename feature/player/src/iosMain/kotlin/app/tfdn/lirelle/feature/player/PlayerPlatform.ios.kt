@@ -24,6 +24,8 @@ import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.autoupdatingCurrentLocale
 
+internal actual val supportsChromecast: Boolean = false
+
 internal actual fun logPlayerWarn(tag: String, message: String, throwable: Throwable?) = Unit
 
 @Composable

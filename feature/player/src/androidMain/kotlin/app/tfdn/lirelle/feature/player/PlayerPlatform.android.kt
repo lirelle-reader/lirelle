@@ -28,6 +28,8 @@ import java.math.BigDecimal
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 
+internal actual val supportsChromecast: Boolean = true
+
 internal actual fun logPlayerWarn(tag: String, message: String, throwable: Throwable?) {
     if (throwable != null) {
         Log.w(tag, message, throwable)

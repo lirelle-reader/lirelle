@@ -46,6 +46,8 @@ import platform.UIKit.UIDevice
 import platform.UIKit.UIDeviceBatteryLevelDidChangeNotification
 import platform.UIKit.UIDeviceOrientation
 
+internal actual val supportsVolumeKeys: Boolean = false
+
 private const val ByteMask = 0xFF
 private const val NibbleMask = 0x0F
 private const val NibbleShift = 4
