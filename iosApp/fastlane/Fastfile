@@ -49,6 +49,7 @@ platform :ios do
     deliver_params = {
       api_key: api_key,
       ipa: build[:ipa],
+      app_version: build[:version],
       metadata_path: File.expand_path("../../fastlane/metadata/ios", __dir__),
       screenshots_path: File.expand_path("../../fastlane/screenshots", __dir__),
       app_previews_path: File.expand_path("../../fastlane/app-previews", __dir__),
@@ -59,6 +60,11 @@ platform :ios do
       overwrite_preview_videos: options.fetch(:overwrite_preview_videos, false),
       submit_for_review: options.fetch(:submit_for_review, true),
       automatic_release: options.fetch(:automatic_release, true),
+      submission_information: {
+        add_id_info_uses_idfa: false,
+        export_compliance_uses_encryption: false,
+        content_rights_contains_third_party_content: false,
+      },
       force: true,
       precheck_include_in_app_purchases: false,
     }
