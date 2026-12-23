@@ -1,5 +1,6 @@
-# On every push to main: the checks, then release-please (its release PR, or the release when that PR is merged),
-# then the signed APK: on the release, or as a development pre-release.
+# On every push to main: checks, then release-please (its release PR, or the stable release when that PR is merged):
+# - Stable release (release_created == true): GitHub Release APK, Google Play Production, Apple App Store, back-merge to develop.
+# - Beta push (release_created != true): GitHub beta pre-release APK, Google Play Open Testing (beta), TestFlight Public Beta.
 name: Release
 
 on:
@@ -55,7 +56,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - name: Whole history
-        # The versionCode counts main's commits: a shallow clone would make a wrong one.
+        # versionCode counts all reachable commits: a shallow clone would make a wrong one.
         run: test "$(git rev-parse --is-shallow-repository)" = false
       - uses: ./.github/actions/android-build
       - name: Signed APK
@@ -82,13 +83,12 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ needs.release-please.outputs.release_created == 'true' && 'stable' || 'beta' }}
           RELEASE_CREATED: ${{ needs.release-please.outputs.release_created }}
           TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
         run: ci/publish-github.sh
       - name: AAB, signed with the upload key
-        # Every build, development ones too: a development AAB can be sent by hand to a Play test track (a feature
-        # that must be declared in an upload first, as Android Auto). Only one built from main: its versionCode is
-        # one no release will have, whereas a branch's could be a coming release's, which Play would then refuse.
+        # Built on main for both beta (Open Testing) and stable (Production).
         env:
           LIRELLE_UPLOAD_KEYSTORE_B64: ${{ secrets.LIRELLE_UPLOAD_KEYSTORE_B64 }}
           LIRELLE_KEYSTORE_PASSWORD: ${{ secrets.LIRELLE_UPLOAD_KEYSTORE_PASSWORD }}
@@ -98,8 +98,7 @@ jobs:
           echo "$LIRELLE_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
           ./gradlew :app:bundleRelease --no-build-cache
-      - name: To Google Play
-        # Off until the store is set up (#27) and the first AAB is sent by hand (#28): then PLAY_PUBLISH is true.
+      - name: To Google Play (Production)
         if: needs.release-please.outputs.release_created == 'true' && vars.PLAY_PUBLISH == 'true'
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -110,6 +109,21 @@ jobs:
             --json_key "$RUNNER_TEMP/play.json" --track production --release_status completed \
             --aab app/build/outputs/bundle/release/app-release.aab --skip_upload_apk true \
             --metadata_path fastlane/metadata/android --sync_image_upload true
+      - name: To Google Play (Open Testing Beta)
+        if: needs.release-please.outputs.release_created != 'true' && vars.PLAY_BETA_PUBLISH == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          code=$("$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)" dump badging \
+            app/build/outputs/apk/release/app-release.apk | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p")
+          python3 ci/generate-beta-changelogs.py --android-dir fastlane/metadata/android --version-code "$code"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+          gem install --user-install --no-document fastlane
+          "$(ruby -e 'print Gem.user_dir')/bin/fastlane" supply --package_name app.tfdn.lirelle \
+            --json_key "$RUNNER_TEMP/play.json" --track beta --release_status completed \
+            --aab app/build/outputs/bundle/release/app-release.aab --skip_upload_apk true \
+            --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
+            --metadata_path fastlane/metadata/android
       - name: AAB kept for an upload by hand
         uses: actions/upload-artifact@v7
         with:
@@ -124,5 +138,12 @@ jobs:
     needs: release-please
     uses: ./.github/workflows/ios-testflight.yml
     with:
-      channel: ${{ (needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.appstore_publish == 'true') && 'appstore' || 'internal' }}
+      channel: ${{ (needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.appstore_publish == 'true') && 'appstore' || (needs.release-please.outputs.release_created != 'true' && 'public' || 'internal') }}
+      environment: release
+    secrets: inherit
+
+  backmerge:
+    needs: [release-please, publish]
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/backmerge.yml
     secrets: inherit

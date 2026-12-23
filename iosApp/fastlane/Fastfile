@@ -4,7 +4,7 @@ platform :ios do
   desc "Build a signed Release IPA and upload it to internal (private) TestFlight"
   lane :testflight_internal do |options|
     api_key = asc_api_key
-    build = build_release_ipa(api_key: api_key, readonly: options.fetch(:readonly, true))
+    build = build_release_ipa(api_key: api_key, readonly: options.fetch(:readonly, true), channel: :internal)
 
     upload_to_testflight(
       api_key: api_key,
@@ -18,7 +18,7 @@ platform :ios do
   desc "Build a signed Release IPA and distribute it to the external (public) TestFlight group"
   lane :testflight_public do |options|
     api_key = asc_api_key
-    build = build_release_ipa(api_key: api_key, readonly: options.fetch(:readonly, true))
+    build = build_release_ipa(api_key: api_key, readonly: options.fetch(:readonly, true), channel: :public)
 
     group = (options[:group] || ENV["TESTFLIGHT_PUBLIC_GROUP"]).to_s.strip
     group = "Public Beta" if group.empty?
@@ -44,7 +44,7 @@ platform :ios do
   lane :appstore_release do |options|
     ENV["FASTLANE_ENABLE_BETA_DELIVER_SYNC_SCREENSHOTS"] = "1"
     api_key = asc_api_key
-    build = build_release_ipa(api_key: api_key, readonly: options.fetch(:readonly, true))
+    build = build_release_ipa(api_key: api_key, readonly: options.fetch(:readonly, true), channel: :appstore)
 
     deliver_params = {
       api_key: api_key,
@@ -110,6 +110,7 @@ platform :ios do
   private_lane :build_release_ipa do |options|
     api_key = options.fetch(:api_key)
     readonly = options.fetch(:readonly, true)
+    channel = options.fetch(:channel, :internal)
 
     setup_ci(force: true) if ENV["CI"]
 
@@ -119,7 +120,7 @@ platform :ios do
       api_key: api_key,
     )
 
-    version_name = resolve_version_name
+    version_name = resolve_version_name(channel: channel)
     build_number = resolve_build_number(api_key: api_key, version_name: version_name)
     UI.message("Building Lirelle iOS #{version_name} (#{build_number})")
 
@@ -152,21 +153,50 @@ platform :ios do
     { ipa: "build/ipa/Lirelle.ipa", version: version_name, build_number: build_number }
   end
 
-  def resolve_version_name
+  def resolve_version_name(channel: :internal)
     explicit = ENV["LIRELLE_VERSION_NAME"].to_s.strip
     return explicit unless explicit.empty?
 
     gradle_props = File.expand_path("../../gradle.properties", __dir__)
     line = File.readlines(gradle_props).find { |l| l.start_with?("lirelle.version=") }
     UI.user_error!("Missing lirelle.version in #{gradle_props}") unless line
-    line.split("=", 2).last.strip
+    base = line.split("=", 2).last.strip
+    return base if channel == :appstore
+
+    release_tag = "v#{base}"
+    head_tags = sh("git tag --points-at HEAD 2>/dev/null || true", log: false).lines.map(&:strip)
+    return base if head_tags.include?(release_tag)
+
+    tag_exists = system("git", "rev-parse", "--verify", "--quiet", "refs/tags/#{release_tag}", out: File::NULL, err: File::NULL)
+    latest_tag = sh("git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 2>/dev/null || true", log: false).strip
+    effective_base = base
+    if !latest_tag.empty?
+      latest_ver = latest_tag.sub(/^v/, "")
+      if Gem::Version.new(latest_ver) > Gem::Version.new(base)
+        effective_base = latest_ver
+        release_tag = latest_tag
+        tag_exists = true
+      end
+    end
+    return base unless tag_exists
+
+    parts = effective_base.split(".").map(&:to_i)
+    return effective_base unless parts.length == 3
+
+    major, minor, patch = parts
+    subjects = sh("git log --no-merges --format=%s #{release_tag}..HEAD 2>/dev/null || true", log: false).lines.map(&:strip)
+    if subjects.any? { |s| s.match?(/^feat(\([^)]+\))?!?:/) }
+      "#{major}.#{minor + 1}.0"
+    else
+      "#{major}.#{minor}.#{patch + 1}"
+    end
   end
 
   def resolve_build_number(api_key:, version_name:)
     explicit = ENV["LIRELLE_BUILD_NUMBER"].to_s.strip
     return explicit unless explicit.empty?
 
-    commit_count = sh("git", "rev-list", "--count", "--first-parent", "HEAD", log: false).strip.to_i
+    commit_count = sh("git", "rev-list", "--count", "HEAD", log: false).strip.to_i
     computed = 1000 + commit_count
 
     latest = begin
@@ -188,7 +218,7 @@ platform :ios do
     explicit = ENV["TESTFLIGHT_CHANGELOG"].to_s.strip
     return explicit unless explicit.empty?
 
-    previous_tag = sh("git describe --tags --abbrev=0 --match 'ios-beta-*' HEAD^ 2>/dev/null || true", log: false).strip
+    previous_tag = sh("git describe --tags --abbrev=0 --match 'beta-*' --match 'v*' HEAD^ 2>/dev/null || true", log: false).strip
     range = previous_tag.empty? ? "HEAD~10..HEAD" : "#{previous_tag}..HEAD"
     log = sh("git log --pretty=format:'- %s' --no-merges #{range} 2>/dev/null || true", log: false).strip
     return "Lirelle iOS beta #{version_name} (#{build_number})" if log.empty?

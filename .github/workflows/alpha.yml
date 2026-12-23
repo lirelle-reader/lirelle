@@ -1,0 +1,62 @@
+# On every push to develop: checks, then a signed Android alpha APK as a GitHub pre-release
+# and a private (internal) iOS TestFlight build. Runs in the dedicated `alpha` environment
+# (no Google Play or Apple App Store production credentials).
+name: Alpha
+
+on:
+  push:
+    branches: [develop]
+
+concurrency:
+  group: alpha
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/check.yml
+
+  publish-android:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: alpha
+    permissions:
+      contents: write
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Whole history
+        # versionCode counts all reachable commits: a shallow clone would make a wrong one.
+        run: test "$(git rev-parse --is-shallow-repository)" = false
+      - uses: ./.github/actions/android-build
+      - name: Signed APK
+        env:
+          LIRELLE_KEYSTORE_B64: ${{ secrets.LIRELLE_KEYSTORE_B64 }}
+          LIRELLE_KEYSTORE_PASSWORD: ${{ secrets.LIRELLE_KEYSTORE_PASSWORD }}
+          LIRELLE_KEY_ALIAS: ${{ secrets.LIRELLE_KEY_ALIAS }}
+          LIRELLE_KEY_PASSWORD: ${{ secrets.LIRELLE_KEY_PASSWORD }}
+        run: |
+          echo "$LIRELLE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          ./gradlew :app:assembleRelease --no-build-cache
+      - name: Publish alpha pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: alpha
+        run: ci/publish-github.sh
+      - name: Keys removed
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+  publish-ios:
+    needs: checks
+    uses: ./.github/workflows/ios-testflight.yml
+    with:
+      channel: internal
+      environment: alpha
+    secrets: inherit

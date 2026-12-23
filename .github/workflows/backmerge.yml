@@ -1,0 +1,57 @@
+# Opens a pull request from main into develop after a stable release on main,
+# so develop stays in sync with release-please commits (CHANGELOG, gradle.properties, changelogs).
+name: Back-merge main to develop
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: backmerge-main-to-develop
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backmerge:
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ steps.token.outputs.token }}
+      - name: Open back-merge PR if needed
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          rc=0
+          git ls-remote --exit-code --heads origin develop > /dev/null 2>&1 || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "No develop branch on origin; skipping back-merge."
+            exit 0
+          elif [ "$rc" -ne 0 ]; then
+            echo "Failed to query origin for develop branch (exit $rc)." >&2
+            exit "$rc"
+          fi
+          git fetch -q origin main develop
+          ahead=$(git rev-list --count origin/develop..origin/main)
+          if [ "$ahead" -eq 0 ]; then
+            echo "develop is already up to date with main."
+            exit 0
+          fi
+          existing=$(gh pr list --base develop --head main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "Back-merge PR #$existing is already open."
+            exit 0
+          fi
+          gh pr create --base develop --head main \
+            --title "chore: back-merge main into develop" \
+            --body "Sync \`develop\` with the latest release commits on \`main\`. Merge using a regular **merge commit** (not squash)."

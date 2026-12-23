@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Publishes the signed APK built by release.yml (#1): attached to the release release-please has just made, or else as
-# a development pre-release, of which the newest 10 are kept. Runs in CI only.
+# Publishes the signed APK built by release.yml / alpha.yml (#1, #297):
+# - CHANNEL=stable: attached to the release release-please has just made.
+# - CHANNEL=beta:   published as a beta-<versionName> GitHub pre-release (newest 10 kept).
+# - CHANNEL=alpha:  published as an alpha-<versionName> GitHub pre-release (newest 10 kept).
+# Runs in CI only.
 set -euo pipefail
 : "${GH_TOKEN:?}" "${GITHUB_SHA:?}" "${RUNNER_TEMP:?}" "${ANDROID_HOME:?}"
 
@@ -10,30 +13,57 @@ NAME=$("$AAPT2" dump badging "$APK" | sed -n "s/^package: .*versionName='\([^']*
 FILE="$RUNNER_TEMP/lirelle-$NAME.apk"
 cp "$APK" "$FILE"
 
-if [[ ${RELEASE_CREATED:-} == true ]]; then
+CHANNEL=${CHANNEL:-}
+if [[ -z $CHANNEL ]]; then
+  if [[ ${RELEASE_CREATED:-} == true ]]; then
+    CHANNEL=stable
+  else
+    CHANNEL=beta
+  fi
+fi
+
+if [[ $CHANNEL == stable ]]; then
   # Replaced if a retried run attached it already: the build is reproducible, the file is the same.
   gh release upload "${TAG_NAME:?}" "$FILE" --clobber
   echo "Attached lirelle-$NAME.apk to $TAG_NAME"
   exit 0
 fi
 
-if gh release view "dev-$NAME" > /dev/null 2>&1; then
-  echo "dev-$NAME exists already (a retried run): left as it is"
+case "$CHANNEL" in
+  alpha)
+    PREFIX="alpha-"
+    LABEL="alpha"
+    DESC="Alpha development build from develop ($GITHUB_SHA): not a stable release."
+    ;;
+  beta)
+    PREFIX="beta-"
+    LABEL="beta"
+    DESC="Beta build from main ($GITHUB_SHA): pre-release candidate, not a stable release."
+    ;;
+  *)
+    echo "Unsupported CHANNEL: $CHANNEL" >&2
+    exit 1
+    ;;
+esac
+
+TAG="${PREFIX}${NAME}"
+if gh release view "$TAG" > /dev/null 2>&1; then
+  echo "$TAG exists already (a retried run): left as it is"
   exit 0
 fi
 
 LAST=$(git describe --tags --match 'v*' --abbrev=0 2> /dev/null || true)
-CHANGES=$(git log --first-parent --format='- %s' -n 50 ${LAST:+"$LAST..HEAD"})
-gh release create "dev-$NAME" "$FILE" --prerelease --target "$GITHUB_SHA" \
-  --title "Lirelle $NAME (development build)" --notes "Development build of $GITHUB_SHA: not a stable release.
+CHANGES=$(git log --no-merges --format='- %s' -n 50 ${LAST:+"$LAST..HEAD"})
+gh release create "$TAG" "$FILE" --prerelease --target "$GITHUB_SHA" \
+  --title "Lirelle $NAME ($LABEL)" --notes "$DESC
 
 Changes since ${LAST:-the start}:
 $CHANGES"
-echo "Published dev-$NAME"
+echo "Published $TAG"
 
-# Development pre-releases beyond the newest 10 go, with their tags.
+# Pre-releases for this channel beyond the newest 10 go, with their tags.
 gh release list --limit 200 --json tagName,isPrerelease,createdAt \
-  --jq '[.[] | select(.isPrerelease and (.tagName | startswith("dev-")))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
+  --jq "[.[] | select(.isPrerelease and (.tagName | startswith(\"$PREFIX\")))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName" |
   while read -r old; do
     gh release delete "$old" --yes --cleanup-tag
     echo "Deleted $old"
