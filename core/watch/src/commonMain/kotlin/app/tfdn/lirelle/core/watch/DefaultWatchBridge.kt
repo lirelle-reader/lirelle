@@ -79,9 +79,8 @@ class DefaultWatchBridge(
             return
         }
         val watches = transport.bondedWatches()
-        val chosen = selectedDevice?.takeIf { sel -> watches.any { it.address == sel.address } }
+        val chosen = selectedDevice?.takeIf { sel -> watches.any { it.address == sel.address && it.isWatchClass } }
             ?: watches.firstOrNull { it.isWatchClass }
-            ?: watches.firstOrNull()
         selectedDevice = chosen
         if (chosen?.address != previousAddress) {
             _booksOnWatch.value = emptyList()
@@ -164,13 +163,13 @@ class DefaultWatchBridge(
 
     override suspend fun cancelTransfer(bookId: BookId) {
         val active = _activeTransfers.value[bookId] ?: return
-        relay.unregister(active.transferId)
-        messageHandler.removeTransferIfMatches(bookId, active.transferId)
         val session = ensureConnected() ?: return
         try {
             writeLock.withLock {
                 session.writeMessage(WatchWireMessage.CancelTransfer(active.transferId, bookId.value))
             }
+            relay.unregister(active.transferId)
+            messageHandler.removeTransferIfMatches(bookId, active.transferId)
         } catch (_: IOException) {
             sessionLock.withLock { disconnectLocked(session) }
         }
@@ -276,11 +275,6 @@ class DefaultWatchBridge(
         if (activeSession !== session) return
         activeSession = null
         session.close()
-        val staleQueued = _activeTransfers.value.filterValues { it.status == WatchTransferStatus.Queued }
-        staleQueued.forEach { (bookId, transfer) ->
-            relay.unregister(transfer.transferId)
-            messageHandler.removeTransferIfMatches(bookId, transfer.transferId)
-        }
         val deviceName = selectedDevice?.name ?: session.deviceName
         _connectionState.value = WatchConnectionState.Disconnected(deviceName)
     }

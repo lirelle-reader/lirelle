@@ -89,7 +89,7 @@ class WatchAppContainer(private val app: Application) {
         )
     }
 
-    @Volatile
+    private val wifiLock = Any()
     private var wifiCallback: ConnectivityManager.NetworkCallback? = null
 
     fun freeStorageBytes(): Long = try {
@@ -99,40 +99,51 @@ class WatchAppContainer(private val app: Application) {
     }
 
     private fun acquireHighBandwidthWifi() {
-        if (wifiCallback != null) return
         val connectivity = app.getSystemService(ConnectivityManager::class.java) ?: return
-        val request = NetworkRequest.Builder()
-            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                connectivity.bindProcessToNetwork(network)
-            }
+        synchronized(wifiLock) {
+            if (wifiCallback != null) return
+            val request = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    synchronized(wifiLock) {
+                        if (wifiCallback !== this) return
+                        connectivity.bindProcessToNetwork(network)
+                    }
+                }
 
-            override fun onLost(network: Network) {
-                connectivity.bindProcessToNetwork(null)
+                override fun onLost(network: Network) {
+                    synchronized(wifiLock) {
+                        if (wifiCallback !== this) return
+                        connectivity.bindProcessToNetwork(null)
+                    }
+                }
             }
-        }
-        wifiCallback = callback
-        try {
-            connectivity.requestNetwork(request, callback)
-        } catch (_: SecurityException) {
-            wifiCallback = null
+            wifiCallback = callback
+            try {
+                connectivity.requestNetwork(request, callback)
+            } catch (_: SecurityException) {
+                wifiCallback = null
+            }
         }
     }
 
     private fun releaseHighBandwidthWifi() {
         val connectivity = app.getSystemService(ConnectivityManager::class.java) ?: return
-        connectivity.bindProcessToNetwork(null)
-        wifiCallback?.let { cb ->
-            try {
-                connectivity.unregisterNetworkCallback(cb)
-            } catch (_: IllegalArgumentException) {
-                // Already unregistered.
+        synchronized(wifiLock) {
+            val cb = wifiCallback
+            wifiCallback = null
+            if (cb != null) {
+                try {
+                    connectivity.unregisterNetworkCallback(cb)
+                } catch (_: IllegalArgumentException) {
+                    // Already unregistered.
+                }
             }
+            connectivity.bindProcessToNetwork(null)
         }
-        wifiCallback = null
     }
 
     fun startBackgroundSync() {

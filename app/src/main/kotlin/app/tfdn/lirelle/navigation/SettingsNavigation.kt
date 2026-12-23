@@ -3,7 +3,9 @@ package app.tfdn.lirelle.navigation
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -40,13 +42,21 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController, appVe
         val appTheme by metroViewModel<AppearanceViewModel>().theme.collectAsStateWithLifecycle()
         val watchSettingsViewModel = metroViewModel<WatchSettingsViewModel>()
         val watchConnection by watchSettingsViewModel.connectionState.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        var hasBtPermission by remember(context) {
+            mutableStateOf(
+                context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED,
+            )
+        }
+        var hasWearCompanion by remember(context) {
+            mutableStateOf(PhoneWatchModule.hasWearCompanionInstalled(context))
+        }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            hasBtPermission = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
+                PackageManager.PERMISSION_GRANTED
+            hasWearCompanion = PhoneWatchModule.hasWearCompanionInstalled(context)
             watchSettingsViewModel.refreshDiscovery()
         }
-        val context = LocalContext.current
-        val hasBtPermission = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
-            PackageManager.PERMISSION_GRANTED
-        val hasWearCompanion = remember(context) { PhoneWatchModule.hasWearCompanionInstalled(context) }
         val showWatch = watchConnection !is WatchConnectionState.NoPairedWatch ||
             (!hasBtPermission && hasWearCompanion)
         SettingsHost(
