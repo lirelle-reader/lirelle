@@ -60,7 +60,10 @@ object WatchFrameCodec {
     }
 
     private fun decodePayload(bytes: ByteArray): WatchWireMessage = try {
-        WatchProtocolJson.decodeFromString<WatchWireMessage>(bytes.decodeToString())
+        val text = bytes.decodeToString(throwOnInvalidSequence = true)
+        WatchProtocolJson.decodeFromString<WatchWireMessage>(text)
+    } catch (error: CharacterCodingException) {
+        throw WatchFrameException("Invalid watch frame UTF-8", error)
     } catch (error: SerializationException) {
         throw WatchFrameException("Invalid watch frame JSON", error)
     }

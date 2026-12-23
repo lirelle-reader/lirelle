@@ -48,7 +48,7 @@ internal class BookOrbitWatchDownloadSource(
             )
             WatchDownloadTicket(
                 token = dto.token,
-                expiresAt = parseInstant(dto.expiresAt),
+                expiresAt = Instant.parse(dto.expiresAt),
                 files = dto.files.map { file ->
                     WatchTicketFile(
                         fileId = fileIdOf(file.fileId),
@@ -79,7 +79,7 @@ internal class BookOrbitWatchDownloadSource(
             )
             WatchMediaOverlayTicket(
                 token = dto.token,
-                expiresAt = parseInstant(dto.expiresAt),
+                expiresAt = Instant.parse(dto.expiresAt),
                 files = dto.files.map { file ->
                     WatchOverlayTicketFile(
                         href = file.href,
@@ -97,7 +97,11 @@ internal class BookOrbitWatchDownloadSource(
     private suspend fun <T> call(block: suspend (WatchDownloadApi) -> T): WatchTicketResult<T> {
         val remote = serverUrl()?.let(api::forServer)
             ?: return WatchTicketResult.Error(ApiError.SessionExpired)
-        if (!features.supportsAttestedRoutes()) return WatchTicketResult.Unavailable
+        when (val probe = features.probeAttestedRoutesOutcome()) {
+            ServerFeatures.AttestedProbeOutcome.Unlocked -> Unit
+            ServerFeatures.AttestedProbeOutcome.Locked -> return WatchTicketResult.Unavailable
+            is ServerFeatures.AttestedProbeOutcome.Failed -> return WatchTicketResult.Error(probe.error)
+        }
         return try {
             WatchTicketResult.Issued(block(remote))
         } catch (cancellation: CancellationException) {
@@ -112,18 +116,16 @@ internal class BookOrbitWatchDownloadSource(
             features.markAttestedRoutesLocked()
             return WatchTicketResult.Unavailable
         }
+        val mapped = errors.map(throwable, CallKind.Authenticated)
+        if (mapped == ApiError.DefaultPasswordMustChange) {
+            return WatchTicketResult.Error(mapped)
+        }
         val http = throwable as? BookOrbitHttpException
         return when (http?.code) {
             HttpNotFound -> WatchTicketResult.Unavailable
             HttpForbidden -> WatchTicketResult.Forbidden
-            else -> WatchTicketResult.Error(errors.map(throwable, CallKind.Authenticated))
+            else -> WatchTicketResult.Error(mapped)
         }
-    }
-
-    private fun parseInstant(raw: String): Instant = try {
-        Instant.parse(raw)
-    } catch (_: IllegalArgumentException) {
-        Instant.fromEpochMilliseconds(0)
     }
 
     private companion object {

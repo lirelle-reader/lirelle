@@ -190,4 +190,46 @@ class BookOrbitWatchDownloadSourceTest {
             .isEqualTo(WatchTicketResult.Unavailable)
         assertThat(server.requestCount).isEqualTo(0)
     }
+
+    @Test
+    fun `transient probe failure returns Error and remains recoverable`() = runBlocking {
+        server.enqueue(MockResponse(code = 500))
+        assertThat(source.issueAudiobookTicket(bookId, listOf(fileId1)))
+            .isEqualTo(WatchTicketResult.Error(ApiError.ServerFailed))
+
+        // Next call probes again and succeeds when server recovers.
+        server.enqueueJson("""{"settings":{}}""")
+        server.enqueueJson(
+            """{"token":"watch-ticket-placeholder","expiresAt":"2026-12-24T04:00:00.000Z","files":[]}""",
+            code = 201,
+        )
+        val recovered = source.issueAudiobookTicket(bookId, listOf(fileId1))
+        assertThat(recovered).isInstanceOf(WatchTicketResult.Issued::class.java)
+    }
+
+    @Test
+    fun `probe 401 returns SessionExpired error`() = runBlocking {
+        server.enqueue(MockResponse(code = 401))
+        assertThat(source.issueAudiobookTicket(bookId, listOf(fileId1)))
+            .isEqualTo(WatchTicketResult.Error(ApiError.SessionExpired))
+    }
+
+    @Test
+    fun `invalid expiresAt returns Unexpected error instead of epoch`() = runBlocking {
+        unlockServer()
+        server.enqueueJson(
+            """{"token":"watch-ticket-placeholder","expiresAt":"not-a-timestamp","files":[]}""",
+            code = 201,
+        )
+        assertThat(source.issueAudiobookTicket(bookId, listOf(fileId1)))
+            .isEqualTo(WatchTicketResult.Error(ApiError.Unexpected))
+    }
+
+    @Test
+    fun `password-change 403 preserves DefaultPasswordMustChange error`() = runBlocking {
+        unlockServer()
+        server.enqueueJson("""{"message":"Password change required"}""", code = 403)
+        assertThat(source.issueAudiobookTicket(bookId, listOf(fileId1)))
+            .isEqualTo(WatchTicketResult.Error(ApiError.DefaultPasswordMustChange))
+    }
 }

@@ -208,4 +208,32 @@ class WatchFrameCodecTest {
         val invalidJson = Buffer().writeInt(invalidJsonBytes.size).write(invalidJsonBytes)
         assertFailsWith<WatchFrameException> { WatchFrameCodec.readFrame(invalidJson) }
     }
+
+    @Test
+    fun rejectsMalformedUtf8Payload() {
+        val prefix = """{"type":"remove_book","profileId":"p1","bookId":"b""".encodeToByteArray()
+        val suffix = """"}""".encodeToByteArray()
+        val payload = prefix + byteArrayOf(0x80.toByte()) + suffix
+        val malformed = Buffer().writeInt(payload.size).write(payload)
+        assertFailsWith<WatchFrameException> { WatchFrameCodec.readFrame(malformed) }
+    }
+
+    @Test
+    fun redactsTokensInToString() {
+        val direct = WatchDownloadSourceSpec.DirectTicket(
+            baseUrl = "https://books.example.test",
+            bearerToken = "secret-bearer-placeholder",
+            expiresAtEpochMs = 1_800_000_000_000L,
+            trackPaths = listOf("/track"),
+        )
+        val relay = WatchDownloadSourceSpec.PhoneRelay(
+            host = "192.168.1.42",
+            port = 43210,
+            sessionToken = "secret-relay-placeholder",
+        )
+        assertEquals(false, direct.toString().contains("secret-bearer-placeholder"))
+        assertEquals(true, direct.toString().contains("<redacted>"))
+        assertEquals(false, relay.toString().contains("secret-relay-placeholder"))
+        assertEquals(true, relay.toString().contains("<redacted>"))
+    }
 }

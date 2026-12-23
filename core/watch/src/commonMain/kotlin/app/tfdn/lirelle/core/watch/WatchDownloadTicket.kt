@@ -14,7 +14,10 @@ data class WatchDownloadTicket(
     val expiresAt: Instant,
     val files: List<WatchTicketFile>,
     val coverPath: String?,
-)
+) {
+    override fun toString(): String =
+        "WatchDownloadTicket(token=<redacted>, expiresAt=$expiresAt, files=$files, coverPath=$coverPath)"
+}
 
 /** One audiobook file authorized by a [WatchDownloadTicket]. */
 data class WatchTicketFile(
@@ -33,7 +36,10 @@ data class WatchMediaOverlayTicket(
     val expiresAt: Instant,
     val files: List<WatchOverlayTicketFile>,
     val coverPath: String?,
-)
+) {
+    override fun toString(): String =
+        "WatchMediaOverlayTicket(token=<redacted>, expiresAt=$expiresAt, files=$files, coverPath=$coverPath)"
+}
 
 /** One narration audio resource authorized by a [WatchMediaOverlayTicket]. */
 data class WatchOverlayTicketFile(

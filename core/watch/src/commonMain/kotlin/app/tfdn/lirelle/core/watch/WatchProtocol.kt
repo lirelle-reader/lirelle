@@ -62,7 +62,11 @@ sealed interface WatchDownloadSourceSpec {
         val expiresAtEpochMs: Long,
         val trackPaths: List<String>,
         val coverPath: String? = null,
-    ) : WatchDownloadSourceSpec
+    ) : WatchDownloadSourceSpec {
+        override fun toString(): String =
+            "DirectTicket(baseUrl=$baseUrl, bearerToken=<redacted>, expiresAtEpochMs=$expiresAtEpochMs, " +
+                "trackPaths=$trackPaths, coverPath=$coverPath)"
+    }
 
     /**
      * Local transfer from the phone over an ephemeral Wi-Fi HTTP relay, with optional RFCOMM chunk fallback
@@ -75,7 +79,10 @@ sealed interface WatchDownloadSourceSpec {
         val port: Int? = null,
         val sessionToken: String,
         val fallbackRfcomm: Boolean = true,
-    ) : WatchDownloadSourceSpec
+    ) : WatchDownloadSourceSpec {
+        override fun toString(): String =
+            "PhoneRelay(host=$host, port=$port, sessionToken=<redacted>, fallbackRfcomm=$fallbackRfcomm)"
+    }
 }
 
 /** Full metadata and download specification sent by the phone to prepare a book on the watch. */

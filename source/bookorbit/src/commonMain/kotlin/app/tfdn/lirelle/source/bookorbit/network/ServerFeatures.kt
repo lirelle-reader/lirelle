@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.bookorbit.network
 
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.source.bookorbit.network.dto.AppInfoDto
 import io.ktor.http.isSuccess
@@ -51,18 +52,45 @@ class ServerFeatures internal constructor(
      * `@RequireAppAttest()` upstream. Probed lazily once per profile session; transient/network failures
      * are not cached and retry on the next call.
      */
-    suspend fun supportsAttestedRoutes(): Boolean {
+    suspend fun supportsAttestedRoutes(): Boolean =
+        probeAttestedRoutesOutcome() == AttestedProbeOutcome.Unlocked
+
+    /**
+     * Same lazy probe as [supportsAttestedRoutes], preserving the distinction between a confirmed locked
+     * server ([AttestedProbeOutcome.Locked]) and a transient probe failure ([AttestedProbeOutcome.Failed]).
+     */
+    internal suspend fun probeAttestedRoutesOutcome(): AttestedProbeOutcome {
         val cached = attestedRoutes.load()
-        if (cached != AttestedState.Unknown) return cached == AttestedState.Unlocked
+        if (cached != AttestedState.Unknown) {
+            return if (cached == AttestedState.Unlocked) {
+                AttestedProbeOutcome.Unlocked
+            } else {
+                AttestedProbeOutcome.Locked
+            }
+        }
         return attestedLock.withLock {
             val current = attestedRoutes.load()
-            if (current != AttestedState.Unknown) return@withLock current == AttestedState.Unlocked
-            val probed = probeAttested()
-            if (probed != null) {
-                val next = if (probed) AttestedState.Unlocked else AttestedState.Locked
-                attestedRoutes.compareAndSet(AttestedState.Unknown, next)
+            if (current != AttestedState.Unknown) {
+                return@withLock if (current == AttestedState.Unlocked) {
+                    AttestedProbeOutcome.Unlocked
+                } else {
+                    AttestedProbeOutcome.Locked
+                }
             }
-            attestedRoutes.load() == AttestedState.Unlocked
+            when (val outcome = probeAttested()) {
+                AttestedProbeOutcome.Unlocked ->
+                    if (attestedRoutes.compareAndSet(AttestedState.Unknown, AttestedState.Unlocked)) {
+                        AttestedProbeOutcome.Unlocked
+                    } else {
+                        AttestedProbeOutcome.Locked
+                    }
+                AttestedProbeOutcome.Locked -> {
+                    val _ = attestedRoutes.compareAndSet(AttestedState.Unknown, AttestedState.Locked)
+                    AttestedProbeOutcome.Locked
+                }
+                is AttestedProbeOutcome.Failed ->
+                    if (attestedRoutes.load() == AttestedState.Locked) AttestedProbeOutcome.Locked else outcome
+            }
         }
     }
 
@@ -74,39 +102,46 @@ class ServerFeatures internal constructor(
         attestedRoutes.store(AttestedState.Locked)
     }
 
+    internal sealed interface AttestedProbeOutcome {
+        data object Unlocked : AttestedProbeOutcome
+        data object Locked : AttestedProbeOutcome
+        data class Failed(val error: ApiError) : AttestedProbeOutcome
+    }
+
     private enum class AttestedState { Unknown, Unlocked, Locked }
 
     private suspend fun isAtLeast(major: Int, minor: Int): Boolean =
         info()?.version?.let { versionAtLeast(it, major, minor) } == true
 
     private suspend fun info(): AppInfoDto? = appInfo ?: reading.withLock {
-        appInfo ?: ask()?.also { appInfo = it }
-    }
-
-    private suspend fun ask(): AppInfoDto? {
-        val url = serverUrl() ?: return null
-        val answer = errors.call(CallKind.Authenticated) { api.forServer(url).appInfo() }
-        return (answer as? ApiResult.Success)?.value
+        appInfo ?: run {
+            val url = serverUrl() ?: return@run null
+            val answer = errors.call(CallKind.Authenticated) { api.forServer(url).appInfo() }
+            (answer as? ApiResult.Success)?.value
+        }?.also { appInfo = it }
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun probeAttested(): Boolean? {
-        val url = serverUrl() ?: return null
+    private suspend fun probeAttested(): AttestedProbeOutcome {
+        val url = serverUrl() ?: return AttestedProbeOutcome.Failed(ApiError.SessionExpired)
         val response = try {
             api.forServer(url).probeAttestedRoutes()
         } catch (cancellation: CancellationException) {
             throw cancellation
-        } catch (_: IOException) {
-            return null
-        } catch (_: Exception) {
-            return null
+        } catch (error: IOException) {
+            return AttestedProbeOutcome.Failed(errors.map(error, CallKind.Authenticated))
+        } catch (error: Exception) {
+            return AttestedProbeOutcome.Failed(errors.map(error, CallKind.Authenticated))
         }
+        val status = response.status.value
+        val body = if (response.status.isSuccess()) null else response.readErrorBody()
         return when {
-            response.status.isSuccess() -> true
-            response.status.value == HttpNotFound -> false
-            response.status.value == HttpForbidden &&
-                errors.isAttestationErrorBody(response.readErrorBody()) -> false
-            else -> null
+            response.status.isSuccess() -> AttestedProbeOutcome.Unlocked
+            status == HttpNotFound -> AttestedProbeOutcome.Locked
+            status == HttpForbidden && errors.isAttestationErrorBody(body) -> AttestedProbeOutcome.Locked
+            else -> AttestedProbeOutcome.Failed(
+                errors.map(BookOrbitHttpException(status, body), CallKind.Authenticated),
+            )
         }
     }
 
