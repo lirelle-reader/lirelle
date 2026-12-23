@@ -38,6 +38,7 @@ kotlin {
             implementation(project(":core:history"))
             implementation(project(":core:comics"))
             implementation(project(":core:downloads"))
+            implementation(project(":core:watch"))
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
