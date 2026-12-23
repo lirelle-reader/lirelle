@@ -1,22 +1,10 @@
-Features
-• Add BookOrbit achievement catalogue and celebrations
-• Add BookOrbit global Notebook and custom annotation color names
-• Add BookOrbit per-book reading journal
-• Add BookOrbit server-side captioned TTS read-along
-• Add BookOrbit Year in Review
-• Add per-book reading sessions timeline and progress chart
-• Add spoiler-free BookOrbit Story Guides
-• Create reading journal entries from EPUB, audio, and comic/PDF readers
-• Add BookOrbit reading activity statistics
-• Add left-edge swipe-back gesture in ios-shell
-• Wire :feature:reader into :ios-shell for iOS EPUB reading
-• Silently refresh inactive token-based profiles in the foreground
-Fixes
-• Add R8 rule for kotlinx-datetime ZoneRulesProvider
-• Use read-only GCS scope and direct CSV fallback for Play stats
-• Add NSLocalNetworkUsageDescription (EN/FR) and NSAllowsArbitraryLoads
-• Hide volume-key page turn setting and Chromecast button on iOS
-• Include purgeable APFS space in free storage calculation
-• Move App Store artwork out of fastlane/metadata/ios for deliver
-• Replace unsafe variadic NSLog calls with println
-• Open downloaded books when the server fails or hangs
+Initial release of Lirelle (1.3.0) for iPhone and iPad.
+
+Connect to your BookOrbit, Komga, Audiobookshelf or Kavita server to read books, comics, manga and PDFs, listen to audiobooks and synchronized read-along narration, use BookOrbit server-side text-to-speech, and download your library for offline reading and listening.
+
+Included in 1.3.0:
+• BookOrbit reading journal, global Notebook, and custom annotation color names
+• Reading sessions timeline, activity statistics, and Year in Review
+• Spoiler-free Story Guides and achievement celebrations
+• Reliable offline access even when your server is unreachable
+• Automatic background token refresh for inactive profiles
