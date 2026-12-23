@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">Lirelle</string>
+    <string name="wear_download_channel_name">Téléchargements montre</string>
+    <string name="wear_download_notification_title">Téléchargement du livre audio…</string>
+    <string name="wear_library_title">Bibliothèque</string>
+    <string name="wear_now_playing">En cours · %1$s</string>
+    <string name="wear_library_empty">Ouvrez Lirelle sur votre téléphone et touchez « Envoyer sur la montre » sur un livre audio.</string>
+    <string name="wear_transfer_downloading">Téléchargement… %1$d %%</string>
+    <string name="wear_cancel">Annuler</string>
+    <string name="wear_sync_now">Synchroniser</string>
+    <string name="wear_settings_title">Stockage et synchro</string>
+    <string name="wear_phone_connected">Téléphone connecté</string>
+    <string name="wear_phone_disconnected">Téléphone hors de portée</string>
+    <string name="wear_pending_sync">%1$d en attente de synchro</string>
+    <string name="wear_storage_summary">%1$s utilisés · %2$s libres</string>
+    <string name="wear_delete_book">Retirer</string>
+    <string name="wear_delete_all">Tout supprimer</string>
+    <string name="wear_player_play">Lire</string>
+    <string name="wear_player_pause">Pause</string>
+    <string name="wear_player_skip_back">-%1$ds</string>
+    <string name="wear_player_skip_forward">+%1$ds</string>
+    <string name="wear_player_chapters">Chapitres</string>
+    <string name="wear_player_speed">%1$s×</string>
+    <string name="wear_player_sleep">Sommeil</string>
+    <string name="wear_player_sleep_off">Désactivé</string>
+    <string name="wear_player_sleep_minutes">%1$d min</string>
+    <string name="wear_player_sleep_end_of_chapter">Fin du chapitre</string>
+    <string name="wear_player_audio_output">Audio Bluetooth</string>
+    <string name="wear_book_progress">%1$d %%</string>
+    <string name="wear_bt_permission_needed">Autoriser le Bluetooth</string>
+</resources>
