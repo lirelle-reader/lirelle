@@ -9,6 +9,7 @@ Lirelle reads, shows and plays the books, comics and audiobooks of your own serv
 • Audiobooks with chapters, playback speed, a sleep timer and audio bookmarks
 • Chromecast: cast audiobooks (online or downloaded) to your TV or smart speaker, without Google Play Services
 • Android Auto: browse and play your audiobooks in the car
+• Wear OS companion app (Wear OS 5+): send audiobooks and read-along narrations to your smartwatch for standalone offline listening, with progress synced back — no Google Play Services required
 • Read-along: the sentence being read is highlighted in the book, for the books that carry it
 
 <b>Comics and manga</b>

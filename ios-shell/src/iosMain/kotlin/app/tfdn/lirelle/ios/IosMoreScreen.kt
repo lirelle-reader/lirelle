@@ -392,6 +392,7 @@ internal fun MoreDetailHost(
                         SettingsPage.Comics -> ComicSettingsRoute(pageBack)
                         SettingsPage.Player -> PlayerSettingsRoute(pageBack)
                         SettingsPage.Downloads -> DownloadsSettingsRoute(pageBack)
+                        SettingsPage.Watch -> Unit
                     }
                 },
                 onBack = onBack,

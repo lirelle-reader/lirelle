@@ -6,6 +6,7 @@
     <string name="settings_comics">Comics</string>
     <string name="settings_player">Player</string>
     <string name="settings_downloads">Downloads</string>
+    <string name="settings_watch">Smartwatch</string>
     <!-- Under the name of each page in the list: what it holds; for Appearance, the theme chosen -->
     <string name="settings_appearance_theme_system">Theme: system</string>
     <string name="settings_appearance_theme_light">Theme: light</string>
@@ -14,6 +15,21 @@
     <string name="settings_comics_about">Fit, two pages, background</string>
     <string name="settings_player_about">Skips, resume, sleep timer</string>
     <string name="settings_downloads_about">Mobile data, space used</string>
+    <string name="settings_watch_about">Wear OS companion, transfers, sync</string>
+    <string name="watch_status_connected">Connected</string>
+    <string name="watch_status_connecting">Connecting…</string>
+    <string name="watch_status_disconnected">Out of range</string>
+    <string name="watch_status_none">No paired Wear OS watch detected</string>
+    <string name="watch_setup_hint">Pair a Wear OS 5+ watch in Android Bluetooth settings, install Lirelle on the watch, and grant Bluetooth access to sync audiobooks.</string>
+    <string name="watch_grant_bluetooth">Allow Bluetooth</string>
+    <string name="watch_sync_now">Sync now</string>
+    <string name="watch_storage_summary">%1$s used · %2$s free</string>
+    <string name="watch_transfers_section">Active transfers</string>
+    <string name="watch_transfer_progress">%1$d%%</string>
+    <string name="watch_transfer_cancel">Cancel</string>
+    <string name="watch_books_section">Books on watch</string>
+    <string name="watch_books_empty">No books on the watch yet. Open an audiobook and tap “Send to watch”.</string>
+    <string name="watch_book_remove">Remove</string>
     <string name="settings_readers_note">Reading, comics and listening settings can also be changed while reading, from each reader.</string>
     <string name="appearance_app_theme">App theme</string>
     <string name="appearance_system">System</string>

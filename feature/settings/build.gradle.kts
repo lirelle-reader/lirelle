@@ -32,6 +32,7 @@ kotlin {
             implementation(project(":core:designsystem"))
             implementation(project(":core:ui"))
             implementation(project(":core:session"))
+            implementation(project(":core:watch"))
             implementation(compose.materialIconsExtended)
             implementation(compose.components.resources)
             implementation(libs.androidx.lifecycle.runtime.compose)

@@ -1,10 +1,15 @@
 package app.tfdn.lirelle.navigation
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import app.tfdn.lirelle.core.watch.WatchConnectionState
 import app.tfdn.lirelle.feature.comics.settings.ComicSettingsRoute
 import app.tfdn.lirelle.feature.downloads.settings.DownloadsSettingsRoute
 import app.tfdn.lirelle.feature.player.PlayerSettingsRoute
@@ -14,6 +19,9 @@ import app.tfdn.lirelle.feature.settings.SettingsPage
 import app.tfdn.lirelle.feature.settings.about.AboutHost
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
+import app.tfdn.lirelle.feature.settings.watch.WatchSettingsRoute
+import app.tfdn.lirelle.feature.settings.watch.WatchSettingsViewModel
+import app.tfdn.lirelle.watch.PhoneWatchModule
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
@@ -28,8 +36,16 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController, appVe
     composable<SettingsDestination> { entry ->
         // The row of Appearance tells the theme chosen.
         val appTheme by metroViewModel<AppearanceViewModel>().theme.collectAsStateWithLifecycle()
+        val watchConnection by metroViewModel<WatchSettingsViewModel>().connectionState.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        val hasBtPermission = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
+        val hasWearCompanion = remember(context) { PhoneWatchModule.hasWearCompanionInstalled(context) }
+        val showWatch = watchConnection !is WatchConnectionState.NoPairedWatch ||
+            (!hasBtPermission && hasWearCompanion)
         SettingsHost(
             appTheme = appTheme,
+            showWatch = showWatch,
             page = { page, onBack ->
                 when (page) {
                     SettingsPage.Appearance -> AppearanceRoute(onBack)
@@ -37,6 +53,7 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController, appVe
                     SettingsPage.Comics -> ComicSettingsRoute(onBack)
                     SettingsPage.Player -> PlayerSettingsRoute(onBack)
                     SettingsPage.Downloads -> DownloadsSettingsRoute(onBack)
+                    SettingsPage.Watch -> WatchSettingsRoute(onBack)
                 }
             },
             onBack = entry.ifResumed { navController.popBackStack() },
