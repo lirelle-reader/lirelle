@@ -32,9 +32,14 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
-          if ! git ls-remote --exit-code --heads origin develop > /dev/null 2>&1; then
+          rc=0
+          git ls-remote --exit-code --heads origin develop > /dev/null 2>&1 || rc=$?
+          if [ "$rc" -eq 2 ]; then
             echo "No develop branch on origin; skipping back-merge."
             exit 0
+          elif [ "$rc" -ne 0 ]; then
+            echo "Failed to query origin for develop branch (exit $rc)." >&2
+            exit "$rc"
           fi
           git fetch -q origin main develop
           ahead=$(git rev-list --count origin/develop..origin/main)

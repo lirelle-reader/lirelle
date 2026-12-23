@@ -131,8 +131,9 @@ Pre-release candidates promoted from `develop` to `main` ahead of each stable re
 
 - **Android**: join the public beta (Open Testing) on
   [Google Play](https://play.google.com/store/apps/details?id=app.tfdn.lirelle), or download a `beta-*` pre-release APK
-  from the [GitHub releases page](https://github.com/lirelle-reader/lirelle/releases) (or enable pre-releases in
-  Obtainium).
+  from the [GitHub releases page](https://github.com/lirelle-reader/lirelle/releases) (in Obtainium, enable
+  pre-releases, filter release titles by `\(beta\)$`, and enable fallback to older releases so newer alphas are
+  skipped).
 - **iOS and iPadOS**: join the open [TestFlight public beta](https://testflight.apple.com/join/1EjFu2kc) on iPhone and
   iPad.
 
