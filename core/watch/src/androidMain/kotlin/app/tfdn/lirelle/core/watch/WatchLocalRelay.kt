@@ -10,7 +10,9 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import okio.FileSystem
 import okio.IOException
 
@@ -36,6 +38,7 @@ class WatchLocalRelay(
     private val random = SecureRandom()
     private val transfersById = ConcurrentHashMap<String, RegisteredTransfer>()
     private val transfersByToken = ConcurrentHashMap<String, RegisteredTransfer>()
+    private val activeSockets = ConcurrentHashMap.newKeySet<Socket>()
 
     @Volatile
     private var serverSocket: ServerSocket? = null
@@ -43,7 +46,7 @@ class WatchLocalRelay(
     @Volatile
     private var workerPool: ExecutorService? = null
 
-    override fun register(transferId: String, bundle: WatchRelayBundle): WatchRelayEndpoint {
+    override fun register(transferId: String, bundle: WatchRelayBundle): WatchRelayEndpoint = synchronized(lock) {
         val bytes = ByteArray(TokenBytes).also(random::nextBytes)
         val token = bytes.joinToString(separator = "") { b -> "%02x".format(b) }
         val entry = RegisteredTransfer(token = token, bundle = bundle)
@@ -53,21 +56,21 @@ class WatchLocalRelay(
         transfersByToken[token] = entry
 
         val host = hostProvider()
-        val port = if (host != null) ensureServerStarted() else null
-        return WatchRelayEndpoint(
+        val port = if (host != null) ensureServerStartedLocked() else null
+        WatchRelayEndpoint(
             host = if (port != null) host else null,
             port = port,
             sessionToken = token,
         )
     }
 
-    override fun unregister(transferId: String) {
+    override fun unregister(transferId: String) = synchronized(lock) {
         val removed = transfersById.remove(transferId)
         if (removed != null) {
             transfersByToken.remove(removed.token)
         }
         if (transfersById.isEmpty()) {
-            stopServer()
+            stopServerLocked()
         }
     }
 
@@ -90,30 +93,36 @@ class WatchLocalRelay(
         return RelayChunkResult(bytes = bytes, eof = offsetBytes + bytes.size >= asset.sizeBytes)
     }
 
-    override fun shutdown() {
+    override fun shutdown() = synchronized(lock) {
         transfersById.clear()
         transfersByToken.clear()
-        stopServer()
+        stopServerLocked()
     }
 
-    private fun ensureServerStarted(): Int? = synchronized(lock) {
-        serverSocket?.takeIf { !it.isClosed }?.localPort?.let { return@synchronized it }
+    private fun ensureServerStartedLocked(): Int? {
+        serverSocket?.takeIf { !it.isClosed }?.localPort?.let { return it }
         val socket = try {
             if (bindAddress != null) ServerSocket(0, Backlog, bindAddress) else ServerSocket(0, Backlog)
         } catch (_: IOException) {
-            return@synchronized null
+            return null
         }
-        val pool = Executors.newCachedThreadPool()
+        val pool = ThreadPoolExecutor(
+            0,
+            MaxWorkerThreads,
+            WorkerKeepAliveSeconds,
+            TimeUnit.SECONDS,
+            LinkedBlockingQueue(MaxQueuedConnections),
+        )
         serverSocket = socket
         workerPool = pool
         Thread({ acceptLoop(socket, pool) }, "LirelleWatchRelay").apply {
             isDaemon = true
             start()
         }
-        socket.localPort
+        return socket.localPort
     }
 
-    private fun stopServer() = synchronized(lock) {
+    private fun stopServerLocked() {
         val socket = serverSocket
         serverSocket = null
         try {
@@ -121,6 +130,14 @@ class WatchLocalRelay(
         } catch (_: IOException) {
             // Best effort shutdown.
         }
+        for (client in activeSockets.toList()) {
+            try {
+                client.close()
+            } catch (_: IOException) {
+                // Best effort shutdown.
+            }
+        }
+        activeSockets.clear()
         workerPool?.shutdownNow()
         workerPool = null
     }
@@ -133,8 +150,10 @@ class WatchLocalRelay(
                 null
             } ?: break
             try {
+                activeSockets.add(client)
                 pool.execute { handleClient(client) }
             } catch (_: RuntimeException) {
+                activeSockets.remove(client)
                 try {
                     client.close()
                 } catch (_: IOException) {
@@ -145,17 +164,21 @@ class WatchLocalRelay(
     }
 
     private fun handleClient(client: Socket) {
-        client.use { socket ->
-            socket.soTimeout = SocketTimeoutMs
-            val input = BufferedInputStream(socket.getInputStream())
-            val output = BufferedOutputStream(socket.getOutputStream())
-            try {
-                val request = parseHttpRequest(input) ?: return
-                serveRequest(request, output)
-                output.flush()
-            } catch (_: IOException) {
-                // Client disconnected mid-transfer.
+        try {
+            client.use { socket ->
+                socket.soTimeout = SocketTimeoutMs
+                val input = BufferedInputStream(socket.getInputStream())
+                val output = BufferedOutputStream(socket.getOutputStream())
+                try {
+                    val request = parseHttpRequest(input) ?: return
+                    serveRequest(request, output)
+                    output.flush()
+                } catch (_: IOException) {
+                    // Client disconnected mid-transfer.
+                }
             }
+        } finally {
+            activeSockets.remove(client)
         }
     }
 
@@ -186,6 +209,9 @@ class WatchLocalRelay(
         private const val Backlog = 8
         private const val SocketTimeoutMs = 30_000
         private const val TokenBytes = 16
+        private const val MaxWorkerThreads = 4
+        private const val MaxQueuedConnections = 16
+        private const val WorkerKeepAliveSeconds = 30L
 
         private const val HttpForbidden = 403
         private const val HttpNotFound = 404

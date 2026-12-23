@@ -68,8 +68,12 @@ class DefaultWatchBridge(
 
     /** Refreshes the paired watch list (optionally pinning [preferred]) without opening a socket. */
     fun refreshPairedDevice(preferred: WatchPeerDevice? = null): WatchPeerDevice? {
+        val previousAddress = selectedDevice?.address
         if (preferred != null) selectedDevice = preferred
         if (!transport.hasPermission()) {
+            selectedDevice = null
+            _booksOnWatch.value = emptyList()
+            _activeTransfers.value = emptyMap()
             _connectionState.value = WatchConnectionState.NoPairedWatch
             return null
         }
@@ -78,6 +82,10 @@ class DefaultWatchBridge(
             ?: watches.firstOrNull { it.isWatchClass }
             ?: watches.firstOrNull()
         selectedDevice = chosen
+        if (chosen?.address != previousAddress) {
+            _booksOnWatch.value = emptyList()
+            _activeTransfers.value = emptyMap()
+        }
         if (activeSession == null) {
             _connectionState.value = if (chosen == null) {
                 WatchConnectionState.NoPairedWatch
@@ -120,7 +128,12 @@ class DefaultWatchBridge(
         if (preflightFailure != null) return preflightFailure
         val session = ensureConnected() ?: return WatchSendResult.WatchUnavailable
         val transferId = Uuid.random().toString()
-        val prepared = preparer.prepare(bookId, kind) { bundle -> relay.register(transferId, bundle) }
+        val prepared = try {
+            preparer.prepare(bookId, kind) { bundle -> relay.register(transferId, bundle) }
+        } catch (cancellation: CancellationException) {
+            relay.unregister(transferId)
+            throw cancellation
+        }
         return when (prepared) {
             WatchPreparedBook.NoAudio -> {
                 relay.unregister(transferId)
@@ -139,7 +152,7 @@ class DefaultWatchBridge(
                     WatchSendResult.Started(transferId)
                 } catch (error: IOException) {
                     relay.unregister(transferId)
-                    _activeTransfers.update { it - bookId }
+                    messageHandler.removeTransferIfMatches(bookId, transferId)
                     sessionLock.withLock { disconnectLocked(session) }
                     WatchSendResult.Failed(error.message ?: "Transfer send failed")
                 }
@@ -149,13 +162,13 @@ class DefaultWatchBridge(
 
     override suspend fun cancelTransfer(bookId: BookId) {
         val active = _activeTransfers.value[bookId] ?: return
+        val session = ensureConnected() ?: return
         relay.unregister(active.transferId)
-        _activeTransfers.update { it - bookId }
-        val session = activeSession ?: return
         try {
             writeLock.withLock {
                 session.writeMessage(WatchWireMessage.CancelTransfer(active.transferId, bookId.value))
             }
+            messageHandler.removeTransferIfMatches(bookId, active.transferId)
         } catch (_: IOException) {
             sessionLock.withLock { disconnectLocked(session) }
         }
@@ -166,11 +179,11 @@ class DefaultWatchBridge(
         val session = ensureConnected() ?: return
         try {
             writeLock.withLock { session.writeMessage(WatchWireMessage.RemoveBook(profileId, bookId.value)) }
+            _booksOnWatch.update { books ->
+                books.filterNot { it.profileId == profileId && it.bookId == bookId.value }
+            }
         } catch (_: IOException) {
             sessionLock.withLock { disconnectLocked(session) }
-        }
-        _booksOnWatch.update { books ->
-            books.filterNot { it.profileId == profileId && it.bookId == bookId.value }
         }
     }
 
@@ -187,9 +200,16 @@ class DefaultWatchBridge(
     fun close() {
         readerJob?.cancel()
         readerJob = null
-        activeSession?.close()
+        val previous = activeSession
         activeSession = null
+        previous?.close()
         relay.shutdown()
+        val deviceName = selectedDevice?.name ?: previous?.deviceName
+        _connectionState.value = if (deviceName != null) {
+            WatchConnectionState.Disconnected(deviceName)
+        } else {
+            WatchConnectionState.NoPairedWatch
+        }
     }
 
     private suspend fun ensureConnected(): WatchTransportSession? = sessionLock.withLock {

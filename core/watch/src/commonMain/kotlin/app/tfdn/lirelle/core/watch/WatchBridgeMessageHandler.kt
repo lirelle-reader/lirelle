@@ -5,6 +5,7 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import okio.IOException
 
 /**
  * Handles incoming [WatchWireMessage] frames for [DefaultWatchBridge], keeping the bridge class focused
@@ -37,6 +38,12 @@ internal class WatchBridgeMessageHandler(
         }
     }
 
+    fun removeTransferIfMatches(bookId: BookId, transferId: String) {
+        activeTransfers.update { current ->
+            if (current[bookId]?.transferId == transferId) current - bookId else current
+        }
+    }
+
     suspend fun handle(session: WatchTransportSession, message: WatchWireMessage) {
         when (message) {
             is WatchWireMessage.Hello -> {
@@ -64,7 +71,13 @@ internal class WatchBridgeMessageHandler(
 
     private fun handleInventory(session: WatchTransportSession, report: WatchWireMessage.InventoryReport) {
         booksOnWatch.value = report.books
-        activeTransfers.value = report.activeTransfers.associateBy { BookId(it.bookId) }
+        val reportedByBook = report.activeTransfers.associateBy { BookId(it.bookId) }
+        activeTransfers.update { current ->
+            val pendingLocal = current.filter { (bookId, state) ->
+                state.status == WatchTransferStatus.Queued && !reportedByBook.containsKey(bookId)
+            }
+            pendingLocal + reportedByBook
+        }
         val currentName = (connectionState.value as? WatchConnectionState.Connected)?.deviceName
             ?: session.deviceName
         connectionState.value = WatchConnectionState.Connected(
@@ -84,13 +97,18 @@ internal class WatchBridgeMessageHandler(
             progress.status == WatchTransferStatus.Cancelled
         if (terminal) {
             relay.unregister(progress.transferId)
-            activeTransfers.update { it - bookId }
+            activeTransfers.update { current ->
+                if (current[bookId]?.transferId == progress.transferId) current - bookId else current
+            }
             if (progress.status == WatchTransferStatus.Completed) {
                 send(session, WatchWireMessage.RequestInventory)
             }
         } else {
             activeTransfers.update { current ->
                 val existing = current[bookId]
+                if (existing != null && existing.transferId != progress.transferId) {
+                    return@update current
+                }
                 current + (
                     bookId to WatchTransferState(
                         transferId = progress.transferId,
@@ -131,12 +149,17 @@ internal class WatchBridgeMessageHandler(
         session: WatchTransportSession,
         request: WatchWireMessage.RelayFileRequest,
     ) {
-        val chunk = relay.readChunk(
-            transferId = request.transferId,
-            fileIndex = request.fileIndex,
-            isCover = request.isCover,
-            offsetBytes = request.offsetBytes,
-        ) ?: return
+        val chunk = try {
+            relay.readChunk(
+                transferId = request.transferId,
+                fileIndex = request.fileIndex,
+                isCover = request.isCover,
+                offsetBytes = request.offsetBytes,
+            )
+        } catch (_: IOException) {
+            // Contain local/remote asset read errors to the requesting transfer instead of dropping the session.
+            null
+        } ?: return
         send(
             session,
             WatchWireMessage.RelayFileChunk(

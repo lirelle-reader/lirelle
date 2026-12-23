@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 
 @OptIn(ExperimentalEncodingApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class DefaultWatchBridgeTest {
@@ -250,5 +251,51 @@ class DefaultWatchBridgeTest {
 
         val result = bridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook)
         assertEquals(WatchSendResult.PermissionRequired, result)
+    }
+
+    @Test
+    fun lateTransferProgressAndChunkReadFailureDoNotCorruptActiveSession() = runTest {
+        val transport = FakeTransport()
+        val failingRelay = object : WatchRelayHost {
+            override fun register(transferId: String, bundle: WatchRelayBundle) =
+                WatchRelayEndpoint("127.0.0.1", 1234, "tok")
+            override fun unregister(transferId: String) = Unit
+            override suspend fun readChunk(
+                transferId: String,
+                fileIndex: Int,
+                isCover: Boolean,
+                offsetBytes: Long,
+                maxBytes: Int,
+            ): RelayChunkResult? = throw IOException("asset missing")
+            override fun shutdown() = Unit
+        }
+        val bridge = DefaultWatchBridge(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            transport = transport,
+            relay = failingRelay,
+            preparer = { _, _, _ ->
+                WatchPreparedBook.Ready(
+                    sampleManifest(WatchDownloadSourceSpec.PhoneRelay("127.0.0.1", 1234, "tok")),
+                )
+            },
+            playbackSink = { _, _ -> WatchProgressAckResult(emptyList(), emptyList()) },
+            activeProfileId = { "profile-1" },
+        )
+
+        val started = assertIs<WatchSendResult.Started>(
+            bridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook),
+        )
+        // Late terminal message for an older transfer ID must not remove the current transfer.
+        transport.nextSession.incoming.send(
+            WatchWireMessage.TransferProgress("stale-tx", "book-42", 0L, 1000L, WatchTransferStatus.Cancelled),
+        )
+        assertEquals(started.transferId, bridge.activeTransfers.value[BookId("book-42")]?.transferId)
+
+        // Asset read IOException during RelayFileRequest must not disconnect the session.
+        transport.nextSession.incoming.send(WatchWireMessage.RelayFileRequest(started.transferId, 0))
+        assertIs<WatchConnectionState.Connected>(bridge.connectionState.value)
+
+        bridge.close()
+        assertIs<WatchConnectionState.Disconnected>(bridge.connectionState.value)
     }
 }

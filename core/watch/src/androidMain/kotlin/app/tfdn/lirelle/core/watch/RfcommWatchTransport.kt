@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okio.BufferedSink
 import okio.BufferedSource
@@ -57,58 +58,96 @@ class RfcommWatchTransport(
     }
 
     @SuppressLint("MissingPermission")
-    override suspend fun connect(address: String): WatchTransportSession = withContext(Dispatchers.IO) {
-        if (!hasPermission()) throw IOException("Missing BLUETOOTH_CONNECT permission")
-        val adapter = bluetoothManager()?.adapter ?: throw IOException("Bluetooth unavailable")
-        val device = adapter.getRemoteDevice(address)
-        val socket = device.createRfcommSocketToServiceRecord(serviceUuid)
-        try {
-            socket.connect()
-        } catch (error: IOException) {
-            closeQuietly(socket)
-            throw error
+    override suspend fun connect(address: String): WatchTransportSession = suspendCancellableCoroutine { cont ->
+        if (!hasPermission()) {
+            cont.resumeWith(Result.failure(IOException("Missing BLUETOOTH_CONNECT permission")))
+            return@suspendCancellableCoroutine
         }
-        val name = device.name?.takeIf { it.isNotBlank() } ?: address
-        RfcommWatchSession(socket = socket, deviceName = name)
+        val adapter = bluetoothManager()?.adapter
+        if (adapter == null) {
+            cont.resumeWith(Result.failure(IOException("Bluetooth unavailable")))
+            return@suspendCancellableCoroutine
+        }
+        val device = adapter.getRemoteDevice(address)
+        val socket = try {
+            device.createRfcommSocketToServiceRecord(serviceUuid)
+        } catch (error: IOException) {
+            cont.resumeWith(Result.failure(error))
+            return@suspendCancellableCoroutine
+        }
+        cont.invokeOnCancellation { closeQuietly(socket) }
+        val worker = Thread({
+            try {
+                socket.connect()
+                val name = device.name?.takeIf { it.isNotBlank() } ?: address
+                val session = RfcommWatchSession(socket = socket, deviceName = name)
+                cont.resume(session) { _, _, _ -> session.close() }
+            } catch (error: IOException) {
+                closeQuietly(socket)
+                if (cont.isActive) cont.resumeWith(Result.failure(error))
+            }
+        }, "LirelleWatchConnect")
+        worker.isDaemon = true
+        worker.start()
     }
 
     @SuppressLint("MissingPermission")
-    override suspend fun acceptIncoming(): WatchTransportSession = withContext(Dispatchers.IO) {
-        if (!hasPermission()) throw IOException("Missing BLUETOOTH_CONNECT permission")
-        val adapter = bluetoothManager()?.adapter ?: throw IOException("Bluetooth unavailable")
-        val listening = adapter.listenUsingRfcommWithServiceRecord(LirelleWatchRfcommServiceName, serviceUuid)
-        serverSocket = listening
-        try {
-            val socket = listening.accept()
-            val name = socket.remoteDevice?.name?.takeIf { it.isNotBlank() }
-                ?: socket.remoteDevice?.address
-                ?: "Wear OS"
-            RfcommWatchSession(socket = socket, deviceName = name)
-        } finally {
-            serverSocket = null
-            try {
-                listening.close()
-            } catch (_: IOException) {
-                // Best effort.
-            }
+    override suspend fun acceptIncoming(): WatchTransportSession = suspendCancellableCoroutine { cont ->
+        if (!hasPermission()) {
+            cont.resumeWith(Result.failure(IOException("Missing BLUETOOTH_CONNECT permission")))
+            return@suspendCancellableCoroutine
         }
+        val adapter = bluetoothManager()?.adapter
+        if (adapter == null) {
+            cont.resumeWith(Result.failure(IOException("Bluetooth unavailable")))
+            return@suspendCancellableCoroutine
+        }
+        val listening = try {
+            adapter.listenUsingRfcommWithServiceRecord(LirelleWatchRfcommServiceName, serviceUuid)
+        } catch (error: IOException) {
+            cont.resumeWith(Result.failure(error))
+            return@suspendCancellableCoroutine
+        }
+        serverSocket = listening
+        cont.invokeOnCancellation { closeServerQuietly(listening) }
+        val worker = Thread({
+            try {
+                val socket = listening.accept()
+                val name = socket.remoteDevice?.name?.takeIf { it.isNotBlank() }
+                    ?: socket.remoteDevice?.address
+                    ?: "Wear OS"
+                val session = RfcommWatchSession(socket = socket, deviceName = name)
+                cont.resume(session) { _, _, _ -> session.close() }
+            } catch (error: IOException) {
+                if (cont.isActive) cont.resumeWith(Result.failure(error))
+            } finally {
+                if (serverSocket === listening) serverSocket = null
+                closeServerQuietly(listening)
+            }
+        }, "LirelleWatchAccept")
+        worker.isDaemon = true
+        worker.start()
     }
 
     /** Stops an active [acceptIncoming] listener if one is blocked waiting for a watch. */
     fun stopListening() {
         val current = serverSocket
         serverSocket = null
-        try {
-            current?.close()
-        } catch (_: IOException) {
-            // Best effort.
-        }
+        if (current != null) closeServerQuietly(current)
     }
 
     private fun bluetoothManager(): BluetoothManager? =
         context.getSystemService(BluetoothManager::class.java)
 
     private fun closeQuietly(socket: BluetoothSocket) {
+        try {
+            socket.close()
+        } catch (_: IOException) {
+            // Ignore close failure.
+        }
+    }
+
+    private fun closeServerQuietly(socket: BluetoothServerSocket) {
         try {
             socket.close()
         } catch (_: IOException) {
