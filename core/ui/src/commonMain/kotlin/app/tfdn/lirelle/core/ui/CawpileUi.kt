@@ -34,9 +34,11 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -131,6 +133,7 @@ private val DialogCorner = 28.dp
 private val SingleRowMinWidth = 340.dp
 private const val SingleRowMaxFontScale = 1.25f
 private const val SplitScoreIndex = 5
+private const val LightFillLuminance = 0.5f
 
 /**
  * Adaptive modal for viewing, editing, matching, or removing a CAWPILE rating: a bottom sheet on
@@ -149,8 +152,18 @@ fun CawpileModal(
     onMatch: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var variant by remember(saved) { mutableStateOf(saved?.variant ?: CawpileVariant.Fiction) }
+    val draft = remember(saved) {
+        mutableStateMapOf<CawpileSlot, Int>().apply {
+            saved?.scores?.let { existing ->
+                CawpileSlot.entries.forEach { slot -> put(slot, existing[slot]) }
+            }
+        }
+    }
+    val safeDismiss: () -> Unit = { if (!saving) onDismiss() }
+
     if (LocalWindowWidthClass.current == WindowWidthClass.Expanded) {
-        Dialog(onDismissRequest = onDismiss) {
+        Dialog(onDismissRequest = safeDismiss) {
             Surface(
                 modifier = Modifier
                     .widthIn(max = DialogMaxWidth)
@@ -166,17 +179,20 @@ fun CawpileModal(
                     halfStars = halfStars,
                     saving = saving,
                     error = error,
+                    variant = variant,
+                    onVariantChange = { variant = it },
+                    draft = draft,
                     onSave = onSave,
                     onRemove = onRemove,
                     onMatch = onMatch,
-                    onDismiss = onDismiss,
+                    onDismiss = safeDismiss,
                     modifier = Modifier.padding(24.dp),
                 )
             }
         }
     } else {
         GripSheet(
-            onDismissRequest = onDismiss,
+            onDismissRequest = safeDismiss,
             modifier = Modifier.testTag(CawpileSheetTag),
         ) {
             CawpileEditorContent(
@@ -186,17 +202,20 @@ fun CawpileModal(
                 halfStars = halfStars,
                 saving = saving,
                 error = error,
+                variant = variant,
+                onVariantChange = { variant = it },
+                draft = draft,
                 onSave = onSave,
                 onRemove = onRemove,
                 onMatch = onMatch,
-                onDismiss = onDismiss,
+                onDismiss = safeDismiss,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             )
         }
     }
 }
 
-@Suppress("LongMethod")
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CawpileEditorContent(
@@ -211,27 +230,33 @@ internal fun CawpileEditorContent(
     onMatch: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    variant: CawpileVariant? = null,
+    onVariantChange: ((CawpileVariant) -> Unit)? = null,
+    draft: SnapshotStateMap<CawpileSlot, Int>? = null,
 ) {
     val locale = currentLocaleTag()
-    var variant by remember(saved) { mutableStateOf(saved?.variant ?: CawpileVariant.Fiction) }
-    val draft = remember(saved) {
+    var localVariant by remember(saved) { mutableStateOf(saved?.variant ?: CawpileVariant.Fiction) }
+    val localDraft = remember(saved) {
         mutableStateMapOf<CawpileSlot, Int>().apply {
             saved?.scores?.let { existing ->
                 CawpileSlot.entries.forEach { slot -> put(slot, existing[slot]) }
             }
         }
     }
+    val activeVariant = variant ?: localVariant
+    val setVariant = onVariantChange ?: { localVariant = it }
+    val activeDraft = draft ?: localDraft
 
-    val completeScores = remember(draft.toMap()) {
-        if (draft.size == CawpileSlot.entries.size) {
+    val completeScores = remember(activeDraft.toMap()) {
+        if (activeDraft.size == CawpileSlot.entries.size) {
             CawpileScores(
-                c = draft.getValue(CawpileSlot.C),
-                a = draft.getValue(CawpileSlot.A),
-                w = draft.getValue(CawpileSlot.W),
-                p = draft.getValue(CawpileSlot.P),
-                i = draft.getValue(CawpileSlot.I),
-                l = draft.getValue(CawpileSlot.L),
-                e = draft.getValue(CawpileSlot.E),
+                c = activeDraft.getValue(CawpileSlot.C),
+                a = activeDraft.getValue(CawpileSlot.A),
+                w = activeDraft.getValue(CawpileSlot.W),
+                p = activeDraft.getValue(CawpileSlot.P),
+                i = activeDraft.getValue(CawpileSlot.I),
+                l = activeDraft.getValue(CawpileSlot.L),
+                e = activeDraft.getValue(CawpileSlot.E),
             )
         } else {
             null
@@ -265,9 +290,9 @@ internal fun CawpileEditorContent(
         }
 
         VariantSelector(
-            selected = variant,
+            selected = activeVariant,
             enabled = !saving,
-            onSelect = { variant = it },
+            onSelect = setVariant,
         )
 
         if (diverged) {
@@ -283,14 +308,14 @@ internal fun CawpileEditorContent(
             CawpileSlot.entries.forEach { slot ->
                 SlotScoreRow(
                     slot = slot,
-                    variant = variant,
-                    value = draft[slot],
+                    variant = activeVariant,
+                    value = activeDraft[slot],
                     enabled = !saving,
                     onPick = { picked ->
-                        if (draft[slot] == picked) {
-                            draft.remove(slot)
+                        if (activeDraft[slot] == picked) {
+                            activeDraft.remove(slot)
                         } else {
-                            draft[slot] = picked
+                            activeDraft[slot] = picked
                         }
                     },
                 )
@@ -298,7 +323,7 @@ internal fun CawpileEditorContent(
         }
 
         SummaryBar(
-            doneCount = draft.size,
+            doneCount = activeDraft.size,
             liveScore = liveScore,
             liveStars = liveStars,
             locale = locale,
@@ -319,7 +344,7 @@ internal fun CawpileEditorContent(
             saving = saving,
             onRemove = onRemove,
             onDismiss = onDismiss,
-            onSave = { completeScores?.let { onSave(variant, it) } },
+            onSave = { completeScores?.let { onSave(activeVariant, it) } },
         )
     }
 }
@@ -621,7 +646,11 @@ private fun ScoreButtonRow(
             } else {
                 MaterialTheme.colorScheme.surfaceContainerHighest
             }
-            val textColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+            val textColor = when {
+                !isSelected -> MaterialTheme.colorScheme.onSurface
+                fill.luminance() > LightFillLuminance -> Color.Black
+                else -> Color.White
+            }
             Surface(
                 modifier = Modifier
                     .weight(1f)

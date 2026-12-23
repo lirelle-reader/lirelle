@@ -146,5 +146,7 @@
     <string name="cawpile_save">Save</string>
     <string name="cawpile_cancel">Cancel</string>
     <string name="cawpile_remove">Remove</string>
+    <string name="cawpile_removed_snackbar">CAWPILE rating removed</string>
+    <string name="cawpile_undo">Undo</string>
     <string name="cawpile_error">Could not save the CAWPILE rating.</string>
 </resources>

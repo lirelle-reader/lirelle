@@ -53,6 +53,7 @@ sealed interface CawpileUi {
         val sheetOpen: Boolean = false,
         val saving: Boolean = false,
         val error: Boolean = false,
+        val removedForUndo: CawpileRating? = null,
     ) : CawpileUi
 }
 

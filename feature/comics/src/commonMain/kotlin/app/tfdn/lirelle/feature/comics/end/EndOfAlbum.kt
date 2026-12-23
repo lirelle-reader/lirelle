@@ -56,6 +56,18 @@ internal class EndOfAlbum(
     private val rating = AlbumRating(core, repository, services.changes)
     private val ratings = services.capabilities.ratings
 
+    /** The stars the panel was dismissed with, shown again when it comes back. */
+    private var chosen: Float? = null
+
+    /** The stars the server holds from this opening, null before any were sent. */
+    private var sent: Float? = null
+
+    /** Whether the connected server accepts half-star increments. */
+    private var halfStars: Boolean = false
+    private var cawpileEnabled: Boolean = false
+    private var cawpileHalfStars: Boolean = false
+    private var savedCawpile: CawpileRating? = null
+
     init {
         device.show(core.bookId)
         // The row follows what the device keeps, while the panel is shown.
@@ -79,18 +91,6 @@ internal class EndOfAlbum(
             }
         }
     }
-
-    /** The stars the panel was dismissed with, shown again when it comes back. */
-    private var chosen: Float? = null
-
-    /** The stars the server holds from this opening, null before any were sent. */
-    private var sent: Float? = null
-
-    /** Whether the connected server accepts half-star increments. */
-    private var halfStars: Boolean = false
-    private var cawpileEnabled: Boolean = false
-    private var cawpileHalfStars: Boolean = false
-    private var savedCawpile: CawpileRating? = null
 
     /**
      * The next album: null until the server has said, and when there is none. What the server said is asked
@@ -139,7 +139,8 @@ internal class EndOfAlbum(
     }
 
     override fun setRating(stars: Float?) {
-        if (!ratings) return
+        val panel = core.current.endPanel ?: return
+        if (!ratings || panel.sending || panel.cawpileSaving) return
         val normalized = stars?.let { clampRating(it, halfStars) }
         core.update { it.copy(endPanel = it.endPanel?.copy(rating = normalized, failed = false)) }
     }
@@ -171,6 +172,7 @@ internal class EndOfAlbum(
     }
 
     override fun closeCawpile() {
+        if (core.current.endPanel?.cawpileSaving == true) return
         core.update { it.copy(endPanel = it.endPanel?.copy(cawpileSheetOpen = false, cawpileError = false)) }
     }
 
@@ -191,7 +193,8 @@ internal class EndOfAlbum(
         call: suspend () -> ApiResult<CawpileRatingResult>,
     ) {
         val panel = core.current.endPanel ?: return
-        if (!ratings || !panel.cawpileEnabled || panel.cawpileSaving) return
+        val busy = panel.sending || panel.cawpileSaving
+        if (!ratings || !panel.cawpileEnabled || busy) return
         core.update { it.copy(endPanel = it.endPanel?.copy(cawpileSaving = true, cawpileError = false)) }
         core.scope.launch {
             when (val result = call()) {
@@ -226,7 +229,7 @@ internal class EndOfAlbum(
      * and says so.
      */
     private fun finish(then: ComicReaderEvent) {
-        val panel = core.current.endPanel?.takeUnless { it.sending } ?: return
+        val panel = core.current.endPanel?.takeUnless { it.sending || it.cawpileSaving } ?: return
         wanted = then
         finishing = core.scope.launch {
             val stars = panel.rating

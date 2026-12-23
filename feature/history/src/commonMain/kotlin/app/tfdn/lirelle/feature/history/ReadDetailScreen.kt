@@ -23,6 +23,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -52,6 +56,9 @@ import app.tfdn.lirelle.core.ui.BookCover
 import app.tfdn.lirelle.core.ui.CawpileChip
 import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.StarRatingInput
+import app.tfdn.lirelle.core.ui.resources.Res as UiRes
+import app.tfdn.lirelle.core.ui.resources.cawpile_removed_snackbar
+import app.tfdn.lirelle.core.ui.resources.cawpile_undo
 import app.tfdn.lirelle.feature.history.resources.Res
 import app.tfdn.lirelle.feature.history.resources.history_back
 import app.tfdn.lirelle.feature.history.resources.read_detail_open_book
@@ -90,6 +97,8 @@ data class ReadDetailCawpileActions(
     val onSave: (CawpileVariant, CawpileScores) -> Unit = { _, _ -> },
     val onRemove: () -> Unit = {},
     val onMatch: () -> Unit = {},
+    val onUndoRemove: () -> Unit = {},
+    val onUndoShown: () -> Unit = {},
 )
 
 @Composable
@@ -152,6 +161,8 @@ fun ReadDetailRoute(
             onSave = viewModel::saveCawpile,
             onRemove = viewModel::removeCawpile,
             onMatch = viewModel::matchCawpile,
+            onUndoRemove = viewModel::undoRemoveCawpile,
+            onUndoShown = viewModel::onRemovedCawpileUndoShown,
         ),
     )
 }
@@ -168,8 +179,27 @@ fun ReadDetailScreen(
     removal: ReadDetailRemovalActions = ReadDetailRemovalActions(),
     cawpile: ReadDetailCawpileActions = ReadDetailCawpileActions(),
 ) {
+    val snackbars = remember { SnackbarHostState() }
+    val cawpileRemovedText = stringResource(UiRes.string.cawpile_removed_snackbar)
+    val cawpileUndoText = stringResource(UiRes.string.cawpile_undo)
+    val removedForUndo = (state.cawpile as? CawpileUi.Available)?.removedForUndo
+    LaunchedEffect(removedForUndo) {
+        if (removedForUndo != null) {
+            val result = snackbars.showSnackbar(
+                message = cawpileRemovedText,
+                actionLabel = cawpileUndoText,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                cawpile.onUndoRemove()
+            } else {
+                cawpile.onUndoShown()
+            }
+        }
+    }
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbars) },
         topBar = {
             TopAppBar(
                 title = {

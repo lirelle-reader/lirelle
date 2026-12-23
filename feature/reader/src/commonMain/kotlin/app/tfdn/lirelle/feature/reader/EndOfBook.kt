@@ -111,7 +111,8 @@ internal class EndOfBook(
     }
 
     override fun setRating(stars: Float?) {
-        if (!ratings) return
+        val panel = core.current.endPanel ?: return
+        if (!ratings || panel.sending || panel.cawpileSaving) return
         val normalized = stars?.let { clampRating(it, halfStars) }
         core.update { it.copy(endPanel = it.endPanel?.copy(rating = normalized, failed = false)) }
     }
@@ -136,6 +137,7 @@ internal class EndOfBook(
     }
 
     override fun closeCawpile() {
+        if (core.current.endPanel?.cawpileSaving == true) return
         core.update { it.copy(endPanel = it.endPanel?.copy(cawpileSheetOpen = false, cawpileError = false)) }
     }
 
@@ -156,7 +158,8 @@ internal class EndOfBook(
         call: suspend () -> ApiResult<CawpileRatingResult>,
     ) {
         val panel = core.current.endPanel ?: return
-        if (!ratings || !panel.cawpileEnabled || panel.cawpileSaving) return
+        val busy = panel.sending || panel.cawpileSaving
+        if (!ratings || !panel.cawpileEnabled || busy) return
         core.update { it.copy(endPanel = it.endPanel?.copy(cawpileSaving = true, cawpileError = false)) }
         core.scope.launch {
             when (val result = call()) {
@@ -187,7 +190,7 @@ internal class EndOfBook(
 
     /** [then] is sent once the panel is closed: not while the rating is on its way, nor when it failed. */
     private fun finish(then: ReaderEvent?) {
-        val panel = core.current.endPanel?.takeUnless { it.sending } ?: return
+        val panel = core.current.endPanel?.takeUnless { it.sending || it.cawpileSaving } ?: return
         core.scope.launch {
             val stars = panel.rating
             if (stars != sent && (stars != null || sent != null)) {

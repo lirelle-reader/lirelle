@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -94,12 +95,14 @@ fun CawpileChip(
         modifier = modifier
             .testTag(CawpileChipTag)
             .semantics(mergeDescendants = true) { contentDescription = description },
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(8.dp),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
     ) {
         Row(
-            modifier = clickModifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = clickModifier
+                .heightIn(min = 36.dp)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

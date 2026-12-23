@@ -114,7 +114,8 @@ internal class EndOfListening(
     }
 
     override fun setRating(stars: Float?) {
-        if (mutableState.value.sending) return
+        val current = mutableState.value
+        if (current.sending || current.cawpileSaving) return
         val normalized = stars?.let { clampRating(it, halfStars) }
         mutableState.update { it.copy(rating = normalized, failed = false) }
     }
@@ -145,6 +146,7 @@ internal class EndOfListening(
     }
 
     override fun closeCawpile() {
+        if (mutableState.value.cawpileSaving) return
         mutableState.update { it.copy(cawpileSheetOpen = false, cawpileError = false) }
     }
 
@@ -166,7 +168,8 @@ internal class EndOfListening(
     ) {
         val currentRater = rater ?: return
         val current = mutableState.value
-        if (!ratings || !current.cawpileEnabled || current.cawpileSaving) return
+        val busy = current.sending || current.cawpileSaving
+        if (!ratings || !current.cawpileEnabled || busy) return
         mutableState.update { it.copy(cawpileSaving = true, cawpileError = false) }
         scope.launch {
             val result = try {
@@ -228,7 +231,7 @@ internal class EndOfListening(
     private fun finish(then: () -> Unit) {
         val rater = rater ?: return
         val panel = mutableState.value
-        if (!finished || panel.sending) return
+        if (!finished || panel.sending || panel.cawpileSaving) return
         val stars = panel.rating
         if (stars == sent || (stars == null && sent == null)) return then()
         mutableState.update { it.copy(sending = true, failed = false) }

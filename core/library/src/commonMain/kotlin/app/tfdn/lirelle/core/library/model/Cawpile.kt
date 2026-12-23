@@ -119,8 +119,12 @@ fun cawpileStarsChangedByHand(
 
 /** Formats a CAWPILE score with one decimal digit, or plain `"10"` for a perfect ten. */
 fun formatCawpileScore(score: Double, localeTag: String): String {
-    if (score >= CawpileScoreMax.toDouble()) return CawpileScoreMax.toString()
+    if (score >= CawpileScoreMax.toDouble()) {
+        return formatDecimal(CawpileScoreMax.toDouble(), maxFractionDigits = 0, localeTag = localeTag)
+    }
     val formatted = formatDecimal(score, maxFractionDigits = 1, localeTag = localeTag)
     val decimalSep = formatDecimal(DecimalProbe, maxFractionDigits = 1, localeTag = localeTag).getOrNull(1) ?: '.'
-    return if (decimalSep in formatted) formatted else "$formatted${decimalSep}0"
+    if (decimalSep in formatted) return formatted
+    val zero = formatDecimal(0.0, maxFractionDigits = 0, localeTag = localeTag)
+    return "$formatted$decimalSep$zero"
 }

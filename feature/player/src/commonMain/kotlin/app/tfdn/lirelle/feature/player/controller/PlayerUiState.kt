@@ -241,7 +241,7 @@ internal fun playerUiState(
                     device = end.device,
                     halfStars = end.halfStars,
                     cawpile = end.cawpile,
-                    cawpileEnabled = end.cawpileEnabled,
+                    cawpileEnabled = end.cawpileEnabled && !extras.offline,
                     cawpileHalfStars = end.cawpileHalfStars,
                     cawpileSheetOpen = end.cawpileSheetOpen,
                     cawpileSaving = end.cawpileSaving,

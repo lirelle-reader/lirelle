@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -43,6 +45,9 @@ import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.StoryGuideFilter
 import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.DetailScaffold
+import app.tfdn.lirelle.core.ui.resources.Res as UiRes
+import app.tfdn.lirelle.core.ui.resources.cawpile_removed_snackbar
+import app.tfdn.lirelle.core.ui.resources.cawpile_undo
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadableContent
 import app.tfdn.lirelle.core.ui.NoNetworkState
@@ -89,6 +94,7 @@ private val CompactCoverWidth = 120.dp
 private val MediumCoverWidth = 160.dp
 
 /** Actions for editing the book's personal rating and optional CAWPILE scores from the book page. */
+@Suppress("LongParameterList")
 class BookRatingActions(
     val onOpen: () -> Unit = {},
     val onClose: () -> Unit = {},
@@ -98,6 +104,8 @@ class BookRatingActions(
     val onSaveCawpile: (CawpileVariant, CawpileScores) -> Unit = { _, _ -> },
     val onRemoveCawpile: () -> Unit = {},
     val onMatchCawpile: () -> Unit = {},
+    val onUndoRemoveCawpile: () -> Unit = {},
+    val onRemovedCawpileUndoShown: () -> Unit = {},
 )
 
 /**
@@ -223,6 +231,8 @@ fun BookScreen(
             onSaveCawpile = viewModel::saveCawpile,
             onRemoveCawpile = viewModel::removeCawpile,
             onMatchCawpile = viewModel::matchCawpile,
+            onUndoRemoveCawpile = viewModel::undoRemoveCawpile,
+            onRemovedCawpileUndoShown = viewModel::onRemovedCawpileUndoShown,
         ),
         journal = BookJournalPart(
             state = journalState,
@@ -325,10 +335,26 @@ fun BookContent(
     )
     val snackbars = remember { SnackbarHostState() }
     val inUse = stringResource(Res.string.download_in_use)
+    val cawpileRemovedText = stringResource(UiRes.string.cawpile_removed_snackbar)
+    val cawpileUndoText = stringResource(UiRes.string.cawpile_undo)
     LaunchedEffect(download.inUse) {
         if (download.inUse) {
             snackbars.showSnackbar(inUse)
             downloadActions.onInUseShown()
+        }
+    }
+    LaunchedEffect(state.removedCawpileForUndo) {
+        if (state.removedCawpileForUndo != null) {
+            val result = snackbars.showSnackbar(
+                message = cawpileRemovedText,
+                actionLabel = cawpileUndoText,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                ratingActions.onUndoRemoveCawpile()
+            } else {
+                ratingActions.onRemovedCawpileUndoShown()
+            }
         }
     }
     // No title in the bar: it is in the page itself, where it can wrap.
