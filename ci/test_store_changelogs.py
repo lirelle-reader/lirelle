@@ -18,6 +18,7 @@ def load_module(name, path):
 
 complete = load_module('complete_release_pr', ROOT / 'ci/complete-release-pr.py')
 checker = load_module('check_store_changelogs', ROOT / 'scripts/check-store-changelogs.py')
+beta_gen = load_module('generate_beta_changelogs', ROOT / 'ci/generate-beta-changelogs.py')
 
 SAMPLE_CHANGELOG = """# Changelog
 
@@ -213,6 +214,79 @@ class CheckStoreChangelogsTests(unittest.TestCase):
             subprocess.run(['git', 'commit', '-m', 'fallback'], cwd=repo, check=True, capture_output=True)
             subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd=repo, check=True)
             self.assertEqual(checker.validate_repo(repo, release_pr=True), [])
+
+
+class BetaChangelogsAndVersionCodeTests(unittest.TestCase):
+    def test_beta_notes_filter_platforms_and_pass_store_checker(self):
+        subjects = [
+            'feat(car): add profile switcher in Android Auto (#106)',
+            'feat(ios): add native swipe-back gesture (#242)',
+            'fix: prevent Chromecast crash on disconnect (#250)',
+            'fix: restore TestFlight feedback link (#251)',
+            'feat(reader): custom sepia contrast (#260)',
+            'chore(deps): bump kotlin to 2.3.0 (#261)',
+        ]
+        android_notes = beta_gen.build_beta_notes(subjects, platform='android', locale='en-US')
+        self.assertIn('Add profile switcher in Android Auto', android_notes)
+        self.assertIn('Prevent Chromecast crash on disconnect', android_notes)
+        self.assertIn('Custom sepia contrast', android_notes)
+        self.assertNotIn('swipe-back', android_notes)
+        self.assertNotIn('TestFlight', android_notes)
+        self.assertNotIn('bump kotlin', android_notes)
+        self.assertEqual(
+            checker.check_text('android/en-US/changelogs/1200.txt', android_notes, 500, checker.ANDROID_FORBIDDEN),
+            [],
+        )
+
+        ios_notes = beta_gen.build_beta_notes(subjects, platform='ios', locale='en-US')
+        self.assertIn('Add native swipe-back gesture', ios_notes)
+        self.assertIn('Custom sepia contrast', ios_notes)
+        self.assertNotIn('Android Auto', ios_notes)
+        self.assertNotIn('Chromecast', ios_notes)
+        self.assertNotIn('bump kotlin', ios_notes)
+        self.assertEqual(
+            checker.check_text('ios/en-US/release_notes.txt', ios_notes, 4000, checker.IOS_FORBIDDEN),
+            [],
+        )
+
+    def test_beta_notes_fallback_when_no_user_facing_commits(self):
+        subjects = ['chore: refactor CI', 'docs: update README']
+        self.assertEqual(
+            beta_gen.build_beta_notes(subjects, platform='android', locale='en-US'),
+            'Beta build — fixes and improvements.\n',
+        )
+        self.assertEqual(
+            beta_gen.build_beta_notes(subjects, platform='android', locale='fr-FR'),
+            'Version bêta — corrections et améliorations.\n',
+        )
+
+    def test_version_code_counts_all_reachable_commits_across_merge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(['git', 'init', '-b', 'main'], cwd=repo, check=True, capture_output=True)
+            subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=repo, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=repo, check=True)
+
+            (repo / 'f.txt').write_text('0\n')
+            subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+            subprocess.run(['git', 'commit', '-m', 'init'], cwd=repo, check=True, capture_output=True)
+
+            subprocess.run(['git', 'checkout', '-b', 'develop'], cwd=repo, check=True, capture_output=True)
+            for i in range(1, 4):
+                (repo / 'f.txt').write_text(f'{i}\n')
+                subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
+                subprocess.run(['git', 'commit', '-m', f'feat: step {i}'], cwd=repo, check=True, capture_output=True)
+
+            # develop now has 4 commits (init + 3 features) -> count = 4.
+            subprocess.run(['git', 'checkout', 'main'], cwd=repo, check=True, capture_output=True)
+            subprocess.run(
+                ['git', 'merge', '--no-ff', 'develop', '-m', 'chore: merge develop'],
+                cwd=repo, check=True, capture_output=True,
+            )
+            subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd=repo, check=True)
+
+            # main has 5 reachable commits (init + 3 features + merge commit) -> next release PR = 1000 + 5 + 1 = 1006.
+            self.assertEqual(complete.version_code(cwd=repo), 1006)
 
 
 if __name__ == '__main__':

@@ -19,14 +19,14 @@ fun git(vararg args: String): String? = runCatching {
     run.standardOutput.asText.get().trim().takeIf { run.result.get().exitValue == 0 }
 }.getOrNull()
 
-// versionCode: one more for each commit of main's first-parent line (one per merge, whatever the merge method),
-// releases and development builds alike; 1000 puts it above the builds of the former tracker (146 at most).
+// versionCode: one more for each reachable commit (across develop and main, so builds stay monotonic across
+// alpha, beta and stable channels); 1000 puts it above the builds of the former tracker (146 at most).
 // versionName: the version on its release's tag (v0.6.0 → 0.6.0), else the version and the commits since that tag
 // (0.6.0.12), or since the start before the first release.
 val releaseTag = git("describe", "--tags", "--match", "v*", "--abbrev=0")
-val commitCount = git("rev-list", "--count", "--first-parent", "HEAD")?.toIntOrNull()
+val commitCount = git("rev-list", "--count", "HEAD")?.toIntOrNull()
 val sinceRelease =
-    git("rev-list", "--count", "--first-parent", releaseTag?.let { "$it..HEAD" } ?: "HEAD")?.toIntOrNull()
+    git("rev-list", "--count", releaseTag?.let { "$it..HEAD" } ?: "HEAD")?.toIntOrNull()
 val appVersionCode = commitCount?.let { 1000 + it } ?: 1
 val appVersionName = when {
     sinceRelease == null -> "$appVersion.0"

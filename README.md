@@ -116,18 +116,31 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 - On Komga and Kavita, sign in with your password, through the server's identity provider, or with a key pasted from
   the server's settings; a passkey cannot be used through the provider inside the app: paste a key instead.
 
-Install Lirelle from [Google Play](https://play.google.com/store/apps/details?id=app.tfdn.lirelle), or download the
-signed APK from the [latest release](https://github.com/lirelle-reader/lirelle/releases/latest) on GitHub. To get the
-new releases as they come outside Google Play, add the repository to
-[Obtainium](https://github.com/ImranR98/Obtainium). Google Play and the GitHub APKs use the same signing key, so you
-can switch between them without reinstalling.
+### Stable releases (recommended)
 
-**iOS and iPadOS (public beta)**: join the open [TestFlight public beta](https://testflight.apple.com/join/1EjFu2kc) on
-iPhone and iPad. An App Store release is coming next.
+- **Android**: install from [Google Play](https://play.google.com/store/apps/details?id=app.tfdn.lirelle), or download
+  the signed APK from the [latest release](https://github.com/lirelle-reader/lirelle/releases/latest) on GitHub. To get
+  new releases automatically outside Google Play, add the repository to
+  [Obtainium](https://github.com/ImranR98/Obtainium). Google Play and all GitHub APKs use the same signing key, so you
+  can switch between them without reinstalling.
+- **iOS and iPadOS**: coming to the App Store (1.3.0 submitted for review).
 
-Every change to `main` is also built as a development pre-release on the
-[releases page](https://github.com/lirelle-reader/lirelle/releases): signed with the same key, but not a stable
-release.
+### Beta channel (pre-releases from `main`)
+
+Pre-release candidates promoted from `develop` to `main` ahead of each stable release:
+
+- **Android**: join the public beta (Open Testing) on
+  [Google Play](https://play.google.com/store/apps/details?id=app.tfdn.lirelle), or download a `beta-*` pre-release APK
+  from the [GitHub releases page](https://github.com/lirelle-reader/lirelle/releases) (or enable pre-releases in
+  Obtainium).
+- **iOS and iPadOS**: join the open [TestFlight public beta](https://testflight.apple.com/join/1EjFu2kc) on iPhone and
+  iPad.
+
+### Alpha channel (development builds from `develop`)
+
+Every merge to `develop` builds an Android `alpha-*` pre-release APK on the
+[GitHub releases page](https://github.com/lirelle-reader/lirelle/releases): signed with the same key, intended for early
+testing and not a stable release. Alpha builds on iOS are distributed to internal testers only.
 
 ## Building
 

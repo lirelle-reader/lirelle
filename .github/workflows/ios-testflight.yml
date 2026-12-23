@@ -1,16 +1,22 @@
-# Automated iOS TestFlight publishing via Fastlane:
-# - Called by Release (release.yml) on every push to main for private (internal) TestFlight.
+# Automated iOS TestFlight / App Store publishing via Fastlane:
+# - Called by Alpha (alpha.yml) on push to develop for private (internal) TestFlight (environment: alpha).
+# - Called by Release (release.yml) on push to main for public TestFlight (beta) or App Store (stable).
 # - Triggered directly by ios-beta-* tags for public (external) TestFlight.
-# - Manual workflow_dispatch can target either channel.
+# - Manual workflow_dispatch can target any channel.
 name: iOS TestFlight
 
 on:
   workflow_call:
     inputs:
       channel:
-        description: TestFlight distribution channel
+        description: iOS distribution channel (internal, public, or appstore)
         required: false
         default: internal
+        type: string
+      environment:
+        description: GitHub Actions environment holding signing/ASC secrets (release or alpha)
+        required: false
+        default: release
         type: string
   push:
     tags:
@@ -33,7 +39,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ios-testflight
+  group: ios-testflight-${{ inputs.environment || 'release' }}
   cancel-in-progress: false
 
 permissions:
@@ -42,7 +48,7 @@ permissions:
 jobs:
   testflight:
     runs-on: xcode-27
-    environment: release
+    environment: ${{ inputs.environment || 'release' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -87,6 +93,10 @@ jobs:
             LANE="appstore_release"
           elif [ "${GITHUB_REF_TYPE:-}" = "tag" ] || [ "${DISPATCH_CHANNEL:-}" = "public" ]; then
             LANE="testflight_public"
+            if [ -z "${TESTFLIGHT_CHANGELOG:-}" ]; then
+              python3 ../ci/generate-beta-changelogs.py --ios-out "$RUNNER_TEMP/testflight-changelog.txt"
+              export TESTFLIGHT_CHANGELOG="$(cat "$RUNNER_TEMP/testflight-changelog.txt")"
+            fi
           fi
           READONLY="true"
           if [ "${BOOTSTRAP_CERTS:-}" = "true" ]; then

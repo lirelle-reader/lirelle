@@ -67,8 +67,8 @@ def was_edited_by_human(rel_path, cwd=ROOT):
 
 
 def version_code(cwd=ROOT):
-    # The squash merge of this pull request adds one commit to main's first-parent line.
-    return 1000 + int(git('rev-list', '--count', '--first-parent', 'origin/main', cwd=cwd)) + 1
+    # The squash merge of this pull request adds one commit to main's reachable history.
+    return 1000 + int(git('rev-list', '--count', 'origin/main', cwd=cwd)) + 1
 
 
 def write_code(code, properties=PROPERTIES):
