@@ -1,6 +1,9 @@
 package app.tfdn.lirelle.watch
 
+import android.content.Context
+import app.tfdn.lirelle.R
 import app.tfdn.lirelle.core.audio.position.PlaybackStore
+import app.tfdn.lirelle.core.audio.timeline.displayChapterTitles
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.AudioRepository
@@ -36,6 +39,7 @@ import okio.IOException
  */
 @Inject
 internal class PhoneWatchBookPreparer(
+    private val context: Context,
     private val session: ProfileSession,
     private val library: LibraryRepository,
     private val audio: AudioRepository,
@@ -63,7 +67,7 @@ internal class PhoneWatchBookPreparer(
             ?: return WatchPreparedBook.NoAudio
         val sourceSpec = resolveAudiobookSource(bookId, audioManifest, registerRelay)
             ?: return WatchPreparedBook.Failed("Missing asset URL")
-        val initialPos = playbackStore.get(bookId)?.bookTimeMs ?: 0L
+        val initialPos = resolveInitialPositionMs(bookId, audioManifest)
         val tracks = audioManifest.assets.mapIndexed { idx, asset ->
             WatchTrack(
                 index = idx,
@@ -73,8 +77,12 @@ internal class PhoneWatchBookPreparer(
                 durationMs = asset.durationMs ?: 0L,
             )
         }
-        val chapters = audioManifest.chapters.map { ch ->
-            WatchChapter(title = ch.title, startMs = ch.startMs, endMs = ch.endMs)
+        val sortedChapters = audioManifest.chapters.sortedBy { it.startMs }
+        val chapterTitles = displayChapterTitles(audioManifest) { n ->
+            context.getString(R.string.watch_chapter_part, n)
+        }
+        val chapters = sortedChapters.mapIndexed { idx, ch ->
+            WatchChapter(title = chapterTitles[idx], startMs = ch.startMs, endMs = ch.endMs)
         }
         return WatchPreparedBook.Ready(
             manifest = WatchBookManifest(
@@ -113,7 +121,8 @@ internal class PhoneWatchBookPreparer(
         }
         val relayAssets = audioManifest.assets.map { asset ->
             val url = audio.assetUrl(bookId, asset.assetId) ?: return null
-            remoteRelayAsset(url, mimeTypeForFormat(asset.format), asset.sizeBytes ?: 0L)
+            val size = asset.sizeBytes?.takeIf { it > 0L } ?: probeRemoteContentLength(url) ?: 0L
+            remoteRelayAsset(url, mimeTypeForFormat(asset.format), size)
         }
         val endpoint = registerRelay(WatchRelayBundle(tracks = relayAssets))
         return WatchDownloadSourceSpec.PhoneRelay(
@@ -181,7 +190,8 @@ internal class PhoneWatchBookPreparer(
         }
         val relayAssets = playlist.resources.map { res ->
             val url = readAlong.trackUrl(bookId, fileId, res.href) ?: return null
-            remoteRelayAsset(url, res.mediaType.ifBlank { "audio/mpeg" }, res.sizeBytes ?: 0L)
+            val size = res.sizeBytes?.takeIf { it > 0L } ?: probeRemoteContentLength(url) ?: 0L
+            remoteRelayAsset(url, res.mediaType.ifBlank { "audio/mpeg" }, size)
         }
         val endpoint = registerRelay(WatchRelayBundle(tracks = relayAssets))
         return WatchDownloadSourceSpec.PhoneRelay(
@@ -190,6 +200,36 @@ internal class PhoneWatchBookPreparer(
             sessionToken = endpoint.sessionToken,
             fallbackRfcomm = true,
         )
+    }
+
+    private suspend fun resolveInitialPositionMs(bookId: BookId, audioManifest: AudioManifest): Long {
+        playbackStore.get(bookId)?.bookTimeMs?.let { return it.coerceAtLeast(0L) }
+        val server = (audio.playbackState(bookId) as? ApiResult.Success)?.value ?: return 0L
+        var offsetMs = 0L
+        for (asset in audioManifest.assets) {
+            if (asset.assetId == server.assetId) {
+                return (offsetMs + server.positionMs).coerceAtLeast(0L)
+            }
+            offsetMs += asset.durationMs ?: 0L
+        }
+        val total = audioManifest.totalDurationMs
+        return if (total > 0L && server.percentage > 0.0) {
+            ((total * server.percentage) / PercentScale).toLong().coerceIn(0L, total)
+        } else {
+            0L
+        }
+    }
+
+    private suspend fun probeRemoteContentLength(url: String): Long? = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder().url(url).head().build()
+            authenticatedClient.newCall(req).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                response.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
+            }
+        } catch (_: IOException) {
+            null
+        }
     }
 
     private fun remoteRelayAsset(url: String, mimeType: String, sizeBytes: Long): WatchRelayAsset.RemoteStream =
@@ -218,5 +258,9 @@ internal class PhoneWatchBookPreparer(
         "opus", "ogg" -> "audio/ogg"
         "flac" -> "audio/flac"
         else -> "application/octet-stream"
+    }
+
+    private companion object {
+        const val PercentScale = 100.0
     }
 }

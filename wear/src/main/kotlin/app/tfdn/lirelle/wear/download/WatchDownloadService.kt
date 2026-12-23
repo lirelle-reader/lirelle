@@ -93,8 +93,13 @@ class WatchDownloadService : Service() {
         private const val ChannelId = "lirelle_wear_downloads"
         private const val NotificationId = 4101
 
-        fun start(context: Context) {
+        fun start(context: Context): Boolean = try {
             context.startForegroundService(Intent(context, WatchDownloadService::class.java))
+            true
+        } catch (_: IllegalStateException) {
+            // Wear OS 5+ blocks startForegroundService() when the watch screen is off / backgrounded;
+            // the download still proceeds and high-bandwidth Wi-Fi is requested directly by WatchAppContainer.
+            false
         }
 
         fun stop(context: Context) {

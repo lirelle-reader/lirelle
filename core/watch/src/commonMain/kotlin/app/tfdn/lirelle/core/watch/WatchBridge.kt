@@ -44,6 +44,7 @@ interface WatchBridge {
     suspend fun cancelTransfer(bookId: BookId)
     suspend fun removeFromWatch(bookId: BookId)
     suspend fun syncNow()
+    fun refreshDiscovery() = Unit
 }
 
 /** No-op implementation used on platforms where smartwatch support is not yet wired. */

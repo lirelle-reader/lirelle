@@ -70,8 +70,15 @@ internal class WatchBridgeMessageHandler(
     }
 
     private fun handleInventory(session: WatchTransportSession, report: WatchWireMessage.InventoryReport) {
-        booksOnWatch.value = report.books
-        val reportedByBook = report.activeTransfers.associateBy { BookId(it.bookId) }
+        val profileId = activeProfileId()
+        booksOnWatch.value = if (profileId != null) {
+            report.books.filter { it.profileId == profileId }
+        } else {
+            emptyList()
+        }
+        val reportedByBook = report.activeTransfers
+            .filter { profileId != null && it.profileId == profileId }
+            .associateBy { BookId(it.bookId) }
         activeTransfers.update { current ->
             val pendingLocal = current.filter { (bookId, state) ->
                 state.status == WatchTransferStatus.Queued && !reportedByBook.containsKey(bookId)

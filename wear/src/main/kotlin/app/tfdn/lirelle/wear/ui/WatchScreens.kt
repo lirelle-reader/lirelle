@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BluetoothAudio
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Pause
@@ -36,12 +38,12 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.TextButton
 import app.tfdn.lirelle.core.watch.WatchChapter
 import app.tfdn.lirelle.core.watch.WatchStoredBook
 import app.tfdn.lirelle.core.watch.WatchTransferState
@@ -191,11 +193,16 @@ fun WatchPlayerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 22.dp),
+                .padding(top = 28.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(
                     text = manifest?.title.orEmpty(),
                     style = MaterialTheme.typography.titleSmall,
@@ -215,17 +222,21 @@ fun WatchPlayerScreen(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = onSkipBack) {
+                FilledTonalIconButton(
+                    onClick = onSkipBack,
+                    modifier = Modifier.size(44.dp),
+                ) {
                     Text(
                         text = stringResource(R.string.wear_player_skip_back, manifest?.skipBackSeconds ?: 15),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
                     )
                 }
                 FilledIconButton(
                     onClick = onTogglePlayPause,
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(52.dp),
                 ) {
                     Icon(
                         imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -234,26 +245,36 @@ fun WatchPlayerScreen(
                         ),
                     )
                 }
-                TextButton(onClick = onSkipForward) {
+                FilledTonalIconButton(
+                    onClick = onSkipForward,
+                    modifier = Modifier.size(44.dp),
+                ) {
                     Text(
                         text = stringResource(R.string.wear_player_skip_forward, manifest?.skipForwardSeconds ?: 30),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
                     )
                 }
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onOpenChapters) {
-                    Text(
-                        text = stringResource(R.string.wear_player_chapters),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
+                FilledTonalIconButton(
+                    onClick = onOpenChapters,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                        contentDescription = stringResource(R.string.wear_player_chapters),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-                TextButton(onClick = onCycleSpeed) {
+                FilledTonalIconButton(
+                    onClick = onCycleSpeed,
+                    modifier = Modifier.size(36.dp),
+                ) {
                     val formatted = formatSpeed(state.playbackSpeed)
                     Text(
                         text = stringResource(R.string.wear_player_speed, formatted),
@@ -262,25 +283,33 @@ fun WatchPlayerScreen(
                         maxLines = 1,
                     )
                 }
-                TextButton(onClick = onOpenSleep) {
-                    Text(
-                        text = sleepShortLabel(state.sleepTimer),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
+                FilledTonalIconButton(
+                    onClick = onOpenSleep,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bedtime,
+                        contentDescription = sleepShortLabel(state.sleepTimer),
+                        tint = if (state.sleepTimer !is WatchSleepTimer.Off) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-                FilledIconButton(
+                FilledTonalIconButton(
                     onClick = {
                         context.startActivity(
                             Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     },
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
                         Icons.Rounded.BluetoothAudio,
                         contentDescription = stringResource(R.string.wear_player_audio_output),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

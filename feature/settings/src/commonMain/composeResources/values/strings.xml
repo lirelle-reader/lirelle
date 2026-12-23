@@ -25,7 +25,7 @@
     <string name="watch_sync_now">Sync now</string>
     <string name="watch_storage_summary">%1$s used · %2$s free</string>
     <string name="watch_transfers_section">Active transfers</string>
-    <string name="watch_transfer_progress">%1$d%%</string>
+    <string name="watch_transfer_progress">%1$d%</string>
     <string name="watch_transfer_cancel">Cancel</string>
     <string name="watch_books_section">Books on watch</string>
     <string name="watch_books_empty">No books on the watch yet. Open an audiobook and tap “Send to watch”.</string>

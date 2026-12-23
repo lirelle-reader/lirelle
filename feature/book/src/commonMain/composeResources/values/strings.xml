@@ -183,8 +183,12 @@
     <string name="reading_offline_note">This device's position · will be sent when the network is back</string>
     <string name="reading_server_note">This device's position · will be sent when the server is back</string>
     <string name="book_watch_send">Send to watch</string>
-    <string name="book_watch_sending">Sending to watch… %1$d%%</string>
+    <string name="book_watch_sending">Sending to watch… %1$d%</string>
     <string name="book_watch_on_watch">On watch</string>
     <string name="book_watch_cancel">Cancel</string>
     <string name="book_watch_remove">Remove</string>
+    <string name="book_watch_error_unavailable">Watch unreachable. Open Lirelle on your watch and try again.</string>
+    <string name="book_watch_error_permission">Allow Nearby Devices permission in Connected watch settings.</string>
+    <string name="book_watch_error_no_audio">No playable audio available for this book.</string>
+    <string name="book_watch_error_failed">Could not send to watch: %1$s</string>
 </resources>

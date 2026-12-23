@@ -191,6 +191,8 @@ fun BookScreen(
     val watchConnection by watch.connectionState.collectAsStateWithLifecycle()
     val watchBooks by watch.booksOnWatch.collectAsStateWithLifecycle()
     val watchTransfers by watch.activeTransfers.collectAsStateWithLifecycle()
+    val watchSending by watch.sendingBooks.collectAsStateWithLifecycle()
+    val watchErrors by watch.sendErrors.collectAsStateWithLifecycle()
     OnShown(
         {
             viewModel.onShown()
@@ -287,6 +289,8 @@ fun BookScreen(
             connection = watchConnection,
             onWatch = watchBooks.any { it.bookId == bookId.value },
             transfer = watchTransfers[bookId],
+            sending = bookId in watchSending,
+            sendError = watchErrors[bookId],
             onSend = watch::send,
             onCancel = watch::cancel,
             onRemove = watch::remove,

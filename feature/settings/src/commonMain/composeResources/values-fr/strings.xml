@@ -24,7 +24,7 @@
     <string name="watch_sync_now">Synchroniser</string>
     <string name="watch_storage_summary">%1$s utilisés · %2$s libres</string>
     <string name="watch_transfers_section">Transferts en cours</string>
-    <string name="watch_transfer_progress">%1$d %%</string>
+    <string name="watch_transfer_progress">%1$d\u00A0%</string>
     <string name="watch_transfer_cancel">Annuler</string>
     <string name="watch_books_section">Livres sur la montre</string>
     <string name="watch_books_empty">Aucun livre sur la montre. Ouvrez un livre audio et touchez « Envoyer sur la montre ».</string>

@@ -13,6 +13,7 @@ import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
+import app.tfdn.lirelle.core.session.profile.ProfileCloser
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
@@ -29,12 +30,17 @@ import app.tfdn.lirelle.core.watch.resolveWifiIpv4Address
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import okio.IOException
 
 /** Feeds offline watch playback updates and listening sessions into Lirelle's audio sync outbox. */
 @Inject
@@ -60,6 +66,11 @@ internal class PhoneWatchPlaybackSink(
 
     private suspend fun ingestUpdate(update: WatchProgressUpdate): String? {
         val bookId = BookId(update.bookId)
+        val updateAt = Instant.fromEpochMilliseconds(update.recordedAtEpochMs)
+        val existing = playbackStore.get(bookId)
+        if (existing != null && existing.at > updateAt) {
+            return update.operationId
+        }
         val manifest = (audio.manifest(bookId) as? ApiResult.Success)?.value
         val asset = manifest?.assets?.getOrNull(update.trackIndex) ?: manifest?.assets?.firstOrNull()
         if (manifest == null || asset == null) return null
@@ -68,7 +79,7 @@ internal class PhoneWatchPlaybackSink(
             assetId = asset.assetId,
             positionMs = update.trackPositionMs,
             bookTimeMs = update.bookPositionMs,
-            at = Instant.fromEpochMilliseconds(update.recordedAtEpochMs),
+            at = updateAt,
             operationId = update.operationId,
             baseVersion = playbackStore.knownVersion(bookId),
             contentVersion = manifest.contentVersion,
@@ -125,6 +136,19 @@ object PhoneWatchViewModelBridge {
         current.entry<WatchProfileEntry>().watchBridge()
 }
 
+/** Owns the profile-scoped [DefaultWatchBridge], its RFCOMM listener, and teardown lifecycle. */
+internal class WatchBridgeHandle(
+    private val scope: CoroutineScope,
+    private val transport: RfcommWatchTransport,
+    val bridge: DefaultWatchBridge,
+) {
+    fun close() {
+        scope.cancel()
+        transport.stopListening()
+        bridge.close()
+    }
+}
+
 /** Wires the Android FOSS [WatchBridge] into each open profile's Metro DI graph. */
 @BindingContainer
 @ContributesTo(ProfileScope::class)
@@ -132,21 +156,61 @@ object PhoneWatchModule {
 
     @Provides
     @SingleIn(ProfileScope::class)
-    internal fun watchBridge(
+    internal fun watchBridgeHandle(
         context: Context,
         session: ProfileSession,
         preparer: PhoneWatchBookPreparer,
         sink: PhoneWatchPlaybackSink,
-    ): WatchBridge = DefaultWatchBridge(
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-        transport = RfcommWatchTransport(context),
-        relay = WatchLocalRelay(hostProvider = { resolveWifiIpv4Address(context) }),
-        preparer = preparer,
-        playbackSink = sink,
-        activeProfileId = { session.profileId },
-        phoneName = Build.MODEL.orEmpty().ifBlank { "Android" },
-        appVersion = BuildConfig.VERSION_NAME,
-    ).also { it.refreshPairedDevice() }
+    ): WatchBridgeHandle {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val transport = RfcommWatchTransport(context)
+        val bridge = DefaultWatchBridge(
+            scope = scope,
+            transport = transport,
+            relay = WatchLocalRelay(hostProvider = { resolveWifiIpv4Address(context) }),
+            preparer = preparer,
+            playbackSink = sink,
+            activeProfileId = { session.profileId },
+            phoneName = Build.MODEL.orEmpty().ifBlank { "Android" },
+            appVersion = BuildConfig.VERSION_NAME,
+        )
+        bridge.refreshDiscovery()
+        startIncomingWatchListener(scope, transport, bridge)
+        return WatchBridgeHandle(scope = scope, transport = transport, bridge = bridge)
+    }
+
+    @Provides
+    @SingleIn(ProfileScope::class)
+    internal fun watchBridge(handle: WatchBridgeHandle): WatchBridge = handle.bridge
+
+    @Provides
+    @IntoSet
+    internal fun closeWatchBridge(handle: WatchBridgeHandle): ProfileCloser = ProfileCloser {
+        handle.close()
+    }
+
+    private fun startIncomingWatchListener(
+        scope: CoroutineScope,
+        transport: RfcommWatchTransport,
+        bridge: DefaultWatchBridge,
+    ) {
+        scope.launch {
+            while (true) {
+                if (!transport.hasPermission()) {
+                    delay(RetryListenDelayMs)
+                    continue
+                }
+                try {
+                    val incoming = transport.acceptIncoming()
+                    bridge.attachIncomingSession(incoming)
+                } catch (_: IOException) {
+                    delay(RetryListenDelayMs)
+                }
+            }
+        }
+    }
+
+    private const val RetryListenDelayMs = 5_000L
 
     private val WearCompanionPackages = listOf(
         "com.google.android.wearable.app",

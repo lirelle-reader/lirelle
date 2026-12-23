@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -36,7 +38,11 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController, appVe
     composable<SettingsDestination> { entry ->
         // The row of Appearance tells the theme chosen.
         val appTheme by metroViewModel<AppearanceViewModel>().theme.collectAsStateWithLifecycle()
-        val watchConnection by metroViewModel<WatchSettingsViewModel>().connectionState.collectAsStateWithLifecycle()
+        val watchSettingsViewModel = metroViewModel<WatchSettingsViewModel>()
+        val watchConnection by watchSettingsViewModel.connectionState.collectAsStateWithLifecycle()
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            watchSettingsViewModel.refreshDiscovery()
+        }
         val context = LocalContext.current
         val hasBtPermission = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
             PackageManager.PERMISSION_GRANTED

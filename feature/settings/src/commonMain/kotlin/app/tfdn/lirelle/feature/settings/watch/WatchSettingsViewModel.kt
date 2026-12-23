@@ -26,6 +26,10 @@ class WatchSettingsViewModel(
     val booksOnWatch: StateFlow<List<WatchStoredBook>> = bridge.booksOnWatch
     val activeTransfers: StateFlow<Map<BookId, WatchTransferState>> = bridge.activeTransfers
 
+    fun refreshDiscovery() {
+        bridge.refreshDiscovery()
+    }
+
     fun syncNow() {
         viewModelScope.launch { bridge.syncNow() }
     }

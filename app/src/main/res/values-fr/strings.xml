@@ -22,4 +22,5 @@
     <string name="more_settings_description">Apparence, lecture, audio, téléchargements</string>
     <string name="more_about">À propos</string>
     <string name="more_about_description">Version, licences</string>
+    <string name="watch_chapter_part">Partie %1$d</string>
 </resources>

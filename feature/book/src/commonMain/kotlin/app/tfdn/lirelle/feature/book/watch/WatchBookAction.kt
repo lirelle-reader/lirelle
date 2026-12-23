@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.feature.book.watch
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,9 +25,14 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.MediaProfile
 import app.tfdn.lirelle.core.watch.WatchAudioKind
 import app.tfdn.lirelle.core.watch.WatchConnectionState
+import app.tfdn.lirelle.core.watch.WatchSendResult
 import app.tfdn.lirelle.core.watch.WatchTransferState
 import app.tfdn.lirelle.feature.book.resources.Res
 import app.tfdn.lirelle.feature.book.resources.book_watch_cancel
+import app.tfdn.lirelle.feature.book.resources.book_watch_error_failed
+import app.tfdn.lirelle.feature.book.resources.book_watch_error_no_audio
+import app.tfdn.lirelle.feature.book.resources.book_watch_error_permission
+import app.tfdn.lirelle.feature.book.resources.book_watch_error_unavailable
 import app.tfdn.lirelle.feature.book.resources.book_watch_on_watch
 import app.tfdn.lirelle.feature.book.resources.book_watch_remove
 import app.tfdn.lirelle.feature.book.resources.book_watch_send
@@ -41,6 +47,8 @@ data class WatchBookPart(
     val connection: WatchConnectionState = WatchConnectionState.NoPairedWatch,
     val onWatch: Boolean = false,
     val transfer: WatchTransferState? = null,
+    val sending: Boolean = false,
+    val sendError: WatchSendResult? = null,
     val onSend: (BookId, WatchAudioKind) -> Unit = { _, _ -> },
     val onCancel: (BookId) -> Unit = {},
     val onRemove: (BookId) -> Unit = {},
@@ -119,20 +127,48 @@ internal fun WatchBookAction(
             }
         }
         else -> {
-            FilledTonalButton(
-                onClick = { watch.onSend(book.id, kind) },
-                modifier = modifier.fillMaxWidth().testTag(WatchBookActionTag),
+            Column(
+                modifier = modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(Icons.Outlined.Watch, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringResource(Res.string.book_watch_send),
-                    modifier = Modifier.padding(start = 8.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                FilledTonalButton(
+                    onClick = { watch.onSend(book.id, kind) },
+                    enabled = !watch.sending,
+                    modifier = Modifier.fillMaxWidth().testTag(WatchBookActionTag),
+                ) {
+                    Icon(Icons.Outlined.Watch, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = stringResource(Res.string.book_watch_send),
+                        modifier = Modifier.padding(start = 8.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                watch.sendError?.let { error ->
+                    WatchSendErrorText(error)
+                }
             }
         }
     }
+}
+
+@Composable
+private fun WatchSendErrorText(error: WatchSendResult) {
+    val message = when (error) {
+        WatchSendResult.WatchUnavailable -> stringResource(Res.string.book_watch_error_unavailable)
+        WatchSendResult.PermissionRequired -> stringResource(Res.string.book_watch_error_permission)
+        WatchSendResult.NoAudioAvailable -> stringResource(Res.string.book_watch_error_no_audio)
+        is WatchSendResult.Failed -> stringResource(Res.string.book_watch_error_failed, error.reason)
+        is WatchSendResult.Started,
+        WatchSendResult.AlreadyOnWatch,
+        -> null
+    } ?: return
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
 }
 
 private fun watchAudioKindFor(book: BookDetail): WatchAudioKind? = when {
