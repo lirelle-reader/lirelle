@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">Lirelle</string>
+    <string name="wear_download_channel_name">Watch downloads</string>
+    <string name="wear_download_notification_title">Downloading audiobook…</string>
+    <string name="wear_library_title">Library</string>
+    <string name="wear_now_playing">Now playing · %1$s</string>
+    <string name="wear_library_empty">Open Lirelle on your phone and tap “Send to watch” on an audiobook.</string>
+    <string name="wear_transfer_downloading">Downloading… %1$d%%</string>
+    <string name="wear_cancel">Cancel</string>
+    <string name="wear_sync_now">Sync</string>
+    <string name="wear_settings_title">Storage &amp; sync</string>
+    <string name="wear_phone_connected">Phone connected</string>
+    <string name="wear_phone_disconnected">Phone out of range</string>
+    <string name="wear_pending_sync">%1$d pending sync</string>
+    <string name="wear_storage_summary">%1$s used · %2$s free</string>
+    <string name="wear_delete_book">Remove</string>
+    <string name="wear_delete_all">Remove all books</string>
+    <string name="wear_player_play">Play</string>
+    <string name="wear_player_pause">Pause</string>
+    <string name="wear_player_skip_back">-%1$ds</string>
+    <string name="wear_player_skip_forward">+%1$ds</string>
+    <string name="wear_player_chapters">Chapters</string>
+    <string name="wear_player_speed">%1$s×</string>
+    <string name="wear_player_sleep">Sleep</string>
+    <string name="wear_player_sleep_off">Off</string>
+    <string name="wear_player_sleep_minutes">%1$d min</string>
+    <string name="wear_player_sleep_end_of_chapter">End of chapter</string>
+    <string name="wear_player_audio_output">Bluetooth audio</string>
+    <string name="wear_book_progress">%1$d%%</string>
+    <string name="wear_bt_permission_needed">Allow Bluetooth</string>
+</resources>
