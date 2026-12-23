@@ -34,6 +34,7 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.ReadState
+import app.tfdn.lirelle.core.ui.CawpileChip
 import app.tfdn.lirelle.core.ui.CollapsibleText
 import app.tfdn.lirelle.core.ui.resources.Res as UiRes
 import app.tfdn.lirelle.core.ui.resources.story_guide_title
@@ -80,35 +81,69 @@ internal fun FactsBlock(
     book: BookDetail,
     ratings: Boolean = true,
     onEditRating: (() -> Unit)? = null,
+    showCawpile: Boolean = false,
+    onEditCawpile: (() -> Unit)? = null,
 ) {
     val locale = currentLocaleTag()
-    // No stars from a source without ratings.
     val rating = book.rating?.takeIf { ratings }?.let { ratingText(it, locale) }
     val editable = ratings && onEditRating != null
-    val published = listOfNotNull(book.publishedYear?.toString(), book.publisher).joinToString(" · ")
-    val facts = listOfNotNull(
-        book.pageCount?.let { pluralStringResource(Res.plurals.fact_pages, it, it) },
-        published.takeIf { it.isNotEmpty() },
-        book.language?.takeIf { it.isNotBlank() }?.let { languageName(it, locale) },
-    )
-    if (!editable && rating == null && facts.isEmpty()) return
+    val visibleCawpile = ratings && showCawpile && (onEditCawpile != null || book.cawpile != null)
+    val facts = bookFactLabels(book, locale)
+    val hasRatings = editable || rating != null || visibleCawpile
+    if (!hasRatings && facts.isEmpty()) return
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (editable) {
-            RatingChip(rating = rating, onClick = onEditRating)
-        } else if (rating != null) {
-            val description = stringResource(Res.string.fact_rating_description, rating)
-            Label(
-                text = stringResource(Res.string.fact_rating, rating),
-                modifier = Modifier.semantics { contentDescription = description },
-                leading = { Icon(Icons.Outlined.Star, contentDescription = null) },
-            )
-        }
+        RatingFactChips(
+            book = book,
+            rating = rating,
+            onEditRating = onEditRating.takeIf { editable },
+            visibleCawpile = visibleCawpile,
+            onEditCawpile = onEditCawpile,
+        )
         facts.forEach { Label(it) }
+    }
+}
+
+@Composable
+private fun bookFactLabels(book: BookDetail, locale: String): List<String> {
+    val published = listOfNotNull(book.publishedYear?.toString(), book.publisher).joinToString(" · ")
+    return listOfNotNull(
+        book.pageCount?.let { pluralStringResource(Res.plurals.fact_pages, it, it) },
+        published.takeIf { it.isNotEmpty() },
+        book.language?.takeIf { it.isNotBlank() }?.let { languageName(it, locale) },
+    )
+}
+
+@Composable
+private fun RatingFactChips(
+    book: BookDetail,
+    rating: String?,
+    onEditRating: (() -> Unit)?,
+    visibleCawpile: Boolean,
+    onEditCawpile: (() -> Unit)?,
+) {
+    if (onEditRating != null) {
+        RatingChip(rating = rating, onClick = onEditRating)
+    } else if (rating != null) {
+        val description = stringResource(Res.string.fact_rating_description, rating)
+        Label(
+            text = stringResource(Res.string.fact_rating, rating),
+            modifier = Modifier.semantics { contentDescription = description },
+            leading = { Icon(Icons.Outlined.Star, contentDescription = null) },
+        )
+    }
+    if (visibleCawpile) {
+        CawpileChip(
+            cawpile = book.cawpile,
+            currentStars = book.rating,
+            halfStars = book.cawpileHalfStars,
+            onClick = onEditCawpile,
+            compactEmptyLabel = true,
+        )
     }
 }
 

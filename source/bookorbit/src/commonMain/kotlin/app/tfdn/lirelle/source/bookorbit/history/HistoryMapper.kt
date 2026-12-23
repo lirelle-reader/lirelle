@@ -24,6 +24,7 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.RecordDto
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
 import app.tfdn.lirelle.source.bookorbit.network.markIdOf
 import app.tfdn.lirelle.source.bookorbit.network.readIdOf
+import app.tfdn.lirelle.source.bookorbit.network.toModel
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -84,6 +85,7 @@ internal class HistoryMapper(serverUrl: String) {
             highlightCount = dto.highlightCount,
             journalCount = dto.journalCount,
             removed = removed,
+            cawpile = dto.cawpile?.toModel(),
         )
     }
 

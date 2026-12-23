@@ -6,6 +6,9 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
+import app.tfdn.lirelle.core.library.model.CawpileRatingResult
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.FinishedReading
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
@@ -60,6 +63,7 @@ private val PositionSentWait = 500.milliseconds
  * the listening is over ([forgetBaseline]), so that the next one captures a fresh one before its first
  * position.
  */
+@Suppress("TooManyFunctions")
 internal class ListeningRating(
     private val bookId: BookId,
     private val repository: ReaderRepository,
@@ -104,14 +108,46 @@ internal class ListeningRating(
         return reading()?.rating
     }
 
+    /** Same as [atEnd], returning the full finished reading (stars + optional CAWPILE). */
+    suspend fun atEndReading(): FinishedReading? {
+        started = true
+        return reading()
+    }
+
     /** Whether the connected server accepts half-star increments (`0.5..5`). */
     suspend fun supportsHalfStarRatings(): Boolean = repository.supportsHalfStarRatings()
+
+    suspend fun supportsCawpileRatings(): Boolean = repository.supportsCawpileRatings()
+
+    suspend fun supportsCawpileHalfStars(): Boolean = repository.supportsCawpileHalfStars()
 
     /** False when the stars could not be given: asking again tries again, with what is known by then. */
     suspend fun rate(stars: Float?): Boolean {
         started = true
         val reading = reading() ?: return false
         return send(reading.id, stars)
+    }
+
+    suspend fun saveCawpile(variant: CawpileVariant, scores: CawpileScores): ApiResult<CawpileRatingResult> {
+        started = true
+        val reading = reading() ?: return ApiResult.Failure(ApiError.ServerUnreachable)
+        val result = repository.saveReadCawpile(reading.id, variant, scores)
+        if (result is ApiResult.Success) {
+            target = reading.copy(rating = result.value.rating, cawpile = result.value.cawpile)
+            changes.changed()
+        }
+        return result
+    }
+
+    suspend fun deleteCawpile(): ApiResult<CawpileRatingResult> {
+        started = true
+        val reading = reading() ?: return ApiResult.Failure(ApiError.ServerUnreachable)
+        val result = repository.deleteReadCawpile(reading.id)
+        if (result is ApiResult.Success) {
+            target = reading.copy(cawpile = null)
+            changes.changed()
+        }
+        return result
     }
 
     /** This listening of the book is over: the next one captures its own baseline. */

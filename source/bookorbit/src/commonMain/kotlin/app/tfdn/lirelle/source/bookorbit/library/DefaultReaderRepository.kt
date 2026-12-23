@@ -5,6 +5,9 @@ import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.ReaderRepository
+import app.tfdn.lirelle.core.library.model.CawpileRatingResult
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.library.model.FinishedReading
 import app.tfdn.lirelle.core.library.model.NarrationPlace
@@ -35,6 +38,8 @@ import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
 import app.tfdn.lirelle.source.bookorbit.network.fileIdOf
 import app.tfdn.lirelle.source.bookorbit.network.ratingJson
 import app.tfdn.lirelle.source.bookorbit.network.readIdOf
+import app.tfdn.lirelle.source.bookorbit.network.saveCawpileRequest
+import app.tfdn.lirelle.source.bookorbit.network.toModel
 import app.tfdn.lirelle.source.bookorbit.network.wireRating
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
@@ -74,6 +79,7 @@ internal class DefaultReaderRepository(
     private val features: ServerFeatures,
     private val serverUrl: () -> String?,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val cawpileRatingsEnabled: () -> Boolean = { false },
 ) : ReaderRepository {
 
     override fun fileUrl(fileId: FileId, audioless: Boolean): String? = serverUrl()?.let {
@@ -150,6 +156,7 @@ internal class DefaultReaderRepository(
                 id = readIdOf(attempt.id),
                 lastChangedAt = instant(attempt.updatedAt) ?: attempt.endedOn?.let(::endOfDay),
                 rating = normalizeRating(attempt.ratingExact ?: attempt.rating),
+                cawpile = attempt.cawpile?.toModel(),
             )
         }
     }
@@ -167,6 +174,51 @@ internal class DefaultReaderRepository(
     }
 
     override suspend fun supportsHalfStarRatings(): Boolean = features.has(ServerFeatures.HalfStarRatings)
+
+    override suspend fun supportsCawpileRatings(): Boolean =
+        cawpileRatingsEnabled() && features.has(ServerFeatures.CawpileRatings)
+
+    override suspend fun supportsCawpileHalfStars(): Boolean = features.has(ServerFeatures.CawpileHalfStars)
+
+    override suspend fun saveBookCawpile(
+        bookId: BookId,
+        variant: CawpileVariant,
+        scores: CawpileScores,
+    ): ApiResult<CawpileRatingResult> {
+        if (!supportsCawpileRatings()) return ApiResult.Failure(ApiError.NotFound)
+        return call { api ->
+            val answer = api.saveBookCawpile(bookId.bookOrbit(), saveCawpileRequest(variant, scores))
+            CawpileRatingResult(normalizeRating(answer.ratingExact ?: answer.rating), answer.cawpile?.toModel())
+        }
+    }
+
+    override suspend fun deleteBookCawpile(bookId: BookId): ApiResult<CawpileRatingResult> {
+        if (!supportsCawpileRatings()) return ApiResult.Failure(ApiError.NotFound)
+        return call { api ->
+            val answer = api.deleteBookCawpile(bookId.bookOrbit())
+            CawpileRatingResult(normalizeRating(answer.ratingExact ?: answer.rating), answer.cawpile?.toModel())
+        }
+    }
+
+    override suspend fun saveReadCawpile(
+        readingId: ReadId,
+        variant: CawpileVariant,
+        scores: CawpileScores,
+    ): ApiResult<CawpileRatingResult> {
+        if (!supportsCawpileRatings()) return ApiResult.Failure(ApiError.NotFound)
+        return call { api ->
+            val answer = api.saveReadCawpile(readingId.bookOrbit(), saveCawpileRequest(variant, scores))
+            CawpileRatingResult(normalizeRating(answer.ratingExact ?: answer.rating), answer.cawpile?.toModel())
+        }
+    }
+
+    override suspend fun deleteReadCawpile(readingId: ReadId): ApiResult<CawpileRatingResult> {
+        if (!supportsCawpileRatings()) return ApiResult.Failure(ApiError.NotFound)
+        return call { api ->
+            val answer = api.deleteReadCawpile(readingId.bookOrbit())
+            CawpileRatingResult(normalizeRating(answer.ratingExact ?: answer.rating), answer.cawpile?.toModel())
+        }
+    }
 
     override suspend fun nextVolume(seriesId: SeriesId, bookId: BookId, group: VolumeGroup): ApiResult<NextVolume?> =
         call { api ->

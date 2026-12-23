@@ -4,6 +4,10 @@ import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.downloads.DeviceCopyControl
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
+import app.tfdn.lirelle.core.library.model.CawpileRating
+import app.tfdn.lirelle.core.library.model.CawpileRatingResult
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.clampRating
 import app.tfdn.lirelle.core.network.ApiResult
@@ -22,6 +26,7 @@ import kotlinx.coroutines.launch
  *
  * A source without ratings has a panel without stars, which takes none and sends none (spec 2c).
  */
+@Suppress("TooManyFunctions")
 internal class EndOfBook(
     private val core: ReaderCore,
     private val repository: ReaderRepository,
@@ -44,6 +49,9 @@ internal class EndOfBook(
 
     /** Whether the connected server accepts half-star increments. */
     private var halfStars: Boolean = false
+    private var cawpileEnabled: Boolean = false
+    private var cawpileHalfStars: Boolean = false
+    private var savedCawpile: CawpileRating? = null
 
     /** The next volume, asked once: null until the server has answered, and when there is none. */
     private var nextVolume: NextVolume? = null
@@ -57,7 +65,17 @@ internal class EndOfBook(
         rating.onOpened()
         core.scope.launch {
             halfStars = repository.supportsHalfStarRatings()
-            core.update { it.copy(endPanel = it.endPanel?.copy(halfStars = halfStars)) }
+            cawpileEnabled = repository.supportsCawpileRatings()
+            cawpileHalfStars = if (cawpileEnabled) repository.supportsCawpileHalfStars() else false
+            core.update {
+                it.copy(
+                    endPanel = it.endPanel?.copy(
+                        halfStars = halfStars,
+                        cawpileEnabled = cawpileEnabled,
+                        cawpileHalfStars = cawpileHalfStars,
+                    ),
+                )
+            }
         }
     }
 
@@ -76,6 +94,9 @@ internal class EndOfBook(
             device = device.copy.value,
             ratings = ratings,
             halfStars = halfStars,
+            cawpile = savedCawpile,
+            cawpileEnabled = cawpileEnabled,
+            cawpileHalfStars = cawpileHalfStars,
         )
         core.update { it.copy(endPanel = panel, controlsShown = false) }
         val detail = core.book?.detail
@@ -107,6 +128,62 @@ internal class EndOfBook(
      * book", but the reader stays, on the last page.
      */
     override fun dismissEndPanel() = finish(then = null)
+
+    override fun openCawpile() {
+        val panel = core.current.endPanel ?: return
+        if (!ratings || !panel.cawpileEnabled || panel.sending) return
+        core.update { it.copy(endPanel = it.endPanel?.copy(cawpileSheetOpen = true, cawpileError = false)) }
+    }
+
+    override fun closeCawpile() {
+        core.update { it.copy(endPanel = it.endPanel?.copy(cawpileSheetOpen = false, cawpileError = false)) }
+    }
+
+    override fun saveCawpile(variant: CawpileVariant, scores: CawpileScores) =
+        persistCawpile(closeOnSuccess = true, updateStars = true) { rating.saveCawpile(variant, scores) }
+
+    override fun matchCawpile() {
+        val saved = core.current.endPanel?.cawpile ?: return
+        persistCawpile(closeOnSuccess = false, updateStars = true) { rating.saveCawpile(saved.variant, saved.scores) }
+    }
+
+    override fun removeCawpile() =
+        persistCawpile(closeOnSuccess = true, updateStars = false) { rating.deleteCawpile() }
+
+    private fun persistCawpile(
+        closeOnSuccess: Boolean,
+        updateStars: Boolean,
+        call: suspend () -> ApiResult<CawpileRatingResult>,
+    ) {
+        val panel = core.current.endPanel ?: return
+        if (!ratings || !panel.cawpileEnabled || panel.cawpileSaving) return
+        core.update { it.copy(endPanel = it.endPanel?.copy(cawpileSaving = true, cawpileError = false)) }
+        core.scope.launch {
+            when (val result = call()) {
+                is ApiResult.Success -> {
+                    savedCawpile = result.value.cawpile
+                    if (updateStars) {
+                        chosen = result.value.rating
+                        sent = result.value.rating
+                    }
+                    core.update {
+                        it.copy(
+                            endPanel = it.endPanel?.copy(
+                                rating = if (updateStars) result.value.rating else it.endPanel.rating,
+                                cawpile = result.value.cawpile,
+                                cawpileSheetOpen = if (closeOnSuccess) false else it.endPanel.cawpileSheetOpen,
+                                cawpileSaving = false,
+                                cawpileError = false,
+                            ),
+                        )
+                    }
+                }
+                is ApiResult.Failure -> core.update {
+                    it.copy(endPanel = it.endPanel?.copy(cawpileSaving = false, cawpileError = true))
+                }
+            }
+        }
+    }
 
     /** [then] is sent once the panel is closed: not while the rating is on its way, nor when it failed. */
     private fun finish(then: ReaderEvent?) {

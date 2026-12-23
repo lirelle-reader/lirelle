@@ -2,6 +2,7 @@ package app.tfdn.lirelle.source.bookorbit.history
 
 import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.history.ReadRecordCache
+import app.tfdn.lirelle.core.history.model.CawpileReadResult
 import app.tfdn.lirelle.core.history.model.HistoryCapabilities
 import app.tfdn.lirelle.core.history.model.HistoryPeriod
 import app.tfdn.lirelle.core.history.model.RatingResult
@@ -10,6 +11,8 @@ import app.tfdn.lirelle.core.history.model.ReadOutcome
 import app.tfdn.lirelle.core.history.model.ReadPage
 import app.tfdn.lirelle.core.history.model.ReadingSummary
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.normalizeRating
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
@@ -19,15 +22,19 @@ import app.tfdn.lirelle.source.bookorbit.network.ErrorMapper
 import app.tfdn.lirelle.source.bookorbit.network.ServerFeatures
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbit
 import app.tfdn.lirelle.source.bookorbit.network.ratingJson
+import app.tfdn.lirelle.source.bookorbit.network.saveCawpileRequest
+import app.tfdn.lirelle.source.bookorbit.network.toModel
 import app.tfdn.lirelle.source.bookorbit.network.wireRating
 
 /** The reading history served by a BookOrbit server. */
+@Suppress("TooManyFunctions")
 internal class BookOrbitHistoryRepository(
     private val api: ApiProvider<HistoryApi>,
     private val errors: ErrorMapper,
     private val features: ServerFeatures,
     private val serverUrl: () -> String?,
     private val cache: ReadRecordCache,
+    private val cawpileRatingsEnabled: () -> Boolean = { false },
 ) : HistoryRepository {
 
     override val capabilities = HistoryCapabilities.All
@@ -70,6 +77,41 @@ internal class BookOrbitHistoryRepository(
     }
 
     override suspend fun supportsHalfStarRatings(): Boolean = features.has(ServerFeatures.HalfStarRatings)
+
+    override suspend fun supportsCawpileRatings(): Boolean =
+        cawpileRatingsEnabled() && features.has(ServerFeatures.CawpileRatings)
+
+    override suspend fun supportsCawpileHalfStars(): Boolean = features.has(ServerFeatures.CawpileHalfStars)
+
+    override suspend fun saveCawpile(
+        readId: ReadId,
+        variant: CawpileVariant,
+        scores: CawpileScores,
+    ): ApiResult<CawpileReadResult> {
+        if (!supportsCawpileRatings()) return ApiResult.Failure(ApiError.NotFound)
+        return call { remote, _ ->
+            remote.saveCawpile(readId.bookOrbit(), saveCawpileRequest(variant, scores)).let {
+                CawpileReadResult(
+                    rating = normalizeRating(it.ratingExact ?: it.rating?.toDouble()),
+                    bookRatingChanged = it.bookRatingChanged,
+                    cawpile = it.cawpile?.toModel(),
+                )
+            }
+        }
+    }
+
+    override suspend fun deleteCawpile(readId: ReadId): ApiResult<CawpileReadResult> {
+        if (!supportsCawpileRatings()) return ApiResult.Failure(ApiError.NotFound)
+        return call { remote, _ ->
+            remote.deleteCawpile(readId.bookOrbit()).let {
+                CawpileReadResult(
+                    rating = normalizeRating(it.ratingExact ?: it.rating?.toDouble()),
+                    bookRatingChanged = it.bookRatingChanged,
+                    cawpile = it.cawpile?.toModel(),
+                )
+            }
+        }
+    }
 
     override suspend fun supportsHistoryRemoval(): Boolean = features.supportsHistoryRemoval()
 

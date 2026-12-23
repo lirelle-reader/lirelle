@@ -2,6 +2,7 @@ package app.tfdn.lirelle.core.history
 
 import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.library.model.CawpileRating
 import app.tfdn.lirelle.core.ids.platform.PlatformLock
 import app.tfdn.lirelle.core.ids.platform.withLock
 import app.tfdn.lirelle.core.session.profile.ProfileScope
@@ -55,6 +56,19 @@ class ReadRecordCache {
             records[id] = record.copy(rating = stars)
         }
         mutableRatingUpdates.tryEmit(RatingUpdate(id, stars))
+    }
+
+    /** Updates a cached read's CAWPILE rating, optionally also updating and announcing its stars. */
+    fun updateCawpile(id: ReadId, cawpile: CawpileRating?, stars: Float?, updateStars: Boolean) {
+        lock.withLock {
+            val record = records[id] ?: return
+            records[id] = if (updateStars) {
+                record.copy(rating = stars, cawpile = cawpile)
+            } else {
+                record.copy(cawpile = cawpile)
+            }
+        }
+        if (updateStars) mutableRatingUpdates.tryEmit(RatingUpdate(id, stars))
     }
 
     /** Drops [id] from the cache if present and announces its removal from reading history. */

@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.designsystem.WordsLabel
 import app.tfdn.lirelle.core.library.model.PagedKind
+import app.tfdn.lirelle.core.ui.CawpileChip
+import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.feature.comics.ComicEndActions
@@ -120,6 +122,30 @@ private fun ComicEndContent(panel: ComicEndPanel, book: EndedBook, actions: Comi
                 halfStars = panel.halfStars,
                 enabled = enabled,
                 onRate = actions::setRating,
+            )
+            if (panel.cawpileEnabled) {
+                CawpileChip(
+                    cawpile = panel.cawpile,
+                    currentStars = panel.rating,
+                    halfStars = panel.cawpileHalfStars,
+                    onClick = actions::openCawpile,
+                    compactEmptyLabel = false,
+                    enabled = enabled && !panel.cawpileSaving,
+                )
+            }
+        }
+        if (panel.cawpileSheetOpen) {
+            CawpileModal(
+                bookTitle = book.title,
+                saved = panel.cawpile,
+                currentStars = panel.rating,
+                halfStars = panel.cawpileHalfStars,
+                saving = panel.cawpileSaving,
+                error = panel.cawpileError,
+                onSave = actions::saveCawpile,
+                onRemove = actions::removeCawpile,
+                onMatch = actions::matchCawpile,
+                onDismiss = actions::closeCawpile,
             )
         }
         if (panel.failed) RatingFailed(enabled, actions::retryRating)

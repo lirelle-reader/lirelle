@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.bookorbit.library.dto
 
+import app.tfdn.lirelle.source.bookorbit.network.CawpileRatingDto
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
@@ -203,6 +204,7 @@ internal data class BookDetailDto(
     val rating: Double? = null,
     /** Exact fractional rating from BookOrbit 3.11.0+ (`half-star-ratings`); null when whole-star or absent. */
     val ratingExact: Double? = null,
+    val cawpile: CawpileRatingDto? = null,
     val lockedFields: List<String> = emptyList(),
     val authors: List<NamedDto> = emptyList(),
     val genres: List<String> = emptyList(),

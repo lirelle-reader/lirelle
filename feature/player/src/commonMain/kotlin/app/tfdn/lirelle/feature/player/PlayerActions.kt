@@ -2,6 +2,8 @@ package app.tfdn.lirelle.feature.player
 
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.audio.timer.SleepChoice
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.feature.player.bookmarks.BookmarkActions
 
 /** The sleep timer's commands, an audiobook's or a narration's. */
@@ -75,6 +77,16 @@ interface EndPanelActions : DeviceCopyActions {
 
     /** The stars are sent, then the series' next volume is loaded and played. */
     fun listenToNext()
+
+    fun openCawpile() {}
+
+    fun closeCawpile() {}
+
+    fun saveCawpile(variant: CawpileVariant, scores: CawpileScores) {}
+
+    fun removeCawpile() {}
+
+    fun matchCawpile() {}
 }
 
 /** The player settings changed from the player screen itself. */

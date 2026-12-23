@@ -74,6 +74,7 @@ internal class DefaultLibraryRepository(
     private val features: ServerFeatures,
     private val serverUrl: () -> String?,
     private val audio: AudioRepository,
+    private val cawpileRatingsEnabled: () -> Boolean = { false },
 ) : LibraryRepository {
 
     private class Remote(val api: LibraryApi, val mapper: LibraryMapper)
@@ -227,6 +228,8 @@ internal class DefaultLibraryRepository(
         val announced = features.all()
         val canRateBook = ServerFeatures.PersonalBookRating in announced
         val halfStarRatings = ServerFeatures.HalfStarRatings in announced
+        val cawpileEnabled = ServerFeatures.CawpileRatings in announced && cawpileRatingsEnabled()
+        val cawpileHalfStars = ServerFeatures.CawpileHalfStars in announced
         val groupsEditions = dto.linkedBooks.isNotEmpty() && ServerFeatures.BookEditions in announced
         remote.mapper.detail(
             dto = dto,
@@ -234,6 +237,8 @@ internal class DefaultLibraryRepository(
             groupsEditions = groupsEditions,
             canRateBook = canRateBook,
             halfStarRatings = halfStarRatings,
+            cawpileEnabled = cawpileEnabled,
+            cawpileHalfStars = cawpileHalfStars,
         )
     }
 

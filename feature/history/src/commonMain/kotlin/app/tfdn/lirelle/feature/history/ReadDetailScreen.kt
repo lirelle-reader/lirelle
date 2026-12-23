@@ -45,8 +45,12 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
+import app.tfdn.lirelle.core.ui.CawpileChip
+import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.feature.history.resources.Res
 import app.tfdn.lirelle.feature.history.resources.history_back
@@ -77,6 +81,15 @@ data class ReadDetailRemovalActions(
     val onRequest: () -> Unit = {},
     val onConfirm: () -> Unit = {},
     val onDismiss: () -> Unit = {},
+)
+
+/** Callbacks for viewing, editing, matching, or removing a read's optional CAWPILE rating. */
+data class ReadDetailCawpileActions(
+    val onOpen: () -> Unit = {},
+    val onClose: () -> Unit = {},
+    val onSave: (CawpileVariant, CawpileScores) -> Unit = { _, _ -> },
+    val onRemove: () -> Unit = {},
+    val onMatch: () -> Unit = {},
 )
 
 @Composable
@@ -133,6 +146,13 @@ fun ReadDetailRoute(
             onConfirm = viewModel::confirmRemove,
             onDismiss = viewModel::dismissRemove,
         ),
+        cawpile = ReadDetailCawpileActions(
+            onOpen = viewModel::openCawpile,
+            onClose = viewModel::closeCawpile,
+            onSave = viewModel::saveCawpile,
+            onRemove = viewModel::removeCawpile,
+            onMatch = viewModel::matchCawpile,
+        ),
     )
 }
 
@@ -146,6 +166,7 @@ fun ReadDetailScreen(
     onRetryMarks: () -> Unit,
     modifier: Modifier = Modifier,
     removal: ReadDetailRemovalActions = ReadDetailRemovalActions(),
+    cawpile: ReadDetailCawpileActions = ReadDetailCawpileActions(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -177,7 +198,14 @@ fun ReadDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 BookHeader(state.record)
-                (state.rating as? RatingUi.Editable)?.let { RatingRow(it, onSetRating) }
+                (state.rating as? RatingUi.Editable)?.let {
+                    RatingRow(
+                        rating = it,
+                        cawpile = state.cawpile as? CawpileUi.Available,
+                        onSetRating = onSetRating,
+                        onOpenCawpile = cawpile.onOpen,
+                    )
+                }
                 state.record?.let { MetadataGrid(it, state.capabilities) }
                 MarksSections(state.marks, onRetryMarks)
                 state.openBookId?.let { bookId ->
@@ -193,6 +221,21 @@ fun ReadDetailScreen(
     }
     if ((state.removal as? RemovalUi.Available)?.confirming == true) {
         RemoveFromHistoryDialog(onConfirm = removal.onConfirm, onDismiss = removal.onDismiss)
+    }
+    val cawpileUi = state.cawpile as? CawpileUi.Available
+    if (cawpileUi?.sheetOpen == true) {
+        CawpileModal(
+            bookTitle = state.record?.title.orEmpty(),
+            saved = cawpileUi.rating,
+            currentStars = (state.rating as? RatingUi.Editable)?.stars,
+            halfStars = cawpileUi.halfStars,
+            saving = cawpileUi.saving,
+            error = cawpileUi.error,
+            onSave = cawpile.onSave,
+            onRemove = cawpile.onRemove,
+            onMatch = cawpile.onMatch,
+            onDismiss = cawpile.onClose,
+        )
     }
 }
 
@@ -300,14 +343,29 @@ private fun BookDetails(record: ReadRecord?, modifier: Modifier) {
 }
 
 @Composable
-private fun RatingRow(rating: RatingUi.Editable, onSetRating: (Float?) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun RatingRow(
+    rating: RatingUi.Editable,
+    cawpile: CawpileUi.Available?,
+    onSetRating: (Float?) -> Unit,
+    onOpenCawpile: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StarRatingInput(
             rating = rating.stars,
             halfStars = rating.halfStars,
             enabled = !rating.saving,
             onRate = onSetRating,
         )
+        if (cawpile != null) {
+            CawpileChip(
+                cawpile = cawpile.rating,
+                currentStars = rating.stars,
+                halfStars = cawpile.halfStars,
+                onClick = onOpenCawpile,
+                compactEmptyLabel = false,
+                enabled = !rating.saving && !cawpile.saving,
+            )
+        }
         if (rating.error) {
             Text(
                 text = stringResource(Res.string.read_detail_rate_error),

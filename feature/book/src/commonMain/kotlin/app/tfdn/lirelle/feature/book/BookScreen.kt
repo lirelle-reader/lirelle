@@ -37,8 +37,11 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.StoryGuideFilter
+import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.DetailScaffold
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadableContent
@@ -85,11 +88,16 @@ private val OneColumnTopPadding = 4.dp
 private val CompactCoverWidth = 120.dp
 private val MediumCoverWidth = 160.dp
 
-/** Actions for editing the book's personal rating from the book page. */
+/** Actions for editing the book's personal rating and optional CAWPILE scores from the book page. */
 class BookRatingActions(
     val onOpen: () -> Unit = {},
     val onClose: () -> Unit = {},
     val onRate: (Float?) -> Unit = {},
+    val onOpenCawpile: () -> Unit = {},
+    val onCloseCawpile: () -> Unit = {},
+    val onSaveCawpile: (CawpileVariant, CawpileScores) -> Unit = { _, _ -> },
+    val onRemoveCawpile: () -> Unit = {},
+    val onMatchCawpile: () -> Unit = {},
 )
 
 /**
@@ -100,6 +108,7 @@ class BookRatingActions(
  */
 internal class BookReadingLinks(
     val onOpenRating: () -> Unit = {},
+    val onOpenCawpile: () -> Unit = {},
     val onOpenSessions: () -> Unit = {},
     val onOpenStoryGuide: () -> Unit = {},
 )
@@ -209,6 +218,11 @@ fun BookScreen(
             onOpen = viewModel::openRating,
             onClose = viewModel::closeRating,
             onRate = viewModel::setRating,
+            onOpenCawpile = viewModel::openCawpile,
+            onCloseCawpile = viewModel::closeCawpile,
+            onSaveCawpile = viewModel::saveCawpile,
+            onRemoveCawpile = viewModel::removeCawpile,
+            onMatchCawpile = viewModel::matchCawpile,
         ),
         journal = BookJournalPart(
             state = journalState,
@@ -302,6 +316,7 @@ fun BookContent(
         onOpenSeries = onOpenSeries,
         reading = BookReadingLinks(
             onOpenRating = ratingActions.onOpen,
+            onOpenCawpile = ratingActions.onOpenCawpile,
             onOpenSessions = sessions.onOpen,
             onOpenStoryGuide = { storyGuideOpen = true },
         ),
@@ -368,6 +383,20 @@ private fun BookModals(
             error = state.ratingError,
             onRate = ratingActions.onRate,
             onDismiss = ratingActions.onClose,
+        )
+    }
+    if (state.cawpileSheetOpen) {
+        CawpileModal(
+            bookTitle = book.title,
+            saved = book.cawpile,
+            currentStars = book.rating,
+            halfStars = book.cawpileHalfStars,
+            saving = state.cawpileSaving,
+            error = state.cawpileError,
+            onSave = ratingActions.onSaveCawpile,
+            onRemove = ratingActions.onRemoveCawpile,
+            onMatch = ratingActions.onMatchCawpile,
+            onDismiss = ratingActions.onCloseCawpile,
         )
     }
     if (journal.state.sheetOpen) {
@@ -475,6 +504,9 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
             ratings = links.offers.ratings,
             onEditRating = links.reading.onOpenRating
                 .takeIf { !state.offline && book.canRate && links.offers.ratings },
+            showCawpile = !state.offline && book.cawpileEnabled && links.offers.ratings,
+            onEditCawpile = links.reading.onOpenCawpile
+                .takeIf { !state.offline && book.cawpileEnabled && book.canRate && links.offers.ratings },
         )
         // What only the server knows is not on a page built without it.
         if (!state.offline) EditionsBlock(book, links.onOpenBook)
@@ -506,6 +538,9 @@ private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
                 ratings = links.offers.ratings,
                 onEditRating = links.reading.onOpenRating
                     .takeIf { !state.offline && book.canRate && links.offers.ratings },
+                showCawpile = !state.offline && book.cawpileEnabled && links.offers.ratings,
+                onEditCawpile = links.reading.onOpenCawpile
+                    .takeIf { !state.offline && book.cawpileEnabled && book.canRate && links.offers.ratings },
             )
         }
         Column(

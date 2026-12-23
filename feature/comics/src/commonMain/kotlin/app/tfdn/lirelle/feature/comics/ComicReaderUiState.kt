@@ -12,6 +12,7 @@ import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.model.CawpileRating
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.PagedKind
 import app.tfdn.lirelle.core.library.model.SeriesUnit
@@ -83,6 +84,12 @@ data class ComicEndPanel(
     val device: DeviceCopy? = null,
     val ratings: Boolean = true,
     val halfStars: Boolean = false,
+    val cawpile: CawpileRating? = null,
+    val cawpileEnabled: Boolean = false,
+    val cawpileHalfStars: Boolean = false,
+    val cawpileSheetOpen: Boolean = false,
+    val cawpileSaving: Boolean = false,
+    val cawpileError: Boolean = false,
 )
 
 /**

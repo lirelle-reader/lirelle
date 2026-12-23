@@ -24,6 +24,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:library"))
             api(project(":core:network"))
             api(libs.kotlinx.datetime)
             implementation(project(":core:session"))

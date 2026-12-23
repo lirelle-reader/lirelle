@@ -65,7 +65,12 @@ data class ReadingSessionReport(
  *   just after; null when unknown.
  * @property rating the stars given to it, `0.5` to `5` (or `1` to `5` on older servers); null when none.
  */
-data class FinishedReading(val id: ReadId, val lastChangedAt: Instant?, val rating: Float?)
+data class FinishedReading(
+    val id: ReadId,
+    val lastChangedAt: Instant?,
+    val rating: Float?,
+    val cawpile: CawpileRating? = null,
+)
 
 /**
  * @property seriesIndex the volume, chapter, or issue number, as the server writes it ("3", "2.5").

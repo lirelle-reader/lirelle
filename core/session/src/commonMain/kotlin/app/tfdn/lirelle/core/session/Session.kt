@@ -29,6 +29,7 @@ data class UserProfile(
     val email: String?,
     val canDownload: Boolean = true,
     val avatarUrl: String? = null,
+    val cawpileRatings: Boolean = false,
 )
 
 /** @property credential what the server takes from this account on this device, of the sort its kind holds. */

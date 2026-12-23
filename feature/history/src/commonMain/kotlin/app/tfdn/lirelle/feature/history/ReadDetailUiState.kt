@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.history.model.HistoryCapabilities
 import app.tfdn.lirelle.core.history.model.ReadMarks
 import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.model.CawpileRating
 
 /** The rating of a read, as the detail screen shows it. */
 sealed interface RatingUi {
@@ -42,6 +43,19 @@ sealed interface RemovalUi {
     ) : RemovalUi
 }
 
+/** Optional CAWPILE rating state for a read detail screen. */
+sealed interface CawpileUi {
+    data object Hidden : CawpileUi
+
+    data class Available(
+        val rating: CawpileRating?,
+        val halfStars: Boolean = false,
+        val sheetOpen: Boolean = false,
+        val saving: Boolean = false,
+        val error: Boolean = false,
+    ) : CawpileUi
+}
+
 /**
  * The read-detail screen. [record] is null only when the read was not in the record cache; [openBookId] is the
  * book the "Open book page" button leads to: the record's, else the navigation argument's.
@@ -52,6 +66,7 @@ data class ReadDetailUiState(
     val openBookId: BookId?,
     val rating: RatingUi,
     val marks: MarksUi,
+    val cawpile: CawpileUi = CawpileUi.Hidden,
     val removal: RemovalUi = RemovalUi.Hidden,
     val removedFromHistory: Boolean = false,
 )

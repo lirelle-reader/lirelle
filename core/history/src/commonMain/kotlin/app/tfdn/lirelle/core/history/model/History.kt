@@ -3,6 +3,7 @@ package app.tfdn.lirelle.core.history.model
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.MarkId
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.library.model.CawpileRating
 import kotlin.time.Duration
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -38,6 +39,7 @@ data class ReadRecord(
     val highlightCount: Int,
     val journalCount: Int,
     val removed: Boolean,
+    val cawpile: CawpileRating? = null,
 )
 
 /** The reads of one month; a null [month] is the bucket of undated reads. */
@@ -101,6 +103,13 @@ data class ReadMarks(
 
 /** The answer to a rating change. */
 data class RatingResult(val rating: Float?, val bookRatingChanged: Boolean)
+
+/** The answer to a CAWPILE rating save or deletion on a history read. */
+data class CawpileReadResult(
+    val rating: Float?,
+    val bookRatingChanged: Boolean,
+    val cawpile: CawpileRating?,
+)
 
 /**
  * What a history source can provide.
