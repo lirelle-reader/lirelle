@@ -131,6 +131,12 @@ class ServerFeatures internal constructor(
         /** Since 3.11.0: chapters and issues are ordered run by run (`seriesVolumeIndex`, e.g. `v2 #1`). */
         const val SeriesRuns = "series-runs"
 
+        /** Since 3.13.0: optional CAWPILE ratings on books and reading history (`cawpile` fields and routes). */
+        const val CawpileRatings = "cawpile-ratings"
+
+        /** Since 3.13.0: CAWPILE scores convert to half-stars (`0.5..5.0`) rather than whole-star bands. */
+        const val CawpileHalfStars = "cawpile-half-stars"
+
         /** Whether a server semantic version string such as `"3.11.0"` is at least `[major].[minor].0`. */
         internal fun versionAtLeast(version: String, major: Int, minor: Int): Boolean {
             val match = SemverPrefix.find(version.trim()) ?: return false

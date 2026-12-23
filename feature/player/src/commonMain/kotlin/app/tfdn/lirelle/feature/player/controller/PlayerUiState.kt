@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.AudioBookmark
+import app.tfdn.lirelle.core.library.model.CawpileRating
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.ui.journal.JournalEditorState
 import app.tfdn.lirelle.feature.player.service.CastSessionExtras
@@ -129,6 +130,12 @@ data class FinishedState(
     val panelSeen: Boolean,
     val device: DeviceCopy? = null,
     val halfStars: Boolean = false,
+    val cawpile: CawpileRating? = null,
+    val cawpileEnabled: Boolean = false,
+    val cawpileHalfStars: Boolean = false,
+    val cawpileSheetOpen: Boolean = false,
+    val cawpileSaving: Boolean = false,
+    val cawpileError: Boolean = false,
 )
 
 /** What the controller adds to the session for the end panel. */
@@ -139,6 +146,12 @@ data class EndPanelState(
     val panelSeen: Boolean = false,
     val device: DeviceCopy? = null,
     val halfStars: Boolean = false,
+    val cawpile: CawpileRating? = null,
+    val cawpileEnabled: Boolean = false,
+    val cawpileHalfStars: Boolean = false,
+    val cawpileSheetOpen: Boolean = false,
+    val cawpileSaving: Boolean = false,
+    val cawpileError: Boolean = false,
 )
 
 /**
@@ -227,6 +240,12 @@ internal fun playerUiState(
                     panelSeen = end.panelSeen,
                     device = end.device,
                     halfStars = end.halfStars,
+                    cawpile = end.cawpile,
+                    cawpileEnabled = end.cawpileEnabled && !extras.offline,
+                    cawpileHalfStars = end.cawpileHalfStars,
+                    cawpileSheetOpen = end.cawpileSheetOpen,
+                    cawpileSaving = end.cawpileSaving,
+                    cawpileError = end.cawpileError,
                 )
             },
         settings = settings,

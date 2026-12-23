@@ -5,12 +5,15 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.NextVolumeAnswerDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionWriteResultsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionWritesDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.PositionsDto
+import app.tfdn.lirelle.source.bookorbit.library.dto.ReadCawpileResultDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.ReadingAttemptsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.ReadingSessionWriteDto
+import app.tfdn.lirelle.source.bookorbit.network.SaveCawpileRequestDto
 import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
 import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
 import io.ktor.client.HttpClient
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
@@ -24,6 +27,7 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonObject
 
 /** The reader's routes, relative to `<server>/api/v1/`. None is restricted to the official apps. */
+@Suppress("TooManyFunctions")
 internal class ReaderApi(
     private val client: HttpClient,
     private val serverUrl: String,
@@ -68,6 +72,28 @@ internal class ReaderApi(
             contentType(ContentType.Application.Json)
             setBody(rating)
         }.bodyOrThrow()
+
+    /** Since BookOrbit 3.13.0 (`cawpile-ratings`): saves a CAWPILE rating on a book. */
+    suspend fun saveBookCawpile(bookId: Long, body: SaveCawpileRequestDto): BookRatingDto =
+        client.put(bookOrbitUrl(serverUrl, "books", bookId.toString(), "cawpile")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
+
+    /** Since BookOrbit 3.13.0 (`cawpile-ratings`): removes a book's CAWPILE rating, keeping its stars. */
+    suspend fun deleteBookCawpile(bookId: Long): BookRatingDto =
+        client.delete(bookOrbitUrl(serverUrl, "books", bookId.toString(), "cawpile")).bodyOrThrow()
+
+    /** Since BookOrbit 3.13.0 (`cawpile-ratings`): saves a CAWPILE rating on a reading attempt. */
+    suspend fun saveReadCawpile(attemptId: Long, body: SaveCawpileRequestDto): ReadCawpileResultDto =
+        client.put(bookOrbitUrl(serverUrl, "reading-history", attemptId.toString(), "cawpile")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
+
+    /** Since BookOrbit 3.13.0 (`cawpile-ratings`): removes a reading attempt's CAWPILE rating. */
+    suspend fun deleteReadCawpile(attemptId: Long): ReadCawpileResultDto =
+        client.delete(bookOrbitUrl(serverUrl, "reading-history", attemptId.toString(), "cawpile")).bodyOrThrow()
 
     /** [formatGroup] is `epub` or `cbx` here; the server also knows `pdf` and `audio`. */
     suspend fun nextVolume(seriesId: Long, bookId: Long, formatGroup: String): NextVolumeAnswerDto =

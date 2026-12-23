@@ -15,6 +15,10 @@ import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.library.model.BookReading
+import app.tfdn.lirelle.core.library.model.CawpileRating
+import app.tfdn.lirelle.core.library.model.CawpileRatingResult
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.RelatedBooks
 import app.tfdn.lirelle.core.library.model.StoryGuide
@@ -78,6 +82,10 @@ data class BookUiState(
     val ratingSheetOpen: Boolean = false,
     val ratingSaving: Boolean = false,
     val ratingError: Boolean = false,
+    val cawpileSheetOpen: Boolean = false,
+    val cawpileSaving: Boolean = false,
+    val cawpileError: Boolean = false,
+    val removedCawpileForUndo: CawpileRating? = null,
     val storyGuide: StoryGuide? = null,
 )
 
@@ -117,6 +125,12 @@ private fun BookUiState.canRateNow(ratingsSupported: Boolean): Boolean {
     return !offline && ratingsSupported && detail.canRate
 }
 
+private fun BookUiState.canEditCawpileNow(ratingsSupported: Boolean): Boolean {
+    val detail = (book as? Loadable.Ready)?.value ?: return false
+    return !offline && ratingsSupported && detail.cawpileEnabled && detail.canRate
+}
+
+@Suppress("TooManyFunctions")
 @AssistedInject
 class BookViewModel(
     @Assisted bookIdText: String,
@@ -257,24 +271,110 @@ class BookViewModel(
     fun setRating(stars: Float?) {
         val current = mutableState.value
         val book = (current.book as? Loadable.Ready)?.value ?: return
-        if (!current.canRateNow(capabilities.ratings) || current.ratingSaving) return
+        if (!current.canRateNow(capabilities.ratings) || current.ratingSaving || current.cawpileSaving) return
         mutableState.update { it.copy(ratingSaving = true, ratingError = false) }
         viewModelScope.launch {
             when (val result = reader.rateBook(book.id, stars)) {
                 is ApiResult.Success -> {
-                    val updated = book.copy(rating = result.value)
+                    var updatedForKeep: BookDetail? = null
                     mutableState.update {
                         val ready = (it.book as? Loadable.Ready)?.value
+                        val updated = if (ready?.id == book.id) ready.copy(rating = result.value) else null
+                        updatedForKeep = updated
                         it.copy(
-                            book = if (ready?.id == updated.id) Loadable.Ready(updated) else it.book,
+                            book = if (updated != null) Loadable.Ready(updated) else it.book,
                             ratingSaving = false,
                             ratingError = false,
                         )
                     }
-                    kept.keep(updated, serverReading)
+                    updatedForKeep?.let { kept.keep(it, serverReading) }
                     follower.notifyOwnChange()
                 }
                 is ApiResult.Failure -> mutableState.update { it.copy(ratingSaving = false, ratingError = true) }
+            }
+        }
+    }
+
+    /** Opens the CAWPILE editor modal when online, enabled on the account/server, and rating is unlocked. */
+    fun openCawpile() {
+        val current = mutableState.value
+        if (!current.canEditCawpileNow(capabilities.ratings) || current.ratingSaving) return
+        mutableState.update { it.copy(cawpileSheetOpen = true, cawpileError = false) }
+    }
+
+    /** Closes the CAWPILE editor modal and clears any previous save error. */
+    fun closeCawpile() {
+        if (mutableState.value.cawpileSaving) return
+        mutableState.update { it.copy(cawpileSheetOpen = false, cawpileError = false) }
+    }
+
+    /** Saves a CAWPILE rating on the open book and closes the editor on success. */
+    fun saveCawpile(variant: CawpileVariant, scores: CawpileScores) =
+        persistCawpile(closeOnSuccess = true, undoSnapshot = null) { book ->
+            reader.saveBookCawpile(book.id, variant, scores)
+        }
+
+    /** Removes the CAWPILE rating on the open book (keeping its stars) and offers a snackbar undo. */
+    fun removeCawpile() {
+        val snapshot = (mutableState.value.book as? Loadable.Ready)?.value?.cawpile
+        persistCawpile(closeOnSuccess = true, undoSnapshot = snapshot) { book ->
+            reader.deleteBookCawpile(book.id)
+        }
+    }
+
+    /** Restores the last removed CAWPILE rating from the undo snackbar. */
+    fun undoRemoveCawpile() {
+        val snapshot = mutableState.value.removedCawpileForUndo ?: return
+        mutableState.update { it.copy(removedCawpileForUndo = null) }
+        saveCawpile(snapshot.variant, snapshot.scores)
+    }
+
+    /** Clears the pending undo snackbar once dismissed. */
+    fun onRemovedCawpileUndoShown() {
+        mutableState.update { it.copy(removedCawpileForUndo = null) }
+    }
+
+    /** Re-submits the book's saved CAWPILE scores to align stars back to CAWPILE without closing the editor. */
+    fun matchCawpile() {
+        val saved = (mutableState.value.book as? Loadable.Ready)?.value?.cawpile ?: return
+        persistCawpile(closeOnSuccess = false, undoSnapshot = null) { book ->
+            reader.saveBookCawpile(book.id, saved.variant, saved.scores)
+        }
+    }
+
+    private fun persistCawpile(
+        closeOnSuccess: Boolean,
+        undoSnapshot: CawpileRating?,
+        call: suspend (BookDetail) -> ApiResult<CawpileRatingResult>,
+    ) {
+        val current = mutableState.value
+        val book = (current.book as? Loadable.Ready)?.value ?: return
+        if (!current.canEditCawpileNow(capabilities.ratings) || current.cawpileSaving || current.ratingSaving) return
+        mutableState.update { it.copy(cawpileSaving = true, cawpileError = false) }
+        viewModelScope.launch {
+            when (val result = call(book)) {
+                is ApiResult.Success -> {
+                    var updatedForKeep: BookDetail? = null
+                    mutableState.update {
+                        val ready = (it.book as? Loadable.Ready)?.value
+                        val updated = if (ready?.id == book.id) {
+                            ready.copy(rating = result.value.rating, cawpile = result.value.cawpile)
+                        } else {
+                            null
+                        }
+                        updatedForKeep = updated
+                        it.copy(
+                            book = if (updated != null) Loadable.Ready(updated) else it.book,
+                            cawpileSheetOpen = if (closeOnSuccess) false else it.cawpileSheetOpen,
+                            cawpileSaving = false,
+                            cawpileError = false,
+                            removedCawpileForUndo = undoSnapshot,
+                        )
+                    }
+                    updatedForKeep?.let { kept.keep(it, serverReading) }
+                    follower.notifyOwnChange()
+                }
+                is ApiResult.Failure -> mutableState.update { it.copy(cawpileSaving = false, cawpileError = true) }
             }
         }
     }

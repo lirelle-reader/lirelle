@@ -4,6 +4,9 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
+import app.tfdn.lirelle.core.library.model.CawpileRatingResult
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.DownloadProgress
 import app.tfdn.lirelle.core.library.model.FinishedReading
 import app.tfdn.lirelle.core.library.model.NarrationPlace
@@ -19,6 +22,7 @@ import kotlin.time.Instant
 import okio.BufferedSink
 
 /** What the reader asks the server and tells it. Percentages go from 0 to 100, as on the server. */
+@Suppress("TooManyFunctions")
 interface ReaderRepository {
     /** A file never opened is at 0, with no place and no date. */
     suspend fun position(fileId: FileId): ApiResult<ReadingPosition>
@@ -71,6 +75,34 @@ interface ReaderRepository {
 
     /** Whether the connected server accepts half-star increments (`0.5..5`) when rating. */
     suspend fun supportsHalfStarRatings(): Boolean = false
+
+    /** Whether CAWPILE ratings are available for the signed-in account on the connected server. */
+    suspend fun supportsCawpileRatings(): Boolean = false
+
+    /** Whether the connected server converts CAWPILE scores into half-stars (`cawpile-half-stars`). */
+    suspend fun supportsCawpileHalfStars(): Boolean = false
+
+    /** Saves a CAWPILE rating on a book and returns the updated star rating and CAWPILE rating. */
+    suspend fun saveBookCawpile(
+        bookId: BookId,
+        variant: CawpileVariant,
+        scores: CawpileScores,
+    ): ApiResult<CawpileRatingResult> = ApiResult.Failure(ApiError.NotFound)
+
+    /** Deletes a book's CAWPILE rating (leaving its star rating intact) and returns the updated values. */
+    suspend fun deleteBookCawpile(bookId: BookId): ApiResult<CawpileRatingResult> =
+        ApiResult.Failure(ApiError.NotFound)
+
+    /** Saves a CAWPILE rating on a reading attempt and returns the updated star rating and CAWPILE rating. */
+    suspend fun saveReadCawpile(
+        readingId: ReadId,
+        variant: CawpileVariant,
+        scores: CawpileScores,
+    ): ApiResult<CawpileRatingResult> = ApiResult.Failure(ApiError.NotFound)
+
+    /** Deletes a reading attempt's CAWPILE rating and returns the updated values. */
+    suspend fun deleteReadCawpile(readingId: ReadId): ApiResult<CawpileRatingResult> =
+        ApiResult.Failure(ApiError.NotFound)
 
     suspend fun nextVolume(
         seriesId: SeriesId,

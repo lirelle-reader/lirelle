@@ -50,6 +50,11 @@ internal data class LoginRequest(
 }
 
 @Serializable
+internal data class UserSettingsDto(
+    val cawpileRatings: Boolean? = null,
+)
+
+@Serializable
 internal data class AuthUserDto(
     val id: Long,
     val username: String,
@@ -60,6 +65,7 @@ internal data class AuthUserDto(
     val permissions: List<String> = emptyList(),
     /** Where the server keeps the account's picture, a path on that server; null without one. */
     val avatarUrl: String? = null,
+    val settings: UserSettingsDto = UserSettingsDto(),
 ) {
     /** A superuser may do everything, whatever the list says. */
     val canDownload: Boolean get() = isSuperuser || DownloadPermission in permissions

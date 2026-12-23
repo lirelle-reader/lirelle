@@ -3,6 +3,7 @@ package app.tfdn.lirelle.feature.reader
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.DownloadProgress
+import app.tfdn.lirelle.core.library.model.CawpileRating
 import app.tfdn.lirelle.core.library.model.NextVolume
 import app.tfdn.lirelle.core.library.model.StoryGuide
 import app.tfdn.lirelle.core.network.ApiError
@@ -122,6 +123,12 @@ data class EndPanel(
     val device: DeviceCopy? = null,
     val ratings: Boolean = true,
     val halfStars: Boolean = false,
+    val cawpile: CawpileRating? = null,
+    val cawpileEnabled: Boolean = false,
+    val cawpileHalfStars: Boolean = false,
+    val cawpileSheetOpen: Boolean = false,
+    val cawpileSaving: Boolean = false,
+    val cawpileError: Boolean = false,
 )
 
 /**

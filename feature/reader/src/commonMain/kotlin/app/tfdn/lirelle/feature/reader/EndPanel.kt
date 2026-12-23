@@ -62,6 +62,8 @@ import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.ui.CawpileChip
+import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.core.ui.nextInSeriesHeadingStringRes
 import app.tfdn.lirelle.core.ui.nextInSeriesSubtitle
@@ -164,6 +166,30 @@ internal fun EndPanelContent(panel: EndPanel, title: String, actions: EndPanelAc
                 halfStars = panel.halfStars,
                 enabled = enabled,
                 onRate = actions::setRating,
+            )
+            if (panel.cawpileEnabled) {
+                CawpileChip(
+                    cawpile = panel.cawpile,
+                    currentStars = panel.rating,
+                    halfStars = panel.cawpileHalfStars,
+                    onClick = actions::openCawpile,
+                    compactEmptyLabel = false,
+                    enabled = enabled && !panel.cawpileSaving,
+                )
+            }
+        }
+        if (panel.cawpileSheetOpen) {
+            CawpileModal(
+                bookTitle = title,
+                saved = panel.cawpile,
+                currentStars = panel.rating,
+                halfStars = panel.cawpileHalfStars,
+                saving = panel.cawpileSaving,
+                error = panel.cawpileError,
+                onSave = actions::saveCawpile,
+                onRemove = actions::removeCawpile,
+                onMatch = actions::matchCawpile,
+                onDismiss = actions::closeCawpile,
             )
         }
         if (panel.failed) {

@@ -42,6 +42,7 @@ object BookOrbitHistoryModule {
         features = features,
         serverUrl = { session.session.value.serverUrl },
         cache = cache,
+        cawpileRatingsEnabled = { session.session.value.user.cawpileRatings },
     )
 
     @Provides

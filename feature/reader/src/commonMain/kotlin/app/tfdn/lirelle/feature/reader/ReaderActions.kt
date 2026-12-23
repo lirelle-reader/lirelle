@@ -2,6 +2,8 @@ package app.tfdn.lirelle.feature.reader
 
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.reader.settings.ReaderSettings
 import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
 import app.tfdn.lirelle.feature.reader.bridge.ReaderEngine
@@ -102,6 +104,16 @@ interface EndPanelActions : DeviceCopyActions {
      * closes the panel only; the reader stays on the last page.
      */
     fun dismissEndPanel()
+
+    fun openCawpile() {}
+
+    fun closeCawpile() {}
+
+    fun saveCawpile(variant: CawpileVariant, scores: CawpileScores) {}
+
+    fun removeCawpile() {}
+
+    fun matchCawpile() {}
 }
 
 /** Everything the user can do in the reader. */

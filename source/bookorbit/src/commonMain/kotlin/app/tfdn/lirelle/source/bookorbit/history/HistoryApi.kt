@@ -4,6 +4,7 @@ import app.tfdn.lirelle.source.bookorbit.history.dto.MarksDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.RatingResultDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ReadingHistoryPageDto
 import app.tfdn.lirelle.source.bookorbit.history.dto.ReadingSummaryDto
+import app.tfdn.lirelle.source.bookorbit.network.SaveCawpileRequestDto
 import app.tfdn.lirelle.source.bookorbit.network.bodyOrThrow
 import app.tfdn.lirelle.source.bookorbit.network.bookOrbitUrl
 import app.tfdn.lirelle.source.bookorbit.network.ensureSuccess
@@ -13,6 +14,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -52,6 +54,17 @@ internal class HistoryApi(
             contentType(ContentType.Application.Json)
             setBody(rating)
         }.bodyOrThrow()
+
+    /** Since BookOrbit 3.13.0 (`cawpile-ratings`): saves a CAWPILE rating on a reading-history entry. */
+    suspend fun saveCawpile(attemptId: Long, body: SaveCawpileRequestDto): RatingResultDto =
+        client.put(bookOrbitUrl(serverUrl, "reading-history", attemptId.toString(), "cawpile")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.bodyOrThrow()
+
+    /** Since BookOrbit 3.13.0 (`cawpile-ratings`): deletes a reading-history entry's CAWPILE rating. */
+    suspend fun deleteCawpile(attemptId: Long): RatingResultDto =
+        client.delete(bookOrbitUrl(serverUrl, "reading-history", attemptId.toString(), "cawpile")).bodyOrThrow()
 
     /** Permanently deletes a reading-history entry for a book removed from the server (204 No Content). */
     suspend fun remove(attemptId: Long) {

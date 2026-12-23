@@ -4,6 +4,9 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.library.ReaderRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
+import app.tfdn.lirelle.core.library.model.CawpileRatingResult
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import kotlin.time.Duration
@@ -82,23 +85,47 @@ internal class EndOfBookRating(
 
     /** False when the rating could not be given: asking again starts over, with what is known by then. */
     suspend fun rate(stars: Float?): Boolean {
+        val reading = resolveReading() ?: return false
+        return send(reading, stars)
+    }
+
+    suspend fun saveCawpile(variant: CawpileVariant, scores: CawpileScores): ApiResult<CawpileRatingResult> {
+        val reading = resolveReading() ?: return ApiResult.Failure(ApiError.ServerUnreachable)
+        val result = repository.saveReadCawpile(reading, variant, scores)
+        if (result is ApiResult.Success) {
+            rated = reading
+            changes.changed()
+        }
+        return result
+    }
+
+    suspend fun deleteCawpile(): ApiResult<CawpileRatingResult> {
+        val reading = resolveReading() ?: return ApiResult.Failure(ApiError.ServerUnreachable)
+        val result = repository.deleteReadCawpile(reading)
+        if (result is ApiResult.Success) {
+            rated = reading
+            changes.changed()
+        }
+        return result
+    }
+
+    private suspend fun resolveReading(): ReadId? {
         started = true
-        rated?.let { return send(it, stars) }
+        rated?.let { return it }
         val before = earlier
             ?: (repository.finishedReadingId(bookId) as? ApiResult.Success)?.also { earlier = it }
-            ?: return false
+            ?: return null
         core.session?.flush()
         val known = before.value
         // Opened at its end and never left it: no reading is being closed, the one there is the book's.
-        val reading = if (known != null && !readBeforeTheEnd) {
+        return if (known != null && !readBeforeTheEnd) {
             known
         } else {
             when (val new = newReading(known)) {
-                is ApiResult.Failure -> return false
+                is ApiResult.Failure -> null
                 is ApiResult.Success -> new.value ?: known
             }
         }
-        return reading != null && send(reading, stars)
     }
 
     private suspend fun send(reading: ReadId, stars: Float?): Boolean {

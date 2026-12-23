@@ -226,6 +226,7 @@ internal fun AuthUserDto.toProfile() = UserProfile(
     email = email,
     canDownload = canDownload,
     avatarUrl = avatarUrl,
+    cawpileRatings = settings.cawpileRatings == true,
 )
 
 private fun NativeAuthDto.toSession(serverUrl: String) = Session(

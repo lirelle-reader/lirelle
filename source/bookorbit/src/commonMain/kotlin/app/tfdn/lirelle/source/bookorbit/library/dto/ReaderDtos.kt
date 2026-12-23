@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.source.bookorbit.library.dto
 
+import app.tfdn.lirelle.source.bookorbit.network.CawpileRatingDto
 import kotlinx.serialization.Serializable
 
 // Written from the upstream sources at tag v3.8.0 (reading-progress.dto.ts, reading-progress.ts,
@@ -87,13 +88,26 @@ internal data class ReadingAttemptDto(
     val outcome: String? = null,
     val rating: Double? = null,
     val ratingExact: Double? = null,
+    val cawpile: CawpileRatingDto? = null,
     val endedOn: String? = null,
     val updatedAt: String? = null,
 )
 
-/** The rating fields of the `BookDetail` answered by `PATCH books/{id}/personal-rating`. */
+/** The rating fields of the `BookDetail` answered by `PATCH books/{id}/personal-rating` and CAWPILE routes. */
 @Serializable
-internal data class BookRatingDto(val rating: Double? = null, val ratingExact: Double? = null)
+internal data class BookRatingDto(
+    val rating: Double? = null,
+    val ratingExact: Double? = null,
+    val cawpile: CawpileRatingDto? = null,
+)
+
+/** The rating fields answered by `PUT`/`DELETE reading-history/{attemptId}/cawpile`. */
+@Serializable
+internal data class ReadCawpileResultDto(
+    val rating: Double? = null,
+    val ratingExact: Double? = null,
+    val cawpile: CawpileRatingDto? = null,
+)
 
 @Serializable
 internal data class ReadingAttemptsDto(val items: List<ReadingAttemptDto> = emptyList())
