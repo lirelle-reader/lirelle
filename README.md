@@ -124,7 +124,8 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 ### Stable releases (recommended)
 
 - **Android**: install from [Google Play](https://play.google.com/store/apps/details?id=app.tfdn.lirelle), or download
-  the signed APK from the [latest release](https://github.com/lirelle-reader/lirelle/releases/latest) on GitHub. To get
+  the signed APK (`lirelle-<version>.apk`, plus `lirelle-wear-<version>.apk` for Wear OS watches) from the
+  [latest release](https://github.com/lirelle-reader/lirelle/releases/latest) on GitHub. To get
   new releases automatically outside Google Play, add the repository to
   [Obtainium](https://github.com/ImranR98/Obtainium). Google Play and all GitHub APKs use the same signing key, so you
   can switch between them without reinstalling.
