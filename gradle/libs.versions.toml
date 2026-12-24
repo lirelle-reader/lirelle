@@ -30,7 +30,7 @@ coroutines = "1.11.0"
 datetime = "0.9.1-0.6.x-compat"
 serialization = "1.13.0"
 okhttp = "5.5.1"
-okio = "3.18.2"
+okio = "3.19.0"
 ktor = "3.6.3"
 
 junit = "4.13.2"
