@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":dependencyDashboard"],
-  "baseBranchPatterns": ["main"],
+  "baseBranchPatterns": ["develop"],
   "platformAutomerge": true,
   "prConcurrentLimit": 5,
   "prHourlyLimit": 0,
