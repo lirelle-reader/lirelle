@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_app_name">Lirelle</string>
-    <string name="wear_download_channel_name">Watch downloads</string>
-    <string name="wear_download_notification_title">Downloading audiobook…</string>
     <string name="wear_library_title">Library</string>
     <string name="wear_now_playing">Now playing · %1$s</string>
     <string name="wear_library_empty">Open Lirelle on your phone and tap “Send to watch” on an audiobook.</string>

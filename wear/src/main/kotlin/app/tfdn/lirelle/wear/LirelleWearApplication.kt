@@ -11,7 +11,6 @@ import app.tfdn.lirelle.core.network.formatPlatformUserAgent
 import app.tfdn.lirelle.core.network.newPublicClient
 import app.tfdn.lirelle.core.watch.RfcommWatchTransport
 import app.tfdn.lirelle.wear.download.WatchDownloadEngine
-import app.tfdn.lirelle.wear.download.WatchDownloadService
 import app.tfdn.lirelle.wear.playback.WatchPlayerController
 import app.tfdn.lirelle.wear.storage.WatchLibraryStore
 import app.tfdn.lirelle.wear.storage.WatchProgressOutbox
@@ -168,9 +167,7 @@ class WatchAppContainer(private val app: Application) {
                 .collect { active ->
                     if (active) {
                         acquireHighBandwidthWifi()
-                        WatchDownloadService.start(app)
                     } else {
-                        WatchDownloadService.stop(app)
                         releaseHighBandwidthWifi()
                     }
                 }
