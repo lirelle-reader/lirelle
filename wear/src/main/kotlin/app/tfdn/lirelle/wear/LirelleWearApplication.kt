@@ -1,6 +1,10 @@
 package app.tfdn.lirelle.wear
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.StatFs
 import app.tfdn.lirelle.core.network.formatPlatformUserAgent
@@ -85,10 +89,61 @@ class WatchAppContainer(private val app: Application) {
         )
     }
 
+    private val wifiLock = Any()
+    private var wifiCallback: ConnectivityManager.NetworkCallback? = null
+
     fun freeStorageBytes(): Long = try {
         StatFs(app.filesDir.absolutePath).availableBytes
     } catch (_: IllegalArgumentException) {
         0L
+    }
+
+    private fun acquireHighBandwidthWifi() {
+        val connectivity = app.getSystemService(ConnectivityManager::class.java) ?: return
+        synchronized(wifiLock) {
+            if (wifiCallback != null) return
+            val request = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    synchronized(wifiLock) {
+                        if (wifiCallback !== this) return
+                        connectivity.bindProcessToNetwork(network)
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    synchronized(wifiLock) {
+                        if (wifiCallback !== this) return
+                        connectivity.bindProcessToNetwork(null)
+                    }
+                }
+            }
+            wifiCallback = callback
+            try {
+                connectivity.requestNetwork(request, callback)
+            } catch (_: SecurityException) {
+                wifiCallback = null
+            }
+        }
+    }
+
+    private fun releaseHighBandwidthWifi() {
+        val connectivity = app.getSystemService(ConnectivityManager::class.java) ?: return
+        synchronized(wifiLock) {
+            val cb = wifiCallback
+            wifiCallback = null
+            if (cb != null) {
+                try {
+                    connectivity.unregisterNetworkCallback(cb)
+                } catch (_: IllegalArgumentException) {
+                    // Already unregistered.
+                }
+            }
+            connectivity.bindProcessToNetwork(null)
+        }
     }
 
     fun startBackgroundSync() {
@@ -111,7 +166,13 @@ class WatchAppContainer(private val app: Application) {
                 .map { it.isNotEmpty() }
                 .distinctUntilChanged()
                 .collect { active ->
-                    if (active) WatchDownloadService.start(app) else WatchDownloadService.stop(app)
+                    if (active) {
+                        acquireHighBandwidthWifi()
+                        WatchDownloadService.start(app)
+                    } else {
+                        WatchDownloadService.stop(app)
+                        releaseHighBandwidthWifi()
+                    }
                 }
         }
     }

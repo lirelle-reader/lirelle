@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import app.tfdn.lirelle.feature.settings.resources.settings_comics
 import app.tfdn.lirelle.feature.settings.resources.settings_downloads
 import app.tfdn.lirelle.feature.settings.resources.settings_player
 import app.tfdn.lirelle.feature.settings.resources.settings_reading
+import app.tfdn.lirelle.feature.settings.resources.settings_watch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -130,6 +132,7 @@ internal val SettingsPage.title: StringResource
         SettingsPage.Comics -> Res.string.settings_comics
         SettingsPage.Player -> Res.string.settings_player
         SettingsPage.Downloads -> Res.string.settings_downloads
+        SettingsPage.Watch -> Res.string.settings_watch
     }
 
 private val SettingsPage.icon: ImageVector
@@ -139,4 +142,5 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.Comics -> Icons.Outlined.GridView
         SettingsPage.Player -> Icons.Outlined.Headphones
         SettingsPage.Downloads -> Icons.Outlined.Download
+        SettingsPage.Watch -> Icons.Outlined.Watch
     }

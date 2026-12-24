@@ -183,4 +183,13 @@
     <string name="reading_device_note">Position de cet appareil</string>
     <string name="reading_offline_note">Position de cet appareil · sera envoyée au retour du réseau</string>
     <string name="reading_server_note">Position de cet appareil · sera envoyée au retour du serveur</string>
+    <string name="book_watch_send">Envoyer sur la montre</string>
+    <string name="book_watch_sending">Envoi vers la montre… %1$d\u00A0%</string>
+    <string name="book_watch_on_watch">Sur la montre</string>
+    <string name="book_watch_cancel">Annuler</string>
+    <string name="book_watch_remove">Retirer</string>
+    <string name="book_watch_error_unavailable">Montre injoignable. Ouvre Lirelle sur la montre puis réessaie.</string>
+    <string name="book_watch_error_permission">Autorise les appareils à proximité dans Réglages → Montre connectée.</string>
+    <string name="book_watch_error_no_audio">Aucun fichier audio exploitable pour ce livre.</string>
+    <string name="book_watch_error_failed">Impossible d’envoyer sur la montre : %1$s</string>
 </resources>

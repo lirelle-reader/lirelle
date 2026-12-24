@@ -62,8 +62,11 @@ class SettingsHostTest {
         return compose.runOnUiThread<Boolean> { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() }
     }
 
+    private val defaultPages = SettingsPage.entries.filterNot { it == SettingsPage.Watch }
+
     private fun assertListShown() {
-        SettingsPage.entries.forEach { compose.onNodeWithTag(settingsRowTag(it)).assertIsDisplayed() }
+        defaultPages.forEach { compose.onNodeWithTag(settingsRowTag(it)).assertIsDisplayed() }
+        compose.onNodeWithTag(settingsRowTag(SettingsPage.Watch)).assertDoesNotExist()
         SettingsPage.entries.forEach { compose.onNodeWithTag(pageTag(it)).assertDoesNotExist() }
     }
 
@@ -77,11 +80,11 @@ class SettingsHostTest {
         show()
 
         assertListShown()
-        val tops = SettingsPage.entries.map {
+        val tops = defaultPages.map {
             compose.onNodeWithTag(settingsRowTag(it)).fetchSemanticsNode().boundsInRoot.top
         }
         assertThat(tops).isInStrictOrder()
-        assertThat(SettingsPage.entries.map { it.name })
+        assertThat(defaultPages.map { it.name })
             .containsExactly("Appearance", "Reading", "Comics", "Player", "Downloads").inOrder()
         compose.onNodeWithText(text(R.string.settings_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.settings_readers_note)).assertIsDisplayed()
@@ -129,7 +132,7 @@ class SettingsHostTest {
     fun `a tap on a row shows its page alone`() {
         show()
 
-        SettingsPage.entries.forEach { page ->
+        defaultPages.forEach { page ->
             compose.onNodeWithTag(settingsRowTag(page)).performClick()
 
             assertAlone(page)

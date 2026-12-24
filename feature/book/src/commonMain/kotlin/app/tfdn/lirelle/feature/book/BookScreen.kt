@@ -80,7 +80,11 @@ import app.tfdn.lirelle.feature.book.resources.section_similar
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsModal
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsPart
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsViewModel
+import app.tfdn.lirelle.feature.book.watch.WatchBookAction
+import app.tfdn.lirelle.feature.book.watch.WatchBookPart
+import app.tfdn.lirelle.feature.book.watch.WatchBookViewModel
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 const val RefreshIndicatorTag = "book-refresh-indicator"
 
@@ -121,6 +125,7 @@ internal class BookReadingLinks(
     val onOpenStoryGuide: () -> Unit = {},
 )
 
+@Suppress("LongParameterList")
 internal class BookLinks(
     val onOpenBook: (BookId) -> Unit,
     val onOpenAuthor: ((AuthorId) -> Unit)?,
@@ -130,6 +135,7 @@ internal class BookLinks(
     val onOpenSeries: (SeriesId) -> Unit = {},
     val reading: BookReadingLinks = BookReadingLinks(),
     val journal: BookJournalPart = BookJournalPart(),
+    val watch: WatchBookPart = WatchBookPart(),
     val offers: SourceCapabilities = SourceCapabilities.Everything,
 )
 
@@ -176,11 +182,17 @@ fun BookScreen(
     sessions: BookSessionsViewModel = assistedMetroViewModel<BookSessionsViewModel, BookSessionsViewModel.Factory>(
         key = "book-sessions-$bookId",
     ) { create(bookId.value) },
+    watch: WatchBookViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val download by downloads.state.collectAsStateWithLifecycle()
     val journalState by journal.state.collectAsStateWithLifecycle()
     val sessionsState by sessions.state.collectAsStateWithLifecycle()
+    val watchConnection by watch.connectionState.collectAsStateWithLifecycle()
+    val watchBooks by watch.booksOnWatch.collectAsStateWithLifecycle()
+    val watchTransfers by watch.activeTransfers.collectAsStateWithLifecycle()
+    val watchSending by watch.sendingBooks.collectAsStateWithLifecycle()
+    val watchErrors by watch.sendErrors.collectAsStateWithLifecycle()
     OnShown(
         {
             viewModel.onShown()
@@ -273,6 +285,16 @@ fun BookScreen(
             onSelectMedia = sessions::selectMediaFilter,
             onSelectScope = sessions::selectReadScope,
         ),
+        watch = WatchBookPart(
+            connection = watchConnection,
+            onWatch = watchBooks.any { it.bookId == bookId.value },
+            transfer = watchTransfers[bookId],
+            sending = bookId in watchSending,
+            sendError = watchErrors[bookId],
+            onSend = watch::send,
+            onCancel = watch::cancel,
+            onRemove = watch::remove,
+        ),
         capabilities = viewModel.capabilities,
     )
 }
@@ -311,6 +333,7 @@ fun BookContent(
     ratingActions: BookRatingActions = BookRatingActions(),
     journal: BookJournalPart = BookJournalPart(),
     sessions: BookSessionsPart = BookSessionsPart(),
+    watch: WatchBookPart = WatchBookPart(),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
     var storyGuideOpen by rememberSaveable { mutableStateOf(false) }
@@ -331,6 +354,7 @@ fun BookContent(
             onOpenStoryGuide = { storyGuideOpen = true },
         ),
         journal = journal,
+        watch = watch,
         offers = capabilities,
     )
     val snackbars = remember { SnackbarHostState() }
@@ -525,6 +549,7 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
             sideCoverWidth = if (isCompact) CompactCoverWidth else MediumCoverWidth,
         )
         ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
+        WatchBookAction(book = book, watch = links.watch)
         FactsBlock(
             book = book,
             ratings = links.offers.ratings,
@@ -559,6 +584,7 @@ private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
             if (state.offline) OfflineChip(state.noNetwork, state.serverFailed)
             HeaderBlock(book, links.onOpenAuthor)
             ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
+        WatchBookAction(book = book, watch = links.watch)
             FactsBlock(
                 book = book,
                 ratings = links.offers.ratings,

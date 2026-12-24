@@ -6,6 +6,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okio.IOException
 
 /**
@@ -66,21 +68,19 @@ class DefaultWatchBridge(
         },
     )
 
-    /** Refreshes the paired watch list (optionally pinning [preferred]) without opening a socket. */
-    fun refreshPairedDevice(preferred: WatchPeerDevice? = null): WatchPeerDevice? {
+    /** Refreshes the paired watch list without opening a socket. */
+    override fun refreshDiscovery() {
         val previousAddress = selectedDevice?.address
-        if (preferred != null) selectedDevice = preferred
         if (!transport.hasPermission()) {
             selectedDevice = null
             _booksOnWatch.value = emptyList()
             _activeTransfers.value = emptyMap()
             _connectionState.value = WatchConnectionState.NoPairedWatch
-            return null
+            return
         }
         val watches = transport.bondedWatches()
-        val chosen = selectedDevice?.takeIf { sel -> watches.any { it.address == sel.address } }
+        val chosen = selectedDevice?.takeIf { sel -> watches.any { it.address == sel.address && it.isWatchClass } }
             ?: watches.firstOrNull { it.isWatchClass }
-            ?: watches.firstOrNull()
         selectedDevice = chosen
         if (chosen?.address != previousAddress) {
             _booksOnWatch.value = emptyList()
@@ -93,7 +93,6 @@ class DefaultWatchBridge(
                 WatchConnectionState.Disconnected(chosen.name)
             }
         }
-        return chosen
     }
 
     /** Attaches an already-opened incoming session (e.g. watch-initiated RFCOMM sync). */
@@ -146,8 +145,10 @@ class DefaultWatchBridge(
             is WatchPreparedBook.Ready -> {
                 messageHandler.recordQueuedTransfer(transferId, bookId, prepared.manifest)
                 try {
-                    writeLock.withLock {
-                        session.writeMessage(WatchWireMessage.SendBookRequest(transferId, prepared.manifest))
+                    withContext(NonCancellable) {
+                        writeLock.withLock {
+                            session.writeMessage(WatchWireMessage.SendBookRequest(transferId, prepared.manifest))
+                        }
                     }
                     WatchSendResult.Started(transferId)
                 } catch (error: IOException) {
@@ -163,11 +164,11 @@ class DefaultWatchBridge(
     override suspend fun cancelTransfer(bookId: BookId) {
         val active = _activeTransfers.value[bookId] ?: return
         val session = ensureConnected() ?: return
-        relay.unregister(active.transferId)
         try {
             writeLock.withLock {
                 session.writeMessage(WatchWireMessage.CancelTransfer(active.transferId, bookId.value))
             }
+            relay.unregister(active.transferId)
             messageHandler.removeTransferIfMatches(bookId, active.transferId)
         } catch (_: IOException) {
             sessionLock.withLock { disconnectLocked(session) }
@@ -214,7 +215,8 @@ class DefaultWatchBridge(
 
     private suspend fun ensureConnected(): WatchTransportSession? = sessionLock.withLock {
         activeSession?.let { return@withLock it }
-        val device = refreshPairedDevice() ?: return@withLock null
+        refreshDiscovery()
+        val device = selectedDevice ?: return@withLock null
         _connectionState.value = WatchConnectionState.Connecting(device.name)
         val session = try {
             transport.connect(device.address)

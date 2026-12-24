@@ -36,10 +36,14 @@ fun SettingsHost(
     page: @Composable (SettingsPage, onBack: (() -> Unit)?) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    showWatch: Boolean = false,
 ) {
     // Kept by its name, which holds through a restart of the app.
     var chosenName by rememberSaveable { mutableStateOf<String?>(null) }
-    val chosen = SettingsPage.entries.firstOrNull { it.name == chosenName }
+    val visiblePages = remember(showWatch) {
+        if (showWatch) SettingsPage.entries else SettingsPage.entries.filterNot { it == SettingsPage.Watch }
+    }
+    val chosen = visiblePages.firstOrNull { it.name == chosenName }
     val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded
     val shownPage = rememberMovablePage(page)
     Box(modifier) {
@@ -47,6 +51,7 @@ fun SettingsHost(
             wide -> TwoPanes(
                 list = {
                     SettingsListPage(
+                        pages = visiblePages,
                         selected = chosen ?: SettingsPage.Appearance,
                         appTheme = appTheme,
                         onChoose = { chosenName = it.name },
@@ -57,6 +62,7 @@ fun SettingsHost(
                 detail = { shownPage(chosen ?: SettingsPage.Appearance, null) },
             )
             chosen == null -> SettingsListPage(
+                pages = visiblePages,
                 selected = null,
                 appTheme = appTheme,
                 onChoose = { chosenName = it.name },
@@ -92,12 +98,13 @@ private fun rememberMovablePage(
 /** The list under its title and the arrow that leaves the settings: a screen when narrow, a pane when wide. */
 @Composable
 private fun SettingsListPage(
+    pages: List<SettingsPage>,
     selected: SettingsPage?,
     appTheme: AppTheme?,
     onChoose: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
     SettingsPageFrame(title = stringResource(Res.string.settings_title), onBack = onBack) {
-        SettingsList(selected = selected, appTheme = appTheme, onChoose = onChoose)
+        SettingsList(pages = pages, selected = selected, appTheme = appTheme, onChoose = onChoose)
     }
 }
