@@ -14,6 +14,7 @@ import app.tfdn.lirelle.core.library.model.ReadingSessionReport
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.CurrentProfile
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
+import app.tfdn.lirelle.core.session.profile.ProfileLife
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
@@ -33,12 +34,16 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okio.IOException
 
@@ -159,10 +164,11 @@ object PhoneWatchModule {
     internal fun watchBridgeHandle(
         context: Context,
         session: ProfileSession,
+        @ProfileLife profileScope: CoroutineScope,
         preparer: PhoneWatchBookPreparer,
         sink: PhoneWatchPlaybackSink,
     ): WatchBridgeHandle {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val scope = watchBridgeScope(profileScope)
         val transport = RfcommWatchTransport(context)
         val bridge = DefaultWatchBridge(
             scope = scope,
@@ -177,6 +183,18 @@ object PhoneWatchModule {
         bridge.refreshDiscovery()
         startIncomingWatchListener(scope, transport, bridge)
         return WatchBridgeHandle(scope = scope, transport = transport, bridge = bridge)
+    }
+
+    /**
+     * Derives the watch bridge's I/O scope from the profile's [ProfileLife] scope so it cancels with the
+     * profile and inherits its [CoroutineExceptionHandler] instead of leaking uncaught exceptions.
+     */
+    internal fun watchBridgeScope(profileScope: CoroutineScope): CoroutineScope {
+        val parentJob = profileScope.coroutineContext[Job]
+        val exceptionHandler = profileScope.coroutineContext[CoroutineExceptionHandler]
+        return CoroutineScope(
+            SupervisorJob(parentJob) + Dispatchers.IO + (exceptionHandler ?: EmptyCoroutineContext),
+        )
     }
 
     @Provides
@@ -195,7 +213,7 @@ object PhoneWatchModule {
         bridge: DefaultWatchBridge,
     ) {
         scope.launch {
-            while (true) {
+            while (isActive) {
                 if (!transport.hasPermission()) {
                     delay(RetryListenDelayMs)
                     continue
