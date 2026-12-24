@@ -98,6 +98,18 @@ jobs:
           echo "$LIRELLE_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
           ./gradlew :app:bundleRelease :wear:bundleRelease --no-build-cache
+      - name: AAB kept for an upload by hand
+        uses: actions/upload-artifact@v7
+        with:
+          name: lirelle-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+      - name: Wear OS AAB kept for an upload by hand
+        uses: actions/upload-artifact@v7
+        with:
+          name: lirelle-wear-aab
+          path: wear/build/outputs/bundle/release/wear-release.aab
+          retention-days: 14
       - name: To Google Play (Production)
         if: needs.release-please.outputs.release_created == 'true' && vars.PLAY_PUBLISH == 'true'
         env:
@@ -162,18 +174,6 @@ jobs:
             --aab wear/build/outputs/bundle/release/wear-release.aab --skip_upload_apk true \
             --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
             --metadata_path fastlane/metadata/android
-      - name: AAB kept for an upload by hand
-        uses: actions/upload-artifact@v7
-        with:
-          name: lirelle-aab
-          path: app/build/outputs/bundle/release/app-release.aab
-          retention-days: 14
-      - name: Wear OS AAB kept for an upload by hand
-        uses: actions/upload-artifact@v7
-        with:
-          name: lirelle-wear-aab
-          path: wear/build/outputs/bundle/release/wear-release.aab
-          retention-days: 14
       - name: Keys removed
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json"
