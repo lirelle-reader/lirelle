@@ -8,10 +8,17 @@ set -euo pipefail
 : "${GH_TOKEN:?}" "${GITHUB_SHA:?}" "${RUNNER_TEMP:?}" "${ANDROID_HOME:?}"
 
 APK=app/build/outputs/apk/release/app-release.apk
+WEAR_APK=wear/build/outputs/apk/release/wear-release.apk
 AAPT2=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
 NAME=$("$AAPT2" dump badging "$APK" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
 FILE="$RUNNER_TEMP/lirelle-$NAME.apk"
 cp "$APK" "$FILE"
+ASSETS=("$FILE")
+if [[ -f $WEAR_APK ]]; then
+  WEAR_FILE="$RUNNER_TEMP/lirelle-wear-$NAME.apk"
+  cp "$WEAR_APK" "$WEAR_FILE"
+  ASSETS+=("$WEAR_FILE")
+fi
 
 CHANNEL=${CHANNEL:-}
 if [[ -z $CHANNEL ]]; then
@@ -24,8 +31,8 @@ fi
 
 if [[ $CHANNEL == stable ]]; then
   # Replaced if a retried run attached it already: the build is reproducible, the file is the same.
-  gh release upload "${TAG_NAME:?}" "$FILE" --clobber
-  echo "Attached lirelle-$NAME.apk to $TAG_NAME"
+  gh release upload "${TAG_NAME:?}" "${ASSETS[@]}" --clobber
+  echo "Attached ${ASSETS[*]##*/} to $TAG_NAME"
   exit 0
 fi
 
@@ -54,7 +61,7 @@ fi
 
 LAST=$(git describe --tags --match 'v*' --abbrev=0 2> /dev/null || true)
 CHANGES=$(git log --no-merges --format='- %s' -n 50 ${LAST:+"$LAST..HEAD"})
-gh release create "$TAG" "$FILE" --prerelease --target "$GITHUB_SHA" \
+gh release create "$TAG" "${ASSETS[@]}" --prerelease --target "$GITHUB_SHA" \
   --title "Lirelle $NAME ($LABEL)" --notes "$DESC
 
 Changes since ${LAST:-the start}:

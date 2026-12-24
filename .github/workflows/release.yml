@@ -59,7 +59,7 @@ jobs:
         # versionCode counts all reachable commits: a shallow clone would make a wrong one.
         run: test "$(git rev-parse --is-shallow-repository)" = false
       - uses: ./.github/actions/android-build
-      - name: Signed APK
+      - name: Signed APKs (phone and Wear OS)
         env:
           LIRELLE_KEYSTORE_B64: ${{ secrets.LIRELLE_KEYSTORE_B64 }}
           LIRELLE_KEYSTORE_PASSWORD: ${{ secrets.LIRELLE_KEYSTORE_PASSWORD }}
@@ -69,7 +69,7 @@ jobs:
           echo "$LIRELLE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           # Never from the build cache: a cached output of a library once gave a release an older module.
-          ./gradlew :app:assembleRelease --no-build-cache
+          ./gradlew :app:assembleRelease :wear:assembleRelease --no-build-cache
       - name: versionCode as written in the release PR
         # F-Droid reads lirelle.versionCode in the tagged commit; the build counts commits. They differ when a pull
         # request was merged just before the release PR, before release-please could update it: nothing goes out.
@@ -87,7 +87,7 @@ jobs:
           RELEASE_CREATED: ${{ needs.release-please.outputs.release_created }}
           TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
         run: ci/publish-github.sh
-      - name: AAB, signed with the upload key
+      - name: AABs (phone and Wear OS), signed with the upload key
         # Built on main for both beta (Open Testing) and stable (Production).
         env:
           LIRELLE_UPLOAD_KEYSTORE_B64: ${{ secrets.LIRELLE_UPLOAD_KEYSTORE_B64 }}
@@ -97,7 +97,7 @@ jobs:
         run: |
           echo "$LIRELLE_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
-          ./gradlew :app:bundleRelease --no-build-cache
+          ./gradlew :app:bundleRelease :wear:bundleRelease --no-build-cache
       - name: To Google Play (Production)
         if: needs.release-please.outputs.release_created == 'true' && vars.PLAY_PUBLISH == 'true'
         env:
@@ -124,11 +124,55 @@ jobs:
             --aab app/build/outputs/bundle/release/app-release.aab --skip_upload_apk true \
             --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
             --metadata_path fastlane/metadata/android
+      - name: To Google Play (Wear OS Production)
+        if: needs.release-please.outputs.release_created == 'true' && vars.PLAY_WEAR_PUBLISH == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          aapt2=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          app_code=$("$aapt2" dump badging app/build/outputs/apk/release/app-release.apk \
+            | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p")
+          wear_code=$("$aapt2" dump badging wear/build/outputs/apk/release/wear-release.apk \
+            | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p")
+          for locale in en-US fr-FR; do
+            src="fastlane/metadata/android/$locale/changelogs/$app_code.txt"
+            if [ -f "$src" ]; then
+              cp "$src" "fastlane/metadata/android/$locale/changelogs/$wear_code.txt"
+            fi
+          done
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+          gem install --user-install --no-document fastlane
+          "$(ruby -e 'print Gem.user_dir')/bin/fastlane" supply --package_name app.tfdn.lirelle \
+            --json_key "$RUNNER_TEMP/play.json" --track wear:production --release_status completed \
+            --aab wear/build/outputs/bundle/release/wear-release.aab --skip_upload_apk true \
+            --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
+            --metadata_path fastlane/metadata/android
+      - name: To Google Play (Wear OS Open Testing Beta)
+        if: needs.release-please.outputs.release_created != 'true' && vars.PLAY_WEAR_PUBLISH == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          wear_code=$("$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)" dump badging \
+            wear/build/outputs/apk/release/wear-release.apk | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p")
+          python3 ci/generate-beta-changelogs.py --android-dir fastlane/metadata/android --version-code "$wear_code"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+          gem install --user-install --no-document fastlane
+          "$(ruby -e 'print Gem.user_dir')/bin/fastlane" supply --package_name app.tfdn.lirelle \
+            --json_key "$RUNNER_TEMP/play.json" --track wear:beta --release_status completed \
+            --aab wear/build/outputs/bundle/release/wear-release.aab --skip_upload_apk true \
+            --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
+            --metadata_path fastlane/metadata/android
       - name: AAB kept for an upload by hand
         uses: actions/upload-artifact@v7
         with:
           name: lirelle-aab
           path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+      - name: Wear OS AAB kept for an upload by hand
+        uses: actions/upload-artifact@v7
+        with:
+          name: lirelle-wear-aab
+          path: wear/build/outputs/bundle/release/wear-release.aab
           retention-days: 14
       - name: Keys removed
         if: always()
