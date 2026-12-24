@@ -36,6 +36,7 @@ check_absent "java.util.Base64 -> use kotlin.io.encoding.Base64" '^import java\.
 check_absent "java.time.* in migrated core and source modules -> use kotlin.time / kotlinx.datetime" '^import java\.time\.' \
   core/session/src/commonMain \
   core/downloads/src/commonMain \
+  core/watch/src/commonMain \
   core/reader/src/commonMain \
   core/audio/src/commonMain \
   core/library/src/commonMain \
@@ -80,6 +81,7 @@ kmp_core_and_source_dirs=(
   core/comics/src/commonMain
   core/designsystem/src/commonMain
   core/downloads/src/commonMain
+  core/watch/src/commonMain
   core/history/src/commonMain
   core/ids/src/commonMain
   core/library/src/commonMain
@@ -123,6 +125,7 @@ okio_migrated_dirs=(
   core/audio/src/commonMain
   core/comics/src/commonMain
   core/downloads/src/commonMain
+  core/watch/src/commonMain
   core/testing/src/commonMain
   core/ui/src/commonMain
   source/audiobookshelf/src/commonMain

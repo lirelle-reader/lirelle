@@ -36,6 +36,7 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.SessionStatsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SmartScopeDto
 import app.tfdn.lirelle.source.bookorbit.network.authorIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
+import app.tfdn.lirelle.source.bookorbit.network.toModel
 import app.tfdn.lirelle.source.bookorbit.network.seriesIdOf
 import app.tfdn.lirelle.source.bookorbit.network.shelfIdOf
 import io.ktor.http.encodeURLParameter
@@ -158,12 +159,15 @@ internal class LibraryMapper(private val serverUrl: String) {
     fun smartList(dto: SmartScopeDto) = Shelf(ShelfKind.SmartList, shelfIdOf(dto.id), dto.name, dto.bookCount)
 
     /** [audioChapterCount] comes from the book's audio metadata and is shown on audio files. */
+    @Suppress("LongParameterList")
     fun detail(
         dto: BookDetailDto,
         audioChapterCount: Int?,
         groupsEditions: Boolean = false,
         canRateBook: Boolean = false,
         halfStarRatings: Boolean = false,
+        cawpileEnabled: Boolean = false,
+        cawpileHalfStars: Boolean = false,
     ) = BookDetail(
         id = bookIdOf(dto.id),
         title = dto.title.orEmpty(),
@@ -194,6 +198,9 @@ internal class LibraryMapper(private val serverUrl: String) {
         editions = editionsOf(dto, groupsEditions) { number, version -> imageUrl(number, Thumbnail, version) },
         canRate = canRateBook && "rating" !in dto.lockedFields,
         halfStarRatings = halfStarRatings,
+        cawpile = dto.cawpile?.toModel(),
+        cawpileEnabled = cawpileEnabled,
+        cawpileHalfStars = cawpileHalfStars,
     ).withReaderFileWithoutDownload()
 
     /**

@@ -34,7 +34,7 @@ jobs:
         # versionCode counts all reachable commits: a shallow clone would make a wrong one.
         run: test "$(git rev-parse --is-shallow-repository)" = false
       - uses: ./.github/actions/android-build
-      - name: Signed APK
+      - name: Signed APKs (phone and Wear OS)
         env:
           LIRELLE_KEYSTORE_B64: ${{ secrets.LIRELLE_KEYSTORE_B64 }}
           LIRELLE_KEYSTORE_PASSWORD: ${{ secrets.LIRELLE_KEYSTORE_PASSWORD }}
@@ -43,7 +43,7 @@ jobs:
         run: |
           echo "$LIRELLE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-          ./gradlew :app:assembleRelease --no-build-cache
+          ./gradlew :app:assembleRelease :wear:assembleRelease --no-build-cache
       - name: Publish alpha pre-release
         env:
           GH_TOKEN: ${{ github.token }}

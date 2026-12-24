@@ -180,6 +180,7 @@ dependencies {
     implementation(project(":core:reader"))
     implementation(project(":core:audio"))
     implementation(project(":core:downloads"))
+    implementation(project(":core:watch"))
     implementation(project(":core:comics"))
     implementation(project(":core:ui"))
     // The BookOrbit source: the implementations of the contracts for a BookOrbit profile.

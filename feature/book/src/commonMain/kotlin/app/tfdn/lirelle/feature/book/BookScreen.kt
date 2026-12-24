@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -37,9 +39,15 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.StoryGuideFilter
+import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.DetailScaffold
+import app.tfdn.lirelle.core.ui.resources.Res as UiRes
+import app.tfdn.lirelle.core.ui.resources.cawpile_removed_snackbar
+import app.tfdn.lirelle.core.ui.resources.cawpile_undo
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.core.ui.LoadableContent
 import app.tfdn.lirelle.core.ui.NoNetworkState
@@ -72,7 +80,11 @@ import app.tfdn.lirelle.feature.book.resources.section_similar
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsModal
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsPart
 import app.tfdn.lirelle.feature.book.sessions.BookSessionsViewModel
+import app.tfdn.lirelle.feature.book.watch.WatchBookAction
+import app.tfdn.lirelle.feature.book.watch.WatchBookPart
+import app.tfdn.lirelle.feature.book.watch.WatchBookViewModel
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 const val RefreshIndicatorTag = "book-refresh-indicator"
 
@@ -85,11 +97,19 @@ private val OneColumnTopPadding = 4.dp
 private val CompactCoverWidth = 120.dp
 private val MediumCoverWidth = 160.dp
 
-/** Actions for editing the book's personal rating from the book page. */
+/** Actions for editing the book's personal rating and optional CAWPILE scores from the book page. */
+@Suppress("LongParameterList")
 class BookRatingActions(
     val onOpen: () -> Unit = {},
     val onClose: () -> Unit = {},
     val onRate: (Float?) -> Unit = {},
+    val onOpenCawpile: () -> Unit = {},
+    val onCloseCawpile: () -> Unit = {},
+    val onSaveCawpile: (CawpileVariant, CawpileScores) -> Unit = { _, _ -> },
+    val onRemoveCawpile: () -> Unit = {},
+    val onMatchCawpile: () -> Unit = {},
+    val onUndoRemoveCawpile: () -> Unit = {},
+    val onRemovedCawpileUndoShown: () -> Unit = {},
 )
 
 /**
@@ -100,10 +120,12 @@ class BookRatingActions(
  */
 internal class BookReadingLinks(
     val onOpenRating: () -> Unit = {},
+    val onOpenCawpile: () -> Unit = {},
     val onOpenSessions: () -> Unit = {},
     val onOpenStoryGuide: () -> Unit = {},
 )
 
+@Suppress("LongParameterList")
 internal class BookLinks(
     val onOpenBook: (BookId) -> Unit,
     val onOpenAuthor: ((AuthorId) -> Unit)?,
@@ -113,6 +135,7 @@ internal class BookLinks(
     val onOpenSeries: (SeriesId) -> Unit = {},
     val reading: BookReadingLinks = BookReadingLinks(),
     val journal: BookJournalPart = BookJournalPart(),
+    val watch: WatchBookPart = WatchBookPart(),
     val offers: SourceCapabilities = SourceCapabilities.Everything,
 )
 
@@ -159,11 +182,17 @@ fun BookScreen(
     sessions: BookSessionsViewModel = assistedMetroViewModel<BookSessionsViewModel, BookSessionsViewModel.Factory>(
         key = "book-sessions-$bookId",
     ) { create(bookId.value) },
+    watch: WatchBookViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val download by downloads.state.collectAsStateWithLifecycle()
     val journalState by journal.state.collectAsStateWithLifecycle()
     val sessionsState by sessions.state.collectAsStateWithLifecycle()
+    val watchConnection by watch.connectionState.collectAsStateWithLifecycle()
+    val watchBooks by watch.booksOnWatch.collectAsStateWithLifecycle()
+    val watchTransfers by watch.activeTransfers.collectAsStateWithLifecycle()
+    val watchSending by watch.sendingBooks.collectAsStateWithLifecycle()
+    val watchErrors by watch.sendErrors.collectAsStateWithLifecycle()
     OnShown(
         {
             viewModel.onShown()
@@ -209,6 +238,13 @@ fun BookScreen(
             onOpen = viewModel::openRating,
             onClose = viewModel::closeRating,
             onRate = viewModel::setRating,
+            onOpenCawpile = viewModel::openCawpile,
+            onCloseCawpile = viewModel::closeCawpile,
+            onSaveCawpile = viewModel::saveCawpile,
+            onRemoveCawpile = viewModel::removeCawpile,
+            onMatchCawpile = viewModel::matchCawpile,
+            onUndoRemoveCawpile = viewModel::undoRemoveCawpile,
+            onRemovedCawpileUndoShown = viewModel::onRemovedCawpileUndoShown,
         ),
         journal = BookJournalPart(
             state = journalState,
@@ -249,6 +285,16 @@ fun BookScreen(
             onSelectMedia = sessions::selectMediaFilter,
             onSelectScope = sessions::selectReadScope,
         ),
+        watch = WatchBookPart(
+            connection = watchConnection,
+            onWatch = watchBooks.any { it.bookId == bookId.value },
+            transfer = watchTransfers[bookId],
+            sending = bookId in watchSending,
+            sendError = watchErrors[bookId],
+            onSend = watch::send,
+            onCancel = watch::cancel,
+            onRemove = watch::remove,
+        ),
         capabilities = viewModel.capabilities,
     )
 }
@@ -287,6 +333,7 @@ fun BookContent(
     ratingActions: BookRatingActions = BookRatingActions(),
     journal: BookJournalPart = BookJournalPart(),
     sessions: BookSessionsPart = BookSessionsPart(),
+    watch: WatchBookPart = WatchBookPart(),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
     var storyGuideOpen by rememberSaveable { mutableStateOf(false) }
@@ -302,18 +349,36 @@ fun BookContent(
         onOpenSeries = onOpenSeries,
         reading = BookReadingLinks(
             onOpenRating = ratingActions.onOpen,
+            onOpenCawpile = ratingActions.onOpenCawpile,
             onOpenSessions = sessions.onOpen,
             onOpenStoryGuide = { storyGuideOpen = true },
         ),
         journal = journal,
+        watch = watch,
         offers = capabilities,
     )
     val snackbars = remember { SnackbarHostState() }
     val inUse = stringResource(Res.string.download_in_use)
+    val cawpileRemovedText = stringResource(UiRes.string.cawpile_removed_snackbar)
+    val cawpileUndoText = stringResource(UiRes.string.cawpile_undo)
     LaunchedEffect(download.inUse) {
         if (download.inUse) {
             snackbars.showSnackbar(inUse)
             downloadActions.onInUseShown()
+        }
+    }
+    LaunchedEffect(state.removedCawpileForUndo) {
+        if (state.removedCawpileForUndo != null) {
+            val result = snackbars.showSnackbar(
+                message = cawpileRemovedText,
+                actionLabel = cawpileUndoText,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                ratingActions.onUndoRemoveCawpile()
+            } else {
+                ratingActions.onRemovedCawpileUndoShown()
+            }
         }
     }
     // No title in the bar: it is in the page itself, where it can wrap.
@@ -368,6 +433,20 @@ private fun BookModals(
             error = state.ratingError,
             onRate = ratingActions.onRate,
             onDismiss = ratingActions.onClose,
+        )
+    }
+    if (state.cawpileSheetOpen) {
+        CawpileModal(
+            bookTitle = book.title,
+            saved = book.cawpile,
+            currentStars = book.rating,
+            halfStars = book.cawpileHalfStars,
+            saving = state.cawpileSaving,
+            error = state.cawpileError,
+            onSave = ratingActions.onSaveCawpile,
+            onRemove = ratingActions.onRemoveCawpile,
+            onMatch = ratingActions.onMatchCawpile,
+            onDismiss = ratingActions.onCloseCawpile,
         )
     }
     if (journal.state.sheetOpen) {
@@ -470,11 +549,15 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
             sideCoverWidth = if (isCompact) CompactCoverWidth else MediumCoverWidth,
         )
         ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
+        WatchBookAction(book = book, watch = links.watch)
         FactsBlock(
             book = book,
             ratings = links.offers.ratings,
             onEditRating = links.reading.onOpenRating
                 .takeIf { !state.offline && book.canRate && links.offers.ratings },
+            showCawpile = !state.offline && book.cawpileEnabled && links.offers.ratings,
+            onEditCawpile = links.reading.onOpenCawpile
+                .takeIf { !state.offline && book.cawpileEnabled && book.canRate && links.offers.ratings },
         )
         // What only the server knows is not on a page built without it.
         if (!state.offline) EditionsBlock(book, links.onOpenBook)
@@ -501,11 +584,15 @@ private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
             if (state.offline) OfflineChip(state.noNetwork, state.serverFailed)
             HeaderBlock(book, links.onOpenAuthor)
             ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
+        WatchBookAction(book = book, watch = links.watch)
             FactsBlock(
                 book = book,
                 ratings = links.offers.ratings,
                 onEditRating = links.reading.onOpenRating
                     .takeIf { !state.offline && book.canRate && links.offers.ratings },
+                showCawpile = !state.offline && book.cawpileEnabled && links.offers.ratings,
+                onEditCawpile = links.reading.onOpenCawpile
+                    .takeIf { !state.offline && book.cawpileEnabled && book.canRate && links.offers.ratings },
             )
         }
         Column(

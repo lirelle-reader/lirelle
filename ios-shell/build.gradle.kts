@@ -33,6 +33,8 @@ kotlin {
             implementation(project(":core:history"))
             implementation(project(":core:ui"))
 
+            implementation(project(":core:watch"))
+
             implementation(project(":source:bookorbit"))
             implementation(project(":source:komga"))
             implementation(project(":source:kavita"))

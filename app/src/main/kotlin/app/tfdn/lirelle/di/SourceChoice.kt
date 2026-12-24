@@ -39,6 +39,8 @@ import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
+import app.tfdn.lirelle.core.watch.UnsupportedWatchDownloadSource
+import app.tfdn.lirelle.core.watch.WatchDownloadSource
 import app.tfdn.lirelle.signin.AuthByKind
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -298,6 +300,16 @@ object ChosenConnectionModule {
         @SourceOf(ServerKind.Kavita) kavita: Provider<DownloadRefusals>,
         @SourceOf(ServerKind.Audiobookshelf) audiobookshelf: Provider<DownloadRefusals>,
     ): DownloadRefusals = session.chosen(bookOrbit, komga, kavita, audiobookshelf)
+
+    @Provides
+    fun watchDownloadSource(
+        session: ProfileSession,
+        @SourceOf(ServerKind.BookOrbit) bookOrbit: Provider<WatchDownloadSource>,
+    ): WatchDownloadSource = if (session.kind == ServerKind.BookOrbit) {
+        bookOrbit()
+    } else {
+        UnsupportedWatchDownloadSource
+    }
 
     @Provides
     fun account(

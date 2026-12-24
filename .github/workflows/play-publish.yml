@@ -19,6 +19,10 @@ on:
           - beta
           - alpha
           - internal
+          - wear:production
+          - wear:beta
+          - wear:alpha
+          - wear:internal
       release_status:
         description: Google Play release status (ignored when metadata_only is true)
         required: true
@@ -82,11 +86,16 @@ jobs:
           LIRELLE_KEYSTORE_PASSWORD: ${{ secrets.LIRELLE_UPLOAD_KEYSTORE_PASSWORD }}
           LIRELLE_KEY_ALIAS: ${{ secrets.LIRELLE_UPLOAD_KEY_ALIAS }}
           LIRELLE_KEY_PASSWORD: ${{ secrets.LIRELLE_UPLOAD_KEY_PASSWORD }}
+          TRACK: ${{ inputs.track }}
         run: |
           echo "$LIRELLE_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           export LIRELLE_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
           # Never from the build cache: a cached output of a library once gave a release an older module.
-          ./gradlew :app:bundleRelease --no-build-cache
+          if [[ "$TRACK" == wear:* ]]; then
+            ./gradlew :wear:bundleRelease --no-build-cache
+          else
+            ./gradlew :app:bundleRelease --no-build-cache
+          fi
       - name: To Google Play
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -106,6 +115,20 @@ jobs:
               --json_key "$RUNNER_TEMP/play.json" --track "$TRACK" \
               --skip_upload_aab true --skip_upload_apk true --skip_upload_changelogs true \
               --metadata_path fastlane/metadata/android --sync_image_upload true
+          elif [[ "$TRACK" == wear:* ]]; then
+            written_code=$(sed -n 's/^lirelle\.versionCode=//p' gradle.properties)
+            wear_code=$((10000000 + written_code))
+            for locale in en-US fr-FR; do
+              src="fastlane/metadata/android/$locale/changelogs/$written_code.txt"
+              if [ -f "$src" ]; then
+                cp "$src" "fastlane/metadata/android/$locale/changelogs/$wear_code.txt"
+              fi
+            done
+            "$fastlane" supply --package_name app.tfdn.lirelle \
+              --json_key "$RUNNER_TEMP/play.json" --track "$TRACK" --release_status "$RELEASE_STATUS" \
+              --aab wear/build/outputs/bundle/release/wear-release.aab --skip_upload_apk true \
+              --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
+              --metadata_path fastlane/metadata/android
           else
             "$fastlane" supply --package_name app.tfdn.lirelle \
               --json_key "$RUNNER_TEMP/play.json" --track "$TRACK" --release_status "$RELEASE_STATUS" \

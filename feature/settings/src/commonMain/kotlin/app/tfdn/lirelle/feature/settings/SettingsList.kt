@@ -23,6 +23,7 @@ import app.tfdn.lirelle.feature.settings.resources.settings_downloads_about
 import app.tfdn.lirelle.feature.settings.resources.settings_player_about
 import app.tfdn.lirelle.feature.settings.resources.settings_readers_note
 import app.tfdn.lirelle.feature.settings.resources.settings_reading_about
+import app.tfdn.lirelle.feature.settings.resources.settings_watch_about
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,13 +39,14 @@ internal fun settingsRowTag(page: SettingsPage): String = "settings-row-${page.n
  */
 @Composable
 internal fun SettingsList(
+    pages: List<SettingsPage>,
     selected: SettingsPage?,
     appTheme: AppTheme?,
     onChoose: (SettingsPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val inPane = selected != null
-    val nameWidth = widestPageName()
+    val nameWidth = widestPageName(pages)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // The icons go where a name would otherwise be cut in the middle of a word: a narrow window, large text.
         val look = SettingsRowLook(
@@ -52,7 +54,7 @@ internal fun SettingsList(
             decorated = decoratedRowWidth(nameWidth, inPane) <= maxWidth,
         )
         Column {
-            SettingsPage.entries.forEach { page ->
+            pages.forEach { page ->
                 SettingsRow(
                     page = page,
                     about = page.about(appTheme)?.let { stringResource(it) },
@@ -84,8 +86,8 @@ private fun ReadersNote(boxed: Boolean) {
 
 /** The room the longest name of a page takes on one line, at the current text size. */
 @Composable
-private fun widestPageName(): Dp {
-    val names = SettingsPage.entries.map { stringResource(it.title) }
+private fun widestPageName(pages: List<SettingsPage>): Dp {
+    val names = pages.map { stringResource(it.title) }
     val style = MaterialTheme.typography.bodyLarge
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -108,4 +110,5 @@ private fun SettingsPage.about(appTheme: AppTheme?): StringResource? = when (thi
     SettingsPage.Comics -> Res.string.settings_comics_about
     SettingsPage.Player -> Res.string.settings_player_about
     SettingsPage.Downloads -> Res.string.settings_downloads_about
+    SettingsPage.Watch -> Res.string.settings_watch_about
 }

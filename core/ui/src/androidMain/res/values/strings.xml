@@ -94,4 +94,13 @@
     <string name="next_in_series_volume">Next volume</string>
     <string name="next_in_series_chapter">Next chapter</string>
     <string name="next_in_series_issue">Next issue</string>
+    <!-- CAWPILE optional ratings (BookOrbit 3.13+). -->
+    <string name="cawpile_title">Rate with CAWPILE</string>
+    <string name="cawpile_chip_short">CAWPILE</string>
+    <string name="cawpile_chip_scored">CAWPILE %1$s</string>
+    <string name="cawpile_chip_rate">Rate with CAWPILE</string>
+    <string name="cawpile_save">Save</string>
+    <string name="cawpile_cancel">Cancel</string>
+    <string name="cawpile_remove">Remove</string>
+    <string name="cawpile_match">Match CAWPILE</string>
 </resources>

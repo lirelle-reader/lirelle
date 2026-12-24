@@ -41,6 +41,8 @@ import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.downloads.model.DeviceCopy
 import app.tfdn.lirelle.core.library.model.NextVolume
+import app.tfdn.lirelle.core.ui.CawpileChip
+import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.StarRatingInput
 import app.tfdn.lirelle.core.ui.nextInSeriesHeadingStringRes
 import app.tfdn.lirelle.core.ui.nextInSeriesSubtitle
@@ -98,10 +100,25 @@ internal fun AudioEndPanel(
             title = title,
             listenedSeconds = listenedSeconds,
             onRate = actions::setRating.takeIf { ratings },
+            onOpenCawpile = actions::openCawpile.takeIf { ratings && finished.cawpileEnabled },
             onNext = { ask(actions::listenToNext) },
             onClose = { ask(actions::closeEndPanel) },
             onRetry = { lastAsked() },
             device = actions,
+        )
+    }
+    if (ratings && finished.cawpileSheetOpen) {
+        CawpileModal(
+            bookTitle = title,
+            saved = finished.cawpile,
+            currentStars = finished.rating,
+            halfStars = finished.cawpileHalfStars,
+            saving = finished.cawpileSaving,
+            error = finished.cawpileError,
+            onSave = actions::saveCawpile,
+            onRemove = actions::removeCawpile,
+            onMatch = actions::matchCawpile,
+            onDismiss = actions::closeCawpile,
         )
     }
 }
@@ -113,6 +130,7 @@ private fun EndPanelContent(
     title: String,
     listenedSeconds: Long?,
     onRate: ((Float?) -> Unit)?,
+    onOpenCawpile: (() -> Unit)?,
     onNext: () -> Unit,
     onClose: () -> Unit,
     onRetry: () -> Unit,
@@ -148,6 +166,16 @@ private fun EndPanelContent(
                 onRate = onRate,
                 starSize = StarSize,
             )
+            if (onOpenCawpile != null) {
+                CawpileChip(
+                    cawpile = finished.cawpile,
+                    currentStars = finished.rating,
+                    halfStars = finished.cawpileHalfStars,
+                    onClick = onOpenCawpile,
+                    compactEmptyLabel = false,
+                    enabled = enabled && !finished.cawpileSaving,
+                )
+            }
         }
         if (finished.failed) RatingFailed(enabled, onRetry)
         finished.nextVolume?.let { NextVolumeCard(it, enabled, onNext) }

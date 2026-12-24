@@ -71,6 +71,7 @@ object BookOrbitLibraryModule {
             features = features,
             serverUrl = { session.session.value.serverUrl },
             audio = audio,
+            cawpileRatingsEnabled = { session.session.value.user.cawpileRatings },
         )
 
     @Provides
@@ -87,6 +88,7 @@ object BookOrbitLibraryModule {
         errors = ErrorMapper(json),
         features = features,
         serverUrl = { session.session.value.serverUrl },
+        cawpileRatingsEnabled = { session.session.value.user.cawpileRatings },
     )
 
     @Provides

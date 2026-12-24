@@ -43,6 +43,11 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **Audiobooks**, with read-along for the books that carry it, audio bookmarks, playback speed and a sleep timer.
 - **Chromecast (Android)**: cast audiobooks (online and downloaded offline) to Chromecast, Google TV and Google Home / Nest
   speakers over an open-source CastV2 client, with no Google Play Services required.
+- **Smartwatch companion app (Wear OS 5+, Android)**: send audiobooks and read-along narrations to a paired Wear OS
+  watch for standalone offline Bluetooth listening (chapters, playback speed, sleep timer) with progress and listening
+  sessions synced back to your server — using BookOrbit `watch-downloads` tickets over Wi-Fi when available or an
+  automatic 100 % open-source phone-to-watch local relay (no Google Play Services required). Watch UI stays hidden on
+  iOS and on Android devices without a paired Wear OS watch.
 - **In the car, with Android Auto (Android)**: the audiobooks and read-along books of the open profile — the Home rows, the
   audio library and its series, downloaded books, search, and switching profiles from **More → Profiles** when at
   least two qualifying profiles exist (BookOrbit or Audiobookshelf accounts, plus the active profile if it has no
@@ -50,8 +55,8 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   Android Auto's developer settings.
 - **Offline**: download books, comics and audiobooks to read and listen without a network; your progress is sent to
   the server when the network is back.
-- **Reading history**, per-book reading sessions, progress timeline and completion estimate (on BookOrbit), and the
-  progress made on your other devices.
+- **Reading history**, per-book reading sessions, progress timeline and completion estimate (on BookOrbit), optional
+  CAWPILE ratings when enabled in your BookOrbit 3.13+ account settings, and the progress made on your other devices.
 - **One library at a time**: when your server has several libraries, the Library's title lets you choose which one
   to browse; each profile remembers its choice.
 - **Editions**: the page of a book lists the other editions of its work (another language, the audiobook, another
@@ -104,7 +109,7 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 
 ## Requirements and install
 
-- **Android**: Android 14 or later. Books need Android System WebView 120 or later, which the Play Store keeps up to date.
+- **Android**: Android 14 or later (Wear OS 5 or later for the smartwatch companion app). Books need Android System WebView 120 or later, which the Play Store keeps up to date.
 - **iOS and iPadOS**: iOS 18 or iPadOS 18 or later.
 - A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), an Audiobookshelf server, 2.26 or later
   (tested with Audiobookshelf 2.26.3 and 2.38.0), or a Kavita server, 0.8.9 or later (tested with Kavita 0.9.1.4). The
@@ -119,7 +124,8 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 ### Stable releases (recommended)
 
 - **Android**: install from [Google Play](https://play.google.com/store/apps/details?id=app.tfdn.lirelle), or download
-  the signed APK from the [latest release](https://github.com/lirelle-reader/lirelle/releases/latest) on GitHub. To get
+  the signed APK (`lirelle-<version>.apk`, plus `lirelle-wear-<version>.apk` for Wear OS watches) from the
+  [latest release](https://github.com/lirelle-reader/lirelle/releases/latest) on GitHub. To get
   new releases automatically outside Google Play, add the repository to
   [Obtainium](https://github.com/ImranR98/Obtainium). Google Play and all GitHub APKs use the same signing key, so you
   can switch between them without reinstalling.

@@ -106,6 +106,15 @@ data class BookDetail(
      * Whether the server accepts half-star increments (`0.5..5`) for ratings; false on older servers and offline.
      */
     val halfStarRatings: Boolean = false,
+    /** The caller's optional CAWPILE rating for this book; null when none or unsupported. */
+    val cawpile: CawpileRating? = null,
+    /**
+     * Whether CAWPILE UI should be offered for this book: true only when connected to a BookOrbit server
+     * advertising `cawpile-ratings` and the user's `settings.cawpileRatings` is enabled. Never persisted offline.
+     */
+    val cawpileEnabled: Boolean = false,
+    /** Whether the server converts CAWPILE scores to half-stars (`cawpile-half-stars`). */
+    val cawpileHalfStars: Boolean = false,
 ) {
     /**
      * Whether the book has an audio file to play: an audiobook file of its own, not only the narration

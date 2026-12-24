@@ -12,6 +12,7 @@ import app.tfdn.lirelle.feature.settings.resources.settings_comics
 import app.tfdn.lirelle.feature.settings.resources.settings_downloads
 import app.tfdn.lirelle.feature.settings.resources.settings_player
 import app.tfdn.lirelle.feature.settings.resources.settings_reading
+import app.tfdn.lirelle.feature.settings.resources.settings_watch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -25,6 +26,7 @@ class FeatureSettingsKmpTest {
         assertEquals(Res.string.settings_comics, SettingsPage.Comics.title)
         assertEquals(Res.string.settings_player, SettingsPage.Player.title)
         assertEquals(Res.string.settings_downloads, SettingsPage.Downloads.title)
+        assertEquals(Res.string.settings_watch, SettingsPage.Watch.title)
     }
 
     @Test

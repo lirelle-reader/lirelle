@@ -117,11 +117,12 @@ internal data class StoredUser(
     val email: String? = null,
     val canDownload: Boolean = true,
     val avatarUrl: String? = null,
+    val cawpileRatings: Boolean = false,
 )
 
-internal fun UserProfile.toStored() = StoredUser(id, username, name, email, canDownload, avatarUrl)
+internal fun UserProfile.toStored() = StoredUser(id, username, name, email, canDownload, avatarUrl, cawpileRatings)
 
-internal fun StoredUser.toProfile() = UserProfile(id, username, name, email, canDownload, avatarUrl)
+internal fun StoredUser.toProfile() = UserProfile(id, username, name, email, canDownload, avatarUrl, cawpileRatings)
 
 /** Only ever written encrypted: as it is, it holds the tokens in clear. */
 @Serializable

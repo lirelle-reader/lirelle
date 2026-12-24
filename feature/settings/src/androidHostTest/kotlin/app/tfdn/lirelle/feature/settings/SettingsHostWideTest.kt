@@ -62,11 +62,14 @@ class SettingsHostWideTest {
 
     private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
+    private val defaultPages = SettingsPage.entries.filterNot { it == SettingsPage.Watch }
+
     private fun assertSideBySide(page: SettingsPage) {
-        SettingsPage.entries.forEach { row ->
+        defaultPages.forEach { row ->
             val node = compose.onNodeWithTag(settingsRowTag(row)).assertIsDisplayed()
             if (row == page) node.assertIsSelected() else node.assertIsNotSelected()
         }
+        compose.onNodeWithTag(settingsRowTag(SettingsPage.Watch)).assertDoesNotExist()
         compose.onNodeWithTag(pageTag(page)).assertIsDisplayed()
         SettingsPage.entries.filter { it != page }.forEach { compose.onNodeWithTag(pageTag(it)).assertDoesNotExist() }
         // In a pane a page has no way back: the list is beside it.
@@ -109,7 +112,7 @@ class SettingsHostWideTest {
         show()
 
         val paneEnd = with(compose.density) { 340.dp.toPx() }
-        SettingsPage.entries.forEach { assertThat(bounds(settingsRowTag(it)).right).isAtMost(paneEnd) }
+        defaultPages.forEach { assertThat(bounds(settingsRowTag(it)).right).isAtMost(paneEnd) }
         assertThat(bounds(pageTag(SettingsPage.Appearance)).left).isAtLeast(paneEnd)
     }
 
@@ -150,7 +153,7 @@ class SettingsHostWideTest {
 
         assertAlone(SettingsPage.Comics)
         compose.onNodeWithTag(PageBackTag).performClick()
-        SettingsPage.entries.forEach { compose.onNodeWithTag(settingsRowTag(it)).assertIsDisplayed() }
+        defaultPages.forEach { compose.onNodeWithTag(settingsRowTag(it)).assertIsDisplayed() }
         assertThat(left).isEqualTo(0)
     }
 
@@ -160,7 +163,7 @@ class SettingsHostWideTest {
 
         widthClass = WindowWidthClass.Compact
 
-        SettingsPage.entries.forEach { compose.onNodeWithTag(settingsRowTag(it)).assertIsDisplayed() }
+        defaultPages.forEach { compose.onNodeWithTag(settingsRowTag(it)).assertIsDisplayed() }
         SettingsPage.entries.forEach { compose.onNodeWithTag(pageTag(it)).assertDoesNotExist() }
     }
 

@@ -81,6 +81,9 @@ private val Allowed: Map<String, String> = mapOf(
         "maps BookOrbit's notebook book ids, numbered, to and from opaque BookId",
     "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/comics/BookOrbitPageSource.kt" to
         "asks BookOrbit for an album's pages, and writes their addresses, by its file's number",
+    "source/bookorbit/src/commonMain/kotlin/app/tfdn/lirelle/source/bookorbit/downloads/" +
+        "BookOrbitWatchDownloadSource.kt" to
+        "asks BookOrbit for smartwatch download tickets by book and file numbers",
     "source/kavita/src/commonMain/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaIds.kt" to
         "makes the ids of series, libraries and shelves from Kavita's numbers, and turns them back",
     "source/kavita/src/commonMain/kotlin/app/tfdn/lirelle/source/kavita/library/KavitaBooks.kt" to

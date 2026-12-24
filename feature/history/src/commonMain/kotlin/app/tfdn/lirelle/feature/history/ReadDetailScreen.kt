@@ -23,6 +23,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -45,9 +49,16 @@ import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.history.model.ReadRecord
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
+import app.tfdn.lirelle.core.ui.CawpileChip
+import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.StarRatingInput
+import app.tfdn.lirelle.core.ui.resources.Res as UiRes
+import app.tfdn.lirelle.core.ui.resources.cawpile_removed_snackbar
+import app.tfdn.lirelle.core.ui.resources.cawpile_undo
 import app.tfdn.lirelle.feature.history.resources.Res
 import app.tfdn.lirelle.feature.history.resources.history_back
 import app.tfdn.lirelle.feature.history.resources.read_detail_open_book
@@ -77,6 +88,17 @@ data class ReadDetailRemovalActions(
     val onRequest: () -> Unit = {},
     val onConfirm: () -> Unit = {},
     val onDismiss: () -> Unit = {},
+)
+
+/** Callbacks for viewing, editing, matching, or removing a read's optional CAWPILE rating. */
+data class ReadDetailCawpileActions(
+    val onOpen: () -> Unit = {},
+    val onClose: () -> Unit = {},
+    val onSave: (CawpileVariant, CawpileScores) -> Unit = { _, _ -> },
+    val onRemove: () -> Unit = {},
+    val onMatch: () -> Unit = {},
+    val onUndoRemove: () -> Unit = {},
+    val onUndoShown: () -> Unit = {},
 )
 
 @Composable
@@ -133,6 +155,15 @@ fun ReadDetailRoute(
             onConfirm = viewModel::confirmRemove,
             onDismiss = viewModel::dismissRemove,
         ),
+        cawpile = ReadDetailCawpileActions(
+            onOpen = viewModel::openCawpile,
+            onClose = viewModel::closeCawpile,
+            onSave = viewModel::saveCawpile,
+            onRemove = viewModel::removeCawpile,
+            onMatch = viewModel::matchCawpile,
+            onUndoRemove = viewModel::undoRemoveCawpile,
+            onUndoShown = viewModel::onRemovedCawpileUndoShown,
+        ),
     )
 }
 
@@ -146,9 +177,29 @@ fun ReadDetailScreen(
     onRetryMarks: () -> Unit,
     modifier: Modifier = Modifier,
     removal: ReadDetailRemovalActions = ReadDetailRemovalActions(),
+    cawpile: ReadDetailCawpileActions = ReadDetailCawpileActions(),
 ) {
+    val snackbars = remember { SnackbarHostState() }
+    val cawpileRemovedText = stringResource(UiRes.string.cawpile_removed_snackbar)
+    val cawpileUndoText = stringResource(UiRes.string.cawpile_undo)
+    val removedForUndo = (state.cawpile as? CawpileUi.Available)?.removedForUndo
+    LaunchedEffect(removedForUndo) {
+        if (removedForUndo != null) {
+            val result = snackbars.showSnackbar(
+                message = cawpileRemovedText,
+                actionLabel = cawpileUndoText,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                cawpile.onUndoRemove()
+            } else {
+                cawpile.onUndoShown()
+            }
+        }
+    }
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbars) },
         topBar = {
             TopAppBar(
                 title = {
@@ -177,7 +228,14 @@ fun ReadDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 BookHeader(state.record)
-                (state.rating as? RatingUi.Editable)?.let { RatingRow(it, onSetRating) }
+                (state.rating as? RatingUi.Editable)?.let {
+                    RatingRow(
+                        rating = it,
+                        cawpile = state.cawpile as? CawpileUi.Available,
+                        onSetRating = onSetRating,
+                        onOpenCawpile = cawpile.onOpen,
+                    )
+                }
                 state.record?.let { MetadataGrid(it, state.capabilities) }
                 MarksSections(state.marks, onRetryMarks)
                 state.openBookId?.let { bookId ->
@@ -193,6 +251,21 @@ fun ReadDetailScreen(
     }
     if ((state.removal as? RemovalUi.Available)?.confirming == true) {
         RemoveFromHistoryDialog(onConfirm = removal.onConfirm, onDismiss = removal.onDismiss)
+    }
+    val cawpileUi = state.cawpile as? CawpileUi.Available
+    if (cawpileUi?.sheetOpen == true) {
+        CawpileModal(
+            bookTitle = state.record?.title.orEmpty(),
+            saved = cawpileUi.rating,
+            currentStars = (state.rating as? RatingUi.Editable)?.stars,
+            halfStars = cawpileUi.halfStars,
+            saving = cawpileUi.saving,
+            error = cawpileUi.error,
+            onSave = cawpile.onSave,
+            onRemove = cawpile.onRemove,
+            onMatch = cawpile.onMatch,
+            onDismiss = cawpile.onClose,
+        )
     }
 }
 
@@ -300,14 +373,29 @@ private fun BookDetails(record: ReadRecord?, modifier: Modifier) {
 }
 
 @Composable
-private fun RatingRow(rating: RatingUi.Editable, onSetRating: (Float?) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun RatingRow(
+    rating: RatingUi.Editable,
+    cawpile: CawpileUi.Available?,
+    onSetRating: (Float?) -> Unit,
+    onOpenCawpile: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StarRatingInput(
             rating = rating.stars,
             halfStars = rating.halfStars,
             enabled = !rating.saving,
             onRate = onSetRating,
         )
+        if (cawpile != null) {
+            CawpileChip(
+                cawpile = cawpile.rating,
+                currentStars = rating.stars,
+                halfStars = cawpile.halfStars,
+                onClick = onOpenCawpile,
+                compactEmptyLabel = false,
+                enabled = !rating.saving && !cawpile.saving,
+            )
+        }
         if (rating.error) {
             Text(
                 text = stringResource(Res.string.read_detail_rate_error),

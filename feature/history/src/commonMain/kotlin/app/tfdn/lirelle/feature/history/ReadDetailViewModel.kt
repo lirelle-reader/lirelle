@@ -9,6 +9,9 @@ import app.tfdn.lirelle.core.history.HistoryRepository
 import app.tfdn.lirelle.core.history.ReadRecordCache
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.ReadId
+import app.tfdn.lirelle.core.library.model.CawpileRating
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.session.profile.AppScope
@@ -36,6 +39,7 @@ internal val ReadDetailSavedStateKey: CreationExtras.Key<SavedStateHandle> =
  * One read: its record (from the cache, null on a miss), its rating, editable, and its highlights and journal.
  * The read id comes from the navigation argument `readId`.
  */
+@Suppress("TooManyFunctions")
 @AssistedInject
 class ReadDetailViewModel(
     private val repo: HistoryRepository,
@@ -78,9 +82,18 @@ class ReadDetailViewModel(
         if (capabilities.rating) {
             viewModelScope.launch {
                 val halfStars = repo.supportsHalfStarRatings()
+                val cawpileEnabled = repo.supportsCawpileRatings()
+                val cawpileHalfStars = if (cawpileEnabled) repo.supportsCawpileHalfStars() else false
                 mutableState.update { state ->
                     val current = state.rating as? RatingUi.Editable ?: return@update state
-                    state.copy(rating = current.copy(halfStars = halfStars))
+                    state.copy(
+                        rating = current.copy(halfStars = halfStars),
+                        cawpile = if (cawpileEnabled) {
+                            CawpileUi.Available(record?.cawpile, halfStars = cawpileHalfStars)
+                        } else {
+                            CawpileUi.Hidden
+                        },
+                    )
                 }
             }
         }
@@ -96,7 +109,8 @@ class ReadDetailViewModel(
     /** Sets the rating to [target] stars (`0.5..5`, or `1..5` without half-stars), or null to clear it. */
     fun setRating(target: Float?) {
         val current = state.value.rating as? RatingUi.Editable ?: return
-        if (current.saving) return
+        val cawpileSaving = (state.value.cawpile as? CawpileUi.Available)?.saving == true
+        if (current.saving || cawpileSaving) return
         mutableState.update { it.copy(rating = current.copy(stars = target, saving = true, error = false)) }
         viewModelScope.launch {
             val next = when (val result = repo.setRating(readId, target)) {
@@ -114,6 +128,98 @@ class ReadDetailViewModel(
     }
 
     fun retryMarks() = loadMarks()
+
+    fun openCawpile() {
+        mutableState.update { state ->
+            val current = state.cawpile as? CawpileUi.Available ?: return@update state
+            if ((state.rating as? RatingUi.Editable)?.saving == true) return@update state
+            state.copy(cawpile = current.copy(sheetOpen = true, error = false))
+        }
+    }
+
+    fun closeCawpile() {
+        mutableState.update { state ->
+            val current = state.cawpile as? CawpileUi.Available ?: return@update state
+            if (current.saving) return@update state
+            state.copy(cawpile = current.copy(sheetOpen = false, error = false))
+        }
+    }
+
+    fun saveCawpile(variant: CawpileVariant, scores: CawpileScores) =
+        persistCawpile(closeOnSuccess = true, updateStars = true, undoSnapshot = null) {
+            repo.saveCawpile(readId, variant, scores)
+        }
+
+    fun matchCawpile() {
+        val saved = (state.value.cawpile as? CawpileUi.Available)?.rating ?: return
+        persistCawpile(closeOnSuccess = false, updateStars = true, undoSnapshot = null) {
+            repo.saveCawpile(readId, saved.variant, saved.scores)
+        }
+    }
+
+    fun removeCawpile() {
+        val snapshot = (state.value.cawpile as? CawpileUi.Available)?.rating
+        persistCawpile(closeOnSuccess = true, updateStars = false, undoSnapshot = snapshot) {
+            repo.deleteCawpile(readId)
+        }
+    }
+
+    fun undoRemoveCawpile() {
+        val snapshot = (state.value.cawpile as? CawpileUi.Available)?.removedForUndo ?: return
+        mutableState.update { state ->
+            val current = state.cawpile as? CawpileUi.Available ?: return@update state
+            state.copy(cawpile = current.copy(removedForUndo = null))
+        }
+        saveCawpile(snapshot.variant, snapshot.scores)
+    }
+
+    fun onRemovedCawpileUndoShown() {
+        mutableState.update { state ->
+            val current = state.cawpile as? CawpileUi.Available ?: return@update state
+            state.copy(cawpile = current.copy(removedForUndo = null))
+        }
+    }
+
+    private fun persistCawpile(
+        closeOnSuccess: Boolean,
+        updateStars: Boolean,
+        undoSnapshot: CawpileRating?,
+        call: suspend () -> ApiResult<app.tfdn.lirelle.core.history.model.CawpileReadResult>,
+    ) {
+        val current = state.value.cawpile as? CawpileUi.Available ?: return
+        val ratingSaving = (state.value.rating as? RatingUi.Editable)?.saving == true
+        if (current.saving || ratingSaving) return
+        mutableState.update { it.copy(cawpile = current.copy(saving = true, error = false)) }
+        viewModelScope.launch {
+            when (val result = call()) {
+                is ApiResult.Success -> {
+                    cache.updateCawpile(readId, result.value.cawpile, result.value.rating, updateStars)
+                    mutableState.update { state ->
+                        val latestCawpile = (state.cawpile as? CawpileUi.Available) ?: current
+                        val latestRating = state.rating as? RatingUi.Editable
+                        state.copy(
+                            rating = if (updateStars && latestRating != null) {
+                                latestRating.copy(stars = result.value.rating, error = false)
+                            } else {
+                                state.rating
+                            },
+                            cawpile = latestCawpile.copy(
+                                rating = result.value.cawpile,
+                                sheetOpen = if (closeOnSuccess) false else latestCawpile.sheetOpen,
+                                saving = false,
+                                error = false,
+                                removedForUndo = undoSnapshot,
+                            ),
+                        )
+                    }
+                }
+                is ApiResult.Failure -> mutableState.update { state ->
+                    val latestCawpile = (state.cawpile as? CawpileUi.Available) ?: current
+                    state.copy(cawpile = latestCawpile.copy(saving = false, error = true))
+                }
+            }
+        }
+    }
 
     fun requestRemove() {
         mutableState.update { state ->

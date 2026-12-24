@@ -5,6 +5,8 @@ import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.Fit
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
+import app.tfdn.lirelle.core.library.model.CawpileScores
+import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.reader.marks.MarkId
 
 /** Moving in the album. Pages are indexes from 0. */
@@ -130,6 +132,16 @@ interface ComicEndActions : DeviceCopyActions {
      * page, and nothing is sent. The panel comes back with its stars at the next turn past the last page.
      */
     fun dismissEndPanel()
+
+    fun openCawpile() {}
+
+    fun closeCawpile() {}
+
+    fun saveCawpile(variant: CawpileVariant, scores: CawpileScores) {}
+
+    fun removeCawpile() {}
+
+    fun matchCawpile() {}
 }
 
 /** Notes list sheet actions for comic and DjVu albums (BookOrbit 3.11.0+). */

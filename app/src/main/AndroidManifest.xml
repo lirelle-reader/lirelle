@@ -6,6 +6,15 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- To discover and cast to Chromecast receivers over the local Wi-Fi network on Android 17+. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- To pair and sync audiobooks with a Wear OS smartwatch over Bluetooth Classic RFCOMM. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Detect installed Wear OS companion apps so smartwatch settings stay hidden on devices without a watch. -->
+    <queries>
+        <package android:name="com.google.android.wearable.app" />
+        <package android:name="com.google.android.apps.wear.companion" />
+        <package android:name="com.samsung.android.app.watchmanager" />
+    </queries>
 
     <application
         android:name=".LirelleApplication"

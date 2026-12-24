@@ -25,6 +25,7 @@ dependencyResolutionManagement {
 rootProject.name = "lirelle"
 
 include(":app")
+include(":wear")
 include(":ios-shell")
 include(":core:designsystem")
 include(":core:ids")
@@ -35,6 +36,7 @@ include(":core:library")
 include(":core:reader")
 include(":core:audio")
 include(":core:downloads")
+include(":core:watch")
 include(":core:comics")
 include(":core:history")
 include(":core:ui")
