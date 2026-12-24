@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_app_name">Lirelle</string>
-    <string name="wear_download_channel_name">Téléchargements montre</string>
-    <string name="wear_download_notification_title">Téléchargement du livre audio…</string>
     <string name="wear_library_title">Bibliothèque</string>
     <string name="wear_now_playing">En cours · %1$s</string>
     <string name="wear_library_empty">Ouvrez Lirelle sur votre téléphone et touchez « Envoyer sur la montre » sur un livre audio.</string>
