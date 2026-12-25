@@ -123,8 +123,8 @@ class SpreadTransitionTest {
     @Test
     fun `transition durations match each mode`() {
         assertThat(transitionMillis(1000f, 1000f, PageTransition.None)).isEqualTo(0)
-        assertThat(transitionMillis(1000f, 1000f, PageTransition.Fade)).isEqualTo(220)
-        assertThat(transitionMillis(100f, 1000f, PageTransition.Fade)).isEqualTo(100)
+        assertThat(transitionMillis(1000f, 1000f, PageTransition.Fade)).isEqualTo(300)
+        assertThat(transitionMillis(100f, 1000f, PageTransition.Fade)).isEqualTo(120)
         assertThat(transitionMillis(1000f, 1000f, PageTransition.Slide)).isEqualTo(280)
         assertThat(transitionMillis(1000f, 1000f, PageTransition.Cover)).isEqualTo(280)
     }

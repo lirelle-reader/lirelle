@@ -26,8 +26,8 @@ private const val SlideMillis = 280
 private const val ShortestSlideMillis = 120
 
 /** How long a fade transition lasts, in milliseconds, and the shortest a fade lasts. */
-private const val FadeMillis = 220
-private const val ShortestFadeMillis = 100
+private const val FadeMillis = 300
+private const val ShortestFadeMillis = 120
 
 /** Nearer than this to its edge, in pixels, a page is at its edge. */
 private const val AtEdge = 0.5f
