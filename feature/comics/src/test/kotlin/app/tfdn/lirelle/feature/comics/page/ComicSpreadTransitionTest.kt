@@ -7,13 +7,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import app.tfdn.lirelle.core.comics.PageState
 import app.tfdn.lirelle.core.comics.settings.ComicSettings
+import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
+import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.feature.comics.ComicNavigation
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.TestScope
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -139,5 +145,52 @@ class ComicSpreadTransitionTest {
         compose.waitForIdle()
         assertThat(state.spreadIndex).isEqualTo(5)
         assertThat(recording.calls).containsExactly("next", "previous").inOrder()
+    }
+
+    @Test
+    fun `hidden cover and fade neighbours do not intercept Retry button taps on the visible failed page`() {
+        val failed = PageState.Failed(ApiError.ServerFailed)
+        state = album(
+            spreadIndex = 5,
+            pages = mapOf(4 to failed, 5 to failed, 6 to failed),
+            settings = ComicSettings(pageTransition = PageTransition.Cover),
+        )
+        compose.setContent {
+            LirelleTheme { ComicSpreadView(state, navigation, onToggleBars = {}) }
+        }
+        listOf(PageTransition.Cover, PageTransition.Fade).forEach { mode ->
+            recording.calls.clear()
+            state = state.copy(settings = state.settings.copy(pageTransition = mode))
+            compose.waitForIdle()
+
+            compose.onNodeWithText("Try again").performClick()
+            compose.waitForIdle()
+
+            assertThat(recording.calls).containsExactly("retry 5")
+        }
+    }
+
+    @Test
+    fun `none backward turn keeps pending count so panel-by-panel records Arriving Last`() {
+        val slide = SpreadSlide(index = 5)
+        val lane = SlideLane(
+            width = 1000f,
+            gap = 0f,
+            direction = Direction.LeftToRight,
+            room = SlideRoom(back = true, forward = true),
+            flingVelocity = 400f,
+            transition = PageTransition.None,
+        )
+        val sliding = SpreadSliding(slide, index = 5, lane = lane, navigation = recording, scope = TestScope())
+
+        sliding.turn(Turn.Back)
+
+        assertThat(sliding.pending).isEqualTo(-1)
+        assertThat(recording.calls).containsExactly("previous")
+        // Once the reader follows to spread 4, the offset returns to 0 with no pending turns.
+        val after = SpreadSliding(slide, index = 4, lane = lane, navigation = recording, scope = TestScope())
+        after.follow()
+        assertThat(after.offset).isEqualTo(0f)
+        assertThat(after.pending).isEqualTo(0)
     }
 }

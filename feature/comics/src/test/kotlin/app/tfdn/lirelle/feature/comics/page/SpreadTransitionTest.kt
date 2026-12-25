@@ -115,9 +115,20 @@ class SpreadTransitionTest {
         assertThat(slotVisual(PageTransition.None, 0, -400f, step, both))
             .isEqualTo(SpreadSlotVisual(translationX = 0f, alpha = 1f))
         assertThat(slotVisual(PageTransition.None, 1, -400f, step, both))
-            .isEqualTo(SpreadSlotVisual(translationX = 0f, alpha = 0f))
+            .isEqualTo(SpreadSlotVisual(translationX = step, alpha = 0f))
         assertThat(slotVisual(PageTransition.None, -1, 400f, step, both))
-            .isEqualTo(SpreadSlotVisual(translationX = 0f, alpha = 0f))
+            .isEqualTo(SpreadSlotVisual(translationX = -step, alpha = 0f))
+    }
+
+    @Test
+    fun `hidden neighbours at rest stay off-viewport in cover and fade`() {
+        val step = 1000f
+        listOf(PageTransition.Cover, PageTransition.Fade).forEach { mode ->
+            assertThat(slotVisual(mode, -1, 0f, step, both))
+                .isEqualTo(SpreadSlotVisual(translationX = -step, alpha = 0f))
+            assertThat(slotVisual(mode, 1, 0f, step, both))
+                .isEqualTo(SpreadSlotVisual(translationX = step, alpha = 0f))
+        }
     }
 
     @Test

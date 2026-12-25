@@ -116,11 +116,12 @@ internal class SpreadSliding(
         if (lane.transition == PageTransition.None) {
             slide.gliding?.cancel()
             slide.landing = null
-            slide.position = SlidePosition(index)
             when {
-                turn != null && ways.of(turn, lane.direction) == Way.Open ->
-                    if (turn == Turn.Forward) navigation.next() else navigation.previous()
-                turn == Turn.Forward -> navigation.next()
+                turn != null && ways.of(turn, lane.direction) == Way.Open -> instantTurn(turn)
+                else -> {
+                    slide.position = SlidePosition(index)
+                    if (turn == Turn.Forward) navigation.next()
+                }
             }
             return
         }
@@ -141,7 +142,7 @@ internal class SpreadSliding(
         val room = if (turn == Turn.Forward) lane.room.forward else lane.room.back
         if (lane.transition == PageTransition.None) {
             when {
-                room -> if (turn == Turn.Forward) navigation.next() else navigation.previous()
+                room -> instantTurn(turn)
                 turn == Turn.Forward -> navigation.next()
             }
             return
@@ -185,6 +186,15 @@ internal class SpreadSliding(
 
     private fun moveBy(delta: Float) {
         slide.position = slide.position.let { it.copy(offset = it.offset + delta) }
+    }
+
+    /**
+     * Completes a [turn] immediately with no glide, while still recording the pending turn so callers such as
+     * [PanelSteps] can hand off arrival metadata (e.g. `Arriving.Last` on backward panel turns).
+     */
+    private fun instantTurn(turn: Turn) {
+        slide.position = SlidePosition(index, offset = slideTarget(turn, lane.step))
+        ask(turn)
     }
 
     /** Asks the reader for the [turn], and waits a few frames for it: a turn it did not take is forgotten. */

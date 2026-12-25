@@ -55,8 +55,11 @@ internal fun slotVisual(
     return when (transition) {
         PageTransition.Slide -> SpreadSlotVisual(translationX = rawOffset + place * step, alpha = 1f)
         PageTransition.Cover -> coverVisual(place, rawOffset, step, progress, room)
-        PageTransition.Fade -> fadeVisual(place, progress, room)
-        PageTransition.None -> SpreadSlotVisual(translationX = 0f, alpha = if (place == 0) 1f else 0f)
+        PageTransition.Fade -> fadeVisual(place, step, progress, room)
+        PageTransition.None -> SpreadSlotVisual(
+            translationX = if (place == 0) 0f else place * step,
+            alpha = if (place == 0) 1f else 0f,
+        )
     }
 }
 
@@ -70,30 +73,34 @@ private fun coverVisual(
     progress > 0f && room.forward -> when (place) {
         0 -> SpreadSlotVisual(translationX = 0f, alpha = 1f, scrimAlpha = CoverScrimAlpha * progress)
         1 -> SpreadSlotVisual(translationX = rawOffset + step, alpha = 1f, edgeShadow = true)
-        else -> SpreadSlotVisual(translationX = 0f, alpha = 0f)
+        else -> SpreadSlotVisual(translationX = place * step, alpha = 0f)
     }
     progress < 0f && room.back -> when (place) {
         -1 -> SpreadSlotVisual(translationX = 0f, alpha = 1f, scrimAlpha = CoverScrimAlpha * (1f - abs(progress)))
         0 -> SpreadSlotVisual(translationX = rawOffset, alpha = 1f, edgeShadow = true)
-        else -> SpreadSlotVisual(translationX = 0f, alpha = 0f)
+        else -> SpreadSlotVisual(translationX = place * step, alpha = 0f)
     }
-    // At rest or pulling against a resisting edge (first/last spread): keep tactile bounce on the current spread.
+    // At rest or pulling against a resisting edge (first/last spread): keep tactile bounce on the current spread,
+    // and keep hidden neighbours off-viewport so they never intercept pointer hit-testing.
     else -> SpreadSlotVisual(
-        translationX = if (place == 0) rawOffset else 0f,
+        translationX = if (place == 0) rawOffset else place * step,
         alpha = if (place == 0) 1f else 0f,
     )
 }
 
-private fun fadeVisual(place: Int, progress: Float, room: SlideRoom): SpreadSlotVisual = when {
+private fun fadeVisual(place: Int, step: Float, progress: Float, room: SlideRoom): SpreadSlotVisual = when {
     progress > 0f && room.forward -> when (place) {
         0 -> SpreadSlotVisual(translationX = 0f, alpha = 1f)
         1 -> SpreadSlotVisual(translationX = 0f, alpha = progress)
-        else -> SpreadSlotVisual(translationX = 0f, alpha = 0f)
+        else -> SpreadSlotVisual(translationX = place * step, alpha = 0f)
     }
     progress < 0f && room.back -> when (place) {
         0 -> SpreadSlotVisual(translationX = 0f, alpha = 1f)
         -1 -> SpreadSlotVisual(translationX = 0f, alpha = abs(progress))
-        else -> SpreadSlotVisual(translationX = 0f, alpha = 0f)
+        else -> SpreadSlotVisual(translationX = place * step, alpha = 0f)
     }
-    else -> SpreadSlotVisual(translationX = 0f, alpha = if (place == 0) 1f else 0f)
+    else -> SpreadSlotVisual(
+        translationX = if (place == 0) 0f else place * step,
+        alpha = if (place == 0) 1f else 0f,
+    )
 }
