@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.testing.InMemoryComicSettingsStore
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
@@ -46,9 +47,17 @@ class ComicSettingsViewModelTest {
         viewModel.setFit(Fit.Width)
         viewModel.setTwoPages(TwoPages.Never)
         viewModel.setBackground(Background.White)
+        viewModel.setPageTransition(PageTransition.Fade)
 
-        assertThat(store.settings(series).first())
-            .isEqualTo(ComicSettings(Fit.Width, TwoPages.Never, Direction.LeftToRight, Background.White))
+        assertThat(store.settings(series).first()).isEqualTo(
+            ComicSettings(
+                fit = Fit.Width,
+                twoPages = TwoPages.Never,
+                direction = Direction.LeftToRight,
+                background = Background.White,
+                pageTransition = PageTransition.Fade,
+            ),
+        )
     }
 
     @Test

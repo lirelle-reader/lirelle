@@ -74,8 +74,18 @@ class ComicSettingsHalvesTest {
             store.setFit(Fit.Width)
             store.setTwoPages(TwoPages.Never)
             store.setBackground(Background.White)
+            store.setPageTransition(PageTransition.Fade)
 
-            assertThat(device.stored()).containsExactly("fit", "Width", "twoPages", "Never", "background", "White")
+            assertThat(device.stored()).containsExactly(
+                "fit",
+                "Width",
+                "twoPages",
+                "Never",
+                "background",
+                "White",
+                "pageTransition",
+                "Fade",
+            )
             assertThat(profile.stored()).isEmpty()
         }
 

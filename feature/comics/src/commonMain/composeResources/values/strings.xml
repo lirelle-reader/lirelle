@@ -33,6 +33,11 @@
     <string name="comics_two_pages_always">Always</string>
     <string name="comics_two_pages_never">Never</string>
     <string name="comics_two_pages_note">Automatic: on a tablet in landscape. The cover and double spreads stay alone.</string>
+    <string name="comics_settings_page_transition">Page turn</string>
+    <string name="comics_transition_slide">Slide</string>
+    <string name="comics_transition_cover">Cover</string>
+    <string name="comics_transition_fade">Fade</string>
+    <string name="comics_transition_none">None</string>
     <string name="comics_settings_background">Background</string>
     <string name="comics_background_black">Black</string>
     <string name="comics_background_grey">Grey</string>

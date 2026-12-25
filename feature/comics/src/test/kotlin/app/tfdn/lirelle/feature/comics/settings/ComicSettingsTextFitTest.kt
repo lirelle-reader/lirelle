@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import app.tfdn.lirelle.core.comics.settings.Background
 import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.testing.DeviceRule
@@ -50,6 +51,8 @@ class ComicSettingsTextFitTest(
         override fun setTwoPages(twoPages: TwoPages) = Unit
 
         override fun setBackground(background: Background) = Unit
+
+        override fun setPageTransition(transition: PageTransition) = Unit
 
         override fun setWholePageFirst(first: Boolean) = Unit
     }

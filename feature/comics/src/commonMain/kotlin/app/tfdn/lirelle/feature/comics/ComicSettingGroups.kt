@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.comics.settings.Background
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.feature.comics.resources.Res
 import app.tfdn.lirelle.feature.comics.resources.comics_background_black
@@ -33,8 +34,13 @@ import app.tfdn.lirelle.feature.comics.resources.comics_panels_whole_first
 import app.tfdn.lirelle.feature.comics.resources.comics_panels_whole_first_note
 import app.tfdn.lirelle.feature.comics.resources.comics_settings_background
 import app.tfdn.lirelle.feature.comics.resources.comics_settings_fit
+import app.tfdn.lirelle.feature.comics.resources.comics_settings_page_transition
 import app.tfdn.lirelle.feature.comics.resources.comics_settings_panels
 import app.tfdn.lirelle.feature.comics.resources.comics_settings_two_pages
+import app.tfdn.lirelle.feature.comics.resources.comics_transition_cover
+import app.tfdn.lirelle.feature.comics.resources.comics_transition_fade
+import app.tfdn.lirelle.feature.comics.resources.comics_transition_none
+import app.tfdn.lirelle.feature.comics.resources.comics_transition_slide
 import app.tfdn.lirelle.feature.comics.resources.comics_two_pages_always
 import app.tfdn.lirelle.feature.comics.resources.comics_two_pages_automatic
 import app.tfdn.lirelle.feature.comics.resources.comics_two_pages_never
@@ -66,6 +72,19 @@ internal fun TwoPagesGroup(twoPages: TwoPages, onSelect: (TwoPages) -> Unit) {
         )
         SegmentedChoice(choices, twoPages, onSelect)
         Note(stringResource(Res.string.comics_two_pages_note))
+    }
+}
+
+@Composable
+internal fun PageTransitionGroup(transition: PageTransition, onSelect: (PageTransition) -> Unit) {
+    SettingGroup(stringResource(Res.string.comics_settings_page_transition)) {
+        val choices = listOf(
+            PageTransition.Slide to stringResource(Res.string.comics_transition_slide),
+            PageTransition.Cover to stringResource(Res.string.comics_transition_cover),
+            PageTransition.Fade to stringResource(Res.string.comics_transition_fade),
+            PageTransition.None to stringResource(Res.string.comics_transition_none),
+        )
+        SegmentedChoice(choices, transition, onSelect)
     }
 }
 

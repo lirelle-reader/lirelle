@@ -3,6 +3,7 @@ package app.tfdn.lirelle.feature.comics
 import app.tfdn.lirelle.core.comics.settings.Background
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.downloads.DeviceCopyActions
 import app.tfdn.lirelle.core.library.model.CawpileScores
@@ -67,6 +68,8 @@ interface ComicSettingsActions {
     fun setTwoPages(twoPages: TwoPages)
 
     fun setBackground(background: Background)
+
+    fun setPageTransition(transition: PageTransition)
 
     /** For the series of the album, or for the album alone when it has none. */
     fun setDirection(direction: Direction)

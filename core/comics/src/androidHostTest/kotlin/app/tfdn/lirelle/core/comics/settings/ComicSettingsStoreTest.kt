@@ -69,8 +69,14 @@ class ComicSettingsStoreTest {
         store.setFit(Fit.Width)
         store.setTwoPages(TwoPages.Always)
         store.setBackground(Background.Grey)
+        store.setPageTransition(PageTransition.Fade)
 
-        val expected = ComicSettings(fit = Fit.Width, twoPages = TwoPages.Always, background = Background.Grey)
+        val expected = ComicSettings(
+            fit = Fit.Width,
+            twoPages = TwoPages.Always,
+            background = Background.Grey,
+            pageTransition = PageTransition.Fade,
+        )
         assertThat(store.settings(series).first()).isEqualTo(expected)
         assertThat(store.settings(DirectionScope.Series(SeriesId("8"))).first()).isEqualTo(expected)
         assertThat(store.settings(book).first()).isEqualTo(expected)
@@ -138,11 +144,19 @@ class ComicSettingsStoreTest {
             setFit(Fit.Width)
             setTwoPages(TwoPages.Never)
             setBackground(Background.White)
+            setPageTransition(PageTransition.Cover)
             setDirection(series, Direction.RightToLeft)
         }
 
-        assertThat(store().settings(series).first())
-            .isEqualTo(ComicSettings(Fit.Width, TwoPages.Never, Direction.RightToLeft, Background.White))
+        assertThat(store().settings(series).first()).isEqualTo(
+            ComicSettings(
+                fit = Fit.Width,
+                twoPages = TwoPages.Never,
+                direction = Direction.RightToLeft,
+                background = Background.White,
+                pageTransition = PageTransition.Cover,
+            ),
+        )
     }
 
     @Test
@@ -151,9 +165,10 @@ class ComicSettingsStoreTest {
             setFit(Fit.Width)
             setTwoPages(TwoPages.Always)
             setBackground(Background.White)
+            setPageTransition(PageTransition.None)
             setDirection(series, Direction.RightToLeft)
         }
-        listOf(device to 3, profile to 1).forEach { (file, kept) ->
+        listOf(device to 4, profile to 1).forEach { (file, kept) ->
             file.edit { stored ->
                 val names = stored.asMap().keys.map { it.name }
                 assertThat(names).hasSize(kept)

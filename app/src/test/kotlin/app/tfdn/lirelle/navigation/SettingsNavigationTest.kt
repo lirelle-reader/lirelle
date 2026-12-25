@@ -184,7 +184,7 @@ class SettingsNavigationTest {
 
     @Test
     fun `Settings opens Comics, and Back returns to the list`() =
-        assertOpensAndBackReturns(SettingsR.string.settings_comics_about, ComicsR.string.comics_direction_where)
+        assertOpensAndBackReturns(SettingsR.string.settings_comics_about, ComicsR.string.comics_two_pages_note)
 
     @Test
     fun `Settings opens Player, and Back returns to the list`() =

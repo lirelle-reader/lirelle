@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.comics.settings.ComicSettingsStore
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.ids.BookId
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.update
  *
  * @param noticeSeen whether the device was already told what reading panel by panel is.
  */
+@Suppress("TooManyFunctions") // One function per operation of the contract.
 class InMemoryComicSettingsStore(
     initial: ComicSettings = ComicSettings(),
     directions: Map<DirectionScope, Direction> = emptyMap(),
@@ -74,6 +76,9 @@ class InMemoryComicSettingsStore(
 
     override suspend fun setBackground(background: Background) =
         state.update { it.copy(device = it.device.copy(background = background)) }
+
+    override suspend fun setPageTransition(transition: PageTransition) =
+        state.update { it.copy(device = it.device.copy(pageTransition = transition)) }
 
     override suspend fun setWholePageFirst(first: Boolean) =
         state.update { it.copy(device = it.device.copy(wholePageFirst = first)) }
