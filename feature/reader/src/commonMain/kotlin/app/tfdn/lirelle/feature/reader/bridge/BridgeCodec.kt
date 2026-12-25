@@ -159,6 +159,7 @@ object BridgeCodec {
         put("align", settings.align.wire)
         put("hyphenate", settings.hyphenate)
         put("flow", settings.flow.wire)
+        put("pageTransition", settings.pageTransition.wire)
         put("maxColumns", settings.maxColumns)
         put("brightnessEdge", settings.brightnessEdge.wire)
         put("highlightBlend", settings.highlightBlend.wire)

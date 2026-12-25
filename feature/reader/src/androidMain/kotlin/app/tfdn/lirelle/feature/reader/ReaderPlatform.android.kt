@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.BatteryManager
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import android.widget.Toast
@@ -174,6 +175,14 @@ internal actual fun rememberSliderState(
 
 @Composable
 internal actual fun readerPageInsets(): WindowInsets = WindowInsets.displayCutout
+
+@Composable
+internal actual fun systemAnimates(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) {
+        Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+    }
+}
 
 internal actual fun logReaderDebug(tag: String, message: String) {
     if (android.util.Log.isLoggable(tag, android.util.Log.DEBUG)) android.util.Log.d(tag, message)

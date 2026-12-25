@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.reader.settings.BrightnessEdge
 import app.tfdn.lirelle.core.reader.settings.FontSizesPx
 import app.tfdn.lirelle.core.reader.settings.LineHeights
 import app.tfdn.lirelle.core.reader.settings.MarginSize
+import app.tfdn.lirelle.core.reader.settings.PageTransition
 import app.tfdn.lirelle.core.reader.settings.ReaderAlign
 import app.tfdn.lirelle.core.reader.settings.ReaderFlow
 import app.tfdn.lirelle.core.reader.settings.ReaderFont
@@ -14,6 +15,7 @@ import app.tfdn.lirelle.feature.reader.bridge.PageFlow
 import app.tfdn.lirelle.feature.reader.bridge.PageFont
 import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
 import app.tfdn.lirelle.feature.reader.bridge.PageSettings
+import app.tfdn.lirelle.feature.reader.bridge.PageTransitionWire
 
 /** The margins offered, as percentages of the page's width. */
 private const val NarrowMarginPercent = 4.0
@@ -31,11 +33,13 @@ val EnglishNoteLabels = PageNoteLabels("Go to the note", "Note")
  *
  * @param twoPages the window has room for two pages side by side.
  * @param noteLabels the note panel's texts, in the language of the app.
+ * @param reduceMotion true when system animations are disabled; overrides the transition to [PageTransitionWire.None].
  */
 fun ReaderSettings.toPageSettings(
     colours: ThemeColours,
     twoPages: Boolean,
     noteLabels: PageNoteLabels,
+    reduceMotion: Boolean = false,
 ): PageSettings = PageSettings(
     background = colours.background.toCssHex(),
     foreground = colours.foreground.toCssHex(),
@@ -48,6 +52,7 @@ fun ReaderSettings.toPageSettings(
     align = align.page(),
     hyphenate = hyphenate,
     flow = flow.page(),
+    pageTransition = if (reduceMotion) PageTransitionWire.None else pageTransition.page(),
     maxColumns = if (twoPages) TwoPages else OnePage,
     brightnessEdge = brightnessEdge.page(),
     highlightBlend = colours.highlightBlend,
@@ -85,6 +90,13 @@ private fun ReaderAlign.page() = when (this) {
 private fun ReaderFlow.page() = when (this) {
     ReaderFlow.Paginated -> PageFlow.Paginated
     ReaderFlow.Scrolled -> PageFlow.Scrolled
+}
+
+private fun PageTransition.page() = when (this) {
+    PageTransition.Slide -> PageTransitionWire.Slide
+    PageTransition.Cover -> PageTransitionWire.Cover
+    PageTransition.Fade -> PageTransitionWire.Fade
+    PageTransition.None -> PageTransitionWire.None
 }
 
 private fun BrightnessEdge.page() = when (this) {

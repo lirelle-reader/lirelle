@@ -20,7 +20,8 @@ private val Relocated = PageMessage.Relocated(
 private val Settings = PageSettings(
     background = "#101010", foreground = "#eeeeee", link = "#88aaff", dark = true,
     font = PageFont.Dyslexic, fontSizePx = 20, lineHeight = 1.6, marginPercent = 7.0,
-    align = PageAlign.Justify, hyphenate = false, flow = PageFlow.Scrolled, maxColumns = 2,
+    align = PageAlign.Justify, hyphenate = false, flow = PageFlow.Scrolled,
+    pageTransition = PageTransitionWire.Fade, maxColumns = 2,
     brightnessEdge = PageBrightnessEdge.Off,
     highlightBlend = PageBlend.Normal, highlightOpacity = 0.5, searchColor = "#112233", footnotePanel = false,
     noteLabels = PageNoteLabels(goTo = "Aller à la note", title = "Note"),
@@ -28,7 +29,7 @@ private val Settings = PageSettings(
 
 private const val SettingsJson = """{"background":"#101010","foreground":"#eeeeee","link":"#88aaff","dark":true,
     "font":"dyslexic","fontSizePx":20,"lineHeight":1.6,"marginPercent":7.0,"align":"justify","hyphenate":false,
-    "flow":"scrolled","maxColumns":2,"brightnessEdge":"off","highlightBlend":"normal","highlightOpacity":0.5,
+    "flow":"scrolled","pageTransition":"fade","maxColumns":2,"brightnessEdge":"off","highlightBlend":"normal","highlightOpacity":0.5,
     "searchColor":"#112233","footnotePanel":false,"noteLabels":{"goTo":"Aller à la note","title":"Note"}}"""
 
 private fun json(text: String): JsonElement = Json.parseToJsonElement(text)

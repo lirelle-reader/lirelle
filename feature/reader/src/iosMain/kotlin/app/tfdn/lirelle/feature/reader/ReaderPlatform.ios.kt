@@ -40,7 +40,9 @@ import platform.Foundation.NSURL
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Security.SecRandomCopyBytes
 import platform.Security.kSecRandomDefault
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplicationSignificantTimeChangeNotification
 import platform.UIKit.UIDevice
 import platform.UIKit.UIDeviceBatteryLevelDidChangeNotification
@@ -252,6 +254,9 @@ internal actual fun rememberSliderState(
 
 @Composable
 internal actual fun readerPageInsets(): WindowInsets = WindowInsets.safeDrawing
+
+@Composable
+internal actual fun systemAnimates(): Boolean = remember { !UIAccessibilityIsReduceMotionEnabled() }
 
 internal actual fun logReaderDebug(tag: String, message: String) {
     println("[$tag] $message")

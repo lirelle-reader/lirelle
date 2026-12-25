@@ -70,6 +70,12 @@ internal class Appearance(
         core.pushSettings()
     }
 
+    fun onReduceMotion(reduce: Boolean) {
+        if (core.reduceMotion == reduce) return
+        core.reduceMotion = reduce
+        core.pushSettings()
+    }
+
     /** A finger slides along the brightness edge: the first move starts from the window's own brightness. */
     fun onBrightness(message: PageMessage.Brightness) {
         when (message.phase) {

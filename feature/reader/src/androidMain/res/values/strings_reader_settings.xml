@@ -71,6 +71,11 @@
     <string name="reader_more_layout">Layout</string>
     <string name="reader_flow_paginated">Paginated</string>
     <string name="reader_flow_scrolled">Continuous scroll</string>
+    <string name="reader_more_page_transition">Page turn</string>
+    <string name="reader_transition_slide">Slide</string>
+    <string name="reader_transition_cover">Cover</string>
+    <string name="reader_transition_fade">Fade</string>
+    <string name="reader_transition_none">None</string>
     <string name="reader_more_volume_keys">Volume keys</string>
     <string name="reader_more_volume_keys_hint">Turn the pages with the volume keys</string>
     <string name="reader_more_brightness_gesture">Brightness gesture</string>

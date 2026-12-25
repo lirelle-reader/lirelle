@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.reader.settings.BrightnessEdge
 import app.tfdn.lirelle.core.reader.settings.BrightnessRange
+import app.tfdn.lirelle.core.reader.settings.PageTransition
+import app.tfdn.lirelle.core.reader.settings.ReaderFlow
 import app.tfdn.lirelle.core.reader.settings.ReaderSettings
 import app.tfdn.lirelle.core.reader.settings.RunningSlot
 
@@ -124,6 +126,11 @@ private fun runningLinesSummary(settings: ReaderSettings): String {
 @Composable
 private fun moreOptionsSummary(settings: ReaderSettings): String = listOfNotNull(
     stringResource(settings.flow.label),
+    if (settings.flow == ReaderFlow.Paginated && settings.pageTransition != PageTransition.Slide) {
+        stringResource(settings.pageTransition.label)
+    } else {
+        null
+    },
     if (supportsVolumeKeys && settings.volumeKeys) stringResource(Res.string.reader_more_summary_volume_keys) else null,
     when (settings.brightnessEdge) {
         BrightnessEdge.Left -> stringResource(Res.string.reader_more_summary_edge_left)

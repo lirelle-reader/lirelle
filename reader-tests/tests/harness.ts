@@ -32,7 +32,8 @@ export type Settings = {
     background: string, foreground: string, link: string, dark: boolean,
     font: 'book' | 'serif' | 'sans' | 'dyslexic', fontSizePx: number, lineHeight: number,
     marginPercent: number, align: 'book' | 'justify' | 'start', hyphenate: boolean,
-    flow: 'paginated' | 'scrolled', maxColumns: 1 | 2, brightnessEdge: 'left' | 'right' | 'off',
+    flow: 'paginated' | 'scrolled', pageTransition?: 'slide' | 'cover' | 'fade' | 'none',
+    maxColumns: 1 | 2, brightnessEdge: 'left' | 'right' | 'off',
     highlightBlend: 'multiply' | 'normal', highlightOpacity: number, searchColor: string, footnotePanel: boolean,
     noteLabels?: { goTo: string, title: string },
 }

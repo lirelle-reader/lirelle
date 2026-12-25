@@ -26,6 +26,7 @@ class ReaderSettingsStoreTest {
         align = ReaderAlign.Justify,
         hyphenate = false,
         flow = ReaderFlow.Scrolled,
+        pageTransition = PageTransition.Fade,
         volumeKeys = true,
         brightnessEdge = BrightnessEdge.Off,
         brightness = 0.35f,
@@ -100,7 +101,8 @@ class ReaderSettingsStoreTest {
     fun `an unknown name falls back to the default of that field only`() = runBlocking<Unit> {
         val dataStore = dataStores.create()
         dataStore.edit {
-            it[key] = """{"theme":"Neon","font":"Serif","align":"Centre","flow":"Scrolled","margins":"Huge",""" +
+            it[key] = """{"theme":"Neon","font":"Serif","align":"Centre","flow":"Scrolled",""" +
+                """"pageTransition":"Curl","margins":"Huge",""" +
                 """"brightnessEdge":"Right","headerLeft":"Weather","headerRight":"Battery","later":true}"""
         }
 
@@ -147,6 +149,7 @@ class ReaderSettingsStoreTest {
         assertThat(stored.lastHighlightColour).isEqualTo("#FACC15")
         assertThat(stored.footnotePanel).isFalse()
         assertThat(stored.cornerBookmark).isTrue()
+        assertThat(stored.pageTransition).isEqualTo(PageTransition.Slide)
     }
 
     @Test
