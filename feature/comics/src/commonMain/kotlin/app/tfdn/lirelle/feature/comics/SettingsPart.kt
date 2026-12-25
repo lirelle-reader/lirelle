@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.comics.settings.ComicSettingsStore
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.library.model.PagedKind
 import kotlinx.coroutines.Job
@@ -52,6 +53,8 @@ internal class SettingsPart(
     override fun setTwoPages(twoPages: TwoPages) = change { store.setTwoPages(twoPages) }
 
     override fun setBackground(background: Background) = change { store.setBackground(background) }
+
+    override fun setPageTransition(transition: PageTransition) = change { store.setPageTransition(transition) }
 
     override fun setDirection(direction: Direction) = change {
         core.current.directionScope?.let { store.setDirection(it, direction) }

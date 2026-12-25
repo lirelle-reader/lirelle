@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import app.tfdn.lirelle.core.comics.layout.Edge
 import app.tfdn.lirelle.core.comics.layout.forwardEdge
 import app.tfdn.lirelle.core.comics.settings.Direction
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -23,6 +24,10 @@ private const val CompleteShare = 1f / 3f
 /** How long a slide over a whole spread lasts, in milliseconds, and the shortest a slide lasts. */
 private const val SlideMillis = 280
 private const val ShortestSlideMillis = 120
+
+/** How long a fade transition lasts, in milliseconds, and the shortest a fade lasts. */
+private const val FadeMillis = 220
+private const val ShortestFadeMillis = 100
 
 /** Nearer than this to its edge, in pixels, a page is at its edge. */
 private const val AtEdge = 0.5f
@@ -138,4 +143,15 @@ internal fun releaseTurn(pull: Float, velocity: Float, release: Release): Turn? 
 internal fun slideMillis(distance: Float, stride: Float): Int {
     if (stride <= 0f) return ShortestSlideMillis
     return (SlideMillis * abs(distance) / stride).roundToInt().coerceIn(ShortestSlideMillis, SlideMillis)
+}
+
+/** How long a [transition] over [distance] lasts, in milliseconds. */
+internal fun transitionMillis(distance: Float, stride: Float, transition: PageTransition): Int = when (transition) {
+    PageTransition.None -> 0
+    PageTransition.Fade -> if (stride <= 0f) {
+        ShortestFadeMillis
+    } else {
+        (FadeMillis * abs(distance) / stride).roundToInt().coerceIn(ShortestFadeMillis, FadeMillis)
+    }
+    PageTransition.Slide, PageTransition.Cover -> slideMillis(distance, stride)
 }

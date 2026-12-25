@@ -1,5 +1,7 @@
 package app.tfdn.lirelle.feature.comics.page
 
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -9,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import app.tfdn.lirelle.core.comics.settings.Direction
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.feature.comics.ComicNavigation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -49,6 +52,7 @@ internal data class SlideLane(
     val direction: Direction,
     val room: SlideRoom,
     val flingVelocity: Float,
+    val transition: PageTransition = PageTransition.Slide,
 ) {
     /** How far a spread is from the one beside it. */
     val stride: Float get() = width + gap
@@ -109,10 +113,22 @@ internal class SpreadSliding(
     /** The finger left, at the [velocity] given sideways. */
     fun release(velocity: Float, ways: SlideWays) {
         val turn = releaseTurn(pulled(shown, ways), velocity, Release(lane.width, lane.flingVelocity, lane.direction))
+        if (lane.transition == PageTransition.None) {
+            slide.gliding?.cancel()
+            slide.landing = null
+            slide.position = SlidePosition(index)
+            when {
+                turn != null && ways.of(turn, lane.direction) == Way.Open ->
+                    if (turn == Turn.Forward) navigation.next() else navigation.previous()
+                turn == Turn.Forward -> navigation.next()
+            }
+            return
+        }
         when {
-            turn != null && ways.of(turn, lane.direction) == Way.Open -> glide(slideTarget(turn, lane.step), turn)
+            turn != null && ways.of(turn, lane.direction) == Way.Open ->
+                glide(slideTarget(turn, lane.step), turn, LinearOutSlowInEasing)
             else -> {
-                glide(to = 0f, turn = null)
+                glide(to = 0f, turn = null, easing = LinearOutSlowInEasing)
                 // Past the last spread is the end of the album.
                 if (turn == Turn.Forward) navigation.next()
             }
@@ -123,8 +139,15 @@ internal class SpreadSliding(
     fun turn(turn: Turn) {
         settle()
         val room = if (turn == Turn.Forward) lane.room.forward else lane.room.back
+        if (lane.transition == PageTransition.None) {
+            when {
+                room -> if (turn == Turn.Forward) navigation.next() else navigation.previous()
+                turn == Turn.Forward -> navigation.next()
+            }
+            return
+        }
         when {
-            room -> glide(slideTarget(turn, lane.step), turn)
+            room -> glide(slideTarget(turn, lane.step), turn, FastOutSlowInEasing)
             turn == Turn.Forward -> navigation.next()
         }
     }
@@ -139,14 +162,15 @@ internal class SpreadSliding(
         }
     }
 
-    private fun glide(to: Float, turn: Turn?) {
+    private fun glide(to: Float, turn: Turn?, easing: Easing) {
         settle()
         val distance = to - shown
         val landing = turn?.let(::Landing)?.also { it.left = distance }
         slide.landing = landing
         slide.gliding = scope.launch {
             var done = 0f
-            val spec = tween<Float>(slideMillis(distance, lane.stride), easing = LinearOutSlowInEasing)
+            val millis = transitionMillis(distance, lane.stride, lane.transition)
+            val spec = tween<Float>(millis, easing = easing)
             animate(0f, distance, animationSpec = spec) { value, _ ->
                 moveBy(value - done)
                 done = value

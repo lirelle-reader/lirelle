@@ -20,6 +20,7 @@ import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.model.PagedKind
@@ -55,7 +56,7 @@ class ComicSettingsSheetTest {
         open()
 
         compose.onNode(hasText("Reading settings") and heading).assertExists()
-        listOf("Fit", "Two pages side by side", "Background", "Reading direction").forEach {
+        listOf("Fit", "Two pages side by side", "Page turn", "Background", "Reading direction").forEach {
             compose.onNode(hasText(it) and heading).assertExists()
         }
         compose.onNodeWithText("Automatic: on a tablet in landscape. The cover and double spreads stay alone.")
@@ -73,6 +74,10 @@ class ComicSettingsSheetTest {
             "Always" to "twoPages Always",
             "Never" to "twoPages Never",
             "Automatic" to "twoPages Automatic",
+            "Cover" to "pageTransition Cover",
+            "Fade" to "pageTransition Fade",
+            "None" to "pageTransition None",
+            "Slide" to "pageTransition Slide",
             "Grey" to "background Grey",
             "White" to "background White",
             "Black" to "background Black",
@@ -89,16 +94,32 @@ class ComicSettingsSheetTest {
         compose.setContent { screen.Content() }
         open()
 
-        assertSelected("Whole page", "Automatic", "Black", "Left to right")
-        assertNotSelected("Screen width", "Always", "Never", "Grey", "White", "Right to left")
+        assertSelected("Whole page", "Automatic", "Slide", "Black", "Left to right")
+        assertNotSelected("Screen width", "Always", "Never", "Cover", "Fade", "None", "Grey", "White", "Right to left")
 
         screen.state = openAlbum(
-            settings = ComicSettings(Fit.Width, TwoPages.Never, Direction.RightToLeft, Background.Grey),
+            settings = ComicSettings(
+                fit = Fit.Width,
+                twoPages = TwoPages.Never,
+                direction = Direction.RightToLeft,
+                background = Background.Grey,
+                pageTransition = PageTransition.Fade,
+            ),
         )
         compose.waitForIdle()
 
-        assertSelected("Screen width", "Never", "Grey", "Right to left")
-        assertNotSelected("Whole page", "Automatic", "Always", "Black", "White", "Left to right")
+        assertSelected("Screen width", "Never", "Fade", "Grey", "Right to left")
+        assertNotSelected(
+            "Whole page",
+            "Automatic",
+            "Always",
+            "Slide",
+            "Cover",
+            "None",
+            "Black",
+            "White",
+            "Left to right",
+        )
     }
 
     @Test
@@ -137,10 +158,10 @@ class ComicSettingsSheetTest {
         compose.setContent { screen.Content() }
         open()
 
-        listOf("Fit", "Two pages side by side").forEach {
+        listOf("Fit", "Two pages side by side", "Page turn").forEach {
             compose.onNode(hasText(it) and heading).assertDoesNotExist()
         }
-        listOf("Whole page", "Screen width", "Automatic", "Always", "Never").forEach {
+        listOf("Whole page", "Screen width", "Automatic", "Always", "Never", "Slide", "Cover", "Fade", "None").forEach {
             compose.onNodeWithText(it).assertDoesNotExist()
         }
         compose.onNode(hasText("Background") and heading).assertExists()
@@ -155,7 +176,7 @@ class ComicSettingsSheetTest {
         compose.waitForIdle()
 
         compose.onNodeWithText(note).assertDoesNotExist()
-        listOf("Fit", "Two pages side by side").forEach {
+        listOf("Fit", "Two pages side by side", "Page turn").forEach {
             compose.onNode(hasText(it) and heading).assertExists()
         }
     }
