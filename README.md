@@ -6,7 +6,7 @@
   <a href="https://github.com/lirelle-reader/lirelle/actions/workflows/release.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/lirelle-reader/lirelle/release.yml?branch=main&amp;label=main" alt="State of the checks on main"></a>
   <a href="https://github.com/lirelle-reader/lirelle/releases/latest"><img src="https://img.shields.io/github/v/release/lirelle-reader/lirelle" alt="Latest release"></a>
   <a href="https://play.google.com/store/apps/details?id=app.tfdn.lirelle"><img src="https://img.shields.io/badge/Google_Play-Lirelle-34A853?logo=googleplay&amp;logoColor=white" alt="Get it on Google Play"></a>
-  <a href="https://testflight.apple.com/join/1EjFu2kc"><img src="https://img.shields.io/badge/TestFlight-iOS_Beta-0D96F6?logo=apple&amp;logoColor=white" alt="Join the iOS Beta on TestFlight"></a>
+  <a href="https://apps.apple.com/app/lirelle/id6848706037"><img src="https://img.shields.io/badge/App_Store-Lirelle-0D96F6?logo=apple&amp;logoColor=white" alt="Download on the App Store"></a>
   <a href="#requirements-and-install"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/lirelle-reader/lirelle/badges/downloads.json" alt="Downloads"></a>
 </p>
 
@@ -129,7 +129,7 @@ change is reviewed and tested on real devices by a human before it ships. Contri
   new releases automatically outside Google Play, add the repository to
   [Obtainium](https://github.com/ImranR98/Obtainium). Google Play and all GitHub APKs use the same signing key, so you
   can switch between them without reinstalling.
-- **iOS and iPadOS**: coming to the App Store (1.3.0 submitted for review).
+- **iOS and iPadOS**: install from the [App Store](https://apps.apple.com/app/lirelle/id6848706037) on iPhone and iPad.
 
 ### Beta channel (pre-releases from `main`)
 
