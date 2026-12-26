@@ -1,10 +1,7 @@
-Première version de Lirelle (1.3.0) pour iPhone et iPad.
-
-Connectez-vous à votre serveur BookOrbit, Komga, Audiobookshelf ou Kavita pour lire vos livres, BD, mangas et PDF, écouter vos livres audio et la lecture synchronisée, profiter de la synthèse vocale BookOrbit, et télécharger votre bibliothèque hors ligne.
-
-Inclus dans la 1.3.0 :
-• Journal de lecture BookOrbit, carnet global et noms personnalisés des couleurs d'annotation
-• Sessions de lecture, statistiques d'activité et rétrospective annuelle
-• Guides d'histoire sans spoilers et succès débloqués
-• Ouverture fiable des livres hors ligne même si le serveur ne répond pas
-• Rafraîchissement automatique des sessions pour les profils inactifs
+Features
+• Configurable page-turn animations in comics & PDF reader
+• Configurable page-turn animations in ebook reader
+• Optional BookOrbit CAWPILE ratings
+• Wear OS companion app and smartwatch audio downloads
+Fixes
+• Bind PhoneWatchModule coroutine scope to @ProfileLife
