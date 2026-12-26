@@ -1,0 +1,7 @@
+Features
+• Configurable page-turn animations in comics & PDF reader
+• Configurable page-turn animations in ebook reader
+• Optional BookOrbit CAWPILE ratings
+• Wear OS companion app and smartwatch audio downloads
+Fixes
+• Bind PhoneWatchModule coroutine scope to @ProfileLife
