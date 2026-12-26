@@ -41,8 +41,9 @@ import platform.Foundation.autoupdatingCurrentLocale
 import platform.Security.SecRandomCopyBytes
 import platform.Security.kSecRandomDefault
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
+import platform.UIKit.UIAccessibilityReduceMotionStatusDidChangeNotification
 import platform.UIKit.UIApplication
-import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationSignificantTimeChangeNotification
 import platform.UIKit.UIDevice
 import platform.UIKit.UIDeviceBatteryLevelDidChangeNotification
@@ -256,7 +257,32 @@ internal actual fun rememberSliderState(
 internal actual fun readerPageInsets(): WindowInsets = WindowInsets.safeDrawing
 
 @Composable
-internal actual fun systemAnimates(): Boolean = remember { !UIAccessibilityIsReduceMotionEnabled() }
+internal actual fun systemAnimates(): Boolean {
+    var animates by remember { mutableStateOf(!UIAccessibilityIsReduceMotionEnabled()) }
+    DisposableEffect(Unit) {
+        val center = NSNotificationCenter.defaultCenter
+        val refresh: (platform.Foundation.NSNotification?) -> Unit = {
+            animates = !UIAccessibilityIsReduceMotionEnabled()
+        }
+        val motionObserver = center.addObserverForName(
+            name = UIAccessibilityReduceMotionStatusDidChangeNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+            usingBlock = refresh,
+        )
+        val activeObserver = center.addObserverForName(
+            name = UIApplicationDidBecomeActiveNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+            usingBlock = refresh,
+        )
+        onDispose {
+            center.removeObserver(motionObserver)
+            center.removeObserver(activeObserver)
+        }
+    }
+    return animates
+}
 
 internal actual fun logReaderDebug(tag: String, message: String) {
     println("[$tag] $message")

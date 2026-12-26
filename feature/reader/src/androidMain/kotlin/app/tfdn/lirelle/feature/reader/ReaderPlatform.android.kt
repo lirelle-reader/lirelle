@@ -8,8 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.BatteryManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.text.format.Formatter
@@ -31,6 +34,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.tfdn.lirelle.core.downloads.R as DownloadsR
 import app.tfdn.lirelle.core.downloads.formatsName
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
@@ -179,9 +185,35 @@ internal actual fun readerPageInsets(): WindowInsets = WindowInsets.displayCutou
 @Composable
 internal actual fun systemAnimates(): Boolean {
     val resolver = LocalContext.current.contentResolver
-    return remember(resolver) {
-        Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var animates by remember(resolver) {
+        mutableStateOf(
+            Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f,
+        )
     }
+    DisposableEffect(resolver, lifecycle) {
+        fun refresh() {
+            animates = Settings.Global.getFloat(
+                resolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) != 0f
+        }
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) = refresh()
+        }
+        val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        if (uri != null) resolver.registerContentObserver(uri, false, observer)
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            resolver.unregisterContentObserver(observer)
+            lifecycle.removeObserver(lifecycleObserver)
+        }
+    }
+    return animates
 }
 
 internal actual fun logReaderDebug(tag: String, message: String) {

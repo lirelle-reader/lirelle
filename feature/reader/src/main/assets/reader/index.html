@@ -192,6 +192,11 @@ html[data-lirelle-transition="cover"][data-lirelle-dir="back"][data-lirelle-rtl=
     box-shadow: 8px 0 24px rgba(0, 0, 0, 0.22);
     animation: lirelle-cover-out-rtl 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
+html[data-lirelle-drag="true"]::view-transition-old(root),
+html[data-lirelle-drag="true"]::view-transition-new(root) {
+    animation-timing-function: linear !important;
+    animation-duration: 1000ms !important;
+}
 @media (prefers-reduced-motion: reduce) {
     html[data-lirelle-transition]::view-transition-old(root),
     html[data-lirelle-transition]::view-transition-new(root) {
