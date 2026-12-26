@@ -15,11 +15,11 @@ fun git(vararg args: String): String? = runCatching {
 }.getOrNull()
 
 val releaseTag = git("describe", "--tags", "--match", "v*", "--abbrev=0")
-val commitCount = git("rev-list", "--count", "HEAD")?.toIntOrNull()
+val commitCount = git("rev-list", "--count", "--no-merges", "HEAD")?.toIntOrNull()
 val sinceRelease =
-    git("rev-list", "--count", releaseTag?.let { "$it..HEAD" } ?: "HEAD")?.toIntOrNull()
+    git("rev-list", "--count", "--no-merges", releaseTag?.let { "$it..HEAD" } ?: "HEAD")?.toIntOrNull()
 val wearVersionCodeOffset = 10_000_000
-val wearVersionCode = wearVersionCodeOffset + (commitCount?.let { 1000 + it } ?: 1)
+val wearVersionCode = wearVersionCodeOffset + (commitCount?.let { 1010 + it } ?: 1)
 val wearVersionName = when {
     sinceRelease == null -> "$appVersion.0"
     sinceRelease == 0 && releaseTag == "v$appVersion" -> appVersion

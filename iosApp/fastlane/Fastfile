@@ -196,8 +196,8 @@ platform :ios do
     explicit = ENV["LIRELLE_BUILD_NUMBER"].to_s.strip
     return explicit unless explicit.empty?
 
-    commit_count = sh("git", "rev-list", "--count", "HEAD", log: false).strip.to_i
-    computed = 1000 + commit_count
+    commit_count = sh("git", "rev-list", "--count", "--no-merges", "HEAD", log: false).strip.to_i
+    computed = 1010 + commit_count
 
     latest = begin
       latest_testflight_build_number(

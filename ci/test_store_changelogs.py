@@ -260,7 +260,7 @@ class BetaChangelogsAndVersionCodeTests(unittest.TestCase):
             'Version bêta — corrections et améliorations.\n',
         )
 
-    def test_version_code_counts_all_reachable_commits_across_merge(self):
+    def test_version_code_counts_non_merge_commits_across_merge(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             subprocess.run(['git', 'init', '-b', 'main'], cwd=repo, check=True, capture_output=True)
@@ -277,7 +277,7 @@ class BetaChangelogsAndVersionCodeTests(unittest.TestCase):
                 subprocess.run(['git', 'add', '.'], cwd=repo, check=True)
                 subprocess.run(['git', 'commit', '-m', f'feat: step {i}'], cwd=repo, check=True, capture_output=True)
 
-            # develop now has 4 commits (init + 3 features) -> count = 4.
+            # develop now has 4 non-merge commits (init + 3 features) -> count = 4.
             subprocess.run(['git', 'checkout', 'main'], cwd=repo, check=True, capture_output=True)
             subprocess.run(
                 ['git', 'merge', '--no-ff', 'develop', '-m', 'chore: merge develop'],
@@ -285,8 +285,8 @@ class BetaChangelogsAndVersionCodeTests(unittest.TestCase):
             )
             subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'HEAD'], cwd=repo, check=True)
 
-            # main has 5 reachable commits (init + 3 features + merge commit) -> next release PR = 1000 + 5 + 1 = 1006.
-            self.assertEqual(complete.version_code(cwd=repo), 1006)
+            # main has 4 reachable non-merge commits (merge commit is ignored) -> next release PR = 1010 + 4 + 1 = 1015.
+            self.assertEqual(complete.version_code(cwd=repo), 1015)
 
 
 if __name__ == '__main__':
