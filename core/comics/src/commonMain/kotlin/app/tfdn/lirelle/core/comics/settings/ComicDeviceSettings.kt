@@ -35,6 +35,8 @@ interface ComicDeviceSettings {
 
     suspend fun setBackground(background: Background)
 
+    suspend fun setPageTransition(transition: PageTransition)
+
     /** Whether, panel by panel, each page is shown whole before its first panel. */
     suspend fun setWholePageFirst(first: Boolean)
 
@@ -45,6 +47,7 @@ interface ComicDeviceSettings {
 private val FitKey = stringPreferencesKey("fit")
 private val TwoPagesKey = stringPreferencesKey("twoPages")
 private val BackgroundKey = stringPreferencesKey("background")
+private val PageTransitionKey = stringPreferencesKey("pageTransition")
 private val WholePageFirstKey = booleanPreferencesKey("panels.whole_first")
 private val PanelNoticeSeenKey = booleanPreferencesKey("panels.notice_seen")
 
@@ -70,6 +73,7 @@ class DataStoreComicDeviceSettings(private val dataStore: DataStore<Preferences>
                 twoPages = it[TwoPagesKey].or(default.twoPages),
                 background = it[BackgroundKey].or(default.background),
                 wholePageFirst = it[WholePageFirstKey] ?: default.wholePageFirst,
+                pageTransition = it[PageTransitionKey].or(default.pageTransition),
             )
         }
         .distinctUntilChanged()
@@ -82,6 +86,9 @@ class DataStoreComicDeviceSettings(private val dataStore: DataStore<Preferences>
     override suspend fun setTwoPages(twoPages: TwoPages) = change { it[TwoPagesKey] = twoPages.name }
 
     override suspend fun setBackground(background: Background) = change { it[BackgroundKey] = background.name }
+
+    override suspend fun setPageTransition(transition: PageTransition) =
+        change { it[PageTransitionKey] = transition.name }
 
     override suspend fun setWholePageFirst(first: Boolean) = change { it[WholePageFirstKey] = first }
 

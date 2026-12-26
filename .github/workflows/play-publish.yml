@@ -68,15 +68,22 @@ jobs:
         # The versionCode counts main's commits: a shallow clone would make a wrong one.
         env:
           TAG: ${{ inputs.tag }}
+          METADATA_ONLY: ${{ inputs.metadata_only }}
         run: |
           test "$(git rev-parse --is-shallow-repository)" = false
           test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
           written_version=$(sed -n 's/^lirelle\.version=//p' gradle.properties)
           test "v$written_version" = "$TAG"
-          computed_code=$((1000 + $(git rev-list --count HEAD)))
-          written_code=$(sed -n 's/^lirelle\.versionCode=//p' gradle.properties)
-          echo "tag $TAG, computed versionCode $computed_code, written $written_code"
-          test "$computed_code" = "$written_code"
+          if [ "$METADATA_ONLY" != "true" ]; then
+            if grep -q -- '--no-merges' app/build.gradle.kts; then
+              computed_code=$((1010 + $(git rev-list --count --no-merges HEAD)))
+            else
+              computed_code=$((1000 + $(git rev-list --count HEAD)))
+            fi
+            written_code=$(sed -n 's/^lirelle\.versionCode=//p' gradle.properties)
+            echo "tag $TAG, computed versionCode $computed_code, written $written_code"
+            test "$computed_code" = "$written_code"
+          fi
       - uses: ./.github/actions/android-build
         if: ${{ !inputs.metadata_only }}
       - name: AAB, signed with the upload key

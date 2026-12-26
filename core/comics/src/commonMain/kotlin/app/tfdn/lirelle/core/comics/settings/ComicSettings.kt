@@ -31,6 +31,9 @@ enum class Direction { LeftToRight, RightToLeft, Vertical }
 /** The colour around the pages. */
 enum class Background { Black, Grey, White }
 
+/** How one spread gives way to the next in horizontal reading modes. */
+enum class PageTransition { Slide, Cover, Fade, None }
+
 /**
  * How comics are shown: [direction] and [panels] are the series's, or the album's when it has no series; the
  * rest is the device's.
@@ -45,6 +48,7 @@ data class ComicSettings(
     val background: Background = Background.Black,
     val panels: Boolean = false,
     val wholePageFirst: Boolean = true,
+    val pageTransition: PageTransition = PageTransition.Slide,
 )
 
 /** What a reading direction, and reading panel by panel, are remembered for. */

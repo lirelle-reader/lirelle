@@ -63,6 +63,7 @@ internal class ReaderCore(
     var returning = false
     var systemDark = false
     var wide = false
+    var reduceMotion = false
 
     /** The note panel's texts in the app's language, as the screen gave them. */
     var noteLabels: PageNoteLabels = EnglishNoteLabels
@@ -80,8 +81,12 @@ internal class ReaderCore(
 
     fun update(transform: (ReaderUiState) -> ReaderUiState) = state.update(transform)
 
-    fun pageSettings(): PageSettings =
-        current.settings.toPageSettings(current.colours, twoPages = wide, noteLabels = noteLabels)
+    fun pageSettings(): PageSettings = current.settings.toPageSettings(
+        current.colours,
+        twoPages = wide,
+        noteLabels = noteLabels,
+        reduceMotion = reduceMotion,
+    )
 
     /** Tells the page how to draw, when that changed and the page shows the book. */
     fun pushSettings() {

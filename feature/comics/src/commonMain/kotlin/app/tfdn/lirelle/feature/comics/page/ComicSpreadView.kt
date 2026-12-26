@@ -15,15 +15,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.zIndex
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -39,6 +42,7 @@ import app.tfdn.lirelle.core.comics.layout.openingCorner
 import app.tfdn.lirelle.core.comics.panels.PageZones
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.feature.comics.ComicNavigation
 import app.tfdn.lirelle.feature.comics.systemAnimates
 import app.tfdn.lirelle.feature.comics.ComicReaderUiState
@@ -56,6 +60,9 @@ const val ComicNextSpreadTag = "comic-spread-next"
 
 /** What is left of the background between two spreads. */
 private val SpreadGap = 16.dp
+
+/** Drop shadow elevation cast by the moving spread in [PageTransition.Cover]. */
+private val CoverShadowElevation = 8.dp
 
 /** The speed from which a finger flung the spread to the one beside it, in dp a second. */
 private val FlingVelocity = 400.dp
@@ -105,6 +112,7 @@ private fun SlidingSpreads(
 ) {
     val direction = state.settings.direction
     val fit = spreadFit(state.settings.fit, state.twoPages)
+    val transition = if (systemAnimates()) state.settings.pageTransition else PageTransition.None
     // Reading panel by panel, the zoom is each stop's: turned on or off, the reader starts again from the fit.
     val zoom = remember(fit, state.panels.on) { SpreadZoom() }
     val pans = remember(fit, state.panels.on) { SpreadPans() }
@@ -112,7 +120,8 @@ private fun SlidingSpreads(
     val slide = remember { SpreadSlide(state.spreadIndex) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val sliding = SpreadSliding(slide, state.spreadIndex, slideLane(state, viewport), turns.navigation, scope)
+    val lane = slideLane(state, viewport, transition)
+    val sliding = SpreadSliding(slide, state.spreadIndex, lane, turns.navigation, scope)
     val shown = laidOut(state, spread, viewport, fit)
     val frame = shown.frame(viewport, direction, state.forward)
     val placed = PlacedSpread(pan, frame)
@@ -125,7 +134,8 @@ private fun SlidingSpreads(
     // A spread that a step turns to slides in at the stop it is to arrive at: only where panels are read.
     val beside = SpreadBeside(zoom, pans, pan) { panels != null && sliding.pending != 0 }
     val current by rememberUpdatedState(SpreadGestures(zoom, places, turns, scope, sliding, panels))
-    val step = nextPlace(viewport.width, with(LocalDensity.current) { SpreadGap.toPx() }, direction)
+    val step = lane.step
+    val opaqueBackground = slotHasOpaqueBackground(transition)
     // Before the slide follows the reader: whether a turn is still on its way is told from where the slide was.
     if (panels != null) SideEffect { panels.settle() }
     SideEffect { sliding.follow() }
@@ -142,7 +152,11 @@ private fun SlidingSpreads(
             key(index) {
                 val laid = if (place == 0) shown else laidOut(state, spread, viewport, fit)
                 val slot = SpreadSlot(
-                    x = { slide.position.seenFrom(state.spreadIndex, step) + place * step },
+                    visual = {
+                        val rawOffset = slide.position.seenFrom(state.spreadIndex, step)
+                        slotVisual(transition, place, rawOffset, step, lane.room)
+                    },
+                    opaqueBackground = opaqueBackground,
                     scale = { if (place == 0) current.scale else beside.scale(index) },
                     offset = {
                         when (place) {
@@ -155,7 +169,14 @@ private fun SlidingSpreads(
                 val inSlot = Modifier.besideTheSpread(place).aroundThePanel(panels != null, setting.colours) {
                     if (place == 0) pan.framed?.window else beside.framed(index)?.window
                 }
-                SpreadInSlot(laid, slot, setting, turns.navigation::retryPage, inSlot)
+                SpreadInSlot(
+                    laid = laid,
+                    slot = slot,
+                    setting = setting,
+                    onRetry = turns.navigation::retryPage,
+                    modifier = inSlot,
+                    zIndex = slotZIndex(transition, place),
+                )
             }
         }
     }
@@ -198,15 +219,17 @@ private fun panelSpread(
 
 /** Where the spreads slide, in the [viewport], around the spread shown. */
 @Composable
-private fun slideLane(state: ComicReaderUiState, viewport: Size): SlideLane = with(LocalDensity.current) {
-    SlideLane(
-        width = viewport.width,
-        gap = SpreadGap.toPx(),
-        direction = state.settings.direction,
-        room = SlideRoom(back = state.spreadIndex > 0, forward = state.spreadIndex < state.spreads.lastIndex),
-        flingVelocity = FlingVelocity.toPx(),
-    )
-}
+private fun slideLane(state: ComicReaderUiState, viewport: Size, transition: PageTransition): SlideLane =
+    with(LocalDensity.current) {
+        SlideLane(
+            width = viewport.width,
+            gap = if (transition == PageTransition.Slide) SpreadGap.toPx() else 0f,
+            direction = state.settings.direction,
+            room = SlideRoom(back = state.spreadIndex > 0, forward = state.spreadIndex < state.spreads.lastIndex),
+            flingVelocity = FlingVelocity.toPx(),
+            transition = transition,
+        )
+    }
 
 /** A spread beside the one shown is not read out, nor found by its pages: only by the side it stands at. */
 private fun Modifier.besideTheSpread(place: Int): Modifier = when {
@@ -277,10 +300,16 @@ private fun laidOut(state: ComicReaderUiState, spread: Spread, viewport: Size, f
 /**
  * Where a spread is drawn, read when it is drawn.
  *
- * @property x how far the screen-wide room of the spread is from the screen, sideways.
+ * @property visual the slot's horizontal position, opacity, scrim, and shadow during a transition.
+ * @property opaqueBackground whether to paint the reader background behind the spread inside its slot.
  * @property scale the zoom, and [offset] the place of the spread in its room.
  */
-private class SpreadSlot(val x: () -> Float, val scale: () -> Float, val offset: () -> Offset)
+private class SpreadSlot(
+    val visual: () -> SpreadSlotVisual,
+    val opaqueBackground: Boolean,
+    val scale: () -> Float,
+    val offset: () -> Offset,
+)
 
 /**
  * A spread in a room as large as the screen, which cuts what is out of it: the spread beside starts there. The
@@ -293,14 +322,27 @@ private fun SpreadInSlot(
     setting: PageSetting,
     onRetry: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    zIndex: Float = 0f,
 ) {
     val marks = laid.zones?.let { ZoneMarks(rememberTextMeasurer(), it.direction) }
+    val coverShadowPx = with(LocalDensity.current) { CoverShadowElevation.toPx() }
+    val slotBackground = if (slot.opaqueBackground) Modifier.background(setting.colours.background) else Modifier
     Box(
         Modifier
             .fillMaxSize()
+            .zIndex(zIndex)
             .graphicsLayer {
-                translationX = slot.x()
+                val visual = slot.visual()
+                translationX = visual.translationX
+                alpha = visual.alpha
+                shadowElevation = if (visual.edgeShadow) coverShadowPx else 0f
                 clip = true
+            }
+            .then(slotBackground)
+            .drawWithContent {
+                drawContent()
+                val scrim = slot.visual().scrimAlpha
+                if (scrim > 0f) drawRect(Color.Black.copy(alpha = scrim))
             }
             .then(modifier),
     ) {

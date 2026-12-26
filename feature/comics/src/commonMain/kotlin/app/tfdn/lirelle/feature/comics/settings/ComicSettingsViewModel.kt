@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.comics.settings.Background
 import app.tfdn.lirelle.core.comics.settings.ComicDeviceSettings
 import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.ViewModelScope
@@ -27,6 +28,8 @@ interface ComicSettingsChanges {
     fun setTwoPages(twoPages: TwoPages)
 
     fun setBackground(background: Background)
+
+    fun setPageTransition(transition: PageTransition)
 
     /** Whether, panel by panel, each page is shown whole before its first panel. */
     fun setWholePageFirst(first: Boolean)
@@ -58,6 +61,10 @@ class ComicSettingsViewModel(private val store: ComicDeviceSettings) :
 
     override fun setBackground(background: Background) {
         viewModelScope.launch { store.setBackground(background) }
+    }
+
+    override fun setPageTransition(transition: PageTransition) {
+        viewModelScope.launch { store.setPageTransition(transition) }
     }
 
     override fun setWholePageFirst(first: Boolean) {

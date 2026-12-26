@@ -70,10 +70,11 @@ internal fun ComicSettingsSheet(
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
-            // Read vertically, a page is as wide as the strip and alone: neither applies. Their values are kept.
+            // Read vertically, a page is as wide as the strip and alone: none of these apply. Their values are kept.
             if (!state.vertical) {
                 FitGroup(state.settings.fit, actions::setFit)
                 TwoPagesGroup(state.settings.twoPages, actions::setTwoPages)
+                PageTransitionGroup(state.settings.pageTransition, actions::setPageTransition)
             }
             BackgroundGroup(state.settings.background, actions::setBackground)
             if (state.panels.offered) PanelsGroup(state.settings.wholePageFirst, actions::setWholePageFirst)

@@ -71,6 +71,11 @@
     <string name="reader_more_layout">Disposition</string>
     <string name="reader_flow_paginated">Paginé</string>
     <string name="reader_flow_scrolled">Défilement continu</string>
+    <string name="reader_more_page_transition">Changement de page</string>
+    <string name="reader_transition_slide">Glisser</string>
+    <string name="reader_transition_cover">Recouvrir</string>
+    <string name="reader_transition_fade">Fondu</string>
+    <string name="reader_transition_none">Aucune</string>
     <string name="reader_more_volume_keys">Touches de volume</string>
     <string name="reader_more_volume_keys_hint">Tourner les pages avec les touches de volume</string>
     <string name="reader_more_brightness_gesture">Geste de luminosité</string>

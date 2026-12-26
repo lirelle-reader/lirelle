@@ -24,6 +24,7 @@ import app.tfdn.lirelle.core.comics.settings.Background
 import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.feature.comics.R
@@ -63,6 +64,10 @@ class ComicSettingsPageTest {
             calls += "background $background"
         }
 
+        override fun setPageTransition(transition: PageTransition) {
+            calls += "pageTransition $transition"
+        }
+
         override fun setWholePageFirst(first: Boolean) {
             calls += "wholePageFirst $first"
         }
@@ -81,7 +86,7 @@ class ComicSettingsPageTest {
         show()
 
         compose.onNode(hasText("Comics") and heading).assertIsDisplayed()
-        listOf("Fit", "Two pages side by side", "Background").forEach {
+        listOf("Fit", "Two pages side by side", "Page turn", "Background").forEach {
             compose.onNode(hasText(it) and heading).assertExists()
         }
         compose.onNodeWithText(text(R.string.comics_two_pages_note)).assertExists()
@@ -97,6 +102,10 @@ class ComicSettingsPageTest {
             "Always" to "twoPages Always",
             "Never" to "twoPages Never",
             "Automatic" to "twoPages Automatic",
+            "Cover" to "pageTransition Cover",
+            "Fade" to "pageTransition Fade",
+            "None" to "pageTransition None",
+            "Slide" to "pageTransition Slide",
             "Grey" to "background Grey",
             "White" to "background White",
             "Black" to "background Black",
@@ -110,14 +119,20 @@ class ComicSettingsPageTest {
     fun `what is stored shows as selected, in targets of 48 dp`() {
         show()
 
-        assertSelected("Whole page", "Automatic", "Black")
-        assertNotSelected("Screen width", "Always", "Never", "Grey", "White")
+        assertSelected("Whole page", "Automatic", "Slide", "Black")
+        assertNotSelected("Screen width", "Always", "Never", "Cover", "Fade", "None", "Grey", "White")
 
-        settings = ComicSettings(Fit.Width, TwoPages.Never, Direction.RightToLeft, Background.Grey)
+        settings = ComicSettings(
+            fit = Fit.Width,
+            twoPages = TwoPages.Never,
+            direction = Direction.RightToLeft,
+            background = Background.Grey,
+            pageTransition = PageTransition.Cover,
+        )
         compose.waitForIdle()
 
-        assertSelected("Screen width", "Never", "Grey")
-        assertNotSelected("Whole page", "Automatic", "Always", "Black", "White")
+        assertSelected("Screen width", "Never", "Cover", "Grey")
+        assertNotSelected("Whole page", "Automatic", "Always", "Slide", "Fade", "None", "Black", "White")
     }
 
     @Test

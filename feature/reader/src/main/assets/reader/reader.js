@@ -34,6 +34,9 @@ import {
 import { openWholeBook, UnreadableBook } from './formats.js'
 import { dropResourceHints } from './hints.js'
 import { contentsEntries, shortLabel } from './labels.js'
+import {
+    applyTransitionSetting, beginDragTransition, effectiveTransition, runPageTransition, watchReducedMotion,
+} from './transitions.js'
 import { clamp01, isColour } from './values.js'
 
 const TAP_MAX_MS = 500
@@ -90,6 +93,7 @@ const DEFAULT_SETTINGS = {
     align: 'book',
     hyphenate: true,
     flow: 'paginated',
+    pageTransition: 'slide',
     maxColumns: 1,
     brightnessEdge: 'left',
     highlightBlend: 'multiply',
@@ -227,6 +231,7 @@ const cleanSettings = raw => {
         align: oneOf(s.align, ['book', 'justify', 'start'], d.align),
         hyphenate: s.hyphenate !== false,
         flow: oneOf(s.flow, ['paginated', 'scrolled'], d.flow),
+        pageTransition: oneOf(s.pageTransition, ['slide', 'cover', 'fade', 'none'], d.pageTransition),
         maxColumns: s.maxColumns === 2 ? 2 : 1,
         brightnessEdge: oneOf(s.brightnessEdge, ['left', 'right', 'off'], d.brightnessEdge),
         highlightBlend: oneOf(s.highlightBlend, ['multiply', 'normal'], d.highlightBlend),
@@ -349,6 +354,7 @@ const applySettings = raw => {
         renderer.setAttribute('flow', s.flow)
         state.appliedAttributes.flow = s.flow
     }
+    applyTransitionSetting(view, s)
 }
 
 // Marks what the book aligns itself, before our alignment rule switches on.
@@ -931,7 +937,10 @@ const turnPage = (forward, turn) => {
     }
     if (stuckInScroll(forward)) return
     // A turn locks the engine until it is done: a move of the host waits for it.
-    return navigate(() => engineBusy(Promise.resolve().then(turn))).then(() => awaitTurn(HOST_ANSWER_WAIT_MS))
+    const mode = paginated() ? effectiveTransition(state.settings) : 'slide'
+    const rtl = !!(state.book && state.book.dir === 'rtl')
+    const run = () => runPageTransition(state.view, { forward, rtl, mode, timeoutMs: NAVIGATION_TIMEOUT_MS }, turn)
+    return navigate(() => engineBusy(Promise.resolve().then(run))).then(() => awaitTurn(HOST_ANSWER_WAIT_MS))
 }
 
 // Whether the page on screen is the last of the book, asked when a turn
@@ -1133,6 +1142,7 @@ const onTouchStart = (e, doc) => {
         // For the paginator's own rule at the end of a swipe: where the page and the finger were, and how fast the
         // finger goes, as the paginator measures them.
         bounds: paged ? swipeBounds() : null, page0: paged ? renderer.page : null,
+        sx0: touch.screenX, sy0: touch.screenY,
         sx: touch.screenX, sy: touch.screenY, st: e.timeStamp, vx: 0, vy: 0,
         x0: point.x, y0: point.y, x: point.x, y: point.y,
         // Where the touch began in the coordinates of its own document, for highlights.
@@ -1184,14 +1194,40 @@ const onTouchMove = (e, doc) => {
     }
     g.x = point.x
     g.y = point.y
-    // The paginator sees this move: its speed counts at the end of the swipe.
     const touch = e.changedTouches[0]
     const dt = e.timeStamp - g.st
-    g.vx = (g.sx - touch.screenX) / dt
-    g.vy = (g.sy - touch.screenY) / dt
+    if (dt > 0) {
+        g.vx = (g.sx - touch.screenX) / dt
+        g.vy = (g.sy - touch.screenY) / dt
+    }
     g.sx = touch.screenX
     g.sy = touch.screenY
     g.st = e.timeStamp
+    const transitionMode = effectiveTransition(state.settings)
+    if (paginated() && transitionMode !== 'slide') {
+        swallow(e)
+        if (transitionMode === 'cover' || transitionMode === 'fade') {
+            const rtl = state.book.dir === 'rtl'
+            if (!g.drag && Math.abs(dx) > Math.abs(dy)) {
+                const forward = (dx < 0) !== rtl
+                g.drag = beginDragTransition(
+                    state.view,
+                    { forward, rtl, mode: transitionMode, timeoutMs: NAVIGATION_TIMEOUT_MS },
+                    () => dragTurn(forward),
+                    () => dragTurn(!forward),
+                )
+            }
+            if (g.drag) {
+                // Use screenX delta: turnForward() scrolls the iframe, which shifts
+                // frame.getBoundingClientRect().left and makes pagePoint() jump by a page width.
+                const dragDx = touch.screenX - g.sx0
+                const signedDx = (g.drag.forward !== rtl) ? -dragDx : dragDx
+                g.dragProgress = clamp01(signedDx / (window.innerWidth || 1))
+                g.drag.update(g.dragProgress)
+            }
+        }
+        return
+    }
 }
 
 // 'next' or 'prev' for a sideways swipe, null for anything else.
@@ -1253,6 +1289,27 @@ const swipeEnded = g => {
     if (g.atEnd && swipeTurn(g) === 'next' && atEndNow()) pastEnd()
 }
 
+const dragTurn = forward => {
+    state.intentUntil = Date.now() + LINK_INTENT_MS
+    const { view } = state
+    return engineBusy(Promise.resolve(forward ? view.next() : view.prev()))
+}
+
+const DRAG_COMMIT_PROGRESS = 0.25
+const DRAG_FLICK_MIN_PROGRESS = 0.04
+const DRAG_FLICK_VELOCITY = 0.3
+
+const finishInteractiveDrag = (g, cancelled) => {
+    const rtl = state.book.dir === 'rtl'
+    // g.vx is positive when the finger moves left (g.sx - screenX > 0).
+    const signedVx = (g.drag.forward !== rtl) ? g.vx : -g.vx
+    const progress = g.dragProgress || 0
+    const commit = !cancelled
+        && (progress >= DRAG_COMMIT_PROGRESS
+            || (progress >= DRAG_FLICK_MIN_PROGRESS && signedVx >= DRAG_FLICK_VELOCITY))
+    g.drag.finish(commit)
+}
+
 const onTouchEnd = (e, doc, cancelled) => {
     const g = state.gesture
     if (!g) return
@@ -1291,11 +1348,21 @@ const onTouchEnd = (e, doc, cancelled) => {
         })
         return
     }
+    if (g.drag) {
+        e.stopPropagation()
+        finishInteractiveDrag(g, cancelled)
+        return
+    }
     // The paginator follows the finger itself, and snaps the page after; fixed layout has no swipe of its own.
     state.freeUntil = Date.now() + SNAP_FREE_MS
     if (cancelled) return
     if (state.view.isFixedLayout) turnBySwipe(g)
-    else if (g.edge) turnByPull(g)
+    else if (paginated() && effectiveTransition(state.settings) !== 'slide') {
+        // Keep foliate-paginator from snapping the unmoved page on the next frame.
+        e.stopPropagation()
+        if (g.atEnd && swipeTurn(g) === 'next' && atEndNow()) pastEnd()
+        else turnBySwipe(g)
+    } else if (g.edge) turnByPull(g)
     else swipeEnded(g)
 }
 
@@ -1526,7 +1593,7 @@ const open = async message => {
             if (e.detail.reason !== 'anchor') state.unplaced = false
             notePageOffset()
         }, true)
-        if (!view.isFixedLayout) view.renderer.setAttribute('animated', '')
+        applyTransitionSetting(view, settings)
         applySettings(settings)
         await Promise.race([
             restorePosition(message),
@@ -1681,6 +1748,7 @@ const boot = async () => {
         if (document.visibilityState === 'hidden') releaseTouch()
     })
     window.addEventListener('blur', releaseTouch)
+    watchReducedMotion(() => applyTransitionSetting(state.view, state.settings))
     post({ type: 'ready' })
 }
 

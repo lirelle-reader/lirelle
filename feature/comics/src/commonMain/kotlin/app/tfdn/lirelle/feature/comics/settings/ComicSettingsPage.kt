@@ -20,6 +20,7 @@ import app.tfdn.lirelle.core.comics.settings.ComicSettings
 import app.tfdn.lirelle.core.ui.SettingsPageFrame
 import app.tfdn.lirelle.feature.comics.BackgroundGroup
 import app.tfdn.lirelle.feature.comics.FitGroup
+import app.tfdn.lirelle.feature.comics.PageTransitionGroup
 import app.tfdn.lirelle.feature.comics.PanelsGroup
 import app.tfdn.lirelle.feature.comics.TwoPagesGroup
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -63,6 +64,7 @@ internal fun ComicSettingsPage(
             Column(Modifier.padding(horizontal = Gutter)) {
                 FitGroup(settings.fit, changes::setFit)
                 TwoPagesGroup(settings.twoPages, changes::setTwoPages)
+                PageTransitionGroup(settings.pageTransition, changes::setPageTransition)
                 BackgroundGroup(settings.background, changes::setBackground)
                 PanelsGroup(settings.wholePageFirst, changes::setWholePageFirst)
                 DirectionNote(Modifier.padding(top = 24.dp))

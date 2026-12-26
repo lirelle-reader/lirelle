@@ -86,6 +86,11 @@ class ReaderSheetsTextFitTest(screen: String, private val language: String, font
         val texts = show(ReaderSheet.MoreOptions, longest)
 
         texts.whole(if (french) "Défilement continu" else "Continuous scroll")
+        texts.whole(if (french) "Changement de page" else "Page turn")
+        texts.whole(if (french) "Glisser" else "Slide")
+        texts.whole(if (french) "Recouvrir" else "Cover")
+        texts.whole(if (french) "Fondu" else "Fade")
+        texts.whole(if (french) "Aucune" else "None")
         texts.whole(if (french) "Désactivé" else "Off")
         texts.whole(if (french) "Notes de bas de page dans un panneau" else "Footnotes in a panel")
         texts.whole(if (french) "Toucher le coin pour marquer la page" else "Tap the corner to bookmark")

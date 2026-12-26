@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.comics.settings.DirectionScope
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.reader.marks.MarkId
 import app.tfdn.lirelle.core.comics.settings.Fit
+import app.tfdn.lirelle.core.comics.settings.PageTransition
 import app.tfdn.lirelle.core.comics.settings.TwoPages
 import app.tfdn.lirelle.feature.comics.ComicEndActions
 import app.tfdn.lirelle.feature.comics.ComicNavigation
@@ -83,6 +84,10 @@ internal class RecordingActions(private val navigation: RecordingNavigation = Re
 
     override fun setBackground(background: Background) {
         calls += "background $background"
+    }
+
+    override fun setPageTransition(transition: PageTransition) {
+        calls += "pageTransition $transition"
     }
 
     override fun setWholePageFirst(first: Boolean) {

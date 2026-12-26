@@ -27,6 +27,11 @@
     <string name="comics_two_pages_always">Toujours</string>
     <string name="comics_two_pages_never">Jamais</string>
     <string name="comics_two_pages_note">Automatique : sur une tablette en paysage. La couverture et les doubles planches restent seules.</string>
+    <string name="comics_settings_page_transition">Changement de page</string>
+    <string name="comics_transition_slide">Glisser</string>
+    <string name="comics_transition_cover">Recouvrir</string>
+    <string name="comics_transition_fade">Fondu</string>
+    <string name="comics_transition_none">Aucune</string>
     <string name="comics_settings_background">Fond</string>
     <string name="comics_background_black">Noir</string>
     <string name="comics_background_grey">Gris</string>
