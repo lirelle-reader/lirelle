@@ -159,6 +159,8 @@ private fun ReaderHostReports(host: ReaderHostEvents) {
     val landscape = isLandscapeOrientation()
     val wide = LocalWindowWidthClass.current == WindowWidthClass.Expanded && landscape
     LaunchedEffect(host, wide) { host.onWindow(wide) }
+    val reduceMotion = !systemAnimates()
+    LaunchedEffect(host, reduceMotion) { host.onReduceMotion(reduceMotion) }
     val labels = PageNoteLabels(
         goTo = stringResource(Res.string.reader_note_go_to),
         title = stringResource(Res.string.reader_note_title),

@@ -156,6 +156,9 @@ interface ReaderHostEvents {
     /** [wide]: the window is at the expanded width and in landscape, where two pages fit side by side. */
     fun onWindow(wide: Boolean)
 
+    /** True when the device prefers reduced motion / disables system animations. */
+    fun onReduceMotion(reduce: Boolean) = Unit
+
     /** The texts of the note panel, in the language of the app; sent to the page with the settings. */
     fun onNoteLabels(labels: PageNoteLabels) = Unit
 

@@ -9,6 +9,9 @@ enum class ReaderAlign { Book, Justify, Start }
 
 enum class ReaderFlow { Paginated, Scrolled }
 
+/** How one page gives way to the next in paginated reading mode. */
+enum class PageTransition { Slide, Cover, Fade, None }
+
 /** The side of the screen where sliding a finger changes the brightness. */
 enum class BrightnessEdge { Left, Right, Off }
 
@@ -67,6 +70,7 @@ data class ReaderSettings(
     val align: ReaderAlign = ReaderAlign.Book,
     val hyphenate: Boolean = true,
     val flow: ReaderFlow = ReaderFlow.Paginated,
+    val pageTransition: PageTransition = PageTransition.Slide,
     val volumeKeys: Boolean = false,
     val brightnessEdge: BrightnessEdge = BrightnessEdge.Left,
     val brightness: Float? = null,

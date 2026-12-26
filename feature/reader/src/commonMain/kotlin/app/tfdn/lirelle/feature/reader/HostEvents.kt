@@ -81,6 +81,8 @@ internal class HostEvents(
 
     override fun onWindow(wide: Boolean) = appearance.onWindow(wide)
 
+    override fun onReduceMotion(reduce: Boolean) = appearance.onReduceMotion(reduce)
+
     override fun onSystemBrightness(level: Float) {
         if (!level.isNaN()) core.update { it.copy(systemBrightness = level.coerceIn(0f, 1f)) }
     }

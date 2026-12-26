@@ -6,6 +6,7 @@ import app.tfdn.lirelle.feature.reader.resources.reader_more_brightness_gesture_
 import app.tfdn.lirelle.feature.reader.resources.reader_more_corner_bookmark
 import app.tfdn.lirelle.feature.reader.resources.reader_more_footnote_panel
 import app.tfdn.lirelle.feature.reader.resources.reader_more_layout
+import app.tfdn.lirelle.feature.reader.resources.reader_more_page_transition
 import app.tfdn.lirelle.feature.reader.resources.reader_more_volume_keys
 import app.tfdn.lirelle.feature.reader.resources.reader_more_volume_keys_hint
 
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.reader.settings.BrightnessEdge
+import app.tfdn.lirelle.core.reader.settings.PageTransition
 import app.tfdn.lirelle.core.reader.settings.ReaderFlow
 import app.tfdn.lirelle.core.reader.settings.ReaderSettings
 
@@ -44,6 +46,18 @@ internal fun LayoutSettings(
                     selected = settings.flow == flow,
                     onSelect = { change { it.copy(flow = flow) } },
                 )
+            }
+        }
+        if (settings.flow == ReaderFlow.Paginated) {
+            SectionLabel(stringResource(Res.string.reader_more_page_transition))
+            Column(Modifier.selectableGroup()) {
+                PageTransition.entries.forEach { transition ->
+                    RadioRow(
+                        label = stringResource(transition.label),
+                        selected = settings.pageTransition == transition,
+                        onSelect = { change { it.copy(pageTransition = transition) } },
+                    )
+                }
             }
         }
         if (supportsVolumeKeys) {

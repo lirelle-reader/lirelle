@@ -120,6 +120,89 @@ foliate-view {
 #note-body foliate-view {
     height: 100%;
 }
+/* Page-turn transitions (transitions.js): Fade and Cover via the CSS View Transitions API. */
+@keyframes lirelle-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes lirelle-cover-in-ltr {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+@keyframes lirelle-cover-in-rtl {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
+@keyframes lirelle-cover-out-ltr {
+    from { transform: translateX(0); }
+    to { transform: translateX(100%); }
+}
+@keyframes lirelle-cover-out-rtl {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
+@keyframes lirelle-cover-dim {
+    from { filter: brightness(1); }
+    to { filter: brightness(0.75); }
+}
+@keyframes lirelle-cover-brighten {
+    from { filter: brightness(0.75); }
+    to { filter: brightness(1); }
+}
+html[data-lirelle-transition]::view-transition-group(root) {
+    animation: none;
+}
+html[data-lirelle-transition]::view-transition-old(root),
+html[data-lirelle-transition]::view-transition-new(root) {
+    mix-blend-mode: normal;
+}
+html[data-lirelle-transition="fade"]::view-transition-old(root) {
+    z-index: 1;
+    animation: none;
+}
+html[data-lirelle-transition="fade"]::view-transition-new(root) {
+    z-index: 2;
+    animation: lirelle-fade-in 300ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-lirelle-transition="cover"][data-lirelle-dir="forward"]::view-transition-old(root) {
+    z-index: 1;
+    animation: lirelle-cover-dim 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-lirelle-transition="cover"][data-lirelle-dir="forward"][data-lirelle-rtl="false"]::view-transition-new(root) {
+    z-index: 2;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.22);
+    animation: lirelle-cover-in-ltr 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-lirelle-transition="cover"][data-lirelle-dir="forward"][data-lirelle-rtl="true"]::view-transition-new(root) {
+    z-index: 2;
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.22);
+    animation: lirelle-cover-in-rtl 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-lirelle-transition="cover"][data-lirelle-dir="back"]::view-transition-new(root) {
+    z-index: 1;
+    animation: lirelle-cover-brighten 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-lirelle-transition="cover"][data-lirelle-dir="back"][data-lirelle-rtl="false"]::view-transition-old(root) {
+    z-index: 2;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.22);
+    animation: lirelle-cover-out-ltr 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-lirelle-transition="cover"][data-lirelle-dir="back"][data-lirelle-rtl="true"]::view-transition-old(root) {
+    z-index: 2;
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.22);
+    animation: lirelle-cover-out-rtl 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-lirelle-drag="true"]::view-transition-old(root),
+html[data-lirelle-drag="true"]::view-transition-new(root) {
+    animation-timing-function: linear !important;
+    animation-duration: 1000ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-lirelle-transition]::view-transition-old(root),
+    html[data-lirelle-transition]::view-transition-new(root) {
+        animation: none !important;
+    }
+}
 /* A view let go of, disposed once the engine is done with it. */
 #note-body foliate-view[data-lirelle-retired] {
     position: absolute;

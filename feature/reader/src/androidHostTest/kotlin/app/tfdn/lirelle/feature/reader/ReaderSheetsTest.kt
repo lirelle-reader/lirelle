@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import app.tfdn.lirelle.core.designsystem.LirelleTheme
 import app.tfdn.lirelle.core.reader.settings.BrightnessEdge
+import app.tfdn.lirelle.core.reader.settings.PageTransition
 import app.tfdn.lirelle.core.reader.settings.FontSizesPx
 import app.tfdn.lirelle.core.reader.settings.LineHeights
 import app.tfdn.lirelle.core.reader.settings.MarginSize
@@ -540,6 +541,29 @@ class ReaderSheetsTest {
 
         choice(R.string.reader_flow_paginated).press()
         assertThat(host.settings).isEqualTo(ReaderSettings())
+    }
+
+    @Test
+    fun `the page turn transition is chosen in paginated mode and hidden in scrolled mode`() {
+        val host = show(ReaderSheet.MoreOptions)
+        choice(R.string.reader_transition_slide).assertIsSelected()
+
+        choice(R.string.reader_transition_cover).press()
+        assertThat(host.settings.pageTransition).isEqualTo(PageTransition.Cover)
+        choice(R.string.reader_transition_fade).press()
+        assertThat(host.settings.pageTransition).isEqualTo(PageTransition.Fade)
+        choice(R.string.reader_transition_none).press()
+        assertThat(host.settings.pageTransition).isEqualTo(PageTransition.None)
+        choice(R.string.reader_transition_slide).press()
+        assertThat(host.settings).isEqualTo(ReaderSettings())
+
+        choice(R.string.reader_flow_scrolled).press()
+        compose.onNodeWithText(string(R.string.reader_more_page_transition)).assertDoesNotExist()
+        choice(R.string.reader_transition_fade).assertDoesNotExist()
+
+        choice(R.string.reader_flow_paginated).press()
+        compose.onNodeWithText(string(R.string.reader_more_page_transition)).assertExists()
+        choice(R.string.reader_transition_slide).assertIsSelected()
     }
 
     @Test

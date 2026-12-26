@@ -4,6 +4,7 @@ import app.tfdn.lirelle.core.reader.settings.BrightnessEdge
 import app.tfdn.lirelle.core.reader.settings.FontSizesPx
 import app.tfdn.lirelle.core.reader.settings.LineHeights
 import app.tfdn.lirelle.core.reader.settings.MarginSize
+import app.tfdn.lirelle.core.reader.settings.PageTransition
 import app.tfdn.lirelle.core.reader.settings.ReaderAlign
 import app.tfdn.lirelle.core.reader.settings.ReaderFlow
 import app.tfdn.lirelle.core.reader.settings.ReaderFont
@@ -16,6 +17,7 @@ import app.tfdn.lirelle.feature.reader.bridge.PageBlend
 import app.tfdn.lirelle.feature.reader.bridge.PageFont
 import app.tfdn.lirelle.feature.reader.bridge.PageNoteLabels
 import app.tfdn.lirelle.feature.reader.bridge.PageSettings
+import app.tfdn.lirelle.feature.reader.bridge.PageTransitionWire
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -40,6 +42,7 @@ class PageSettingsMapperTest {
                 align = PageAlign.Book,
                 hyphenate = true,
                 flow = PageFlow.Paginated,
+                pageTransition = PageTransitionWire.Slide,
                 maxColumns = 1,
                 brightnessEdge = PageBrightnessEdge.Left,
                 highlightBlend = PageBlend.Multiply,
@@ -71,6 +74,13 @@ class PageSettingsMapperTest {
             .containsExactly(PageAlign.Book, PageAlign.Justify, PageAlign.Start).inOrder()
         assertThat(ReaderFlow.entries.map { page(ReaderSettings(flow = it)).flow })
             .containsExactly(PageFlow.Paginated, PageFlow.Scrolled).inOrder()
+        assertThat(PageTransition.entries.map { page(ReaderSettings(pageTransition = it)).pageTransition })
+            .containsExactly(
+                PageTransitionWire.Slide,
+                PageTransitionWire.Cover,
+                PageTransitionWire.Fade,
+                PageTransitionWire.None,
+            ).inOrder()
         assertThat(BrightnessEdge.entries.map { page(ReaderSettings(brightnessEdge = it)).brightnessEdge })
             .containsExactly(PageBrightnessEdge.Left, PageBrightnessEdge.Right, PageBrightnessEdge.Off).inOrder()
     }
@@ -132,5 +142,17 @@ class PageSettingsMapperTest {
         val page = ReaderSettings().toPageSettings(light, twoPages = false, noteLabels = french)
 
         assertThat(page.noteLabels).isEqualTo(french)
+    }
+
+    @Test
+    fun `reduced motion forces pageTransition to none without triggering relayout`() {
+        val slide = page(ReaderSettings(pageTransition = PageTransition.Slide))
+        val fade = page(ReaderSettings(pageTransition = PageTransition.Fade))
+        val reduced = ReaderSettings(pageTransition = PageTransition.Cover)
+            .toPageSettings(light, twoPages = false, noteLabels = EnglishNoteLabels, reduceMotion = true)
+
+        assertThat(reduced.pageTransition).isEqualTo(PageTransitionWire.None)
+        assertThat(slide.layoutDiffers(fade)).isFalse()
+        assertThat(slide.layoutDiffers(reduced)).isFalse()
     }
 }

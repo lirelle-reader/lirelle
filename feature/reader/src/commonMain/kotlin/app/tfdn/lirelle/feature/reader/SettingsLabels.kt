@@ -29,10 +29,15 @@ import app.tfdn.lirelle.feature.reader.resources.reader_theme_dark
 import app.tfdn.lirelle.feature.reader.resources.reader_theme_light
 import app.tfdn.lirelle.feature.reader.resources.reader_theme_sepia
 import app.tfdn.lirelle.feature.reader.resources.reader_theme_system
+import app.tfdn.lirelle.feature.reader.resources.reader_transition_cover
+import app.tfdn.lirelle.feature.reader.resources.reader_transition_fade
+import app.tfdn.lirelle.feature.reader.resources.reader_transition_none
+import app.tfdn.lirelle.feature.reader.resources.reader_transition_slide
 
 import org.jetbrains.compose.resources.StringResource
 import app.tfdn.lirelle.core.reader.settings.BrightnessEdge
 import app.tfdn.lirelle.core.reader.settings.MarginSize
+import app.tfdn.lirelle.core.reader.settings.PageTransition
 import app.tfdn.lirelle.core.reader.settings.ReaderAlign
 import app.tfdn.lirelle.core.reader.settings.ReaderFlow
 import app.tfdn.lirelle.core.reader.settings.ReaderFont
@@ -76,6 +81,14 @@ internal val ReaderFlow.label: StringResource
     get() = when (this) {
         ReaderFlow.Paginated -> Res.string.reader_flow_paginated
         ReaderFlow.Scrolled -> Res.string.reader_flow_scrolled
+    }
+
+internal val PageTransition.label: StringResource
+    get() = when (this) {
+        PageTransition.Slide -> Res.string.reader_transition_slide
+        PageTransition.Cover -> Res.string.reader_transition_cover
+        PageTransition.Fade -> Res.string.reader_transition_fade
+        PageTransition.None -> Res.string.reader_transition_none
     }
 
 internal val BrightnessEdge.label: StringResource

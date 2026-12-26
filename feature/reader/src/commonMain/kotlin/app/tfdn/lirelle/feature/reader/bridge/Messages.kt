@@ -365,6 +365,7 @@ data class PageSettings(
     val align: PageAlign,
     val hyphenate: Boolean,
     val flow: PageFlow,
+    val pageTransition: PageTransitionWire = PageTransitionWire.Slide,
     val maxColumns: Int,
     val brightnessEdge: PageBrightnessEdge,
     val highlightBlend: PageBlend = PageBlend.Multiply,
@@ -384,5 +385,12 @@ enum class PageFont(val wire: String) { Book("book"), Serif("serif"), Sans("sans
 enum class PageAlign(val wire: String) { Book("book"), Justify("justify"), Start("start") }
 
 enum class PageFlow(val wire: String) { Paginated("paginated"), Scrolled("scrolled") }
+
+enum class PageTransitionWire(val wire: String) {
+    Slide("slide"),
+    Cover("cover"),
+    Fade("fade"),
+    None("none"),
+}
 
 enum class PageBrightnessEdge(val wire: String) { Left("left"), Right("right"), Off("off") }
