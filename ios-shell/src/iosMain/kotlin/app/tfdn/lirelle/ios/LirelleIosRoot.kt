@@ -359,7 +359,8 @@ private fun SignedInFlow(
         selectedTab = IosTab.Downloads
     }
 
-    LaunchedEffect(profileId, holder) {
+    LaunchedEffect(profileId, holder, signInPurpose) {
+        if (signInPurpose != null) return@LaunchedEffect
         holder.pendingOpenDownloads.collect { targetProfileId ->
             if (targetProfileId != null) {
                 holder.consumeOpenDownloads(targetProfileId)

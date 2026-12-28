@@ -84,69 +84,93 @@ internal class BackgroundEventsCoordinator(
     private var completionHandler: (() -> Unit)? = null
     private var eventsFinished = false
     private var queueActive = false
+    private var cycleId = 0L
 
     fun registerCompletionHandler(handler: () -> Unit) {
-        lock.withLock {
+        val currentCycle = lock.withLock {
+            cycleId++
             completionHandler = handler
             eventsFinished = false
+            cycleId
         }
-        guard.begin { flushCompletion(force = true) }
+        guard.begin { flushCompletion(force = true, expectedCycle = currentCycle) }
     }
 
     fun onAppBackgrounded(hasActiveTransfer: Boolean) {
         val needsGuard = lock.withLock { queueActive && !hasActiveTransfer }
         if (needsGuard) {
-            guard.begin { flushCompletion(force = true) }
+            val currentCycle = lock.withLock { cycleId }
+            guard.begin { flushCompletion(force = true, expectedCycle = currentCycle) }
         }
     }
 
     fun onQueueActiveChanged(active: Boolean) {
-        val shouldFlush = lock.withLock {
+        val (shouldFlush, currentCycle) = lock.withLock {
             queueActive = active
-            !active && eventsFinished
+            (!active && eventsFinished) to cycleId
         }
         if (!active) {
-            if (shouldFlush) flushCompletion(force = true)
+            if (shouldFlush) flushCompletion(force = true, expectedCycle = currentCycle)
             guard.end()
         }
     }
 
     fun onTaskResumed() {
-        flushCompletion(force = false)
+        flushCompletion(force = false, expectedCycle = null)
         guard.end()
     }
 
     fun onTaskCompleted() {
-        guard.begin { flushCompletion(force = true) }
+        val currentCycle = lock.withLock { cycleId }
+        guard.begin { flushCompletion(force = true, expectedCycle = currentCycle) }
     }
 
     fun onDidFinishBackgroundEvents() {
-        val hasHandler = lock.withLock {
+        val (hasHandler, currentCycle) = lock.withLock {
             eventsFinished = true
-            completionHandler != null
+            (completionHandler != null) to cycleId
         }
         if (hasHandler) {
             val deadline = dispatch_time(DISPATCH_TIME_NOW, BackgroundEventsMaxDelaySeconds * NSEC_PER_SEC.toLong())
             dispatch_after(deadline, dispatch_get_main_queue()) {
-                flushCompletion(force = true)
+                flushCompletion(force = true, expectedCycle = currentCycle)
             }
         }
     }
 
     fun reset() {
         lock.withLock {
+            cycleId++
             eventsFinished = false
             completionHandler = null
         }
         guard.end()
     }
 
-    private fun flushCompletion(force: Boolean) {
+    private fun flushCompletion(force: Boolean, expectedCycle: Long?) {
         val handler = lock.withLock {
+            if (expectedCycle != null && expectedCycle != cycleId) return@withLock null
             if (!force && !eventsFinished) return@withLock null
             eventsFinished = false
             completionHandler.also { completionHandler = null }
         }
         if (handler != null) dispatch_async(dispatch_get_main_queue(), handler)
+    }
+}
+
+internal fun IosBackgroundDownloadSession.clearCompletedKey(key: TaskMatchKey) {
+    lock.withLock { completedByKey.remove(key) }
+}
+
+internal suspend fun IosBackgroundDownloadSession.enqueueDownloadBatch(specs: List<DownloadTransferSpec>) {
+    if (specs.isEmpty()) return
+    val session = ensureSession()
+    val existingKeys = activeTaskKeys(session)
+    specs.forEach { spec ->
+        if (spec.metadata.key !in existingKeys) {
+            val task = createDownloadTask(session, spec)
+            lock.withLock { specsByTask[task.taskIdentifier] = spec }
+            task.resume()
+        }
     }
 }

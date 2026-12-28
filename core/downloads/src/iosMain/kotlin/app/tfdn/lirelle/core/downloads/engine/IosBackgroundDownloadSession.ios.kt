@@ -5,6 +5,7 @@ package app.tfdn.lirelle.core.downloads.engine
 import app.tfdn.lirelle.core.downloads.model.FileKind
 import app.tfdn.lirelle.core.downloads.store.DownloadFolders
 import app.tfdn.lirelle.core.downloads.store.fileSize
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import app.tfdn.lirelle.core.ids.platform.PlatformLock
 import app.tfdn.lirelle.core.ids.platform.withLock
 import app.tfdn.lirelle.core.network.ApiError
@@ -104,10 +105,11 @@ class IosBackgroundDownloadSession internal constructor(
     private val defaultRefusals: IosDownloadRefusals = DefaultIosDownloadRefusals,
     private val transitionGuard: BackgroundTransitionGuard = NoOpBackgroundTransitionGuard,
 ) {
-    private val lock = PlatformLock()
+    internal val lock = PlatformLock()
     private val activeTransfers = mutableMapOf<ULong, ActiveTransfer>()
+    internal val specsByTask = mutableMapOf<ULong, DownloadTransferSpec>()
     private val pendingOutcomes = mutableMapOf<ULong, DownloadAttemptResult>()
-    private val completedByKey = mutableMapOf<TaskMatchKey, DownloadAttemptResult>()
+    internal val completedByKey = mutableMapOf<TaskMatchKey, DownloadAttemptResult>()
     private val cancelledProfiles = mutableSetOf<String>()
     internal val events = BackgroundEventsCoordinator(transitionGuard)
     private var sessionInstance: NSURLSession? = null
@@ -179,12 +181,10 @@ class IosBackgroundDownloadSession internal constructor(
     /** Executes or reattaches to a `NSURLSessionDownloadTask` for [spec]. */
     internal suspend fun download(spec: DownloadTransferSpec): DownloadAttemptResult {
         lock.withLock { cancelledProfiles.remove(spec.metadata.profileId) }
-        val preCompleted = lock.withLock { completedByKey.remove(spec.metadata.key) }
-        if (preCompleted != null) return preCompleted
+        consumeValidCompleted(this, spec)?.let { return it }
         val session = ensureSession()
         val existing = findMatchingTask(session, spec.metadata.key)
-        val completedWhileSearching = lock.withLock { completedByKey.remove(spec.metadata.key) }
-        if (completedWhileSearching != null) return completedWhileSearching
+        consumeValidCompleted(this, spec)?.let { return it }
         return suspendCancellableCoroutine { continuation ->
             val tracker = ProgressTracker(spec.nowMillis, spec.onProgress)
             val transfer = ActiveTransfer(spec, tracker) { outcome ->
@@ -194,7 +194,12 @@ class IosBackgroundDownloadSession internal constructor(
             val taskId = task.taskIdentifier
             val alreadyFinished = lock.withLock {
                 pendingOutcomes.remove(taskId).also { finished ->
-                    if (finished == null) activeTransfers[taskId] = transfer
+                    if (finished != null) {
+                        completedByKey.remove(spec.metadata.key)
+                    } else {
+                        activeTransfers[taskId] = transfer
+                        specsByTask[taskId] = spec
+                    }
                 }
             }
             if (alreadyFinished != null) {
@@ -218,6 +223,7 @@ class IosBackgroundDownloadSession internal constructor(
             val existing = sessionInstance
             sessionInstance = null
             activeTransfers.clear()
+            specsByTask.clear()
             pendingOutcomes.clear()
             completedByKey.clear()
             existing
@@ -237,17 +243,20 @@ class IosBackgroundDownloadSession internal constructor(
     }
 
     internal fun onFinishDownloading(task: NSURLSessionDownloadTask, location: NSURL) = autoreleasepool {
-        val transfer = lock.withLock { activeTransfers[task.taskIdentifier] }
-        val meta = transfer?.spec?.metadata ?: decodeTaskMetadata(task.taskDescription) ?: return@autoreleasepool
-        val fileSystem = transfer?.spec?.fileSystem ?: defaultFileSystem
+        val (transfer, retainedSpec) = lock.withLock {
+            activeTransfers[task.taskIdentifier] to specsByTask[task.taskIdentifier]
+        }
+        val spec = transfer?.spec ?: retainedSpec
+        val meta = spec?.metadata ?: decodeTaskMetadata(task.taskDescription) ?: return@autoreleasepool
+        val fileSystem = spec?.fileSystem ?: defaultFileSystem
         val outcome = processDownloadedTempFile(
             task = task,
             location = location,
             meta = meta,
             fileSystem = fileSystem,
-            folders = transfer?.spec?.folders,
-            refusals = transfer?.spec?.refusals ?: defaultRefusals,
-            freeBytes = transfer?.spec?.freeBytes ?: defaultFreeBytes,
+            folders = spec?.folders,
+            refusals = spec?.refusals ?: defaultRefusals,
+            freeBytes = spec?.freeBytes ?: defaultFreeBytes,
         )
         if (outcome.result == FetchResult.Done) {
             transfer?.spec?.onProgress?.invoke(fileSystem.fileSize(meta.targetPath.toPath()))
@@ -258,32 +267,14 @@ class IosBackgroundDownloadSession internal constructor(
     internal fun onTaskCompleted(task: NSURLSessionTask, error: NSError?) = autoreleasepool {
         val taskId = task.taskIdentifier
         val snapshot = lock.withLock {
-            Triple(
-                activeTransfers[taskId],
-                pendingOutcomes[taskId],
-                cancelledProfiles.toSet(),
+            TaskCompletionSnapshot(
+                spec = activeTransfers[taskId]?.spec ?: specsByTask[taskId],
+                recorded = pendingOutcomes[taskId],
+                cancelled = cancelledProfiles.toSet(),
             )
         }
-        val currentTransfer = snapshot.first
-        val recorded = snapshot.second
-        val meta = currentTransfer?.spec?.metadata ?: decodeTaskMetadata(task.taskDescription)
-        val fileSystem = currentTransfer?.spec?.fileSystem ?: defaultFileSystem
-
-        val outcome = when {
-            recorded != null && (error == null || recorded.result is FetchResult.Refused) -> recorded
-            error != null -> {
-                val profileCancelled = meta != null && meta.profileId in snapshot.third
-                buildTaskErrorResult(task, error, meta, fileSystem, currentTransfer?.spec?.folders, profileCancelled)
-            }
-            recorded != null -> recorded
-            else -> DownloadAttemptResult(
-                result = FetchResult.Cut(
-                    meta?.partPath?.let { fileSystem.fileSize(it.toPath()) } ?: 0L,
-                    ApiError.Unexpected,
-                ),
-                statusCode = 0,
-            )
-        }
+        val meta = snapshot.spec?.metadata ?: decodeTaskMetadata(task.taskDescription)
+        val outcome = resolveTaskOutcome(task, error, snapshot, meta, defaultFileSystem)
 
         // Keep the app awake long enough for DownloadRunner to plan and enqueue the next file
         // (or finish the queue and post the completion notification) before iOS suspends it.
@@ -292,6 +283,7 @@ class IosBackgroundDownloadSession internal constructor(
         // Atomic handoff under the same lock as download(): either deliver to an attached caller
         // or retain the terminal outcome for a caller that is about to reattach to this task.
         val recipient = lock.withLock {
+            specsByTask.remove(taskId)
             val attached = activeTransfers.remove(taskId)
             if (attached != null) {
                 pendingOutcomes.remove(taskId)
@@ -302,6 +294,38 @@ class IosBackgroundDownloadSession internal constructor(
             attached
         }
         recipient?.onComplete?.invoke(outcome)
+    }
+}
+
+private data class TaskCompletionSnapshot(
+    val spec: DownloadTransferSpec?,
+    val recorded: DownloadAttemptResult?,
+    val cancelled: Set<String>,
+)
+
+private fun resolveTaskOutcome(
+    task: NSURLSessionTask,
+    error: NSError?,
+    snapshot: TaskCompletionSnapshot,
+    meta: BackgroundTaskMetadata?,
+    defaultFileSystem: FileSystem,
+): DownloadAttemptResult {
+    val recorded = snapshot.recorded
+    val fileSystem = snapshot.spec?.fileSystem ?: defaultFileSystem
+    return when {
+        recorded != null && (error == null || recorded.result is FetchResult.Refused) -> recorded
+        error != null -> {
+            val profileCancelled = meta != null && meta.profileId in snapshot.cancelled
+            buildTaskErrorResult(task, error, meta, fileSystem, snapshot.spec?.folders, profileCancelled)
+        }
+        recorded != null -> recorded
+        else -> DownloadAttemptResult(
+            result = FetchResult.Cut(
+                meta?.partPath?.let { fileSystem.fileSize(it.toPath()) } ?: 0L,
+                ApiError.Unexpected,
+            ),
+            statusCode = 0,
+        )
     }
 }
 
@@ -347,7 +371,7 @@ private class DownloadSessionDelegate(
     }
 }
 
-private fun createDownloadTask(
+internal fun createDownloadTask(
     session: NSURLSession,
     spec: DownloadTransferSpec,
 ): NSURLSessionDownloadTask {
@@ -376,18 +400,20 @@ private fun cancelDownloadTask(
     }
 }
 
-internal suspend fun IosBackgroundDownloadSession.enqueueDownloadBatch(specs: List<DownloadTransferSpec>) {
-    if (specs.isEmpty()) return
-    val session = ensureSession()
-    val existingKeys = activeTaskKeys(session)
-    specs.forEach { spec ->
-        if (spec.metadata.key !in existingKeys) {
-            createDownloadTask(session, spec).resume()
-        }
+private fun consumeValidCompleted(
+    session: IosBackgroundDownloadSession,
+    spec: DownloadTransferSpec,
+): DownloadAttemptResult? {
+    val cached = session.lock.withLock { session.completedByKey.remove(spec.metadata.key) } ?: return null
+    if (cached.result == FetchResult.Done &&
+        !spec.fileSystem.isRegularFile(spec.metadata.targetPath.toPath())
+    ) {
+        return null
     }
+    return cached
 }
 
-private suspend fun activeTaskKeys(session: NSURLSession): Set<TaskMatchKey> =
+internal suspend fun activeTaskKeys(session: NSURLSession): Set<TaskMatchKey> =
     suspendCancellableCoroutine { continuation ->
         session.getTasksWithCompletionHandler { _, _, downloadTasks ->
             val keys = downloadTasks.orEmpty()

@@ -129,6 +129,7 @@ class IosUrlSessionDownloader(
             files.fileSystem,
         )
         if (files.fileSystem.isRegularFile(place.target)) {
+            backgroundSession.clearCompletedKey(TaskMatchKey(profileId, place.target.toString(), file.version))
             onProgress(files.fileSystem.fileSize(place.target))
             return@withContext FetchResult.Done
         }

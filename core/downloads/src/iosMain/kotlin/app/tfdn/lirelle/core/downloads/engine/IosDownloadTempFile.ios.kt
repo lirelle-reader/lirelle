@@ -88,8 +88,8 @@ private fun commitDownloadedTempFile(
 ): DownloadAttemptResult {
     val available = freeBytes()
     if (available < FreeFloorBytes) {
-        val tempSize = FileSystem.SYSTEM.fileSize(tempPath)
-        val missing = tempSize + FreeFloorBytes - available
+        val extra = if (start.from > 0L) FileSystem.SYSTEM.fileSize(tempPath) else 0L
+        val missing = extra + FreeFloorBytes - available
         return DownloadAttemptResult(
             FetchResult.Refused(DownloadFailure.NoSpace(missing.coerceAtLeast(1L))),
             statusCode,
