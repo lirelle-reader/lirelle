@@ -193,7 +193,7 @@ class IosUrlSessionDownloader(
                 statusCode = 0,
             )
         val request = NSMutableURLRequest.requestWithURL(nsUrl).apply {
-            allowsExpensiveNetworkAccess = attempt.allowExpensive
+            setAllowsExpensiveNetworkAccess(attempt.allowExpensive)
             if (attempt.from > 0L) setValue("bytes=${attempt.from}-", forHTTPHeaderField = "Range")
             userAgent?.let { setValue(it.value, forHTTPHeaderField = UserAgentHeader) }
             attempt.authHeader?.let { (name, value) -> setValue(value, forHTTPHeaderField = name) }
