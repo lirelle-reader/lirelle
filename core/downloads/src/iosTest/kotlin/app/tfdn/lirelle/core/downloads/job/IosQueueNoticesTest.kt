@@ -11,6 +11,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,11 +21,12 @@ import platform.UserNotifications.UNNotificationRequest
 class IosQueueNoticesTest {
 
     @Test
-    fun postsAndCancelsWifiWaitNotice() = runTest {
+    fun postsAndCancelsWifiWaitNoticeAndRespectsDismissal() = runTest {
         val posted = mutableListOf<UNNotificationRequest>()
         val removed = mutableListOf<List<String>>()
+        var delivered = false
         val queue = MutableStateFlow(QueueState(null, emptyList(), null, null))
-        val notices = newNotices(posted, removed, queue, MutableStateFlow(emptyList()))
+        val notices = newNotices(posted, removed, queue, MutableStateFlow(emptyList())) { delivered }
         val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { notices.run() }
 
         queue.value = QueueState(
@@ -43,6 +45,13 @@ class IosQueueNoticesTest {
         assertEquals(DownloadWifiWaitCategoryId, posted.last().content.categoryIdentifier)
         assertEquals("p1", posted.last().content.userInfo[DownloadProfileIdUserInfoKey])
 
+        // User dismissed the notice (delivered = false); queuing another book must not re-post during same wait.
+        delivered = false
+        queue.value = queue.value.copy(leftBytes = 20_000_000L)
+        assertEquals(1, posted.size)
+
+        // Transition out of Wi-Fi wait must cancel the Wi-Fi wait notice.
+        removed.clear()
         queue.value = QueueState(
             active = QueueEntry(BookId("1"), listOf(DownloadFormat.Text), 0, 5_000_000, null),
             waiting = emptyList(),
@@ -62,18 +71,8 @@ class IosQueueNoticesTest {
         val notices = newNotices(posted, removed, queue, books)
         val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { notices.run() }
 
-        books.value = listOf(
-            DownloadedBook(
-                bookId = BookId("1"),
-                formats = listOf(FormatRecord(DownloadFormat.Text, FormatState.Downloading(1_000_000L, 5_000_000L))),
-            ),
-        )
-        books.value = listOf(
-            DownloadedBook(
-                bookId = BookId("1"),
-                formats = listOf(FormatRecord(DownloadFormat.Text, FormatState.Complete(5_000_000L))),
-            ),
-        )
+        books.value = listOf(bookRecord(BookId("1"), FormatState.Downloading(1_000_000L, 5_000_000L)))
+        books.value = listOf(bookRecord(BookId("1"), FormatState.Complete(5_000_000L)))
         assertEquals(1, posted.size)
         assertEquals(queueDoneId("p1"), posted.last().identifier)
         assertEquals("Downloads finished", posted.last().content.title)
@@ -121,11 +120,28 @@ class IosQueueNoticesTest {
         assertEquals("2 en échec", fr.doneBody(Batch(0, 0L, 2)))
     }
 
+    private fun bookRecord(bookId: BookId, state: FormatState): DownloadedBook = DownloadedBook(
+        bookId = bookId,
+        formats = listOf(
+            FormatRecord(
+                format = DownloadFormat.Text,
+                state = state,
+                files = emptyList(),
+                fileId = null,
+                version = null,
+                askedAt = Instant.fromEpochSeconds(0),
+            ),
+        ),
+        downloadedAt = Instant.fromEpochSeconds(0),
+        lastOpenedAt = null,
+    )
+
     private fun newNotices(
         posted: MutableList<UNNotificationRequest>,
         removed: MutableList<List<String>>,
         queue: MutableStateFlow<QueueState>,
         books: MutableStateFlow<List<DownloadedBook>>,
+        isDelivered: suspend (String) -> Boolean = { true },
     ): IosQueueNotices = IosQueueNotices(
         profileId = "p1",
         queue = queue,
@@ -133,6 +149,7 @@ class IosQueueNoticesTest {
         notifications = IosDownloadNotifications(
             postRequest = { posted += it },
             removeIdentifiers = { removed += it },
+            isDelivered = isDelivered,
         ),
         strings = IosQueueNoticeStrings(
             localeTag = { "en-US" },

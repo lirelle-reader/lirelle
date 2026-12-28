@@ -360,9 +360,12 @@ private fun SignedInFlow(
     }
 
     LaunchedEffect(profileId, holder) {
-        holder.openDownloadsRequests.collect { targetProfileId ->
-            if (targetProfileId.isEmpty() || targetProfileId == profileId) {
-                onOpenDownloads()
+        holder.pendingOpenDownloads.collect { targetProfileId ->
+            if (targetProfileId != null) {
+                holder.consumeOpenDownloads(targetProfileId)
+                if (targetProfileId.isEmpty() || targetProfileId == profileId) {
+                    onOpenDownloads()
+                }
             }
         }
     }

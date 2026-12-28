@@ -4,6 +4,8 @@ import androidx.compose.ui.window.ComposeUIViewController
 import app.tfdn.lirelle.core.downloads.di.DownloadsProfileEntry
 import kotlinx.coroutines.launch
 import platform.UIKit.UIViewController
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 /** Entry point called from SwiftUI (`ContentView.swift`) to host the Compose Multiplatform UI. */
 @Suppress("FunctionName") // Standard Compose Multiplatform iOS entry-point convention.
@@ -42,14 +44,24 @@ fun handleBackgroundUrlSessionEvents(identifier: String, completionHandler: () -
 
 /**
  * Handles the "Download now" notification action on the Wi-Fi wait notice, allowing queued downloads
- * of [profileId] (when it is still the active profile) to run over cellular immediately.
+ * of [profileId] (when it is still the active profile) to run over cellular immediately, then invoking
+ * [completion] on the main queue once the registry update settles.
  */
-fun handleDownloadNowAction(profileId: String) {
-    val open = IosAppHolder.graph.openProfiles.current.value ?: return
-    if (profileId.isNotEmpty() && open.profileId != profileId) return
-    val downloads = (open.component as? DownloadsProfileEntry)?.downloadsQueue() ?: return
+fun handleDownloadNowAction(profileId: String, completion: () -> Unit) {
+    val open = IosAppHolder.graph.openProfiles.current.value
+    val downloads = open
+        ?.takeIf { profileId.isEmpty() || it.profileId == profileId }
+        ?.let { (it.component as? DownloadsProfileEntry)?.downloadsQueue() }
+    if (downloads == null) {
+        dispatch_async(dispatch_get_main_queue(), completion)
+        return
+    }
     IosAppHolder.appScope.launch {
-        downloads.allowAnyNetworkNow()
+        try {
+            downloads.allowAnyNetworkNow()
+        } finally {
+            dispatch_async(dispatch_get_main_queue(), completion)
+        }
     }
 }
 

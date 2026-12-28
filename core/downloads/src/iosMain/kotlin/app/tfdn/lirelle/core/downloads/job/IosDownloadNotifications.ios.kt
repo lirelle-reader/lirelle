@@ -6,6 +6,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotification
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
@@ -34,6 +35,7 @@ class IosDownloadNotifications(
     },
     private val postRequest: ((UNNotificationRequest) -> Unit)? = null,
     private val removeIdentifiers: ((List<String>) -> Unit)? = null,
+    private val isDelivered: (suspend (String) -> Boolean)? = null,
 ) {
 
     /** Requests alert + sound notification authorization from the user when needed. */
@@ -68,7 +70,22 @@ class IosDownloadNotifications(
 
     /** Dismisses the queue-wide Wi-Fi wait notification for [profileId]. */
     fun cancelWifiWait(profileId: String) {
-        remove(listOf(queueWaitingId(profileId)))
+        removeNotificationIds(listOf(queueWaitingId(profileId)), removeIdentifiers, centerProvider)
+    }
+
+    /** Returns true when the Wi-Fi wait notification for [profileId] is still displayed in Notification Center. */
+    suspend fun isWifiWaitDelivered(profileId: String): Boolean {
+        val targetId = queueWaitingId(profileId)
+        val hook = isDelivered
+        if (hook != null) return hook(targetId)
+        return suspendCancellableCoroutine { continuation ->
+            centerProvider().getDeliveredNotificationsWithCompletionHandler { delivered ->
+                val shown = delivered.orEmpty()
+                    .filterIsInstance<UNNotification>()
+                    .any { it.request.identifier == targetId }
+                if (continuation.isActive) continuation.resume(shown)
+            }
+        }
     }
 
     /** Posts the queue-wide batch completion notification for [profileId]. */
@@ -83,12 +100,20 @@ class IosDownloadNotifications(
 
     /** Removes all pending and delivered queue notifications belonging to [profileId]. */
     fun cancelProfileQueueNotices(profileId: String) {
-        remove(listOf(queueWaitingId(profileId), queueDoneId(profileId)))
+        removeNotificationIds(
+            listOf(queueWaitingId(profileId), queueDoneId(profileId)),
+            removeIdentifiers,
+            centerProvider,
+        )
     }
 
     /** Removes any pending or delivered download notifications for [bookId]. */
     fun cancel(bookId: BookId) {
-        remove(listOf("$DonePrefix${bookId.value}", "$FailedPrefix${bookId.value}"))
+        removeNotificationIds(
+            listOf("$DonePrefix${bookId.value}", "$FailedPrefix${bookId.value}"),
+            removeIdentifiers,
+            centerProvider,
+        )
     }
 
     private fun post(
@@ -112,16 +137,19 @@ class IosDownloadNotifications(
             centerProvider().addNotificationRequest(request, withCompletionHandler = null)
         }
     }
+}
 
-    private fun remove(ids: List<String>) {
-        val hook = removeIdentifiers
-        if (hook != null) {
-            hook(ids)
-        } else {
-            val center = centerProvider()
-            center.removePendingNotificationRequestsWithIdentifiers(ids)
-            center.removeDeliveredNotificationsWithIdentifiers(ids)
-        }
+private fun removeNotificationIds(
+    ids: List<String>,
+    removeIdentifiers: ((List<String>) -> Unit)?,
+    centerProvider: () -> UNUserNotificationCenter,
+) {
+    if (removeIdentifiers != null) {
+        removeIdentifiers(ids)
+    } else {
+        val center = centerProvider()
+        center.removePendingNotificationRequestsWithIdentifiers(ids)
+        center.removeDeliveredNotificationsWithIdentifiers(ids)
     }
 }
 

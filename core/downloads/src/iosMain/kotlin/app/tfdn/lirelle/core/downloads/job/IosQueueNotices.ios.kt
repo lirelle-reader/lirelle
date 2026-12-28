@@ -72,10 +72,11 @@ class IosQueueNotices internal constructor(
     }
 
     private suspend fun followWait() {
+        var waiting = false
         queue.map { it.wifiWait() }.distinctUntilChanged().collect { wait ->
             if (wait == null) {
                 notifications.cancelWifiWait(profileId)
-            } else {
+            } else if (!waiting || notifications.isWifiWaitDelivered(profileId)) {
                 val title = strings.waitingWifiTitle()
                 val body = strings.waitingWifiBody(wait.books, wait.leftBytes)
                 lock.withLock {
@@ -84,6 +85,7 @@ class IosQueueNotices internal constructor(
                     }
                 }
             }
+            waiting = wait != null
         }
     }
 

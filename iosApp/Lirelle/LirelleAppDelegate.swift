@@ -45,7 +45,8 @@ final class LirelleAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         let profileId = response.notification.request.content.userInfo[downloadProfileIdKey] as? String ?? ""
         switch response.actionIdentifier {
         case downloadNowActionId:
-            MainViewControllerKt.handleDownloadNowAction(profileId: profileId)
+            MainViewControllerKt.handleDownloadNowAction(profileId: profileId, completion: completionHandler)
+            return
         case UNNotificationDefaultActionIdentifier:
             MainViewControllerKt.handleOpenDownloadsFromNotification(profileId: profileId)
         default:

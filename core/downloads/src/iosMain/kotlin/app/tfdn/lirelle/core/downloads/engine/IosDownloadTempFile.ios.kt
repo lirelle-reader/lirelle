@@ -86,16 +86,83 @@ private fun commitDownloadedTempFile(
     freeBytes: () -> Long,
     statusCode: Int,
 ): DownloadAttemptResult {
-    val tempSize = FileSystem.SYSTEM.fileSize(tempPath)
     val available = freeBytes()
     if (available < FreeFloorBytes) {
+        val tempSize = FileSystem.SYSTEM.fileSize(tempPath)
         val missing = tempSize + FreeFloorBytes - available
         return DownloadAttemptResult(
             FetchResult.Refused(DownloadFailure.NoSpace(missing.coerceAtLeast(1L))),
             statusCode,
         )
     }
-    return copyTempToPartAndFinish(tempPath, place, meta, start, fileSystem, folders, freeBytes, statusCode)
+    return try {
+        val parent = place.target.parent
+        if (folders != null) {
+            if (!folders.make(parent)) throw IOException("No folder for download target")
+        } else if (parent != null && fileSystem.metadataOrNull(parent)?.isDirectory != true) {
+            fileSystem.createDirectories(parent)
+        }
+        val moved = start.from == 0L && moveZeroOffsetTemp(tempPath, place, meta.version, fileSystem, folders)
+        if (!moved) {
+            val noSpace = copyTempIntoPart(tempPath, place, start.from > 0L, fileSystem, freeBytes)
+            if (noSpace != null) return DownloadAttemptResult(noSpace, statusCode)
+        }
+        val expectedTotal = start.totalBytes ?: meta.expectedBytes
+        DownloadAttemptResult(finishPartFile(place, meta.kind, expectedTotal, fileSystem), statusCode)
+    } catch (failure: IOException) {
+        val received = fileSystem.fileSize(place.part)
+        val result = if (failure.saysNoSpace()) {
+            val left = meta.expectedBytes?.minus(received)
+            val missing = (left ?: 0L).coerceAtLeast(0L) + FreeFloorBytes - freeBytes()
+            FetchResult.Refused(DownloadFailure.NoSpace(missing.coerceAtLeast(1L)))
+        } else {
+            FetchResult.Cut(received, ApiError.Unexpected)
+        }
+        DownloadAttemptResult(result, statusCode)
+    }
+}
+
+private fun moveZeroOffsetTemp(
+    tempPath: Path,
+    place: PartFile,
+    version: String?,
+    fileSystem: FileSystem,
+    folders: DownloadFolders?,
+): Boolean {
+    if (folders != null) {
+        place.begin(version, folders)
+    } else {
+        val versionPath = (place.part.toString() + ".version").toPath()
+        fileSystem.write(versionPath) { writeUtf8(version.orEmpty()) }
+        fileSystem.write(place.part) { }
+    }
+    return fileSystem == FileSystem.SYSTEM && runCatching {
+        FileSystem.SYSTEM.atomicMove(tempPath, place.part)
+        true
+    }.getOrDefault(false)
+}
+
+private fun copyTempIntoPart(
+    tempPath: Path,
+    place: PartFile,
+    append: Boolean,
+    fileSystem: FileSystem,
+    freeBytes: () -> Long,
+): FetchResult? {
+    val tempSize = FileSystem.SYSTEM.fileSize(tempPath)
+    val available = freeBytes()
+    if (available < tempSize + FreeFloorBytes) {
+        val missing = tempSize + FreeFloorBytes - available
+        return FetchResult.Refused(DownloadFailure.NoSpace(missing.coerceAtLeast(1L)))
+    }
+    FileSystem.SYSTEM.source(tempPath).buffer().use { source ->
+        val sink = if (append) fileSystem.appendingSink(place.part) else fileSystem.sink(place.part)
+        sink.buffer().use { buffered ->
+            buffered.writeAll(source)
+            buffered.flush()
+        }
+    }
+    return null
 }
 
 @Suppress("LongParameterList")
@@ -130,53 +197,6 @@ private fun handleNonSuccessResponse(
         result = FetchResult.Refused(refusals.failure(code, body)),
         statusCode = code,
     )
-}
-
-@Suppress("LongParameterList")
-private fun copyTempToPartAndFinish(
-    tempPath: Path,
-    place: PartFile,
-    meta: BackgroundTaskMetadata,
-    start: IosBodyStart,
-    fileSystem: FileSystem,
-    folders: DownloadFolders?,
-    freeBytes: () -> Long,
-    statusCode: Int,
-): DownloadAttemptResult = try {
-    val parent = place.target.parent
-    if (folders != null) {
-        if (!folders.make(parent)) throw IOException("No folder for download target")
-    } else if (parent != null && fileSystem.metadataOrNull(parent)?.isDirectory != true) {
-        fileSystem.createDirectories(parent)
-    }
-    if (start.from == 0L) {
-        if (folders != null) {
-            place.begin(meta.version, folders)
-        } else {
-            val versionPath = (place.part.toString() + ".version").toPath()
-            fileSystem.write(versionPath) { writeUtf8(meta.version.orEmpty()) }
-            fileSystem.write(place.part) { }
-        }
-    }
-    FileSystem.SYSTEM.source(tempPath).buffer().use { source ->
-        val sink = if (start.from > 0L) fileSystem.appendingSink(place.part) else fileSystem.sink(place.part)
-        sink.buffer().use { buffered ->
-            buffered.writeAll(source)
-            buffered.flush()
-        }
-    }
-    val expectedTotal = start.totalBytes ?: meta.expectedBytes
-    DownloadAttemptResult(finishPartFile(place, meta.kind, expectedTotal, fileSystem), statusCode)
-} catch (failure: IOException) {
-    val received = fileSystem.fileSize(place.part)
-    val result = if (failure.saysNoSpace()) {
-        val left = meta.expectedBytes?.minus(received)
-        val missing = (left ?: 0L).coerceAtLeast(0L) + FreeFloorBytes - freeBytes()
-        FetchResult.Refused(DownloadFailure.NoSpace(missing.coerceAtLeast(1L)))
-    } else {
-        FetchResult.Cut(received, ApiError.Unexpected)
-    }
-    DownloadAttemptResult(result, statusCode)
 }
 
 private fun finishPartFile(

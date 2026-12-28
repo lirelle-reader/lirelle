@@ -6,9 +6,9 @@ import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Process-wide holder for the iOS Metro dependency graph, ViewModel factory, and profile lifecycle.
@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 internal object IosAppHolder {
     internal val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val mutableOpenDownloads = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    internal val openDownloadsRequests: SharedFlow<String> = mutableOpenDownloads.asSharedFlow()
+    private val mutablePendingOpenDownloads = MutableStateFlow<String?>(null)
+    internal val pendingOpenDownloads: StateFlow<String?> = mutablePendingOpenDownloads.asStateFlow()
 
     val graph: IosAppGraph by lazy {
         createGraph<IosAppGraph>().also { appGraph ->
@@ -31,6 +31,12 @@ internal object IosAppHolder {
     }
 
     internal fun requestOpenDownloads(profileId: String) {
-        mutableOpenDownloads.tryEmit(profileId)
+        mutablePendingOpenDownloads.value = profileId
+    }
+
+    internal fun consumeOpenDownloads(expectedProfileId: String) {
+        if (mutablePendingOpenDownloads.value == expectedProfileId) {
+            mutablePendingOpenDownloads.value = null
+        }
     }
 }

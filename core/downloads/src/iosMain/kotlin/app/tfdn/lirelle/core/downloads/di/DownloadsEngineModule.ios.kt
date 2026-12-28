@@ -55,7 +55,7 @@ object DownloadsEngineModule {
         profileId = session.profileId,
         userAgent = agent,
         sessionAuthorizer = authorizer,
-        allowExpensiveNetwork = allowExpensiveProvider(settings, registry),
+        allowExpensiveNetwork = allowExpensiveProvider(settings, registry, forUpdate = false),
     )
 
     @Provides
@@ -78,7 +78,7 @@ object DownloadsEngineModule {
         profileId = session.profileId,
         userAgent = agent,
         sessionAuthorizer = authorizer,
-        allowExpensiveNetwork = allowExpensiveProvider(settings, registry),
+        allowExpensiveNetwork = allowExpensiveProvider(settings, registry, forUpdate = true),
     )
 
     /**
@@ -118,10 +118,12 @@ object DownloadsEngineModule {
 private fun allowExpensiveProvider(
     settings: DownloadSettingsStore,
     registry: DownloadRegistry,
+    forUpdate: Boolean,
 ): suspend (BookId, DownloadFormat) -> Boolean = { bookId, format ->
     if (settings.settings.first().allowMetered) {
         true
     } else {
-        registry.book(bookId)?.formats?.firstOrNull { it.format == format }?.anyNetwork == true
+        val record = registry.book(bookId)?.formats?.firstOrNull { it.format == format }
+        if (forUpdate) record?.update?.anyNetwork == true else record?.anyNetwork == true
     }
 }

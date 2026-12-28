@@ -228,16 +228,23 @@ class IosBackgroundDownloadSession internal constructor(
 
     internal fun onTaskCompleted(task: NSURLSessionTask, error: NSError?) = autoreleasepool {
         val taskId = task.taskIdentifier
-        val transfer = lock.withLock { activeTransfers.remove(taskId) }
-        val recorded = lock.withLock { pendingOutcomes.remove(taskId) }
-        val meta = transfer?.spec?.metadata ?: decodeTaskMetadata(task.taskDescription)
-        val fileSystem = transfer?.spec?.fileSystem ?: defaultFileSystem
+        val snapshot = lock.withLock {
+            Triple(
+                activeTransfers[taskId],
+                pendingOutcomes[taskId],
+                cancelledProfiles.toSet(),
+            )
+        }
+        val currentTransfer = snapshot.first
+        val recorded = snapshot.second
+        val meta = currentTransfer?.spec?.metadata ?: decodeTaskMetadata(task.taskDescription)
+        val fileSystem = currentTransfer?.spec?.fileSystem ?: defaultFileSystem
 
         val outcome = when {
             recorded != null && (error == null || recorded.result is FetchResult.Refused) -> recorded
             error != null -> {
-                val profileCancelled = meta != null && lock.withLock { meta.profileId in cancelledProfiles }
-                buildTaskErrorResult(task, error, meta, fileSystem, transfer?.spec?.folders, profileCancelled)
+                val profileCancelled = meta != null && meta.profileId in snapshot.third
+                buildTaskErrorResult(task, error, meta, fileSystem, currentTransfer?.spec?.folders, profileCancelled)
             }
             recorded != null -> recorded
             else -> DownloadAttemptResult(
@@ -248,7 +255,19 @@ class IosBackgroundDownloadSession internal constructor(
                 statusCode = 0,
             )
         }
-        transfer?.onComplete?.invoke(outcome)
+
+        // Atomic handoff under the same lock as download(): either deliver to an attached caller
+        // or retain the terminal outcome for a caller that is about to reattach to this task.
+        val recipient = lock.withLock {
+            val attached = activeTransfers.remove(taskId)
+            if (attached != null) {
+                pendingOutcomes.remove(taskId)
+            } else {
+                pendingOutcomes[taskId] = outcome
+            }
+            attached
+        }
+        recipient?.onComplete?.invoke(outcome)
     }
 
     internal fun onDidFinishBackgroundEvents() {
