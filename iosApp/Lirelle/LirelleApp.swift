@@ -3,6 +3,7 @@ import LirelleKit
 
 @main
 struct LirelleApp: App {
+    @UIApplicationDelegateAdaptor(LirelleAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {

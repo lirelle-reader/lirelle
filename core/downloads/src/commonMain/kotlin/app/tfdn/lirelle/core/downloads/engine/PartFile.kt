@@ -12,6 +12,7 @@ import okio.Path
 import okio.Path.Companion.toPath
 
 private const val VersionSuffix = ".version"
+private const val ResumeSuffix = ".resume"
 
 /**
  * A file while it is received: [part], beside its place [target], and beside the part a small file
@@ -23,6 +24,7 @@ internal class PartFile(
     private val fileSystem: FileSystem = PlatformFileSystem,
 ) {
     private val version = (part.toString() + VersionSuffix).toPath()
+    internal val resume: Path = (part.toString() + ResumeSuffix).toPath()
 
     /**
      * How many bytes of [file] are there to go on from. What cannot be gone on from is removed:
@@ -48,11 +50,13 @@ internal class PartFile(
     fun discard() {
         fileSystem.deleteQuietly(part)
         fileSystem.deleteQuietly(version)
+        fileSystem.deleteQuietly(resume)
     }
 
     /** The part becomes the file, in one step. */
     fun complete() {
         fileSystem.atomicMove(part, target)
         fileSystem.deleteQuietly(version)
+        fileSystem.deleteQuietly(resume)
     }
 }

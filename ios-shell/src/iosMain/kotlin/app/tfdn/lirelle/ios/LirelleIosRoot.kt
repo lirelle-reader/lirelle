@@ -231,6 +231,7 @@ internal fun LirelleIosRoot(holder: IosAppHolder) {
                                     profileId = profileId,
                                     appVersion = graph.appVersion,
                                     playerController = playerController,
+                                    holder = holder,
                                 )
                             }
                         } else {
@@ -315,6 +316,7 @@ private fun SignedInFlow(
     profileId: String,
     appVersion: String,
     playerController: PlayerController?,
+    holder: IosAppHolder,
 ) {
     val profileOwner = remember { ScopedViewModelStoreOwner() }
     val settingsBackDispatcher = remember { IosSettingsBackDispatcher() }
@@ -355,6 +357,18 @@ private fun SignedInFlow(
     val onOpenDownloads: () -> Unit = {
         detailStack.clear()
         selectedTab = IosTab.Downloads
+    }
+
+    LaunchedEffect(profileId, holder, signInPurpose) {
+        if (signInPurpose != null) return@LaunchedEffect
+        holder.pendingOpenDownloads.collect { targetProfileId ->
+            if (targetProfileId != null) {
+                holder.consumeOpenDownloads(targetProfileId)
+                if (targetProfileId.isEmpty() || targetProfileId == profileId) {
+                    onOpenDownloads()
+                }
+            }
+        }
     }
 
     CompositionLocalProvider(

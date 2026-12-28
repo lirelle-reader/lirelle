@@ -7,6 +7,8 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import app.tfdn.lirelle.core.downloads.engine.IosBackgroundDownloadSession
+import app.tfdn.lirelle.core.downloads.engine.UiApplicationBackgroundTransitionGuard
 import app.tfdn.lirelle.core.session.profile.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -46,4 +48,12 @@ object DownloadsDevicePlatformModule {
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         ) { dir / "$DataStoreName$DataStoreExtension" }
     }
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun backgroundDownloadSession(fileSystem: FileSystem): IosBackgroundDownloadSession =
+        IosBackgroundDownloadSession(
+            defaultFileSystem = fileSystem,
+            transitionGuard = UiApplicationBackgroundTransitionGuard(),
+        )
 }

@@ -6,12 +6,18 @@ import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Process-wide holder for the iOS Metro dependency graph, ViewModel factory, and profile lifecycle.
  */
 internal object IosAppHolder {
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    internal val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val mutablePendingOpenDownloads = MutableStateFlow<String?>(null)
+    internal val pendingOpenDownloads: StateFlow<String?> = mutablePendingOpenDownloads.asStateFlow()
 
     val graph: IosAppGraph by lazy {
         createGraph<IosAppGraph>().also { appGraph ->
@@ -22,5 +28,15 @@ internal object IosAppHolder {
 
     val viewModelFactory: MetroViewModelFactory by lazy {
         graph.viewModelSubgraphFactory.create().metroViewModelFactory
+    }
+
+    internal fun requestOpenDownloads(profileId: String) {
+        mutablePendingOpenDownloads.value = profileId
+    }
+
+    internal fun consumeOpenDownloads(expectedProfileId: String) {
+        if (mutablePendingOpenDownloads.value == expectedProfileId) {
+            mutablePendingOpenDownloads.value = null
+        }
     }
 }

@@ -101,7 +101,7 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   downloading need the account's Download role.
 - Cars with Android built in (Android Automotive) are not supported.
 - It runs on Android 14 or later, and iOS 18 / iPadOS 18 or later.
-- On iOS and iPadOS, Chromecast, CarPlay, and background downloads while the app is suspended are not supported yet.
+- On iOS and iPadOS, Chromecast and CarPlay are not supported yet.
 
 ## Built with AI
 
