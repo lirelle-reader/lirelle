@@ -3,6 +3,8 @@
 package app.tfdn.lirelle.core.downloads.engine
 
 import app.tfdn.lirelle.core.downloads.DownloadLocations
+import app.tfdn.lirelle.core.downloads.job.DownloadProfileIdUserInfoKey
+import app.tfdn.lirelle.core.downloads.job.DownloadWifiWaitCategoryId
 import app.tfdn.lirelle.core.downloads.job.buildDownloadNotificationRequest
 import app.tfdn.lirelle.core.downloads.model.DownloadFailure
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
@@ -21,29 +23,24 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectBase.OverrideInit
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.Path
 import okio.buffer
 import okio.use
 import platform.Foundation.NSCachedURLResponse
-import platform.Foundation.NSData
 import platform.Foundation.NSHTTPURLResponse
-import platform.Foundation.NSHTTPURLResponse.Companion
-import platform.Foundation.NSURL
 import platform.Foundation.NSURLCacheStoragePolicy
 import platform.Foundation.NSURLProtocol
 import platform.Foundation.NSURLProtocolClientProtocol
 import platform.Foundation.NSURLRequest
 import platform.Foundation.NSURLSessionConfiguration
-import platform.Foundation.create
 import platform.Foundation.valueForHTTPHeaderField
 
 class IosUrlSessionDownloaderTest {
@@ -52,6 +49,7 @@ class IosUrlSessionDownloaderTest {
     fun downloadsPdfAndMovesPartToFinalDestination() = runTest {
         val pdfBytes = "%PDF-1.4\n%fake-pdf-body\n".encodeToByteArray()
         val root = tempRoot()
+        val bgSession = newTestBackgroundSession()
         try {
             fakeDownloadHandler = { _ ->
                 FakeResponse(
@@ -61,7 +59,7 @@ class IosUrlSessionDownloaderTest {
                 )
             }
             val files = DownloadFiles(root, FileSystem.SYSTEM)
-            val downloader = newDownloader(files)
+            val downloader = newDownloader(files, bgSession)
             val planned = PlannedFile(
                 name = "book.pdf",
                 source = FileSource.Whole(FileId("f1")),
@@ -85,6 +83,7 @@ class IosUrlSessionDownloaderTest {
             assertTrue(progressUpdates.isNotEmpty())
             assertEquals(pdfBytes.size.toLong(), progressUpdates.last())
         } finally {
+            bgSession.invalidateForTest()
             FileSystem.SYSTEM.deleteRecursively(root, mustExist = false)
             fakeDownloadHandler = null
         }
@@ -96,6 +95,7 @@ class IosUrlSessionDownloaderTest {
         val prefix = fullPdf.copyOfRange(0, 8)
         val rest = fullPdf.copyOfRange(8, fullPdf.size)
         val root = tempRoot()
+        val bgSession = newTestBackgroundSession()
         try {
             var observedRange: String? = null
             fakeDownloadHandler = { request ->
@@ -126,13 +126,14 @@ class IosUrlSessionDownloaderTest {
             ).begin("v2", files.folders)
             FileSystem.SYSTEM.sink(partPath).buffer().use { it.write(prefix) }
 
-            val result = newDownloader(files).fetch(BookId("b2"), DownloadFormat.Text, planned) {}
+            val result = newDownloader(files, bgSession).fetch(BookId("b2"), DownloadFormat.Text, planned) {}
 
             assertEquals("bytes=8-", observedRange)
             assertEquals(FetchResult.Done, result)
             val finalPath = files.file(BookId("b2"), DownloadFormat.Text, "resume.pdf")
             assertContentEquals(fullPdf, FileSystem.SYSTEM.read(finalPath) { readByteArray() })
         } finally {
+            bgSession.invalidateForTest()
             FileSystem.SYSTEM.deleteRecursively(root, mustExist = false)
             fakeDownloadHandler = null
         }
@@ -141,6 +142,7 @@ class IosUrlSessionDownloaderTest {
     @Test
     fun discardsPartOn416AndMaps404ToRefused() = runTest {
         val root = tempRoot()
+        val bgSession = newTestBackgroundSession()
         try {
             val files = DownloadFiles(root, FileSystem.SYSTEM)
             val planned = PlannedFile(
@@ -160,14 +162,15 @@ class IosUrlSessionDownloaderTest {
             FileSystem.SYSTEM.sink(partPath).buffer().use { it.writeUtf8("stale") }
 
             fakeDownloadHandler = { _ -> FakeResponse(416, emptyMap(), ByteArray(0)) }
-            val cut = newDownloader(files).fetch(BookId("b3"), DownloadFormat.Text, planned) {}
+            val cut = newDownloader(files, bgSession).fetch(BookId("b3"), DownloadFormat.Text, planned) {}
             assertEquals(FetchResult.Cut(0L, ApiError.Unexpected), cut)
             assertFalse(FileSystem.SYSTEM.exists(partPath))
 
             fakeDownloadHandler = { _ -> FakeResponse(404, emptyMap(), "missing".encodeToByteArray()) }
-            val refused = newDownloader(files).fetch(BookId("b3"), DownloadFormat.Text, planned) {}
+            val refused = newDownloader(files, bgSession).fetch(BookId("b3"), DownloadFormat.Text, planned) {}
             assertEquals(FetchResult.Refused(DownloadFailure.Server(ApiError.NotFound)), refused)
         } finally {
+            bgSession.invalidateForTest()
             FileSystem.SYSTEM.deleteRecursively(root, mustExist = false)
             fakeDownloadHandler = null
         }
@@ -176,6 +179,7 @@ class IosUrlSessionDownloaderTest {
     @Test
     fun rejectsNonPdfPayloadAndCreatesBackgroundConfiguration() = runTest {
         val root = tempRoot()
+        val bgSession = newTestBackgroundSession()
         try {
             fakeDownloadHandler = { _ ->
                 FakeResponse(200, emptyMap(), "<html>error</html>".encodeToByteArray())
@@ -189,18 +193,29 @@ class IosUrlSessionDownloaderTest {
                 resumable = false,
                 kind = FileKind.Pdf,
             )
-            val result = newDownloader(files).fetch(BookId("b4"), DownloadFormat.Text, planned) {}
+            val result = newDownloader(files, bgSession).fetch(BookId("b4"), DownloadFormat.Text, planned) {}
             assertIs<FetchResult.Refused>(result)
             assertEquals(DownloadFailure.NotAnEpub, result.failure)
 
             val bgConfig = backgroundUrlSessionConfiguration("app.tfdn.lirelle.downloads.test")
             assertEquals("app.tfdn.lirelle.downloads.test", bgConfig.identifier)
+            assertTrue(bgConfig.sessionSendsLaunchEvents)
+            assertFalse(bgConfig.discretionary)
 
-            val request = buildDownloadNotificationRequest("download-done-b4", "Done", "Book downloaded")
-            assertEquals("download-done-b4", request.identifier)
-            assertEquals("Done", request.content.title)
-            assertEquals("Book downloaded", request.content.body)
+            val request = buildDownloadNotificationRequest(
+                identifier = "download-queue-waiting-p1",
+                title = "Waiting",
+                body = "1 book",
+                categoryIdentifier = DownloadWifiWaitCategoryId,
+                userInfo = mapOf(DownloadProfileIdUserInfoKey to "p1"),
+            )
+            assertEquals("download-queue-waiting-p1", request.identifier)
+            assertEquals("Waiting", request.content.title)
+            assertEquals("1 book", request.content.body)
+            assertEquals(DownloadWifiWaitCategoryId, request.content.categoryIdentifier)
+            assertEquals("p1", request.content.userInfo[DownloadProfileIdUserInfoKey])
         } finally {
+            bgSession.invalidateForTest()
             FileSystem.SYSTEM.deleteRecursively(root, mustExist = false)
             fakeDownloadHandler = null
         }
@@ -210,10 +225,12 @@ class IosUrlSessionDownloaderTest {
     fun attachesUserAgentAndSessionAuthAndRetriesOnceAfter401() = runTest {
         val pdfBytes = "%PDF-1.5\n%authed-body\n".encodeToByteArray()
         val root = tempRoot()
+        val bgSession = newTestBackgroundSession()
         try {
             val observedAgents = mutableListOf<String?>()
             val observedAuths = mutableListOf<String?>()
             val observedUrls = mutableListOf<String?>()
+            var observedAllowsExpensive: Boolean? = null
             val sessionAuth = RefreshingTestAuthorizer()
             var attempt = 0
             fakeDownloadHandler = { request ->
@@ -221,6 +238,7 @@ class IosUrlSessionDownloaderTest {
                 observedAgents += request.valueForHTTPHeaderField("User-Agent")
                 observedAuths += request.valueForHTTPHeaderField("Authorization")
                 observedUrls += request.URL?.absoluteString
+                observedAllowsExpensive = request.allowsExpensiveNetworkAccess
                 if (attempt == 1) {
                     FakeResponse(401, emptyMap(), "expired".encodeToByteArray())
                 } else {
@@ -230,7 +248,7 @@ class IosUrlSessionDownloaderTest {
 
             val files = DownloadFiles(root, FileSystem.SYSTEM)
             val agent = UserAgent("Lirelle/test", "Lirelle/test (iOS 18; Test)")
-            val downloader = newDownloader(files, agent, sessionAuth)
+            val downloader = newDownloader(files, bgSession, agent, sessionAuth, allowExpensive = false)
             val planned = PlannedFile(
                 name = "authed.pdf",
                 source = FileSource.Whole(FileId("f5")),
@@ -240,44 +258,71 @@ class IosUrlSessionDownloaderTest {
                 kind = FileKind.Pdf,
             )
 
-            val result = downloader.fetch(BookId("b5"), DownloadFormat.Text, planned) {}
-
-            assertEquals(FetchResult.Done, result)
+            assertEquals(FetchResult.Done, downloader.fetch(BookId("b5"), DownloadFormat.Text, planned) {})
             assertEquals("Bearer initial", sessionAuth.unauthorizedSeen)
+            assertEquals(false, observedAllowsExpensive)
             assertEquals(listOf<String?>(agent.value, agent.value), observedAgents)
             assertEquals(listOf<String?>("Bearer initial", "Bearer refreshed"), observedAuths)
-            assertEquals(
-                listOf<String?>(
-                    "https://mock.lirelle.test/books/b5?rewritten=1",
-                    "https://mock.lirelle.test/books/b5?rewritten=1",
-                ),
-                observedUrls,
-            )
+            val expectedUrl = "https://mock.lirelle.test/books/b5?rewritten=1"
+            assertEquals(listOf<String?>(expectedUrl, expectedUrl), observedUrls)
             val finalPath = files.file(BookId("b5"), DownloadFormat.Text, "authed.pdf")
             assertContentEquals(pdfBytes, FileSystem.SYSTEM.read(finalPath) { readByteArray() })
         } finally {
+            bgSession.invalidateForTest()
             FileSystem.SYSTEM.deleteRecursively(root, mustExist = false)
             fakeDownloadHandler = null
         }
     }
 
-    private fun newDownloader(
-        files: DownloadFiles,
-        userAgent: UserAgent? = null,
-        sessionAuthorizer: IosSessionAuthorizer? = null,
-    ): IosUrlSessionDownloader {
+    @Test
+    fun taskMetadataRoundTripsThroughJson() {
+        val original = BackgroundTaskMetadata(
+            profileId = "profile-42",
+            targetPath = "/tmp/books/b1/text/book.pdf",
+            partPath = "/tmp/books/b1/text/book.pdf.part",
+            version = "etag-9",
+            expectedBytes = 4096L,
+            fileKind = FileKind.Pdf.name,
+            fromBytes = 1024L,
+            resumable = true,
+            usedResumeData = false,
+        )
+        val encoded = encodeTaskMetadata(original)
+        val decoded = decodeTaskMetadata(encoded)
+        assertNotNull(decoded)
+        assertEquals(original, decoded)
+        assertEquals(FileKind.Pdf, decoded.kind)
+        assertEquals(null, decodeTaskMetadata("not-json"))
+    }
+
+    private fun newTestBackgroundSession(): IosBackgroundDownloadSession {
         val config = NSURLSessionConfiguration.ephemeralSessionConfiguration().apply {
             protocolClasses = listOf(FakeDownloadUrlProtocol)
         }
-        return IosUrlSessionDownloader(
-            files = files,
-            locations = DownloadLocations { bookId, _ -> "https://mock.lirelle.test/books/${bookId.value}" },
-            configuration = config,
-            freeBytes = { 1024L * 1024L * 1024L },
-            userAgent = userAgent,
-            sessionAuthorizer = sessionAuthorizer,
+        return IosBackgroundDownloadSession(
+            identifier = "app.tfdn.lirelle.downloads.test.${Uuid.random()}",
+            configurationProvider = { config },
+            defaultFileSystem = FileSystem.SYSTEM,
+            defaultFreeBytes = { 1024L * 1024L * 1024L },
         )
     }
+
+    private fun newDownloader(
+        files: DownloadFiles,
+        bgSession: IosBackgroundDownloadSession,
+        userAgent: UserAgent? = null,
+        sessionAuthorizer: IosSessionAuthorizer? = null,
+        allowExpensive: Boolean = true,
+    ): IosUrlSessionDownloader = IosUrlSessionDownloader(
+        files = files,
+        locations = DownloadLocations { bookId, _ -> "https://mock.lirelle.test/books/${bookId.value}" },
+        backgroundSession = bgSession,
+        profileId = "test-profile",
+        freeBytes = { 1024L * 1024L * 1024L },
+        userAgent = userAgent,
+        sessionAuthorizer = sessionAuthorizer,
+        allowExpensiveNetwork = { _, _ -> allowExpensive },
+    )
 
     private fun tempRoot(): Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "ios-dl-test-${Uuid.random()}"
 }
@@ -349,12 +394,5 @@ internal class FakeDownloadUrlProtocol : NSURLProtocol {
             request.URL?.host == "mock.lirelle.test"
 
         override fun canonicalRequestForRequest(request: NSURLRequest): NSURLRequest = request
-    }
-}
-
-private fun ByteArray.toNSData(): NSData {
-    if (isEmpty()) return NSData()
-    return usePinned { pinned ->
-        NSData.create(bytes = pinned.addressOf(0), length = size.toULong())
     }
 }

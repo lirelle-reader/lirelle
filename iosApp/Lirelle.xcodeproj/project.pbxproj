@@ -9,8 +9,10 @@
 /* Begin PBXBuildFile section */
 		A10000010000000000000001 /* LirelleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* LirelleApp.swift */; };
 		A10000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* ContentView.swift */; };
+		A10000050000000000000001 /* LirelleAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000080000000000000001 /* LirelleAppDelegate.swift */; };
 		A10000030000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* Assets.xcassets */; };
 		A10000040000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A40000040000000000000001 /* InfoPlist.strings */; };
+		A10000060000000000000001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A40000050000000000000001 /* Localizable.strings */; };
 		B10000010000000000000001 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* ScreenshotTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -32,6 +34,9 @@
 		A20000050000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000060000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A20000070000000000000001 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A20000080000000000000001 /* LirelleAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LirelleAppDelegate.swift; sourceTree = "<group>"; };
+		A20000090000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A200000A0000000000000001 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B20000010000000000000001 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		B20000020000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B20000030000000000000001 /* LirelleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LirelleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -68,9 +73,11 @@
 			isa = PBXGroup;
 			children = (
 				A20000010000000000000001 /* LirelleApp.swift */,
+				A20000080000000000000001 /* LirelleAppDelegate.swift */,
 				A20000020000000000000001 /* ContentView.swift */,
 				A20000030000000000000001 /* Info.plist */,
 				A40000040000000000000001 /* InfoPlist.strings */,
+				A40000050000000000000001 /* Localizable.strings */,
 				A20000050000000000000001 /* Assets.xcassets */,
 			);
 			path = Lirelle;
@@ -196,6 +203,7 @@
 			files = (
 				A10000030000000000000001 /* Assets.xcassets in Resources */,
 				A10000040000000000000001 /* InfoPlist.strings in Resources */,
+				A10000060000000000000001 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -207,6 +215,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000010000000000000001 /* LirelleApp.swift in Sources */,
+				A10000050000000000000001 /* LirelleAppDelegate.swift in Sources */,
 				A10000020000000000000001 /* ContentView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -237,6 +246,15 @@
 				A20000070000000000000001 /* fr */,
 			);
 			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		A40000050000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A20000090000000000000001 /* en */,
+				A200000A0000000000000001 /* fr */,
+			);
+			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

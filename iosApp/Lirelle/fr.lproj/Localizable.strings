@@ -1,0 +1,10 @@
+"downloads_notification_waiting_wifi" = "En attente d'un réseau non limité";
+"downloads_notification_books_one" = "%d livre";
+"downloads_notification_books_other" = "%d livres";
+"downloads_notification_waiting_left" = "%1$@ · %2$@ restants";
+"downloads_notification_now" = "Télécharger maintenant";
+"downloads_notification_done" = "Téléchargements terminés";
+"downloads_notification_done_books_one" = "%d livre téléchargé";
+"downloads_notification_done_books_other" = "%d livres téléchargés";
+"downloads_notification_done_failed_one" = "%d en échec";
+"downloads_notification_done_failed_other" = "%d en échec";

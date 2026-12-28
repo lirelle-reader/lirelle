@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.ios.di
 
 import androidx.lifecycle.ViewModel
+import app.tfdn.lirelle.core.downloads.engine.IosBackgroundDownloadSession
 import app.tfdn.lirelle.core.network.AuthRepository
 import app.tfdn.lirelle.core.network.OidcRedirectRelay
 import app.tfdn.lirelle.core.network.SilentProfileRefresher
@@ -30,6 +31,7 @@ import kotlin.reflect.KClass
 interface IosAppGraph {
     val profileGraphs: ProfileGraphs
     val openProfiles: OpenProfiles
+    val backgroundDownloads: IosBackgroundDownloadSession
     val signals: DeviceSignals
     val silentProfileRefresher: SilentProfileRefresher
     val oidcRedirects: OidcRedirectRelay
