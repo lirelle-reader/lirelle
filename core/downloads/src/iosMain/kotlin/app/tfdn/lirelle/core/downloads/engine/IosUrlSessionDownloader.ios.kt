@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.downloads.model.PlannedFile
 import app.tfdn.lirelle.core.downloads.store.FilePlaces
 import app.tfdn.lirelle.core.downloads.store.deleteQuietly
 import app.tfdn.lirelle.core.downloads.store.fileSize
+import app.tfdn.lirelle.core.downloads.store.isRegularFile
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.IosSessionAuthorizer
@@ -38,6 +39,8 @@ import platform.Foundation.setValue
 import platform.posix.memcpy
 
 private const val ProgressEveryMillis = 250L
+private const val MaxPreEnqueueFiles = 500
+private const val BackgroundMaxConnectionsPerHost = 2L
 private const val HttpUnauthorized = 401
 private const val HttpForbidden = 403
 private const val HttpNotFound = 404
@@ -70,6 +73,7 @@ fun backgroundUrlSessionConfiguration(identifier: String): NSURLSessionConfigura
     NSURLSessionConfiguration.backgroundSessionConfigurationWithIdentifier(identifier).apply {
         sessionSendsLaunchEvents = true
         discretionary = false
+        HTTPMaximumConnectionsPerHost = BackgroundMaxConnectionsPerHost
         URLCache = null
         requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData
     }
@@ -94,6 +98,25 @@ class IosUrlSessionDownloader(
     private val allowExpensiveNetwork: suspend (BookId, DownloadFormat) -> Boolean = { _, _ -> true },
 ) : FileFetcher {
 
+    override suspend fun prepareBatch(
+        bookId: BookId,
+        format: DownloadFormat,
+        files: List<PlannedFile>,
+    ) = withContext(io) {
+        val allowExpensive = allowExpensiveNetwork(bookId, format)
+        val serverOrigin = sessionAuthorizer?.serverUrl?.let(::parseUrl)
+        val cachedAuth = sessionAuthorizer?.authHeader()
+        val batchKey = batchKeyFor(profileId, bookId, format)
+        val specs = files.take(MaxPreEnqueueFiles).mapNotNull { file ->
+            buildPreEnqueueSpec(bookId, format, file, allowExpensive, serverOrigin, cachedAuth, batchKey)
+        }
+        backgroundSession.enqueueDownloadBatch(specs)
+    }
+
+    override fun cancelBatch(bookId: BookId, format: DownloadFormat) {
+        backgroundSession.cancelTasks(batchKey = batchKeyFor(profileId, bookId, format))
+    }
+
     override suspend fun fetch(
         bookId: BookId,
         format: DownloadFormat,
@@ -105,6 +128,10 @@ class IosUrlSessionDownloader(
             files.part(bookId, format, file.name),
             files.fileSystem,
         )
+        if (files.fileSystem.isRegularFile(place.target)) {
+            onProgress(files.fileSystem.fileSize(place.target))
+            return@withContext FetchResult.Done
+        }
         try {
             val savedResume = readSavedResumeData(place, file.version, file.resumable, files.fileSystem)
             val from = if (savedResume != null) 0L else place.resumableBytes(file)
@@ -120,6 +147,7 @@ class IosUrlSessionDownloader(
                     from = from,
                     resumeData = savedResume,
                     allowExpensive = allowExpensiveNetwork(bookId, format),
+                    batchKey = batchKeyFor(profileId, bookId, format),
                     onProgress = onProgress,
                 )
             }
@@ -127,6 +155,58 @@ class IosUrlSessionDownloader(
             currentCoroutineContext().ensureActive()
             failed(failure, place, file)
         }
+    }
+
+    @Suppress("LongParameterList", "ReturnCount")
+    private fun buildPreEnqueueSpec(
+        bookId: BookId,
+        format: DownloadFormat,
+        file: PlannedFile,
+        allowExpensive: Boolean,
+        serverOrigin: Url?,
+        cachedAuth: Pair<String, String>?,
+        batchKey: String,
+    ): DownloadTransferSpec? {
+        val place = PartFile(
+            files.file(bookId, format, file.name),
+            files.part(bookId, format, file.name),
+            files.fileSystem,
+        )
+        if (files.fileSystem.isRegularFile(place.target)) return null
+        val rawUrl = locations.url(bookId, file.source) ?: return null
+        val savedResume = readSavedResumeData(place, file.version, file.resumable, files.fileSystem)
+        val from = if (savedResume != null) 0L else place.resumableBytes(file)
+        if (savedResume == null && from > 0L && from == file.expectedBytes) return null
+        val parsedUrl = parseUrl(rawUrl)
+        val sameOrigin = parsedUrl != null && serverOrigin != null && isSameOrigin(parsedUrl, serverOrigin)
+        val finalUrl = rewriteUrlIfSameOrigin(rawUrl, parsedUrl, sameOrigin)
+        val nsUrl = NSURL.URLWithString(finalUrl) ?: return null
+        val auth = if (sameOrigin) cachedAuth else null
+        val attempt = AttemptRequest(finalUrl, from, auth, savedResume, allowExpensive, batchKey)
+        val request = buildDownloadRequest(nsUrl, attempt, userAgent, authorizer)
+        val metadata = BackgroundTaskMetadata(
+            profileId = profileId,
+            targetPath = place.target.toString(),
+            partPath = place.part.toString(),
+            version = file.version,
+            expectedBytes = file.expectedBytes,
+            fileKind = file.kind.name,
+            fromBytes = from,
+            resumable = file.resumable,
+            usedResumeData = savedResume != null,
+            batchKey = batchKey,
+        )
+        return DownloadTransferSpec(
+            request = request,
+            metadata = metadata,
+            resumeData = savedResume,
+            fileSystem = files.fileSystem,
+            folders = files.folders,
+            refusals = refusals,
+            freeBytes = freeBytes,
+            nowMillis = nowMillis,
+            onProgress = {},
+        )
     }
 
     @Suppress("LongParameterList")
@@ -137,6 +217,7 @@ class IosUrlSessionDownloader(
         from: Long,
         resumeData: NSData?,
         allowExpensive: Boolean,
+        batchKey: String,
         onProgress: (Long) -> Unit,
     ): FetchResult {
         val parsedUrl = parseUrl(url)
@@ -148,7 +229,7 @@ class IosUrlSessionDownloader(
         val first = runAttempt(
             place = place,
             file = file,
-            attempt = AttemptRequest(initialUrl, from, initialAuth, resumeData, allowExpensive),
+            attempt = AttemptRequest(initialUrl, from, initialAuth, resumeData, allowExpensive, batchKey),
             onProgress = onProgress,
         )
         if (sameOrigin && sessionAuthorizer != null && first.statusCode == HttpUnauthorized) {
@@ -165,6 +246,7 @@ class IosUrlSessionDownloader(
                         authHeader = refreshedAuth,
                         resumeData = null,
                         allowExpensive = allowExpensive,
+                        batchKey = batchKey,
                     )
                     return runAttempt(place, file, retry, onProgress).result
                 }
@@ -192,14 +274,7 @@ class IosUrlSessionDownloader(
                 result = FetchResult.Cut(files.fileSystem.fileSize(place.part), ApiError.Unexpected),
                 statusCode = 0,
             )
-        val request = NSMutableURLRequest.requestWithURL(nsUrl).apply {
-            setAllowsExpensiveNetworkAccess(attempt.allowExpensive)
-            if (attempt.from > 0L) setValue("bytes=${attempt.from}-", forHTTPHeaderField = "Range")
-            userAgent?.let { setValue(it.value, forHTTPHeaderField = UserAgentHeader) }
-            attempt.authHeader?.let { (name, value) -> setValue(value, forHTTPHeaderField = name) }
-            authorizer?.authorize(this)
-        }
-
+        val request = buildDownloadRequest(nsUrl, attempt, userAgent, authorizer)
         val metadata = BackgroundTaskMetadata(
             profileId = profileId,
             targetPath = place.target.toString(),
@@ -210,6 +285,7 @@ class IosUrlSessionDownloader(
             fromBytes = attempt.from,
             resumable = file.resumable,
             usedResumeData = attempt.resumeData != null,
+            batchKey = attempt.batchKey,
         )
         val spec = DownloadTransferSpec(
             request = request,
@@ -259,7 +335,24 @@ private data class AttemptRequest(
     val authHeader: Pair<String, String>?,
     val resumeData: NSData?,
     val allowExpensive: Boolean,
+    val batchKey: String,
 )
+
+private fun buildDownloadRequest(
+    nsUrl: NSURL,
+    attempt: AttemptRequest,
+    userAgent: UserAgent?,
+    authorizer: IosRequestAuthorizer?,
+): NSMutableURLRequest = NSMutableURLRequest.requestWithURL(nsUrl).apply {
+    setAllowsExpensiveNetworkAccess(attempt.allowExpensive)
+    if (attempt.from > 0L) setValue("bytes=${attempt.from}-", forHTTPHeaderField = "Range")
+    userAgent?.let { setValue(it.value, forHTTPHeaderField = UserAgentHeader) }
+    attempt.authHeader?.let { (name, value) -> setValue(value, forHTTPHeaderField = name) }
+    authorizer?.authorize(this)
+}
+
+private fun batchKeyFor(profileId: String, bookId: BookId, format: DownloadFormat): String =
+    "$profileId:${bookId.value}:${format.name}"
 
 private fun isSameOrigin(request: Url, server: Url): Boolean =
     request.protocol.name.equals(server.protocol.name, ignoreCase = true) &&

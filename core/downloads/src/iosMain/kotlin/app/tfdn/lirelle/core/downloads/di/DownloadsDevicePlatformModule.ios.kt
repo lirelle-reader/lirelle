@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import app.tfdn.lirelle.core.downloads.engine.IosBackgroundDownloadSession
+import app.tfdn.lirelle.core.downloads.engine.UiApplicationBackgroundTransitionGuard
 import app.tfdn.lirelle.core.session.profile.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -51,5 +52,8 @@ object DownloadsDevicePlatformModule {
     @Provides
     @SingleIn(AppScope::class)
     fun backgroundDownloadSession(fileSystem: FileSystem): IosBackgroundDownloadSession =
-        IosBackgroundDownloadSession(defaultFileSystem = fileSystem)
+        IosBackgroundDownloadSession(
+            defaultFileSystem = fileSystem,
+            transitionGuard = UiApplicationBackgroundTransitionGuard(),
+        )
 }

@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.core.downloads.di
 
 import app.tfdn.lirelle.core.downloads.DownloadLocations
+import app.tfdn.lirelle.core.downloads.Downloads
 import app.tfdn.lirelle.core.downloads.engine.DownloadRunner
 import app.tfdn.lirelle.core.downloads.engine.FileFetcher
 import app.tfdn.lirelle.core.downloads.engine.IosBackgroundDownloadSession
@@ -91,10 +92,17 @@ object DownloadsEngineModule {
         runner: DownloadRunner,
         downloaded: RegistryDownloadedFiles,
         notices: IosQueueNotices,
+        downloads: Downloads,
+        backgroundSession: IosBackgroundDownloadSession,
     ): ProfileStarter = ProfileStarter { scope ->
         downloaded.start(scope)
         scope.launch { runner.run() }
         scope.launch { notices.run() }
+        scope.launch {
+            downloads.queue.collect { state ->
+                backgroundSession.onQueueActiveChanged(state.active != null)
+            }
+        }
     }
 
     /** Cancels in-flight background URLSession tasks belonging to this profile when it closes. */
@@ -104,7 +112,7 @@ object DownloadsEngineModule {
         backgroundSession: IosBackgroundDownloadSession,
         session: ProfileSession,
     ): ProfileCloser = ProfileCloser {
-        backgroundSession.cancelForProfile(session.profileId)
+        backgroundSession.cancelTasks(profileId = session.profileId)
     }
 
     /** Dismisses queue notifications posted by this profile when it closes. */

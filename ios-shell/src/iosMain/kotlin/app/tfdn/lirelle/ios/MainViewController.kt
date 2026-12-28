@@ -28,6 +28,7 @@ fun onAppShown() {
 fun onAppHidden() {
     IosAppHolder.graph.signals.onHidden()
     IosAppHolder.graph.silentProfileRefresher.onHidden()
+    IosAppHolder.graph.backgroundDownloads.onAppBackgrounded()
 }
 
 /**

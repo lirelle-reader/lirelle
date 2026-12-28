@@ -59,6 +59,7 @@ internal data class BackgroundTaskMetadata(
     val fromBytes: Long,
     val resumable: Boolean,
     val usedResumeData: Boolean = false,
+    val batchKey: String = "",
 ) {
     val key: TaskMatchKey get() = TaskMatchKey(profileId, targetPath, version)
     val kind: FileKind? get() = FileKind.entries.firstOrNull { it.name == fileKind }
@@ -101,12 +102,14 @@ class IosBackgroundDownloadSession internal constructor(
     private val defaultFileSystem: FileSystem = PlatformFileSystem,
     private val defaultFreeBytes: () -> Long = { Long.MAX_VALUE },
     private val defaultRefusals: IosDownloadRefusals = DefaultIosDownloadRefusals,
+    private val transitionGuard: BackgroundTransitionGuard = NoOpBackgroundTransitionGuard,
 ) {
     private val lock = PlatformLock()
     private val activeTransfers = mutableMapOf<ULong, ActiveTransfer>()
     private val pendingOutcomes = mutableMapOf<ULong, DownloadAttemptResult>()
+    private val completedByKey = mutableMapOf<TaskMatchKey, DownloadAttemptResult>()
     private val cancelledProfiles = mutableSetOf<String>()
-    private var backgroundCompletionHandler: (() -> Unit)? = null
+    internal val events = BackgroundEventsCoordinator(transitionGuard)
     private var sessionInstance: NSURLSession? = null
 
     private val delegate = DownloadSessionDelegate(this)
@@ -135,20 +138,40 @@ class IosBackgroundDownloadSession internal constructor(
             dispatch_async(dispatch_get_main_queue(), completionHandler)
             return
         }
-        lock.withLock { backgroundCompletionHandler = completionHandler }
+        events.registerCompletionHandler(completionHandler)
         ensureSession()
     }
 
-    /** Cancels all active background tasks belonging to [profileId] (e.g. when a profile closes). */
-    fun cancelForProfile(profileId: String) {
+    /**
+     * Called when the app moves to the background: holds a short background execution window only
+     * if the download queue is active and currently planning/transitioning outside a running download task.
+     */
+    fun onAppBackgrounded() {
+        events.onAppBackgrounded(hasActiveTransfer = lock.withLock { activeTransfers.isNotEmpty() })
+    }
+
+    /** Updates whether the active profile's download queue has an active download. */
+    fun onQueueActiveChanged(active: Boolean) {
+        events.onQueueActiveChanged(active)
+    }
+
+    /** Cancels active tasks belonging to [profileId] (when closing) or to [batchKey] (when a batch stops). */
+    fun cancelTasks(profileId: String? = null, batchKey: String? = null) {
         val currentSession = lock.withLock {
-            cancelledProfiles += profileId
+            if (profileId != null) {
+                cancelledProfiles += profileId
+                completedByKey.keys.removeAll { it.profileId == profileId }
+            }
             sessionInstance
         } ?: return
         currentSession.getTasksWithCompletionHandler { _, _, downloadTasks ->
             downloadTasks.orEmpty()
                 .filterIsInstance<NSURLSessionDownloadTask>()
-                .filter { decodeTaskMetadata(it.taskDescription)?.profileId == profileId }
+                .filter { task ->
+                    val meta = decodeTaskMetadata(task.taskDescription)
+                    (profileId != null && meta?.profileId == profileId) ||
+                        (batchKey != null && meta?.batchKey == batchKey)
+                }
                 .forEach { it.cancel() }
         }
     }
@@ -156,8 +179,12 @@ class IosBackgroundDownloadSession internal constructor(
     /** Executes or reattaches to a `NSURLSessionDownloadTask` for [spec]. */
     internal suspend fun download(spec: DownloadTransferSpec): DownloadAttemptResult {
         lock.withLock { cancelledProfiles.remove(spec.metadata.profileId) }
+        val preCompleted = lock.withLock { completedByKey.remove(spec.metadata.key) }
+        if (preCompleted != null) return preCompleted
         val session = ensureSession()
         val existing = findMatchingTask(session, spec.metadata.key)
+        val completedWhileSearching = lock.withLock { completedByKey.remove(spec.metadata.key) }
+        if (completedWhileSearching != null) return completedWhileSearching
         return suspendCancellableCoroutine { continuation ->
             val tracker = ProgressTracker(spec.nowMillis, spec.onProgress)
             val transfer = ActiveTransfer(spec, tracker) { outcome ->
@@ -181,6 +208,7 @@ class IosBackgroundDownloadSession internal constructor(
                 cancelDownloadTask(task, spec, profileCancelled)
             }
             if (existing == null) task.resume()
+            events.onTaskResumed()
         }
     }
 
@@ -191,9 +219,10 @@ class IosBackgroundDownloadSession internal constructor(
             sessionInstance = null
             activeTransfers.clear()
             pendingOutcomes.clear()
-            backgroundCompletionHandler = null
+            completedByKey.clear()
             existing
         }
+        events.reset()
         session?.invalidateAndCancel()
     }
 
@@ -256,6 +285,10 @@ class IosBackgroundDownloadSession internal constructor(
             )
         }
 
+        // Keep the app awake long enough for DownloadRunner to plan and enqueue the next file
+        // (or finish the queue and post the completion notification) before iOS suspends it.
+        events.onTaskCompleted()
+
         // Atomic handoff under the same lock as download(): either deliver to an attached caller
         // or retain the terminal outcome for a caller that is about to reattach to this task.
         val recipient = lock.withLock {
@@ -264,17 +297,11 @@ class IosBackgroundDownloadSession internal constructor(
                 pendingOutcomes.remove(taskId)
             } else {
                 pendingOutcomes[taskId] = outcome
+                if (meta != null) completedByKey[meta.key] = outcome
             }
             attached
         }
         recipient?.onComplete?.invoke(outcome)
-    }
-
-    internal fun onDidFinishBackgroundEvents() {
-        val handler = lock.withLock {
-            backgroundCompletionHandler.also { backgroundCompletionHandler = null }
-        }
-        if (handler != null) dispatch_async(dispatch_get_main_queue(), handler)
     }
 }
 
@@ -316,7 +343,7 @@ private class DownloadSessionDelegate(
     }
 
     override fun URLSessionDidFinishEventsForBackgroundURLSession(session: NSURLSession) {
-        host.onDidFinishBackgroundEvents()
+        host.events.onDidFinishBackgroundEvents()
     }
 }
 
@@ -348,6 +375,31 @@ private fun cancelDownloadTask(
         task.cancel()
     }
 }
+
+internal suspend fun IosBackgroundDownloadSession.enqueueDownloadBatch(specs: List<DownloadTransferSpec>) {
+    if (specs.isEmpty()) return
+    val session = ensureSession()
+    val existingKeys = activeTaskKeys(session)
+    specs.forEach { spec ->
+        if (spec.metadata.key !in existingKeys) {
+            createDownloadTask(session, spec).resume()
+        }
+    }
+}
+
+private suspend fun activeTaskKeys(session: NSURLSession): Set<TaskMatchKey> =
+    suspendCancellableCoroutine { continuation ->
+        session.getTasksWithCompletionHandler { _, _, downloadTasks ->
+            val keys = downloadTasks.orEmpty()
+                .filterIsInstance<NSURLSessionDownloadTask>()
+                .filter {
+                    it.state == NSURLSessionTaskStateRunning || it.state == NSURLSessionTaskStateSuspended
+                }
+                .mapNotNull { decodeTaskMetadata(it.taskDescription)?.key }
+                .toSet()
+            if (continuation.isActive) continuation.resume(keys)
+        }
+    }
 
 private suspend fun findMatchingTask(
     session: NSURLSession,

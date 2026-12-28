@@ -110,6 +110,17 @@ class FileRun internal constructor(
         }
         if (short > 0) return fail(going, DownloadFailure.NoSpace(short))
         tell(going, FormatState::Downloading)
+        val batched = todo.size > 1
+        if (batched) sources.fetcher.prepareBatch(batch.bookId, batch.format, todo)
+        var finishedAll = false
+        return try {
+            fetchAll(going, todo).also { finishedAll = it == StepResult.Done }
+        } finally {
+            if (batched && !finishedAll) sources.fetcher.cancelBatch(batch.bookId, batch.format)
+        }
+    }
+
+    private suspend fun fetchAll(going: Going, todo: List<PlannedFile>): StepResult {
         for (file in todo) {
             val result = fetch(going, file)
             withContext(io) { going.sizes.look(file) }
