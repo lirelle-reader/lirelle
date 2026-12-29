@@ -15,6 +15,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
     private var wcReceivedCover: Set<String> = []
     private var taskMetadata: [Int: (transferId: String, filename: String, isCover: Bool, nextIndex: Int)] = [:]
     private var resumeDataByKey: [String: Data] = [:]
+    private var completedBytesByTransfer: [String: Int64] = [:]
     private var backgroundCompletionHandler: (() -> Void)?
     private var lastProgressEmitAt: [String: Date] = [:]
 
@@ -22,6 +23,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         let config = URLSessionConfiguration.background(withIdentifier: Self.backgroundSessionIdentifier)
         config.isDiscretionary = false
         config.sessionSendsLaunchEvents = true
+        config.waitsForConnectivity = true
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
 
@@ -40,6 +42,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
 
     func startTransfer(transferId: String, manifest: WatchBookManifest) {
         manifests[transferId] = manifest
+        completedBytesByTransfer[transferId] = 0
         let totalBytes = manifest.tracks.reduce(Int64(0)) { $0 + max(0, $1.sizeBytes) }
         let state = WatchTransferState(
             transferId: transferId,
@@ -85,6 +88,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         }
         let bookId = manifests[transferId]?.bookId ?? activeTransfers[transferId]?.bookId ?? ""
         manifests.removeValue(forKey: transferId)
+        completedBytesByTransfer.removeValue(forKey: transferId)
         wcReceivedTracks.removeValue(forKey: transferId)
         wcReceivedCover.remove(transferId)
         store.cleanupStaging(transferId: transferId)
@@ -255,6 +259,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
     private func failTransfer(transferId: String, reason: String) {
         let bookId = manifests[transferId]?.bookId ?? activeTransfers[transferId]?.bookId ?? ""
         manifests.removeValue(forKey: transferId)
+        completedBytesByTransfer.removeValue(forKey: transferId)
         wcReceivedTracks.removeValue(forKey: transferId)
         wcReceivedCover.remove(transferId)
         store.cleanupStaging(transferId: transferId)
@@ -289,7 +294,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
                 status: state.status,
                 error: state.error
             ),
-            highPriority: false
+            highPriority: true
         )
     }
 
@@ -305,12 +310,13 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         guard let meta = taskMetadata[downloadTask.taskIdentifier],
               let existing = activeTransfers[meta.transferId] else { return }
         let expected = existing.totalBytes > 0 ? existing.totalBytes : max(totalBytesExpectedToWrite, 0)
+        let prior = completedBytesByTransfer[meta.transferId] ?? 0
         let updated = WatchTransferState(
             transferId: meta.transferId,
             profileId: existing.profileId,
             bookId: existing.bookId,
             title: existing.title,
-            bytesReceived: max(existing.bytesReceived, totalBytesWritten),
+            bytesReceived: max(existing.bytesReceived, prior + totalBytesWritten),
             totalBytes: expected,
             status: .downloading
         )
@@ -338,15 +344,37 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         }
         if meta.isCover {
             completeTransfer(transferId: meta.transferId, manifest: manifest)
-        } else if case let .directTicket(baseUrl, bearerToken, _, trackPaths, coverPath) = manifest.source {
-            startDirectTicketTrack(
-                transferId: meta.transferId,
-                baseUrl: baseUrl,
-                bearerToken: bearerToken,
-                trackPaths: trackPaths,
-                coverPath: coverPath,
-                trackIndex: meta.nextIndex
-            )
+        } else {
+            let fileSize = (try? fileManager.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.int64Value
+                ?? manifest.tracks.first(where: { $0.index == max(0, meta.nextIndex - 1) })?.sizeBytes
+                ?? 0
+            let accumulated = (completedBytesByTransfer[meta.transferId] ?? 0) + max(0, fileSize)
+            completedBytesByTransfer[meta.transferId] = accumulated
+            if let existing = activeTransfers[meta.transferId] {
+                let updated = WatchTransferState(
+                    transferId: existing.transferId,
+                    profileId: existing.profileId,
+                    bookId: existing.bookId,
+                    title: existing.title,
+                    bytesReceived: max(existing.bytesReceived, accumulated),
+                    totalBytes: existing.totalBytes,
+                    status: .downloading
+                )
+                DispatchQueue.main.async {
+                    self.activeTransfers[meta.transferId] = updated
+                }
+                emitProgress(updated, force: true)
+            }
+            if case let .directTicket(baseUrl, bearerToken, _, trackPaths, coverPath) = manifest.source {
+                startDirectTicketTrack(
+                    transferId: meta.transferId,
+                    baseUrl: baseUrl,
+                    bearerToken: bearerToken,
+                    trackPaths: trackPaths,
+                    coverPath: coverPath,
+                    trackIndex: meta.nextIndex
+                )
+            }
         }
     }
 
