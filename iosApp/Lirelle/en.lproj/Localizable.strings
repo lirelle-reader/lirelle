@@ -1,0 +1,10 @@
+"downloads_notification_waiting_wifi" = "Waiting for an unmetered network";
+"downloads_notification_books_one" = "%d book";
+"downloads_notification_books_other" = "%d books";
+"downloads_notification_waiting_left" = "%1$@ · %2$@ left";
+"downloads_notification_now" = "Download now";
+"downloads_notification_done" = "Downloads finished";
+"downloads_notification_done_books_one" = "%d book downloaded";
+"downloads_notification_done_books_other" = "%d books downloaded";
+"downloads_notification_done_failed_one" = "%d failed";
+"downloads_notification_done_failed_other" = "%d failed";

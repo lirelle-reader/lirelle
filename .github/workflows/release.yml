@@ -113,14 +113,50 @@ jobs:
       - name: To Google Play (Production)
         if: needs.release-please.outputs.release_created == 'true' && vars.PLAY_PUBLISH == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
+          STATE_DIR="$RUNNER_TEMP/play-store-state"
+          STATE_REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rm -rf "$STATE_DIR"
+          if git ls-remote --exit-code --heads "$STATE_REMOTE" play-store-state > /dev/null 2>&1; then
+            git clone --depth=1 --branch play-store-state "$STATE_REMOTE" "$STATE_DIR"
+          else
+            mkdir -p "$STATE_DIR"
+            git -C "$STATE_DIR" init
+            git -C "$STATE_DIR" checkout --orphan play-store-state
+            git -C "$STATE_DIR" remote add origin "$STATE_REMOTE"
+          fi
+          skip_metadata=false
+          skip_images=false
+          skip_screenshots=false
+          while IFS='=' read -r key value; do
+            case "$key" in
+              SKIP_UPLOAD_METADATA) skip_metadata="$value" ;;
+              SKIP_UPLOAD_IMAGES) skip_images="$value" ;;
+              SKIP_UPLOAD_SCREENSHOTS) skip_screenshots="$value" ;;
+            esac
+          done < <(python3 ci/detect-play-metadata-changes.py --state-file "$STATE_DIR/state.json" --format env)
+          echo "Play Store listing flags: skip_upload_metadata=$skip_metadata skip_upload_images=$skip_images skip_upload_screenshots=$skip_screenshots"
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
           gem install --user-install --no-document fastlane
           "$(ruby -e 'print Gem.user_dir')/bin/fastlane" supply --package_name app.tfdn.lirelle \
             --json_key "$RUNNER_TEMP/play.json" --track production --release_status completed \
             --aab app/build/outputs/bundle/release/app-release.aab --skip_upload_apk true \
-            --metadata_path fastlane/metadata/android --sync_image_upload true
+            --skip_upload_metadata "$skip_metadata" --skip_upload_images "$skip_images" \
+            --skip_upload_screenshots "$skip_screenshots" \
+            --metadata_path fastlane/metadata/android --sync_image_upload true \
+            --changes_not_sent_for_review true
+          python3 ci/detect-play-metadata-changes.py --state-file "$STATE_DIR/state.json" --write-state
+          git -C "$STATE_DIR" config user.name "github-actions[bot]"
+          git -C "$STATE_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$STATE_DIR" add state.json
+          if git -C "$STATE_DIR" diff --cached --quiet; then
+            echo "Play Store listing state unchanged."
+          else
+            git -C "$STATE_DIR" commit -m "chore(play): record synced store listing hashes"
+            git -C "$STATE_DIR" push origin play-store-state
+          fi
       - name: To Google Play (Open Testing Beta)
         if: needs.release-please.outputs.release_created != 'true' && vars.PLAY_BETA_PUBLISH == 'true'
         env:
@@ -135,7 +171,7 @@ jobs:
             --json_key "$RUNNER_TEMP/play.json" --track beta --release_status completed \
             --aab app/build/outputs/bundle/release/app-release.aab --skip_upload_apk true \
             --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
-            --metadata_path fastlane/metadata/android
+            --metadata_path fastlane/metadata/android --changes_not_sent_for_review true
       - name: To Google Play (Wear OS Production)
         if: needs.release-please.outputs.release_created == 'true' && vars.PLAY_WEAR_PUBLISH == 'true'
         env:
@@ -158,7 +194,7 @@ jobs:
             --json_key "$RUNNER_TEMP/play.json" --track wear:production --release_status completed \
             --aab wear/build/outputs/bundle/release/wear-release.aab --skip_upload_apk true \
             --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
-            --metadata_path fastlane/metadata/android
+            --metadata_path fastlane/metadata/android --changes_not_sent_for_review true
       - name: To Google Play (Wear OS Open Testing Beta)
         if: needs.release-please.outputs.release_created != 'true' && vars.PLAY_WEAR_PUBLISH == 'true'
         env:
@@ -173,10 +209,10 @@ jobs:
             --json_key "$RUNNER_TEMP/play.json" --track wear:beta --release_status completed \
             --aab wear/build/outputs/bundle/release/wear-release.aab --skip_upload_apk true \
             --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
-            --metadata_path fastlane/metadata/android
+            --metadata_path fastlane/metadata/android --changes_not_sent_for_review true
       - name: Keys removed
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json"
+        run: rm -rf "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json" "$RUNNER_TEMP/play-store-state"
 
   publish-testflight:
     needs: release-please

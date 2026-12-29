@@ -45,11 +45,12 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **Audiobooks**, with read-along for the books that carry it, audio bookmarks, playback speed and a sleep timer.
 - **Chromecast (Android)**: cast audiobooks (online and downloaded offline) to Chromecast, Google TV and Google Home / Nest
   speakers over an open-source CastV2 client, with no Google Play Services required.
-- **Smartwatch companion app (Wear OS 5+, Android)**: send audiobooks and read-along narrations to a paired Wear OS
-  watch for standalone offline Bluetooth listening (chapters, playback speed, sleep timer) with progress and listening
-  sessions synced back to your server — using BookOrbit `watch-downloads` tickets over Wi-Fi when available or an
-  automatic 100 % open-source phone-to-watch local relay (no Google Play Services required). Watch UI stays hidden on
-  iOS and on Android devices without a paired Wear OS watch.
+- **Smartwatch companion apps (Wear OS 5+ & Apple Watch / watchOS 10+)**: send audiobooks and read-along narrations to
+  your paired smartwatch for standalone offline Bluetooth listening (chapters, playback speed, sleep timer) with
+  progress and listening sessions synced back to your server — using BookOrbit `watch-downloads` tickets over Wi-Fi
+  when available, or an automatic fallback (100 % open-source phone-to-watch local relay on Android with no Google Play
+  Services required; `WatchConnectivity` file transfers on Apple Watch). Watch UI stays hidden on iPad and on phones
+  without a paired watch.
 - **In the car, with Android Auto (Android)**: the audiobooks and read-along books of the open profile — the Home rows, the
   audio library and its series, downloaded books, search, and switching profiles from **More → Profiles** when at
   least two qualifying profiles exist (BookOrbit or Audiobookshelf accounts, plus the active profile if it has no
@@ -101,7 +102,7 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   downloading need the account's Download role.
 - Cars with Android built in (Android Automotive) are not supported.
 - It runs on Android 14 or later, and iOS 18 / iPadOS 18 or later.
-- On iOS and iPadOS, Chromecast, CarPlay, and background downloads while the app is suspended are not supported yet.
+- On iOS and iPadOS, Chromecast and CarPlay are not supported yet.
 
 ## Built with AI
 
@@ -112,7 +113,7 @@ change is reviewed and tested on real devices by a human before it ships. Contri
 ## Requirements and install
 
 - **Android**: Android 14 or later (Wear OS 5 or later for the smartwatch companion app). Books need Android System WebView 120 or later, which the Play Store keeps up to date.
-- **iOS and iPadOS**: iOS 18 or iPadOS 18 or later.
+- **iOS, iPadOS, and watchOS**: iOS 18 or iPadOS 18 or later (watchOS 10 or later for the Apple Watch companion app).
 - A BookOrbit server, 3.8.0 or later, a Komga server (tested with Komga 1.30), an Audiobookshelf server, 2.26 or later
   (tested with Audiobookshelf 2.26.3 and 2.38.0), or a Kavita server, 0.8.9 or later (tested with Kavita 0.9.1.4). The
   editions of a book are grouped from BookOrbit 3.10.0; half-star ratings, rating a book from its page, series

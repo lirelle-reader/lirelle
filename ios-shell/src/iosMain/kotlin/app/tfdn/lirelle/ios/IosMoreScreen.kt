@@ -83,6 +83,8 @@ import app.tfdn.lirelle.feature.settings.SettingsPage
 import app.tfdn.lirelle.feature.settings.about.AboutHost
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceRoute
 import app.tfdn.lirelle.feature.settings.appearance.AppearanceViewModel
+import app.tfdn.lirelle.feature.settings.watch.WatchSettingsRoute
+import app.tfdn.lirelle.core.watch.IosWatchConnectivityRegistry
 import app.tfdn.lirelle.ios.resources.Res
 import app.tfdn.lirelle.ios.resources.more_about
 import app.tfdn.lirelle.ios.resources.more_about_description
@@ -383,8 +385,11 @@ internal fun MoreDetailHost(
         )
         IosDetailRoute.MoreArea.Settings -> {
             val appTheme by metroViewModel<AppearanceViewModel>().theme.collectAsStateWithLifecycle()
+            val watchSession by IosWatchConnectivityRegistry.sessionState.collectAsStateWithLifecycle()
+            val showWatch = watchSession.isSupported && watchSession.isPaired
             SettingsHost(
                 appTheme = appTheme,
+                showWatch = showWatch,
                 page = { page, pageBack ->
                     when (page) {
                         SettingsPage.Appearance -> AppearanceRoute(pageBack)
@@ -392,7 +397,7 @@ internal fun MoreDetailHost(
                         SettingsPage.Comics -> ComicSettingsRoute(pageBack)
                         SettingsPage.Player -> PlayerSettingsRoute(pageBack)
                         SettingsPage.Downloads -> DownloadsSettingsRoute(pageBack)
-                        SettingsPage.Watch -> Unit
+                        SettingsPage.Watch -> WatchSettingsRoute(pageBack)
                     }
                 },
                 onBack = onBack,

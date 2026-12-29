@@ -83,6 +83,17 @@ sealed interface WatchDownloadSourceSpec {
         override fun toString(): String =
             "PhoneRelay(host=$host, port=$port, sessionToken=<redacted>, fallbackRfcomm=$fallbackRfcomm)"
     }
+
+    /**
+     * Local background file transfer from an iPhone to a paired Apple Watch via `WCSession.transferFile`.
+     */
+    @Serializable
+    @SerialName("watch_connectivity")
+    data class WatchConnectivityFiles(
+        val transferId: String,
+        val trackCount: Int,
+        val hasCover: Boolean = false,
+    ) : WatchDownloadSourceSpec
 }
 
 /** Full metadata and download specification sent by the phone to prepare a book on the watch. */

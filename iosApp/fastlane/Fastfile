@@ -125,10 +125,33 @@ platform :ios do
     UI.message("Building Lirelle iOS #{version_name} (#{build_number})")
 
     info_plist = File.expand_path("../Lirelle/Info.plist", __dir__)
-    sh("/usr/libexec/PlistBuddy", "-c", "Set :CFBundleShortVersionString #{version_name}", info_plist)
-    sh("/usr/libexec/PlistBuddy", "-c", "Set :CFBundleVersion #{build_number}", info_plist)
+    watch_info_plist = File.expand_path("../LirelleWatch/Info.plist", __dir__)
+    [info_plist, watch_info_plist].each do |plist|
+      sh("/usr/libexec/PlistBuddy", "-c", "Set :CFBundleShortVersionString #{version_name}", plist)
+      sh("/usr/libexec/PlistBuddy", "-c", "Set :CFBundleVersion #{build_number}", plist)
+    end
 
-    profile_name = ENV["sigh_app.tfdn.lirelle_appstore_profile-name"] || "match AppStore app.tfdn.lirelle"
+    ios_profile = ENV["sigh_app.tfdn.lirelle_appstore_profile-name"] || "match AppStore app.tfdn.lirelle"
+    watch_profile = ENV["sigh_app.tfdn.lirelle.watchkitapp_appstore_profile-name"] || "match AppStore app.tfdn.lirelle.watchkitapp"
+
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: "Lirelle.xcodeproj",
+      team_id: "8AXCB8FJ6H",
+      targets: ["Lirelle"],
+      build_configurations: ["Release"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: ios_profile,
+    )
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: "Lirelle.xcodeproj",
+      team_id: "8AXCB8FJ6H",
+      targets: ["LirelleWatch"],
+      build_configurations: ["Release"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: watch_profile,
+    )
 
     build_app(
       project: "Lirelle.xcodeproj",
@@ -137,15 +160,10 @@ platform :ios do
       export_method: "app-store-connect",
       output_directory: "build/ipa",
       output_name: "Lirelle.ipa",
-      xcargs: [
-        "CODE_SIGN_STYLE=Manual",
-        "DEVELOPMENT_TEAM=8AXCB8FJ6H",
-        "CODE_SIGN_IDENTITY='Apple Distribution'",
-        "PROVISIONING_PROFILE_SPECIFIER='#{profile_name}'",
-      ].join(" "),
       export_options: {
         provisioningProfiles: {
-          "app.tfdn.lirelle" => profile_name,
+          "app.tfdn.lirelle" => ios_profile,
+          "app.tfdn.lirelle.watchkitapp" => watch_profile,
         },
       },
     )
@@ -237,6 +255,7 @@ platform :ios do
       - EPUB reading: "Alice's Adventures in Wonderland"
       - Comics & panel-by-panel reading: "Pepper's Birthday Party" or "Rainbow Potions"
       - Audiobooks & Read-Along synchronized narration: "The Strange Case of Dr. Jekyll and Mr. Hyde"
+      - Apple Watch companion app (watchOS 10+): open the book detail screen on a paired iPhone and tap "Send to watch" to transfer audio for standalone offline listening, with progress synced back automatically.
 
       Note on ATS (NSAllowsArbitraryLoads): Lirelle connects only to user-configured self-hosted servers, which frequently run over HTTP on local networks or private VPNs with custom domains (e.g. .lan, .home.arpa).
     NOTES

@@ -47,6 +47,7 @@ final class ScreenshotTests: XCTestCase {
         let gotIt: String
         let nextSentence: String
         let tryAgain: String
+        let narrationError: String
 
         static let en = Copy(
             serverAddress: "Server address",
@@ -88,7 +89,8 @@ final class ScreenshotTests: XCTestCase {
             panelsOn: "Panel by panel, on",
             gotIt: "Got it",
             nextSentence: "Next sentence",
-            tryAgain: "Try again"
+            tryAgain: "Try again",
+            narrationError: "Playback stopped on an error"
         )
 
         static let fr = Copy(
@@ -131,7 +133,8 @@ final class ScreenshotTests: XCTestCase {
             panelsOn: "Case par case, activé",
             gotIt: "Compris",
             nextSentence: "Phrase suivante",
-            tryAgain: "Réessayer"
+            tryAgain: "Réessayer",
+            narrationError: "La lecture s’est arrêtée sur une erreur"
         )
     }
 
@@ -315,7 +318,7 @@ final class ScreenshotTests: XCTestCase {
         setReaderControls(shown: true, copy: copy)
         try tapFirst(matching: copy.readWithNarration, timeout: 10, settle: 6)
         setReaderControls(shown: true, copy: copy)
-        var readAlongAudioSec: Double = 38.0
+        var readAlongAudioSec: Double?
         let waitDeadline = Date().addingTimeInterval(65)
         while Date() < waitDeadline {
             if let retryBtn = findFirst(matching: copy.tryAgain, timeout: 0.5), retryBtn.isHittable {
@@ -328,16 +331,20 @@ final class ScreenshotTests: XCTestCase {
             }
             sleep(1)
         }
-        if let retryBtn = findFirst(matching: copy.tryAgain, timeout: 0.5), retryBtn.isHittable {
-            retryBtn.tap()
-            sleep(2)
-        }
+        try assertNarrationHealthy(copy: copy, stage: "before recording 04_read_along")
         if let sec = parseNarrationElapsedSec(), sec > 0 {
             readAlongAudioSec = Double(sec)
+        }
+        guard let confirmedAudioSec = readAlongAudioSec, confirmedAudioSec >= 38 else {
+            XCTFail(
+                "Read-Along did not advance past the intro (>= 38s) before recording 04_read_along (elapsed=\(String(describing: readAlongAudioSec))).\n\(app.debugDescription)"
+            )
+            return
         }
         try recordClip("04_read_along") {
             sleep(7)
         }
+        try assertNarrationHealthy(copy: copy, stage: "after recording 04_read_along")
         if let pauseBtn = findFirst(matching: copy.pause, timeout: 2), pauseBtn.isHittable {
             pauseBtn.tap()
             sleep(1)
@@ -358,7 +365,7 @@ final class ScreenshotTests: XCTestCase {
         }
 
         let payload: [String: Any] = [
-            "read_along_audio_sec": readAlongAudioSec,
+            "read_along_audio_sec": confirmedAudioSec,
             "clips": ["01_home", "02_reader", "03_comics", "04_read_along", "05_player"],
         ]
         let jsonData = try JSONSerialization.data(withJSONObject: payload, options: .prettyPrinted)
@@ -366,12 +373,34 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor
+    private func assertNarrationHealthy(copy: Copy, stage: String) throws {
+        let problemBanner = app.descendants(matching: .any)["reader-narration-problem"]
+        XCTAssertFalse(
+            problemBanner.exists,
+            "Narration problem banner ('reader-narration-problem') displayed \(stage).\n\(app.debugDescription)"
+        )
+        XCTAssertNil(
+            findFirst(containing: copy.narrationError, timeout: 0.5),
+            "Narration error '\(copy.narrationError)' displayed \(stage).\n\(app.debugDescription)"
+        )
+        XCTAssertNotNil(
+            findFirst(matching: copy.pause, timeout: 2),
+            "Narration is not actively playing (Pause button missing) \(stage).\n\(app.debugDescription)"
+        )
+    }
+
+    @MainActor
     private func parseNarrationElapsedSec() -> Int? {
-        let pred = NSPredicate(format: "label CONTAINS '· −' OR label CONTAINS '· -'")
-        let el = app.staticTexts.matching(pred).firstMatch
+        // NarrationBar merges its FlowRow parts ("0:38 ·", "−13:36 ·", "1×") into a clickable Button label.
+        let pred = NSPredicate(format: "label CONTAINS '·' AND (label CONTAINS '−' OR label CONTAINS '-')")
+        let el = app.descendants(matching: .any).matching(pred).firstMatch
         guard el.exists else { return nil }
-        let parts = el.label.components(separatedBy: "·").first?.trimmingCharacters(in: .whitespaces) ?? ""
-        let nums = parts.split(separator: ":").compactMap { Int($0) }
+        let label = el.label
+        guard let regex = try? NSRegularExpression(pattern: #"(?<![−-])(\d+:\d{2}(?::\d{2})?)\s*·"#),
+              let match = regex.firstMatch(in: label, range: NSRange(label.startIndex..., in: label)),
+              let range = Range(match.range(at: 1), in: label)
+        else { return nil }
+        let nums = label[range].split(separator: ":").compactMap { Int($0) }
         if nums.count == 2 { return nums[0] * 60 + nums[1] }
         if nums.count == 3 { return nums[0] * 3600 + nums[1] * 60 + nums[2] }
         return nil

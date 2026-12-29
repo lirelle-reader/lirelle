@@ -381,13 +381,22 @@ class AvatarFetcherTest {
     @Test
     fun `the network coming back fetches what could not be`(): Unit = runBlocking {
         server.enqueue(picture(1))
+        avatars.keep(Me, "/an/older/picture", byteArrayOf(9))
         device.value = NetworkState(online = false, unmetered = false)
+        // Built once offline: a network built before could still report online until dispatched,
+        // and conflating offline -> online would keep it online without ever re-emitting.
+        fetcher = newFetcher()
         fetcher.start(life)
+        // Wait until the fetcher is following the account while offline, then ask for the picture.
+        session.session.value = session(avatarUrl = null)
+        until("the fetcher has followed the account") { avatars.picture(Me).first() == null }
+        session.session.value = session(FirstPicture)
         assertThat(server.requestCount).isEqualTo(0)
 
         device.value = NetworkState(online = true, unmetered = true)
 
         until("the picture is kept") { avatars.keptFor(Me) == FirstPicture }
+        assertThat(server.requestCount).isEqualTo(1)
     }
 
     @Test

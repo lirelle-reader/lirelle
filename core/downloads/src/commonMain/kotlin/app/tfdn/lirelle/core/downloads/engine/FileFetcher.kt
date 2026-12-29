@@ -28,4 +28,17 @@ fun interface FileFetcher {
         file: PlannedFile,
         onProgress: (receivedBytes: Long) -> Unit,
     ): FetchResult
+
+    /**
+     * Optional hint called before fetching multiple [files] sequentially, allowing platforms such as iOS
+     * to pre-enqueue background download tasks up front while in the foreground.
+     */
+    suspend fun prepareBatch(
+        bookId: BookId,
+        format: DownloadFormat,
+        files: List<PlannedFile>,
+    ) = Unit
+
+    /** Optional hook called when a multi-file batch ends early so pre-enqueued tasks can be cancelled. */
+    fun cancelBatch(bookId: BookId, format: DownloadFormat) = Unit
 }
