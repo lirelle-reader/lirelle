@@ -179,6 +179,8 @@ class IosWatchBridge(
     private val booksOnWatchFlow = MutableStateFlow<List<WatchStoredBook>>(emptyList())
     private val activeTransfersFlow = MutableStateFlow<Map<BookId, WatchTransferState>>(emptyMap())
     private val pendingRelays = mutableMapOf<String, WatchRelayBundle>()
+    private val pendingSends = mutableSetOf<String>()
+    private val terminalTransferIds = ArrayDeque<String>()
 
     @Volatile
     private var sessionState = WatchConnectivitySessionState()
@@ -253,6 +255,8 @@ class IosWatchBridge(
     override fun onFileTransferFailed(transferId: String, error: String) {
         stager.cleanup(transferId)
         pendingRelays.remove(transferId)
+        pendingSends.remove(transferId)
+        recordTerminalTransfer(transferId)
         activeTransfersFlow.update { current ->
             val match = current.entries.firstOrNull { it.value.transferId == transferId } ?: return@update current
             current - match.key
@@ -282,8 +286,10 @@ class IosWatchBridge(
                 WatchRelayEndpoint(host = null, port = null, sessionToken = transferId)
             }
         } catch (cancellation: CancellationException) {
+            stager.cleanup(transferId)
             throw cancellation
         } catch (@Suppress("TooGenericExceptionCaught") error: Exception) {
+            stager.cleanup(transferId)
             return@withLock WatchSendResult.Failed(error.message ?: "Prepare failed")
         }
         when (prepared) {
@@ -315,6 +321,7 @@ class IosWatchBridge(
             manifest
         }
         val totalBytes = finalManifest.tracks.sumOf { it.sizeBytes }
+        pendingSends += transferId
         activeTransfersFlow.update { current ->
             current + (
                 bookId to WatchTransferState(
@@ -335,13 +342,21 @@ class IosWatchBridge(
             } catch (cancellation: CancellationException) {
                 stager.cleanup(transferId)
                 pendingRelays.remove(transferId)
+                pendingSends.remove(transferId)
                 removeTransferIfMatches(bookId, transferId)
                 throw cancellation
             } catch (@Suppress("TooGenericExceptionCaught") error: Exception) {
                 stager.cleanup(transferId)
                 pendingRelays.remove(transferId)
+                pendingSends.remove(transferId)
                 removeTransferIfMatches(bookId, transferId)
                 return WatchSendResult.Failed(error.message ?: "Staging failed")
+            }
+            if (activeTransfersFlow.value[bookId]?.transferId != transferId) {
+                stager.cleanup(transferId)
+                pendingRelays.remove(transferId)
+                pendingSends.remove(transferId)
+                return WatchSendResult.Failed("Transfer cancelled")
             }
             sendWireMessage(host, WatchWireMessage.SendBookRequest(transferId, finalManifest), highPriority = true)
             staged.forEach(host::transferFile)
@@ -355,6 +370,8 @@ class IosWatchBridge(
         val transfer = activeTransfersFlow.value[bookId] ?: return
         stager.cleanup(transfer.transferId)
         pendingRelays.remove(transfer.transferId)
+        pendingSends.remove(transfer.transferId)
+        recordTerminalTransfer(transfer.transferId)
         activeTransfersFlow.update { current -> current - bookId }
         hostProvider()?.let { host ->
             host.cancelFileTransfers(transfer.transferId)
@@ -386,6 +403,8 @@ class IosWatchBridge(
     fun close() {
         pendingRelays.keys.toList().forEach(stager::cleanup)
         pendingRelays.clear()
+        pendingSends.clear()
+        terminalTransferIds.clear()
         stager.shutdown()
     }
 
@@ -437,16 +456,23 @@ class IosWatchBridge(
             .filter { profileId != null && it.profileId == profileId }
             .associateBy { BookId(it.bookId) }
         val reportedTransferIds = report.activeTransfers.mapTo(mutableSetOf()) { it.transferId }
+        val completedBookIds = booksOnWatchFlow.value.mapTo(mutableSetOf()) { it.bookId }
+        pendingSends.removeAll { id ->
+            id in reportedTransferIds ||
+                activeTransfersFlow.value.values.any { it.transferId == id && it.bookId in completedBookIds }
+        }
         activeTransfersFlow.value.values
             .filter { it.status == WatchTransferStatus.Queued && it.transferId !in reportedTransferIds }
             .forEach { stale ->
                 // Only clean up stale transfers if the watch already knows nothing about them AND
-                // we do not still hold a freshly staged local transfer in flight.
-                if (stale.transferId !in pendingRelays) {
+                // we do not still hold a freshly queued/staged local transfer in flight.
+                if (stale.transferId !in pendingRelays && stale.transferId !in pendingSends) {
                     stager.cleanup(stale.transferId)
                 }
             }
-        val keptPending = activeTransfersFlow.value.filterValues { it.transferId in pendingRelays }
+        val keptPending = activeTransfersFlow.value.filterValues {
+            it.transferId in pendingSends || it.transferId in pendingRelays
+        }
         activeTransfersFlow.value = keptPending + reportedByBook
         lastFreeBytes = report.freeStorageBytes
         lastUsedBytes = report.usedStorageBytes
@@ -465,11 +491,15 @@ class IosWatchBridge(
         if (terminal) {
             stager.cleanup(progress.transferId)
             pendingRelays.remove(progress.transferId)
+            pendingSends.remove(progress.transferId)
+            recordTerminalTransfer(progress.transferId)
             removeTransferIfMatches(bookId, progress.transferId)
             if (progress.status == WatchTransferStatus.Completed) {
                 requestInventory()
             }
         } else {
+            if (progress.transferId in terminalTransferIds) return
+            pendingSends.remove(progress.transferId)
             activeTransfersFlow.update { current ->
                 val existing = current[bookId]
                 if (existing != null && existing.transferId != progress.transferId) {
@@ -515,6 +545,18 @@ class IosWatchBridge(
         activeTransfersFlow.update { current ->
             if (current[bookId]?.transferId == transferId) current - bookId else current
         }
+    }
+
+    private fun recordTerminalTransfer(transferId: String) {
+        if (transferId in terminalTransferIds) return
+        terminalTransferIds.addLast(transferId)
+        while (terminalTransferIds.size > MaxTerminalTransferIds) {
+            terminalTransferIds.removeFirst()
+        }
+    }
+
+    private companion object {
+        const val MaxTerminalTransferIds = 64
     }
 
     private fun sendWireMessage(

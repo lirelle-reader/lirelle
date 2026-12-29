@@ -10,8 +10,8 @@ enum WatchRoute: Hashable {
 }
 
 final class WatchAppCoordinator: ObservableObject {
-    let store = WatchLibraryStore()
-    let outbox = WatchProgressOutbox()
+    let store: WatchLibraryStore
+    let outbox: WatchProgressOutbox
     let connectivity = WatchConnectivityClient()
     lazy var downloads = WatchDownloadManager(store: store, connectivity: connectivity)
     lazy var player = WatchAudioPlayer(store: store, outbox: outbox, connectivity: connectivity)
@@ -21,6 +21,10 @@ final class WatchAppCoordinator: ObservableObject {
     init() {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-LIRELLE_WATCH_SCREENSHOT_DEMO") {
+            let demoRoot = FileManager.default.temporaryDirectory
+                .appendingPathComponent("LirelleWatchDemo-\(UUID().uuidString)", isDirectory: true)
+            self.store = WatchLibraryStore(rootURL: demoRoot)
+            self.outbox = WatchProgressOutbox(fileURL: demoRoot.appendingPathComponent("outbox.json"))
             let demo = WatchDemoSeed.records
             store.seedDemoRecords(demo)
             if let first = demo.first {
@@ -36,6 +40,9 @@ final class WatchAppCoordinator: ObservableObject {
             }
             return
         }
+
+        self.store = WatchLibraryStore()
+        self.outbox = WatchProgressOutbox()
 
         connectivity.onHelloPayloadProvider = { [weak self] in
             guard let self else {
@@ -62,6 +69,9 @@ final class WatchAppCoordinator: ObservableObject {
                 filename: filename
             )
         }
+        connectivity.onFileReceiveFailed = { [weak self] transferId, reason in
+            self?.downloads.handleWatchConnectivityFileFailure(transferId: transferId, reason: reason)
+        }
         connectivity.onSessionReady = { [weak self] in
             self?.player.flushOutbox()
         }
@@ -73,6 +83,12 @@ final class WatchAppCoordinator: ObservableObject {
         player.flushOutbox()
     }
 
+    func removeAllBooks() {
+        player.unload()
+        store.removeAll()
+        sendInventory()
+    }
+
     private func handle(_ message: WatchWireMessage) {
         switch message {
         case let .sendBook(transferId, manifest):
@@ -81,7 +97,7 @@ final class WatchAppCoordinator: ObservableObject {
             downloads.cancelTransfer(transferId: transferId)
         case let .removeBook(profileId, bookId):
             if player.currentManifest?.profileId == profileId && player.currentManifest?.bookId == bookId {
-                player.pause()
+                player.unload()
             }
             store.removeBook(profileId: profileId, bookId: bookId)
             sendInventory()
@@ -111,6 +127,7 @@ final class WatchAppCoordinator: ObservableObject {
 
 final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     weak var downloads: WatchDownloadManager?
+    weak var connectivity: WatchConnectivityClient?
 
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         for task in backgroundTasks {
@@ -118,6 +135,12 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
                urlTask.sessionIdentifier == WatchDownloadManager.backgroundSessionIdentifier {
                 downloads?.setBackgroundCompletionHandler {
                     urlTask.setTaskCompletedWithSnapshot(false)
+                }
+            } else if let wcTask = task as? WKWatchConnectivityRefreshBackgroundTask {
+                if let connectivity {
+                    connectivity.enqueueBackgroundTask(wcTask)
+                } else {
+                    wcTask.setTaskCompletedWithSnapshot(false)
                 }
             } else {
                 task.setTaskCompletedWithSnapshot(false)
@@ -163,13 +186,18 @@ struct LirelleWatchApp: App {
                     case .sleep:
                         WatchSleepTimerView(player: coordinator.player)
                     case .settings:
-                        WatchSettingsView(store: coordinator.store, onSync: { coordinator.syncNow() })
+                        WatchSettingsView(
+                            store: coordinator.store,
+                            onSync: { coordinator.syncNow() },
+                            onDeleteAll: { coordinator.removeAllBooks() }
+                        )
                     }
                 }
             }
             .tint(WatchTheme.accent)
             .onAppear {
                 delegate.downloads = coordinator.downloads
+                delegate.connectivity = coordinator.connectivity
             }
         }
     }

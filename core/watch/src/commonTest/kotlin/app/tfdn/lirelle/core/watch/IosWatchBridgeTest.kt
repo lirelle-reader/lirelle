@@ -5,8 +5,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
@@ -266,5 +269,144 @@ class IosWatchBridgeTest {
         } finally {
             IosWatchConnectivityRegistry.detachReceiver(receiver)
         }
+    }
+
+    @Test
+    fun prepareCancellationAndFailureCleanUpStagedFiles() = runTest {
+        val stager = FakeStager()
+        val failingBridge = IosWatchBridge(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            hostProvider = { FakeHost() },
+            stager = stager,
+            preparer = { _, _, _ -> throw IllegalStateException("disk full") },
+            playbackSink = { _, _ -> WatchProgressAckResult(emptyList(), emptyList()) },
+            activeProfileId = { "profile-1" },
+        )
+        failingBridge.onSessionStateChanged(true, true, true, true)
+        assertIs<WatchSendResult.Failed>(failingBridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook))
+        assertEquals(1, stager.cleanedIds.size)
+        failingBridge.close()
+
+        val cancellingStager = FakeStager()
+        val cancellingBridge = IosWatchBridge(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            hostProvider = { FakeHost() },
+            stager = cancellingStager,
+            preparer = { _, _, _ -> throw CancellationException("cancelled") },
+            playbackSink = { _, _ -> WatchProgressAckResult(emptyList(), emptyList()) },
+            activeProfileId = { "profile-1" },
+        )
+        cancellingBridge.onSessionStateChanged(true, true, true, true)
+        var cancelled = false
+        try {
+            cancellingBridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook)
+        } catch (_: CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+        assertEquals(1, cancellingStager.cleanedIds.size)
+        cancellingBridge.close()
+    }
+
+    @Test
+    fun cancelDuringStagingPreventsDispatch() = runTest {
+        val host = FakeHost()
+        val gate = CompletableDeferred<Unit>()
+        val cleaned = mutableListOf<String>()
+        val stager = object : WatchConnectivityFileStager {
+            override suspend fun stage(
+                transferId: String,
+                manifest: WatchBookManifest,
+                bundle: WatchRelayBundle,
+            ): List<WatchConnectivityFileSpec> {
+                gate.await()
+                return listOf(
+                    WatchConnectivityFileSpec("/tmp/$transferId/t0.m4b", transferId, 0, false, "t0.m4b"),
+                )
+            }
+
+            override fun cleanup(transferId: String) {
+                cleaned += transferId
+            }
+
+            override fun shutdown() = Unit
+        }
+        val bridge = IosWatchBridge(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            hostProvider = { host },
+            stager = stager,
+            preparer = { _, _, registerRelay ->
+                val ep = registerRelay(WatchRelayBundle(tracks = emptyList()))
+                WatchPreparedBook.Ready(
+                    manifest = sampleManifest(
+                        WatchDownloadSourceSpec.WatchConnectivityFiles(ep.sessionToken, 1, false),
+                    ),
+                )
+            },
+            playbackSink = { _, _ -> WatchProgressAckResult(emptyList(), emptyList()) },
+            activeProfileId = { "profile-1" },
+        )
+        bridge.onSessionStateChanged(true, true, true, true)
+        val sendJob = async { bridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook) }
+        testScheduler.runCurrent()
+        bridge.cancelTransfer(BookId("book-42"))
+        gate.complete(Unit)
+        val result = sendJob.await()
+        assertIs<WatchSendResult.Failed>(result)
+        assertTrue(host.transferredFiles.isEmpty())
+        assertTrue(host.sentMessages.none { (json, _) -> json.contains("\"type\":\"send_book\"") })
+        assertTrue(cleaned.isNotEmpty())
+        bridge.close()
+    }
+
+    @Test
+    fun directTicketSurvivesEarlyInventoryAndIgnoresDelayedProgressAfterCancel() = runTest {
+        val host = FakeHost()
+        val bridge = IosWatchBridge(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            hostProvider = { host },
+            stager = FakeStager(),
+            preparer = { _, _, _ ->
+                WatchPreparedBook.Ready(
+                    manifest = sampleManifest(
+                        WatchDownloadSourceSpec.DirectTicket(
+                            baseUrl = "https://example.invalid",
+                            bearerToken = "tok",
+                            expiresAtEpochMs = 9_999_999L,
+                            trackPaths = listOf("/t0"),
+                        ),
+                    ),
+                )
+            },
+            playbackSink = { _, _ -> WatchProgressAckResult(emptyList(), emptyList()) },
+            activeProfileId = { "profile-1" },
+        )
+        bridge.onSessionStateChanged(true, true, true, true)
+        val started = assertIs<WatchSendResult.Started>(
+            bridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook),
+        )
+
+        val emptyInventory = WatchWireMessage.InventoryReport(
+            books = emptyList(),
+            activeTransfers = emptyList(),
+            freeStorageBytes = 1000L,
+            usedStorageBytes = 0L,
+        )
+        bridge.onWireMessageReceived(WatchProtocolJson.encodeToString(WatchWireMessage.serializer(), emptyInventory))
+        assertEquals(started.transferId, bridge.activeTransfers.value[BookId("book-42")]?.transferId)
+
+        bridge.cancelTransfer(BookId("book-42"))
+        assertTrue(bridge.activeTransfers.value.isEmpty())
+
+        val lateProgress = WatchWireMessage.TransferProgress(
+            transferId = started.transferId,
+            bookId = "book-42",
+            bytesReceived = 512L,
+            totalBytes = 2048L,
+            status = WatchTransferStatus.Downloading,
+        )
+        bridge.onWireMessageReceived(WatchProtocolJson.encodeToString(WatchWireMessage.serializer(), lateProgress))
+        assertTrue(bridge.activeTransfers.value.isEmpty())
+        bridge.close()
     }
 }

@@ -14,7 +14,9 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
     private static let filenameKey = "filename"
 
     private let session: WCSession? = WCSession.isSupported() ? WCSession.default : nil
+    private let stateLock = NSLock()
     private var observations: [String: NSKeyValueObservation] = [:]
+    private var fileProgressByTransfer: [String: [Int: (completed: Int64, total: Int64)]] = [:]
 
     private override init() {
         super.init()
@@ -99,15 +101,39 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
             Self.filenameKey: filename,
         ]
         let transfer = session.transferFile(url, metadata: metadata)
-        let obsKey = "\(transferId)-\(isCover ? "cover" : "track")-\(fileIndex)"
-        observations[obsKey] = transfer.progress.observe(\Progress.fractionCompleted, options: [.new]) { progress, _ in
-            guard progress.totalUnitCount > 0 else { return }
-            WatchConnectivityBridgeKt.onWatchFileTransferProgress(
-                transferId: transferId,
-                bytesSent: progress.completedUnitCount,
-                totalBytes: progress.totalUnitCount
-            )
+        guard !isCover else { return }
+        let fileSize = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
+        let obsKey = "\(transferId)-track-\(fileIndex)"
+        stateLock.lock()
+        fileProgressByTransfer[transferId, default: [:]][fileIndex] = (completed: 0, total: max(0, fileSize))
+        stateLock.unlock()
+        let observation = transfer.progress.observe(\Progress.fractionCompleted, options: [.new]) { [weak self] progress, _ in
+            guard let self, progress.totalUnitCount > 0 else { return }
+            let aggregate: (bytesSent: Int64, totalBytes: Int64)? = {
+                self.stateLock.lock()
+                defer { self.stateLock.unlock() }
+                guard self.fileProgressByTransfer[transferId] != nil else { return nil }
+                self.fileProgressByTransfer[transferId]?[fileIndex] = (
+                    completed: progress.completedUnitCount,
+                    total: progress.totalUnitCount
+                )
+                let entries = self.fileProgressByTransfer[transferId]!.values
+                let sent = entries.reduce(Int64(0)) { $0 + max(0, $1.completed) }
+                let total = entries.reduce(Int64(0)) { $0 + max(0, $1.total) }
+                return (sent, total)
+            }()
+            if let aggregate, aggregate.totalBytes > 0 {
+                WatchConnectivityBridgeKt.onWatchFileTransferProgress(
+                    transferId: transferId,
+                    bytesSent: aggregate.bytesSent,
+                    totalBytes: aggregate.totalBytes
+                )
+            }
         }
+        stateLock.lock()
+        observations[obsKey]?.invalidate()
+        observations[obsKey] = observation
+        stateLock.unlock()
     }
 
     private func cancelFileTransfers(transferId: String) {
@@ -117,7 +143,14 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
                 transfer.cancel()
             }
         }
-        observations = observations.filter { !$0.key.hasPrefix("\(transferId)-") }
+        stateLock.lock()
+        let prefix = "\(transferId)-"
+        let removedKeys = observations.keys.filter { $0.hasPrefix(prefix) }
+        for key in removedKeys {
+            observations.removeValue(forKey: key)?.invalidate()
+        }
+        fileProgressByTransfer.removeValue(forKey: transferId)
+        stateLock.unlock()
     }
 
     private func publishState() {
@@ -195,11 +228,36 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
         guard let transferId = meta?[Self.transferIdKey] as? String else { return }
         let isCover = (meta?[Self.isCoverKey] as? Bool) ?? false
         let fileIndex = (meta?[Self.fileIndexKey] as? Int) ?? 0
-        observations.removeValue(forKey: "\(transferId)-\(isCover ? "cover" : "track")-\(fileIndex)")
+        let obsKey = "\(transferId)-track-\(fileIndex)"
+        var aggregate: (bytesSent: Int64, totalBytes: Int64)?
+        stateLock.lock()
+        observations.removeValue(forKey: obsKey)?.invalidate()
+        if error != nil {
+            fileProgressByTransfer.removeValue(forKey: transferId)
+        } else if !isCover, var perTrack = fileProgressByTransfer[transferId] {
+            if let existing = perTrack[fileIndex] {
+                perTrack[fileIndex] = (completed: existing.total, total: existing.total)
+                fileProgressByTransfer[transferId] = perTrack
+            }
+            let sent = perTrack.values.reduce(Int64(0)) { $0 + max(0, $1.completed) }
+            let total = perTrack.values.reduce(Int64(0)) { $0 + max(0, $1.total) }
+            if sent >= total {
+                fileProgressByTransfer.removeValue(forKey: transferId)
+            } else {
+                aggregate = (sent, total)
+            }
+        }
+        stateLock.unlock()
         if let error {
             WatchConnectivityBridgeKt.onWatchFileTransferFailed(
                 transferId: transferId,
                 error: error.localizedDescription
+            )
+        } else if let aggregate, aggregate.totalBytes > 0 {
+            WatchConnectivityBridgeKt.onWatchFileTransferProgress(
+                transferId: transferId,
+                bytesSent: aggregate.bytesSent,
+                totalBytes: aggregate.totalBytes
             )
         }
     }

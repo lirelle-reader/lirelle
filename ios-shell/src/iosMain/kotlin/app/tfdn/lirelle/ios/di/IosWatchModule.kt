@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.ios.di
 
+import app.tfdn.lirelle.core.audio.position.ListeningConflicts
 import app.tfdn.lirelle.core.audio.position.ListeningSessionSender
 import app.tfdn.lirelle.core.audio.position.PlaybackFlusher
 import app.tfdn.lirelle.core.audio.position.PlaybackOutbox
@@ -98,6 +99,7 @@ object IosWatchModule {
         @LongTransferKtorClient httpClient: HttpClient,
         playbackOutbox: PlaybackOutbox,
         playbackFlusher: PlaybackFlusher,
+        listeningConflicts: ListeningConflicts,
         sessionSender: ListeningSessionSender,
     ): IosWatchBridgeHandle {
         val parentJob = profileScope.coroutineContext[Job]
@@ -121,6 +123,7 @@ object IosWatchModule {
             playbackStore = playbackStore,
             playbackOutbox = playbackOutbox,
             playbackFlusher = playbackFlusher,
+            listeningConflicts = listeningConflicts,
             sessionSender = sessionSender,
         )
         val bridge = IosWatchBridge(

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 struct WatchStoredRecord: Codable, Equatable, Identifiable {
@@ -99,21 +100,83 @@ final class WatchLibraryStore: ObservableObject {
         let stagingDir = stagingDirectory(transferId: transferId)
         let targetDir = bookDirectory(profileId: manifest.profileId, bookId: manifest.bookId)
         try fileManager.createDirectory(at: targetDir.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if fileManager.fileExists(atPath: targetDir.path) {
-            try fileManager.removeItem(at: targetDir)
-        }
-        try fileManager.moveItem(at: stagingDir, to: targetDir)
-        let manifestData = try WatchProtocolJson.encoder.encode(manifest)
-        try manifestData.write(to: targetDir.appendingPathComponent("manifest.json"), options: .atomic)
 
-        let bytes = directorySize(targetDir)
-        let record = WatchStoredRecord(
-            manifest: manifest,
-            positionMs: manifest.initialPositionMs,
-            updatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000),
-            totalBytes: bytes
+        let enrichedManifest = resolveMissingTrackDurations(in: manifest, directory: stagingDir)
+        let manifestData = try WatchProtocolJson.encoder.encode(enrichedManifest)
+
+        let backupDir: URL?
+        if fileManager.fileExists(atPath: targetDir.path) {
+            let candidate = targetDir.deletingLastPathComponent()
+                .appendingPathComponent(".backup-\(UUID().uuidString)", isDirectory: true)
+            try fileManager.moveItem(at: targetDir, to: candidate)
+            backupDir = candidate
+        } else {
+            backupDir = nil
+        }
+
+        let previousRecords = records
+        do {
+            try fileManager.moveItem(at: stagingDir, to: targetDir)
+            try manifestData.write(to: targetDir.appendingPathComponent("manifest.json"), options: .atomic)
+            let bytes = directorySize(targetDir)
+            let record = WatchStoredRecord(
+                manifest: enrichedManifest,
+                positionMs: enrichedManifest.initialPositionMs,
+                updatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000),
+                totalBytes: bytes
+            )
+            try upsertRecord(record)
+            if let backupDir {
+                try? fileManager.removeItem(at: backupDir)
+            }
+        } catch {
+            records = previousRecords
+            if fileManager.fileExists(atPath: targetDir.path) {
+                if !fileManager.fileExists(atPath: stagingDir.path) {
+                    try? fileManager.moveItem(at: targetDir, to: stagingDir)
+                } else {
+                    try? fileManager.removeItem(at: targetDir)
+                }
+            }
+            if let backupDir, fileManager.fileExists(atPath: backupDir.path) {
+                try? fileManager.moveItem(at: backupDir, to: targetDir)
+            }
+            throw error
+        }
+    }
+
+    private func resolveMissingTrackDurations(in manifest: WatchBookManifest, directory: URL) -> WatchBookManifest {
+        guard manifest.tracks.contains(where: { $0.durationMs <= 0 }) else { return manifest }
+        let updatedTracks = manifest.tracks.map { track -> WatchTrack in
+            guard track.durationMs <= 0 else { return track }
+            let url = directory.appendingPathComponent(track.filename)
+            guard fileManager.fileExists(atPath: url.path) else { return track }
+            let asset = AVURLAsset(url: url)
+            let seconds = CMTimeGetSeconds(asset.duration)
+            guard seconds.isFinite && seconds > 0 else { return track }
+            return WatchTrack(
+                index: track.index,
+                filename: track.filename,
+                mimeType: track.mimeType,
+                sizeBytes: track.sizeBytes,
+                durationMs: Int64(seconds * 1000.0)
+            )
+        }
+        return WatchBookManifest(
+            profileId: manifest.profileId,
+            bookId: manifest.bookId,
+            title: manifest.title,
+            authors: manifest.authors,
+            coverFilename: manifest.coverFilename,
+            kind: manifest.kind,
+            tracks: updatedTracks,
+            chapters: manifest.chapters,
+            initialPositionMs: manifest.initialPositionMs,
+            playbackSpeed: manifest.playbackSpeed,
+            skipBackSeconds: manifest.skipBackSeconds,
+            skipForwardSeconds: manifest.skipForwardSeconds,
+            source: manifest.source
         )
-        upsertRecord(record)
     }
 
     func seedDemoRecords(_ demoRecords: [WatchStoredRecord]) {
@@ -126,21 +189,21 @@ final class WatchLibraryStore: ObservableObject {
         }) else { return }
         records[idx].positionMs = max(0, positionMs)
         records[idx].updatedAtEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
-        persistIndex()
+        try? persistIndex()
     }
 
     func removeBook(profileId: String, bookId: String) {
         let dir = bookDirectory(profileId: profileId, bookId: bookId)
         try? fileManager.removeItem(at: dir)
         records.removeAll { $0.manifest.profileId == profileId && $0.manifest.bookId == bookId }
-        persistIndex()
+        try? persistIndex()
     }
 
     func removeAll() {
         try? fileManager.removeItem(at: booksRootURL)
         try? fileManager.createDirectory(at: booksRootURL, withIntermediateDirectories: true)
         records.removeAll()
-        persistIndex()
+        try? persistIndex()
     }
 
     func cleanupStaging(transferId: String) {
@@ -161,10 +224,10 @@ final class WatchLibraryStore: ObservableObject {
         return Int64(max(0, values?.volumeAvailableCapacity ?? 0))
     }
 
-    private func upsertRecord(_ record: WatchStoredRecord) {
+    private func upsertRecord(_ record: WatchStoredRecord) throws {
         records.removeAll { $0.id == record.id }
         records.append(record)
-        persistIndex()
+        try persistIndex()
     }
 
     private func loadIndexFromDisk() -> [WatchStoredRecord] {
@@ -175,12 +238,12 @@ final class WatchLibraryStore: ObservableObject {
         return decoded
     }
 
-    private func persistIndex() {
+    private func persistIndex() throws {
         let snapshot = records
         let target = indexURL
-        ioQueue.sync {
-            guard let data = try? WatchProtocolJson.encoder.encode(snapshot) else { return }
-            try? data.write(to: target, options: .atomic)
+        try ioQueue.sync {
+            let data = try WatchProtocolJson.encoder.encode(snapshot)
+            try data.write(to: target, options: .atomic)
         }
     }
 

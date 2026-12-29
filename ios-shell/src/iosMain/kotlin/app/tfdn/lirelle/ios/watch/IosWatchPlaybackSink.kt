@@ -1,10 +1,12 @@
 package app.tfdn.lirelle.ios.watch
 
+import app.tfdn.lirelle.core.audio.position.ListeningConflicts
 import app.tfdn.lirelle.core.audio.position.ListeningSessionSender
 import app.tfdn.lirelle.core.audio.position.LocalPlayback
 import app.tfdn.lirelle.core.audio.position.PlaybackFlusher
 import app.tfdn.lirelle.core.audio.position.PlaybackOutbox
 import app.tfdn.lirelle.core.audio.position.PlaybackStore
+import app.tfdn.lirelle.core.audio.position.followServer
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.model.ReadingSessionReport
@@ -14,17 +16,23 @@ import app.tfdn.lirelle.core.watch.WatchPlaybackSink
 import app.tfdn.lirelle.core.watch.WatchProgressAckResult
 import app.tfdn.lirelle.core.watch.WatchProgressUpdate
 import kotlin.time.Instant
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Feeds offline Apple Watch playback updates and listening sessions into Lirelle's audio sync pipeline.
  */
+@Suppress("LongParameterList") // Profile-scoped audio sync collaborators.
 internal class IosWatchPlaybackSink(
     private val audio: AudioRepository,
     private val playbackStore: PlaybackStore,
     private val playbackOutbox: PlaybackOutbox,
     private val playbackFlusher: PlaybackFlusher,
+    private val listeningConflicts: ListeningConflicts,
     private val sessionSender: ListeningSessionSender,
 ) : WatchPlaybackSink {
+
+    private val ingestMutex = Mutex()
 
     override suspend fun ingest(
         updates: List<WatchProgressUpdate>,
@@ -41,24 +49,24 @@ internal class IosWatchPlaybackSink(
         )
     }
 
-    private suspend fun ingestUpdate(update: WatchProgressUpdate): String? {
+    private suspend fun ingestUpdate(update: WatchProgressUpdate): String? = ingestMutex.withLock {
         val bookId = BookId(update.bookId)
         val updateAt = Instant.fromEpochMilliseconds(update.recordedAtEpochMs)
         val existing = playbackStore.get(bookId)
         if (existing != null && existing.at > updateAt) {
-            return update.operationId
+            return@withLock update.operationId
         }
         val serverState = (audio.playbackState(bookId) as? ApiResult.Success)?.value
         if (serverState != null) {
-            playbackStore.setKnownVersion(bookId, serverState.version)
             val serverCapturedAt = serverState.capturedAt
             if (serverCapturedAt != null && serverCapturedAt > updateAt) {
-                return update.operationId
+                return@withLock update.operationId
             }
+            listeningConflicts.followServer(bookId, serverState.version)
         }
         val manifest = (audio.manifest(bookId) as? ApiResult.Success)?.value
         val asset = manifest?.assets?.getOrNull(update.trackIndex) ?: manifest?.assets?.firstOrNull()
-        if (manifest == null || asset == null) return null
+        if (manifest == null || asset == null) return@withLock null
         val local = LocalPlayback(
             bookId = bookId,
             assetId = asset.assetId,
@@ -71,7 +79,7 @@ internal class IosWatchPlaybackSink(
         )
         playbackStore.put(local)
         playbackOutbox.enqueue(local)
-        return update.operationId
+        return@withLock update.operationId
     }
 
     private suspend fun ingestSession(watchSession: WatchListeningSession): String? {

@@ -2,20 +2,38 @@ import Foundation
 
 /// Coordinates both direct BookOrbit ticket downloads (background `URLSession` with resume data)
 /// and incoming `WCSession.transferFile` fallback transfers.
+/// All mutable state is serialized on the main queue (`delegateQueue: .main`).
 final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownloadDelegate {
     static let backgroundSessionIdentifier = "app.tfdn.lirelle.watch.downloads"
+    private static let maxCancelledIds = 64
+
+    private struct DownloadTaskMeta: Codable {
+        let transferId: String
+        let filename: String
+        let isCover: Bool
+        let nextIndex: Int
+    }
+
+    private struct TransferJournal: Codable {
+        var manifests: [String: WatchBookManifest] = [:]
+        var wcReceivedTracks: [String: [Int]] = [:]
+        var wcReceivedCover: [String] = []
+        var completedBytesByTransfer: [String: Int64] = [:]
+        var cancelledTransferIds: [String] = []
+    }
 
     @Published private(set) var activeTransfers: [String: WatchTransferState] = [:]
 
     private let store: WatchLibraryStore
     private let connectivity: WatchConnectivityClient
     private let fileManager = FileManager.default
+    private let journalURL: URL
     private var manifests: [String: WatchBookManifest] = [:]
     private var wcReceivedTracks: [String: Set<Int>] = [:]
     private var wcReceivedCover: Set<String> = []
-    private var taskMetadata: [Int: (transferId: String, filename: String, isCover: Bool, nextIndex: Int)] = [:]
     private var resumeDataByKey: [String: Data] = [:]
     private var completedBytesByTransfer: [String: Int64] = [:]
+    private var cancelledTransferIds: [String] = []
     private var backgroundCompletionHandler: (() -> Void)?
     private var lastProgressEmitAt: [String: Date] = [:]
 
@@ -24,13 +42,15 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         config.isDiscretionary = false
         config.sessionSendsLaunchEvents = true
         config.waitsForConnectivity = true
-        return URLSession(configuration: config, delegate: self, delegateQueue: nil)
+        return URLSession(configuration: config, delegate: self, delegateQueue: .main)
     }()
 
     init(store: WatchLibraryStore, connectivity: WatchConnectivityClient) {
         self.store = store
         self.connectivity = connectivity
+        self.journalURL = store.stagingRootURL.appendingPathComponent("transfers.json")
         super.init()
+        restoreJournal()
         // Touch lazy session on startup so pending background events reconnect immediately.
         _ = urlSession
     }
@@ -41,21 +61,21 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
     }
 
     func startTransfer(transferId: String, manifest: WatchBookManifest) {
+        cancelledTransferIds.removeAll { $0 == transferId }
         manifests[transferId] = manifest
-        completedBytesByTransfer[transferId] = 0
+        completedBytesByTransfer[transferId] = completedBytesByTransfer[transferId] ?? 0
         let totalBytes = manifest.tracks.reduce(Int64(0)) { $0 + max(0, $1.sizeBytes) }
         let state = WatchTransferState(
             transferId: transferId,
             profileId: manifest.profileId,
             bookId: manifest.bookId,
             title: manifest.title,
-            bytesReceived: 0,
+            bytesReceived: completedBytesByTransfer[transferId] ?? 0,
             totalBytes: totalBytes,
             status: .queued
         )
-        DispatchQueue.main.async {
-            self.activeTransfers[transferId] = state
-        }
+        activeTransfers[transferId] = state
+        persistJournal()
         emitProgress(state, force: true)
 
         let stagingDir = store.stagingDirectory(transferId: transferId)
@@ -72,7 +92,11 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
                 trackIndex: 0
             )
         case .watchConnectivity:
-            wcReceivedTracks[transferId] = []
+            // Preserve receipts if files arrived before the manifest.
+            if wcReceivedTracks[transferId] == nil {
+                wcReceivedTracks[transferId] = []
+            }
+            persistJournal()
             checkWcCompletion(transferId: transferId)
         case .phoneRelay:
             failTransfer(transferId: transferId, reason: "Phone relay is not supported on watchOS")
@@ -80,10 +104,13 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
     }
 
     func cancelTransfer(transferId: String) {
+        recordCancelledTransfer(transferId)
         urlSession.getAllTasks { [weak self] tasks in
-            guard let self else { return }
-            for task in tasks where self.taskMetadata[task.taskIdentifier]?.transferId == transferId {
-                task.cancel()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                for task in tasks where self.decodeMeta(from: task)?.transferId == transferId {
+                    task.cancel()
+                }
             }
         }
         let bookId = manifests[transferId]?.bookId ?? activeTransfers[transferId]?.bookId ?? ""
@@ -91,10 +118,10 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         completedBytesByTransfer.removeValue(forKey: transferId)
         wcReceivedTracks.removeValue(forKey: transferId)
         wcReceivedCover.remove(transferId)
+        lastProgressEmitAt.removeValue(forKey: transferId)
+        activeTransfers.removeValue(forKey: transferId)
         store.cleanupStaging(transferId: transferId)
-        DispatchQueue.main.async {
-            self.activeTransfers.removeValue(forKey: transferId)
-        }
+        persistJournal()
         connectivity.send(
             .transferProgress(
                 transferId: transferId,
@@ -108,6 +135,11 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         )
     }
 
+    func handleWatchConnectivityFileFailure(transferId: String, reason: String) {
+        guard !cancelledTransferIds.contains(transferId) else { return }
+        failTransfer(transferId: transferId, reason: reason)
+    }
+
     func ingestWatchConnectivityFile(
         tempURL: URL,
         transferId: String,
@@ -116,6 +148,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         filename: String
     ) {
         defer { try? fileManager.removeItem(at: tempURL) }
+        guard !cancelledTransferIds.contains(transferId) else { return }
         let stagingDir = store.stagingDirectory(transferId: transferId)
         try? fileManager.createDirectory(at: stagingDir, withIntermediateDirectories: true)
         let targetName: String
@@ -137,6 +170,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         } else {
             wcReceivedTracks[transferId, default: []].insert(fileIndex)
         }
+        persistJournal()
         checkWcCompletion(transferId: transferId)
     }
 
@@ -157,13 +191,11 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
                 profileId: existing.profileId,
                 bookId: existing.bookId,
                 title: existing.title,
-                bytesReceived: receivedBytes,
+                bytesReceived: max(existing.bytesReceived, receivedBytes),
                 totalBytes: existing.totalBytes,
                 status: .downloading
             )
-            DispatchQueue.main.async {
-                self.activeTransfers[transferId] = updated
-            }
+            activeTransfers[transferId] = updated
             emitProgress(updated, force: false)
         }
     }
@@ -186,7 +218,9 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
             let filename = manifest.tracks.first(where: { $0.index == trackIndex })?.filename
                 ?? String(format: "track-%03d.m4b", trackIndex)
             let task = makeAuthorizedDownloadTask(url: url, bearerToken: bearerToken, key: "\(transferId)-t\(trackIndex)")
-            taskMetadata[task.taskIdentifier] = (transferId, filename, false, trackIndex + 1)
+            task.taskDescription = encodeMeta(
+                DownloadTaskMeta(transferId: transferId, filename: filename, isCover: false, nextIndex: trackIndex + 1)
+            )
             task.resume()
             return
         }
@@ -197,7 +231,9 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
             }
             let filename = manifest.coverFilename ?? "cover.jpg"
             let task = makeAuthorizedDownloadTask(url: url, bearerToken: bearerToken, key: "\(transferId)-cover")
-            taskMetadata[task.taskIdentifier] = (transferId, filename, true, trackIndex)
+            task.taskDescription = encodeMeta(
+                DownloadTaskMeta(transferId: transferId, filename: filename, isCover: true, nextIndex: trackIndex)
+            )
             task.resume()
             return
         }
@@ -227,11 +263,12 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
             try store.promoteStagedBook(transferId: transferId, manifest: manifest)
             let totalBytes = manifest.tracks.reduce(Int64(0)) { $0 + max(0, $1.sizeBytes) }
             manifests.removeValue(forKey: transferId)
+            completedBytesByTransfer.removeValue(forKey: transferId)
             wcReceivedTracks.removeValue(forKey: transferId)
             wcReceivedCover.remove(transferId)
-            DispatchQueue.main.async {
-                self.activeTransfers.removeValue(forKey: transferId)
-            }
+            lastProgressEmitAt.removeValue(forKey: transferId)
+            activeTransfers.removeValue(forKey: transferId)
+            persistJournal()
             connectivity.send(
                 .transferProgress(
                     transferId: transferId,
@@ -258,14 +295,15 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
 
     private func failTransfer(transferId: String, reason: String) {
         let bookId = manifests[transferId]?.bookId ?? activeTransfers[transferId]?.bookId ?? ""
+        recordCancelledTransfer(transferId)
         manifests.removeValue(forKey: transferId)
         completedBytesByTransfer.removeValue(forKey: transferId)
         wcReceivedTracks.removeValue(forKey: transferId)
         wcReceivedCover.remove(transferId)
+        lastProgressEmitAt.removeValue(forKey: transferId)
+        activeTransfers.removeValue(forKey: transferId)
         store.cleanupStaging(transferId: transferId)
-        DispatchQueue.main.async {
-            self.activeTransfers.removeValue(forKey: transferId)
-        }
+        persistJournal()
         connectivity.send(
             .transferProgress(
                 transferId: transferId,
@@ -298,6 +336,63 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         )
     }
 
+    private func recordCancelledTransfer(_ transferId: String) {
+        cancelledTransferIds.removeAll { $0 == transferId }
+        cancelledTransferIds.append(transferId)
+        if cancelledTransferIds.count > Self.maxCancelledIds {
+            cancelledTransferIds.removeFirst(cancelledTransferIds.count - Self.maxCancelledIds)
+        }
+    }
+
+    private func encodeMeta(_ meta: DownloadTaskMeta) -> String? {
+        guard let data = try? WatchProtocolJson.encoder.encode(meta) else { return nil }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private func decodeMeta(from task: URLSessionTask) -> DownloadTaskMeta? {
+        guard let raw = task.taskDescription else { return nil }
+        return try? WatchProtocolJson.decoder.decode(DownloadTaskMeta.self, from: Data(raw.utf8))
+    }
+
+    private func restoreJournal() {
+        guard let data = try? Data(contentsOf: journalURL),
+              let journal = try? WatchProtocolJson.decoder.decode(TransferJournal.self, from: data) else {
+            return
+        }
+        manifests = journal.manifests
+        wcReceivedTracks = journal.wcReceivedTracks.mapValues { Set($0) }
+        wcReceivedCover = Set(journal.wcReceivedCover)
+        completedBytesByTransfer = journal.completedBytesByTransfer
+        cancelledTransferIds = journal.cancelledTransferIds
+        var restored: [String: WatchTransferState] = [:]
+        for (transferId, manifest) in manifests {
+            let totalBytes = manifest.tracks.reduce(Int64(0)) { $0 + max(0, $1.sizeBytes) }
+            restored[transferId] = WatchTransferState(
+                transferId: transferId,
+                profileId: manifest.profileId,
+                bookId: manifest.bookId,
+                title: manifest.title,
+                bytesReceived: completedBytesByTransfer[transferId] ?? 0,
+                totalBytes: totalBytes,
+                status: .downloading
+            )
+        }
+        activeTransfers = restored
+    }
+
+    private func persistJournal() {
+        let journal = TransferJournal(
+            manifests: manifests,
+            wcReceivedTracks: wcReceivedTracks.mapValues { Array($0).sorted() },
+            wcReceivedCover: Array(wcReceivedCover).sorted(),
+            completedBytesByTransfer: completedBytesByTransfer,
+            cancelledTransferIds: cancelledTransferIds
+        )
+        try? fileManager.createDirectory(at: store.stagingRootURL, withIntermediateDirectories: true)
+        guard let data = try? WatchProtocolJson.encoder.encode(journal) else { return }
+        try? data.write(to: journalURL, options: .atomic)
+    }
+
     // MARK: - URLSessionDownloadDelegate
 
     func urlSession(
@@ -307,7 +402,8 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        guard let meta = taskMetadata[downloadTask.taskIdentifier],
+        guard let meta = decodeMeta(from: downloadTask),
+              !meta.isCover,
               let existing = activeTransfers[meta.transferId] else { return }
         let expected = existing.totalBytes > 0 ? existing.totalBytes : max(totalBytesExpectedToWrite, 0)
         let prior = completedBytesByTransfer[meta.transferId] ?? 0
@@ -320,9 +416,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
             totalBytes: expected,
             status: .downloading
         )
-        DispatchQueue.main.async {
-            self.activeTransfers[meta.transferId] = updated
-        }
+        activeTransfers[meta.transferId] = updated
         emitProgress(updated, force: false)
     }
 
@@ -331,13 +425,15 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         downloadTask: URLSessionDownloadTask,
         didFinishDownloadingTo location: URL
     ) {
-        guard let meta = taskMetadata.removeValue(forKey: downloadTask.taskIdentifier),
+        guard let meta = decodeMeta(from: downloadTask),
+              !cancelledTransferIds.contains(meta.transferId),
               let manifest = manifests[meta.transferId] else { return }
         if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             failTransfer(transferId: meta.transferId, reason: "HTTP \(http.statusCode)")
             return
         }
         let stagingDir = store.stagingDirectory(transferId: meta.transferId)
+        try? fileManager.createDirectory(at: stagingDir, withIntermediateDirectories: true)
         let destination = stagingDir.appendingPathComponent(meta.filename)
         try? fileManager.removeItem(at: destination)
         do {
@@ -354,6 +450,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
                 ?? 0
             let accumulated = (completedBytesByTransfer[meta.transferId] ?? 0) + max(0, fileSize)
             completedBytesByTransfer[meta.transferId] = accumulated
+            persistJournal()
             if let existing = activeTransfers[meta.transferId] {
                 let updated = WatchTransferState(
                     transferId: existing.transferId,
@@ -364,9 +461,7 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
                     totalBytes: existing.totalBytes,
                     status: .downloading
                 )
-                DispatchQueue.main.async {
-                    self.activeTransfers[meta.transferId] = updated
-                }
+                activeTransfers[meta.transferId] = updated
                 emitProgress(updated, force: true)
             }
             if case let .directTicket(baseUrl, bearerToken, _, trackPaths, coverPath) = manifest.source {
@@ -385,8 +480,11 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error else { return }
         let nsError = error as NSError
-        guard let meta = taskMetadata.removeValue(forKey: task.taskIdentifier) else { return }
+        guard let meta = decodeMeta(from: task) else { return }
         if nsError.domain == NSURLErrorDomain, nsError.code == NSURLErrorCancelled {
+            return
+        }
+        if cancelledTransferIds.contains(meta.transferId) {
             return
         }
         if let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
@@ -397,10 +495,8 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        DispatchQueue.main.async {
-            let handler = self.backgroundCompletionHandler
-            self.backgroundCompletionHandler = nil
-            handler?()
-        }
+        let handler = backgroundCompletionHandler
+        backgroundCompletionHandler = nil
+        handler?()
     }
 }

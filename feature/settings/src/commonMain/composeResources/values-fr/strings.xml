@@ -20,9 +20,9 @@
     <string name="watch_status_connected">Connectée</string>
     <string name="watch_status_connecting">Connexion…</string>
     <string name="watch_status_disconnected">Hors de portée</string>
-    <string name="watch_status_background_ios">Prête en arrière-plan — ouvrez Lirelle sur la montre pour synchroniser en direct</string>
+    <string name="watch_status_background_ios">Prête en arrière-plan — vérifiez la connexion ou ouvrez Lirelle sur la montre pour synchroniser en direct</string>
     <string name="watch_status_none">Aucune montre Wear OS appairée</string>
-    <string name="watch_status_none_ios">Aucune Apple Watch appairée</string>
+    <string name="watch_status_none_ios">Aucune Apple Watch appairée avec Lirelle installée</string>
     <string name="watch_setup_hint">Appairez une montre Wear OS 5+ dans le Bluetooth Android, installez Lirelle sur la montre et autorisez l’accès Bluetooth pour synchroniser vos livres audio.</string>
     <string name="watch_grant_bluetooth">Autoriser le Bluetooth</string>
     <string name="watch_sync_now">Synchroniser</string>

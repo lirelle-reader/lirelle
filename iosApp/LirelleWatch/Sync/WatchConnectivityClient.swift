@@ -14,17 +14,48 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
 
     var onMessage: ((WatchWireMessage) -> Void)?
     var onFileReceived: ((_ fileURL: URL, _ transferId: String, _ fileIndex: Int, _ isCover: Bool, _ filename: String) -> Void)?
+    var onFileReceiveFailed: ((_ transferId: String, _ reason: String) -> Void)?
     var onHelloPayloadProvider: (() -> WatchWireMessage)?
     var onSessionReady: (() -> Void)?
 
     private let session: WCSession? = WCSession.isSupported() ? WCSession.default : nil
+    private var pendingBackgroundTasks: [WKWatchConnectivityRefreshBackgroundTask] = []
+    private var contentPendingObservation: NSKeyValueObservation?
 
     func activate() {
-        guard let session else { return }
+        guard let session else {
+            completePendingBackgroundTasksIfIdle()
+            return
+        }
         session.delegate = self
+        if contentPendingObservation == nil {
+            contentPendingObservation = session.observe(\.hasContentPending, options: [.new]) { [weak self] _, _ in
+                DispatchQueue.main.async {
+                    self?.completePendingBackgroundTasksIfIdle()
+                }
+            }
+        }
         if session.activationState != .activated {
             session.activate()
         }
+    }
+
+    func enqueueBackgroundTask(_ task: WKWatchConnectivityRefreshBackgroundTask) {
+        DispatchQueue.main.async {
+            self.pendingBackgroundTasks.append(task)
+            self.activate()
+            self.completePendingBackgroundTasksIfIdle()
+        }
+    }
+
+    private func completePendingBackgroundTasksIfIdle() {
+        guard !pendingBackgroundTasks.isEmpty else { return }
+        if let session, session.activationState != .activated || session.hasContentPending {
+            return
+        }
+        let tasks = pendingBackgroundTasks
+        pendingBackgroundTasks.removeAll()
+        tasks.forEach { $0.setTaskCompletedWithSnapshot(false) }
     }
 
     func send(_ message: WatchWireMessage, highPriority: Bool = false) {
@@ -65,6 +96,7 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
                 self.sendHello()
                 self.onSessionReady?()
             }
+            self.completePendingBackgroundTasksIfIdle()
         }
     }
 
@@ -108,17 +140,28 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
             try FileManager.default.copyItem(at: file.fileURL, to: tempCopy)
             DispatchQueue.main.async {
                 self.onFileReceived?(tempCopy, transferId, fileIndex, isCover, filename)
+                self.completePendingBackgroundTasksIfIdle()
             }
         } catch {
-            return
+            let reason = error.localizedDescription
+            DispatchQueue.main.async {
+                self.onFileReceiveFailed?(transferId, reason)
+                self.completePendingBackgroundTasksIfIdle()
+            }
         }
     }
 
     private func handleIncomingPayload(_ payload: [String: Any]) {
         guard let json = payload[Self.wireMessageKey] as? String,
-              let message = try? WatchProtocolJson.decode(json) else { return }
+              let message = try? WatchProtocolJson.decode(json) else {
+            DispatchQueue.main.async {
+                self.completePendingBackgroundTasksIfIdle()
+            }
+            return
+        }
         DispatchQueue.main.async {
             self.onMessage?(message)
+            self.completePendingBackgroundTasksIfIdle()
         }
     }
 }

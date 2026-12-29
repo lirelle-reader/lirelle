@@ -3,6 +3,7 @@ import SwiftUI
 struct WatchSettingsView: View {
     @ObservedObject var store: WatchLibraryStore
     let onSync: () -> Void
+    let onDeleteAll: () -> Void
     @State private var confirmClear = false
 
     private var appVersion: String {
@@ -37,7 +38,7 @@ struct WatchSettingsView: View {
         .navigationTitle("settings_title")
         .confirmationDialog("settings_delete_all_confirm", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("settings_remove", role: .destructive) {
-                store.removeAll()
+                onDeleteAll()
             }
             Button("settings_cancel", role: .cancel) {}
         }

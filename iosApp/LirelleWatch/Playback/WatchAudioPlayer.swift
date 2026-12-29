@@ -74,7 +74,12 @@ final class WatchAudioPlayer: ObservableObject {
             if autoPlay && !isPlaying { resume() }
             return
         }
-        finishListeningSession()
+        if currentManifest != nil {
+            pause()
+            if sleepTimer.mode == .endOfChapter {
+                sleepTimer.turnOff()
+            }
+        }
         currentManifest = record.manifest
         mapper = WatchTimelineMapper(tracks: record.manifest.tracks, chapters: record.manifest.chapters)
         durationMs = mapper.totalDurationMs
@@ -83,6 +88,30 @@ final class WatchAudioPlayer: ObservableObject {
         positionMs = record.positionMs
         currentChapterIndex = mapper.chapterIndex(at: record.positionMs)
         loadTrack(index: target.trackIndex, offsetMs: target.trackPositionMs, autoPlay: autoPlay)
+    }
+
+    func unload() {
+        if currentManifest != nil {
+            pause()
+        }
+        activationRequestId &+= 1
+        itemStatusObserver?.invalidate()
+        itemStatusObserver = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
+        player.replaceCurrentItem(with: nil)
+        currentManifest = nil
+        mapper = WatchTimelineMapper(tracks: [], chapters: [])
+        isPlaying = false
+        positionMs = 0
+        durationMs = 0
+        currentTrackIndex = 0
+        currentChapterIndex = nil
+        loadError = nil
+        sleepTimer.turnOff()
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
 
     /// Seeds read-only display state for automated App Store screenshots.
@@ -163,7 +192,12 @@ final class WatchAudioPlayer: ObservableObject {
         positionMs = targetMs
         currentChapterIndex = mapper.chapterIndex(at: targetMs)
         if target.trackIndex != currentTrackIndex {
-            loadTrack(index: target.trackIndex, offsetMs: target.trackPositionMs, autoPlay: isPlaying)
+            loadTrack(
+                index: target.trackIndex,
+                offsetMs: target.trackPositionMs,
+                autoPlay: isPlaying,
+                persistAfterLoad: true
+            )
         } else {
             let cmTime = CMTime(seconds: Double(target.trackPositionMs) / 1000.0, preferredTimescale: 600)
             player.seek(to: cmTime)
@@ -209,7 +243,12 @@ final class WatchAudioPlayer: ObservableObject {
         )
     }
 
-    private func loadTrack(index: Int, offsetMs: Int64, autoPlay: Bool) {
+    private func loadTrack(
+        index: Int,
+        offsetMs: Int64,
+        autoPlay: Bool,
+        persistAfterLoad: Bool = false
+    ) {
         guard let manifest = currentManifest else { return }
         guard let fileURL = store.trackURL(for: manifest, trackIndex: index) else {
             loadError = NSLocalizedString("player_error_load", comment: "")
@@ -243,9 +282,12 @@ final class WatchAudioPlayer: ObservableObject {
         }
         if offsetMs > 0 {
             let cmTime = CMTime(seconds: Double(offsetMs) / 1000.0, preferredTimescale: 600)
-            player.seek(to: cmTime) { [weak self] _ in
+            player.seek(to: cmTime) { [weak self] finished in
                 DispatchQueue.main.async {
                     guard let self else { return }
+                    if finished && persistAfterLoad {
+                        self.recordProgressSnapshot(finished: false, flush: true)
+                    }
                     if autoPlay && self.activationRequestId == requestId {
                         self.resume()
                     } else {
@@ -253,10 +295,15 @@ final class WatchAudioPlayer: ObservableObject {
                     }
                 }
             }
-        } else if autoPlay {
-            resume()
         } else {
-            updateNowPlaying()
+            if persistAfterLoad {
+                recordProgressSnapshot(finished: false, flush: true)
+            }
+            if autoPlay {
+                resume()
+            } else {
+                updateNowPlaying()
+            }
         }
     }
 
@@ -421,9 +468,7 @@ final class WatchAudioPlayer: ObservableObject {
             guard let self, let posEvent = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
             }
-            let trackPosMs = Int64(posEvent.positionTime * 1000.0)
-            let globalMs = self.mapper.bookPositionMs(trackIndex: self.currentTrackIndex, trackPositionMs: trackPosMs)
-            self.seek(toBookMs: globalMs)
+            self.seek(toBookMs: Int64(posEvent.positionTime * 1000.0))
             return .success
         }
     }
