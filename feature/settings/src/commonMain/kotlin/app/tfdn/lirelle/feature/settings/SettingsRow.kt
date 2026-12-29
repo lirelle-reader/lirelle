@@ -36,7 +36,7 @@ import app.tfdn.lirelle.feature.settings.resources.settings_comics
 import app.tfdn.lirelle.feature.settings.resources.settings_downloads
 import app.tfdn.lirelle.feature.settings.resources.settings_player
 import app.tfdn.lirelle.feature.settings.resources.settings_reading
-import app.tfdn.lirelle.feature.settings.resources.settings_watch
+import app.tfdn.lirelle.feature.settings.watch.WatchPlatformCopy
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -132,7 +132,7 @@ internal val SettingsPage.title: StringResource
         SettingsPage.Comics -> Res.string.settings_comics
         SettingsPage.Player -> Res.string.settings_player
         SettingsPage.Downloads -> Res.string.settings_downloads
-        SettingsPage.Watch -> Res.string.settings_watch
+        SettingsPage.Watch -> WatchPlatformCopy.title
     }
 
 private val SettingsPage.icon: ImageVector

@@ -35,9 +35,6 @@ import app.tfdn.lirelle.core.session.profile.ProfileRefreshLocks
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.core.session.profile.ProfileSession
 import app.tfdn.lirelle.core.session.profile.SourceOf
-import app.tfdn.lirelle.core.session.profile.ViewModelScope
-import app.tfdn.lirelle.core.watch.UnsupportedWatchBridge
-import app.tfdn.lirelle.core.watch.WatchBridge
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
@@ -117,21 +114,10 @@ object IosChosenSignInModule {
     )
 }
 
-/** Provides [UnsupportedWatchBridge] to ViewModels on iOS so Wear OS UI stays hidden until #304. */
-@BindingContainer
-@ContributesTo(ViewModelScope::class)
-object IosWatchViewModelBridge {
-    @Provides
-    fun watchBridge(): WatchBridge = UnsupportedWatchBridge
-}
-
 @Suppress("TooManyFunctions") // Metro binding container binding each source-specific repository.
 @BindingContainer
 @ContributesTo(ProfileScope::class)
 object IosChosenLibraryModule {
-    @Provides
-    fun watchBridge(): WatchBridge = UnsupportedWatchBridge
-
     @Provides
     fun library(
         session: ProfileSession,

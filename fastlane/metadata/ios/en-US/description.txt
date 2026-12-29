@@ -8,6 +8,7 @@ BOOKS
 
 READ & LISTEN
 • Audiobooks with chapters, playback speed, a sleep timer, audio bookmarks, background playback and Lock Screen controls
+• Apple Watch companion app (watchOS 10+): send audiobooks and read-along narrations to your watch for standalone offline listening, with progress synced back automatically
 • Read-along: the sentence being read is highlighted in the book, for the books that carry it
 
 COMICS AND MANGA

@@ -2,6 +2,7 @@ package app.tfdn.lirelle.ios
 
 import androidx.compose.ui.window.ComposeUIViewController
 import app.tfdn.lirelle.core.downloads.di.DownloadsProfileEntry
+import app.tfdn.lirelle.ios.di.IosWatchProfileEntry
 import kotlinx.coroutines.launch
 import platform.UIKit.UIViewController
 import platform.darwin.dispatch_async
@@ -22,6 +23,10 @@ fun handleOpenUrl(url: String) {
 fun onAppShown() {
     IosAppHolder.graph.signals.onShown()
     IosAppHolder.graph.silentProfileRefresher.onShown()
+    val bridge = (IosAppHolder.graph.openProfiles.current.value?.component as? IosWatchProfileEntry)?.watchBridge()
+    if (bridge != null) {
+        IosAppHolder.appScope.launch { bridge.syncNow() }
+    }
 }
 
 /** Notifies app-scoped foreground observers that the SwiftUI scene moved to the background. */
