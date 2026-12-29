@@ -453,9 +453,11 @@ class IosWatchBridge(
             emptyList()
         }
         val reportedByBook = report.activeTransfers
-            .filter { profileId != null && it.profileId == profileId }
+            .filter { profileId != null && it.profileId == profileId && it.transferId !in terminalTransferIds }
             .associateBy { BookId(it.bookId) }
-        val reportedTransferIds = report.activeTransfers.mapTo(mutableSetOf()) { it.transferId }
+        val reportedTransferIds = report.activeTransfers
+            .filter { it.transferId !in terminalTransferIds }
+            .mapTo(mutableSetOf()) { it.transferId }
         val completedBookIds = booksOnWatchFlow.value.mapTo(mutableSetOf()) { it.bookId }
         pendingSends.removeAll { id ->
             id in reportedTransferIds ||
@@ -499,18 +501,23 @@ class IosWatchBridge(
             }
         } else {
             if (progress.transferId in terminalTransferIds) return
+            val currentEntry = activeTransfersFlow.value[bookId]
+            if (currentEntry == null) {
+                requestInventory()
+                return
+            }
             pendingSends.remove(progress.transferId)
             activeTransfersFlow.update { current ->
-                val existing = current[bookId]
-                if (existing != null && existing.transferId != progress.transferId) {
+                val existing = current[bookId] ?: return@update current
+                if (existing.transferId != progress.transferId) {
                     return@update current
                 }
                 current + (
                     bookId to WatchTransferState(
                         transferId = progress.transferId,
-                        profileId = existing?.profileId ?: activeProfileId().orEmpty(),
+                        profileId = existing.profileId,
                         bookId = progress.bookId,
-                        title = existing?.title.orEmpty(),
+                        title = existing.title,
                         bytesReceived = progress.bytesReceived,
                         totalBytes = progress.totalBytes,
                         status = progress.status,

@@ -103,6 +103,23 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
         }
     }
 
+    func reconcileRestoredTransfers() {
+        let wcIds = manifests.compactMap { transferId, manifest -> String? in
+            if case .watchConnectivity = manifest.source { return transferId }
+            return nil
+        }
+        for transferId in wcIds {
+            checkWcCompletion(transferId: transferId)
+        }
+    }
+
+    func cancelAllTransfers() {
+        let ids = Array(Set(activeTransfers.keys).union(manifests.keys))
+        for transferId in ids {
+            cancelTransfer(transferId: transferId)
+        }
+    }
+
     func cancelTransfer(transferId: String) {
         recordCancelledTransfer(transferId)
         urlSession.getAllTasks { [weak self] tasks in

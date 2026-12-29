@@ -62,11 +62,14 @@ internal class IosWatchPlaybackSink(
             if (serverCapturedAt != null && serverCapturedAt > updateAt) {
                 return@withLock update.operationId
             }
-            listeningConflicts.followServer(bookId, serverState.version)
         }
         val manifest = (audio.manifest(bookId) as? ApiResult.Success)?.value
         val asset = manifest?.assets?.getOrNull(update.trackIndex) ?: manifest?.assets?.firstOrNull()
         if (manifest == null || asset == null) return@withLock null
+        val latest = playbackStore.get(bookId)
+        if (latest != null && latest.at > updateAt) {
+            return@withLock update.operationId
+        }
         val local = LocalPlayback(
             bookId = bookId,
             assetId = asset.assetId,
@@ -79,6 +82,9 @@ internal class IosWatchPlaybackSink(
         )
         playbackStore.put(local)
         playbackOutbox.enqueue(local)
+        if (serverState != null) {
+            listeningConflicts.followServer(bookId, serverState.version)
+        }
         return@withLock update.operationId
     }
 

@@ -73,6 +73,7 @@ final class WatchAppCoordinator: ObservableObject {
             self?.downloads.handleWatchConnectivityFileFailure(transferId: transferId, reason: reason)
         }
         connectivity.onSessionReady = { [weak self] in
+            self?.downloads.reconcileRestoredTransfers()
             self?.player.flushOutbox()
         }
         connectivity.activate()
@@ -85,6 +86,7 @@ final class WatchAppCoordinator: ObservableObject {
 
     func removeAllBooks() {
         player.unload()
+        downloads.cancelAllTransfers()
         store.removeAll()
         sendInventory()
     }

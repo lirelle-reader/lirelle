@@ -95,8 +95,12 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
             if activationState == .activated {
                 self.sendHello()
                 self.onSessionReady?()
+                self.completePendingBackgroundTasksIfIdle()
+            } else if error != nil || activationState != .activated {
+                let tasks = self.pendingBackgroundTasks
+                self.pendingBackgroundTasks.removeAll()
+                tasks.forEach { $0.setTaskCompletedWithSnapshot(false) }
             }
-            self.completePendingBackgroundTasksIfIdle()
         }
     }
 

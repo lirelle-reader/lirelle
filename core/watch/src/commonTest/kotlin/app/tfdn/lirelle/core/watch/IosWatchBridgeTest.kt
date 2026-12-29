@@ -359,54 +359,81 @@ class IosWatchBridgeTest {
         bridge.close()
     }
 
+    private fun encodeWire(message: WatchWireMessage): String =
+        WatchProtocolJson.encodeToString(WatchWireMessage.serializer(), message)
+
     @Test
     fun directTicketSurvivesEarlyInventoryAndIgnoresDelayedProgressAfterCancel() = runTest {
-        val host = FakeHost()
+        val ticket = WatchDownloadSourceSpec.DirectTicket("https://example.invalid", "tok", 9_999_999L, listOf("/t0"))
         val bridge = IosWatchBridge(
             scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
-            hostProvider = { host },
+            hostProvider = { FakeHost() },
             stager = FakeStager(),
-            preparer = { _, _, _ ->
-                WatchPreparedBook.Ready(
-                    manifest = sampleManifest(
-                        WatchDownloadSourceSpec.DirectTicket(
-                            baseUrl = "https://example.invalid",
-                            bearerToken = "tok",
-                            expiresAtEpochMs = 9_999_999L,
-                            trackPaths = listOf("/t0"),
-                        ),
-                    ),
-                )
-            },
+            preparer = { _, _, _ -> WatchPreparedBook.Ready(manifest = sampleManifest(ticket)) },
             playbackSink = { _, _ -> WatchProgressAckResult(emptyList(), emptyList()) },
             activeProfileId = { "profile-1" },
         )
         bridge.onSessionStateChanged(true, true, true, true)
-        val started = assertIs<WatchSendResult.Started>(
-            bridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook),
-        )
+        val started = assertIs<WatchSendResult.Started>(bridge.sendToWatch(BookId("book-42"), WatchAudioKind.Audiobook))
 
-        val emptyInventory = WatchWireMessage.InventoryReport(
-            books = emptyList(),
-            activeTransfers = emptyList(),
-            freeStorageBytes = 1000L,
-            usedStorageBytes = 0L,
-        )
-        bridge.onWireMessageReceived(WatchProtocolJson.encodeToString(WatchWireMessage.serializer(), emptyInventory))
+        bridge.onWireMessageReceived(encodeWire(WatchWireMessage.InventoryReport(emptyList(), emptyList(), 1000L, 0L)))
         assertEquals(started.transferId, bridge.activeTransfers.value[BookId("book-42")]?.transferId)
 
         bridge.cancelTransfer(BookId("book-42"))
         assertTrue(bridge.activeTransfers.value.isEmpty())
 
         val lateProgress = WatchWireMessage.TransferProgress(
-            transferId = started.transferId,
-            bookId = "book-42",
-            bytesReceived = 512L,
-            totalBytes = 2048L,
+            started.transferId,
+            "book-42",
+            512L,
+            2048L,
+            WatchTransferStatus.Downloading,
+        )
+        bridge.onWireMessageReceived(encodeWire(lateProgress))
+        assertTrue(bridge.activeTransfers.value.isEmpty())
+
+        val lateTransfer = WatchTransferState(
+            started.transferId,
+            "profile-1",
+            "book-42",
+            "Book",
+            512L,
+            2048L,
+            WatchTransferStatus.Downloading,
+        )
+        val lateInventory = WatchWireMessage.InventoryReport(emptyList(), listOf(lateTransfer), 1000L, 0L)
+        bridge.onWireMessageReceived(encodeWire(lateInventory))
+        assertTrue(bridge.activeTransfers.value.isEmpty())
+        bridge.close()
+    }
+
+    @Test
+    fun unknownProgressRequestsInventoryInsteadOfFabricatingActiveTransfer() = runTest {
+        val host = FakeHost()
+        val bridge = IosWatchBridge(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            hostProvider = { host },
+            stager = FakeStager(),
+            preparer = { _, _, _ -> WatchPreparedBook.NoAudio },
+            playbackSink = { _, _ -> WatchProgressAckResult(emptyList(), emptyList()) },
+            activeProfileId = { "profile-2" },
+        )
+        bridge.onSessionStateChanged(true, true, true, true)
+        val sentBefore = host.sentMessages.size
+        val unknownProgress = WatchWireMessage.TransferProgress(
+            transferId = "tx-other-profile",
+            bookId = "book-99",
+            bytesReceived = 100L,
+            totalBytes = 1000L,
             status = WatchTransferStatus.Downloading,
         )
-        bridge.onWireMessageReceived(WatchProtocolJson.encodeToString(WatchWireMessage.serializer(), lateProgress))
+        bridge.onWireMessageReceived(WatchProtocolJson.encodeToString(WatchWireMessage.serializer(), unknownProgress))
         assertTrue(bridge.activeTransfers.value.isEmpty())
+        assertTrue(
+            host.sentMessages.drop(sentBefore).any { (json, _) ->
+                json.contains("\"type\":\"request_inventory\"")
+            },
+        )
         bridge.close()
     }
 }

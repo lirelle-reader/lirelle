@@ -38,6 +38,7 @@ final class WatchLibraryStore: ObservableObject {
     private let fileManager: FileManager
     private let indexURL: URL
     private let ioQueue = DispatchQueue(label: "app.tfdn.lirelle.watch.store")
+    private var hasUnsavedIndex = false
 
     init(rootURL: URL? = nil, fileManager: FileManager = .default) {
         self.fileManager = fileManager
@@ -51,6 +52,7 @@ final class WatchLibraryStore: ObservableObject {
         self.indexURL = self.rootURL.appendingPathComponent("library.json")
         try? fileManager.createDirectory(at: booksRootURL, withIntermediateDirectories: true)
         try? fileManager.createDirectory(at: stagingRootURL, withIntermediateDirectories: true)
+        recoverInterruptedReplacements()
         self.records = loadIndexFromDisk()
     }
 
@@ -63,7 +65,10 @@ final class WatchLibraryStore: ObservableObject {
     }
 
     var summaries: [WatchStoredBook] {
-        records
+        if hasUnsavedIndex {
+            persistIndexBestEffort()
+        }
+        return records
             .sorted { $0.updatedAtEpochMs > $1.updatedAtEpochMs }
             .map { $0.toSummary() }
     }
@@ -189,21 +194,21 @@ final class WatchLibraryStore: ObservableObject {
         }) else { return }
         records[idx].positionMs = max(0, positionMs)
         records[idx].updatedAtEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
-        try? persistIndex()
+        persistIndexBestEffort()
     }
 
     func removeBook(profileId: String, bookId: String) {
         let dir = bookDirectory(profileId: profileId, bookId: bookId)
         try? fileManager.removeItem(at: dir)
         records.removeAll { $0.manifest.profileId == profileId && $0.manifest.bookId == bookId }
-        try? persistIndex()
+        persistIndexBestEffort()
     }
 
     func removeAll() {
         try? fileManager.removeItem(at: booksRootURL)
         try? fileManager.createDirectory(at: booksRootURL, withIntermediateDirectories: true)
         records.removeAll()
-        try? persistIndex()
+        persistIndexBestEffort()
     }
 
     func cleanupStaging(transferId: String) {
@@ -238,6 +243,42 @@ final class WatchLibraryStore: ObservableObject {
         return decoded
     }
 
+    private func recoverInterruptedReplacements() {
+        guard let profileDirs = try? fileManager.contentsOfDirectory(
+            at: booksRootURL,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: []
+        ) else { return }
+        for profileDir in profileDirs {
+            guard let entries = try? fileManager.contentsOfDirectory(
+                at: profileDir,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: []
+            ) else { continue }
+            for entry in entries where entry.lastPathComponent.hasPrefix(".backup-") {
+                let manifestURL = entry.appendingPathComponent("manifest.json")
+                if let data = try? Data(contentsOf: manifestURL),
+                   let manifest = try? WatchProtocolJson.decoder.decode(WatchBookManifest.self, from: data) {
+                    let target = bookDirectory(profileId: manifest.profileId, bookId: manifest.bookId)
+                    if !fileManager.fileExists(atPath: target.path) {
+                        try? fileManager.moveItem(at: entry, to: target)
+                        continue
+                    }
+                }
+                try? fileManager.removeItem(at: entry)
+            }
+        }
+    }
+
+    private func persistIndexBestEffort() {
+        do {
+            try persistIndex()
+            hasUnsavedIndex = false
+        } catch {
+            hasUnsavedIndex = true
+        }
+    }
+
     private func persistIndex() throws {
         let snapshot = records
         let target = indexURL
@@ -245,6 +286,7 @@ final class WatchLibraryStore: ObservableObject {
             let data = try WatchProtocolJson.encoder.encode(snapshot)
             try data.write(to: target, options: .atomic)
         }
+        hasUnsavedIndex = false
     }
 
     private func directorySize(_ url: URL) -> Int64 {
