@@ -15,6 +15,7 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
     var onMessage: ((WatchWireMessage) -> Void)?
     var onFileReceived: ((_ fileURL: URL, _ transferId: String, _ fileIndex: Int, _ isCover: Bool, _ filename: String) -> Void)?
     var onHelloPayloadProvider: (() -> WatchWireMessage)?
+    var onSessionReady: (() -> Void)?
 
     private let session: WCSession? = WCSession.isSupported() ? WCSession.default : nil
 
@@ -62,6 +63,7 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
             self.isReachable = session.isReachable
             if activationState == .activated {
                 self.sendHello()
+                self.onSessionReady?()
             }
         }
     }
@@ -71,6 +73,7 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
             self.isReachable = session.isReachable
             if session.isReachable {
                 self.sendHello()
+                self.onSessionReady?()
             }
         }
     }

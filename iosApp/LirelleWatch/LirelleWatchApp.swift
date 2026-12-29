@@ -62,6 +62,9 @@ final class WatchAppCoordinator: ObservableObject {
                 filename: filename
             )
         }
+        connectivity.onSessionReady = { [weak self] in
+            self?.player.flushOutbox()
+        }
         connectivity.activate()
     }
 

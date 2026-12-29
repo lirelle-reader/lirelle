@@ -347,6 +347,8 @@ final class WatchAudioPlayer: ObservableObject {
                 case .paused:
                     if self.isPlaying {
                         self.isPlaying = false
+                        self.recordProgressSnapshot(finished: false, flush: true)
+                        self.finishListeningSession()
                         self.updateNowPlaying()
                     }
                 case .waitingToPlayAtSpecifiedRate:

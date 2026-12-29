@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -88,8 +89,12 @@ object IosWatchConnectivityRegistry : IosWatchConnectivityReceiver {
     @Volatile
     private var receiver: IosWatchConnectivityReceiver? = null
 
+    private const val MaxPendingMessages = 64
+
     private val lastState = MutableStateFlow(WatchConnectivitySessionState())
     val sessionState: StateFlow<WatchConnectivitySessionState> = lastState.asStateFlow()
+
+    private val pendingMessages = MutableStateFlow<List<String>>(emptyList())
 
     fun registerHost(newHost: IosWatchConnectivityHost) {
         host = newHost
@@ -108,6 +113,8 @@ object IosWatchConnectivityRegistry : IosWatchConnectivityReceiver {
             isWatchAppInstalled = current.isWatchAppInstalled,
             isReachable = current.isReachable,
         )
+        val queued = pendingMessages.getAndUpdate { emptyList() }
+        queued.forEach(newReceiver::onWireMessageReceived)
     }
 
     fun detachReceiver(target: IosWatchConnectivityReceiver) {
@@ -132,7 +139,12 @@ object IosWatchConnectivityRegistry : IosWatchConnectivityReceiver {
     }
 
     override fun onWireMessageReceived(json: String) {
-        receiver?.onWireMessageReceived(json)
+        val current = receiver
+        if (current != null) {
+            current.onWireMessageReceived(json)
+        } else {
+            pendingMessages.update { (it + json).takeLast(MaxPendingMessages) }
+        }
     }
 
     override fun onFileTransferProgress(transferId: String, bytesSent: Long, totalBytes: Long) {
@@ -394,6 +406,7 @@ class IosWatchBridge(
                     freeStorageBytes = lastFreeBytes,
                     usedStorageBytes = lastUsedBytes,
                 )
+                requestInventory()
             }
             is WatchWireMessage.InventoryReport -> handleInventory(message)
             is WatchWireMessage.TransferProgress -> handleTransferProgress(message)

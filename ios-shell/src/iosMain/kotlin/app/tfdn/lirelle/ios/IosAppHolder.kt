@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.ios
 
 import app.tfdn.lirelle.ios.di.IosAppGraph
+import app.tfdn.lirelle.ios.di.IosWatchProfileEntry
 import dev.zacsweers.metro.createGraph
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import kotlinx.coroutines.CoroutineScope
@@ -9,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Process-wide holder for the iOS Metro dependency graph, ViewModel factory, and profile lifecycle.
@@ -23,6 +25,11 @@ internal object IosAppHolder {
         createGraph<IosAppGraph>().also { appGraph ->
             appGraph.profileGraphs.open(appScope)
             appGraph.silentProfileRefresher.start(appScope)
+            appScope.launch {
+                appGraph.openProfiles.current.collect { open ->
+                    (open?.component as? IosWatchProfileEntry)?.watchBridge()
+                }
+            }
         }
     }
 

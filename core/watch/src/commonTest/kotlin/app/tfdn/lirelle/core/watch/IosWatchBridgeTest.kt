@@ -227,4 +227,44 @@ class IosWatchBridgeTest {
         )
         bridge.close()
     }
+
+    @Test
+    fun registryBuffersEarlyMessagesAndReplaysOnAttach() {
+        val received = mutableListOf<String>()
+        val receiver = object : IosWatchConnectivityReceiver {
+            override fun onSessionStateChanged(
+                isSupported: Boolean,
+                isPaired: Boolean,
+                isWatchAppInstalled: Boolean,
+                isReachable: Boolean,
+            ) = Unit
+
+            override fun onWireMessageReceived(json: String) {
+                received += json
+            }
+
+            override fun onFileTransferProgress(transferId: String, bytesSent: Long, totalBytes: Long) = Unit
+
+            override fun onFileTransferFailed(transferId: String, error: String) = Unit
+        }
+
+        IosWatchConnectivityRegistry.onWireMessageReceived("""{"type":"ping","timestampMs":1}""")
+        IosWatchConnectivityRegistry.onWireMessageReceived("""{"type":"ping","timestampMs":2}""")
+        assertTrue(received.isEmpty())
+
+        IosWatchConnectivityRegistry.attachReceiver(receiver)
+        try {
+            assertEquals(
+                listOf(
+                    """{"type":"ping","timestampMs":1}""",
+                    """{"type":"ping","timestampMs":2}""",
+                ),
+                received,
+            )
+            IosWatchConnectivityRegistry.onWireMessageReceived("""{"type":"ping","timestampMs":3}""")
+            assertEquals(3, received.size)
+        } finally {
+            IosWatchConnectivityRegistry.detachReceiver(receiver)
+        }
+    }
 }
