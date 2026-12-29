@@ -32,7 +32,7 @@ internal class IosWatchPlaybackSink(
     ): WatchProgressAckResult {
         val acceptedOps = updates.mapNotNull { ingestUpdate(it) }
         if (acceptedOps.isNotEmpty()) {
-            playbackFlusher.kick(urgent = true)
+            playbackFlusher.settle()
         }
         val acceptedSessions = sessions.mapNotNull { ingestSession(it) }
         return WatchProgressAckResult(
@@ -48,6 +48,14 @@ internal class IosWatchPlaybackSink(
         if (existing != null && existing.at > updateAt) {
             return update.operationId
         }
+        val serverState = (audio.playbackState(bookId) as? ApiResult.Success)?.value
+        if (serverState != null) {
+            playbackStore.setKnownVersion(bookId, serverState.version)
+            val serverCapturedAt = serverState.capturedAt
+            if (serverCapturedAt != null && serverCapturedAt > updateAt) {
+                return update.operationId
+            }
+        }
         val manifest = (audio.manifest(bookId) as? ApiResult.Success)?.value
         val asset = manifest?.assets?.getOrNull(update.trackIndex) ?: manifest?.assets?.firstOrNull()
         if (manifest == null || asset == null) return null
@@ -58,7 +66,7 @@ internal class IosWatchPlaybackSink(
             bookTimeMs = update.bookPositionMs,
             at = updateAt,
             operationId = update.operationId,
-            baseVersion = playbackStore.knownVersion(bookId),
+            baseVersion = serverState?.version ?: playbackStore.knownVersion(bookId),
             contentVersion = manifest.contentVersion,
         )
         playbackStore.put(local)

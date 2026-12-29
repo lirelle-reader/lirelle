@@ -153,8 +153,12 @@ final class WatchLibraryStore: ObservableObject {
     }
 
     func freeStorageBytes() -> Int64 {
+        if let attrs = try? fileManager.attributesOfFileSystem(forPath: rootURL.path),
+           let free = attrs[.systemFreeSize] as? NSNumber {
+            return max(0, free.int64Value)
+        }
         let values = try? rootURL.resourceValues(forKeys: [.volumeAvailableCapacityKey])
-        return Int64(values?.volumeAvailableCapacity ?? 0)
+        return Int64(max(0, values?.volumeAvailableCapacity ?? 0))
     }
 
     private func upsertRecord(_ record: WatchStoredRecord) {
