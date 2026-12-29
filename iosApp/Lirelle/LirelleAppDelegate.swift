@@ -15,6 +15,7 @@ final class LirelleAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         registerDownloadNotificationCategories(center: center)
+        IosWatchConnectivityAdapter.shared.registerAndActivate()
         return true
     }
 

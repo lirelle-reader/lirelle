@@ -8,6 +8,7 @@ LIVRES
 
 LIRE ET ÉCOUTER
 • Livres audio avec chapitres, vitesse de lecture, minuterie de mise en veille, signets audio, lecture en arrière-plan et contrôles sur l'écran verrouillé
+• App compagnon Apple Watch (watchOS 10+) : envoyez vos livres audio et lectures synchronisées sur votre montre pour écouter hors ligne en autonomie, avec synchronisation automatique de la progression
 • Lecture synchronisée : la phrase lue est surlignée dans le livre, pour les livres qui la proposent
 
 BD ET MANGAS

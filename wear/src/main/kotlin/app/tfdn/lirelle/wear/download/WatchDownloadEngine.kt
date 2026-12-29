@@ -111,6 +111,7 @@ class WatchDownloadEngine(
                     // Cover artwork is optional.
                 }
             }
+            is WatchDownloadSourceSpec.WatchConnectivityFiles -> Unit
         }
     }
 
@@ -134,6 +135,8 @@ class WatchDownloadEngine(
                     onFileProgress,
                 )
             }
+            is WatchDownloadSourceSpec.WatchConnectivityFiles ->
+                throw IOException("WatchConnectivity transfer is only supported on watchOS")
         }
     }
 

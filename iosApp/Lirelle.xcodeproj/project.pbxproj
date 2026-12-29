@@ -10,10 +10,34 @@
 		A10000010000000000000001 /* LirelleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* LirelleApp.swift */; };
 		A10000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* ContentView.swift */; };
 		A10000050000000000000001 /* LirelleAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000080000000000000001 /* LirelleAppDelegate.swift */; };
+		A10000070000000000000001 /* IosWatchConnectivityAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000B0000000000000001 /* IosWatchConnectivityAdapter.swift */; };
 		A10000030000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* Assets.xcassets */; };
 		A10000040000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A40000040000000000000001 /* InfoPlist.strings */; };
 		A10000060000000000000001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A40000050000000000000001 /* Localizable.strings */; };
+		A10000080000000000000001 /* LirelleWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C20000FF0000000000000001 /* LirelleWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000010000000000000001 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* ScreenshotTests.swift */; };
+		C10000010000000000000001 /* LirelleWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000010000000000000001 /* LirelleWatchApp.swift */; };
+		C10000020000000000000001 /* WatchDemoSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000020000000000000001 /* WatchDemoSeed.swift */; };
+		C10000030000000000000001 /* WatchProtocolModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000030000000000000001 /* WatchProtocolModels.swift */; };
+		C10000040000000000000001 /* WatchLibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000040000000000000001 /* WatchLibraryStore.swift */; };
+		C10000050000000000000001 /* WatchProgressOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000050000000000000001 /* WatchProgressOutbox.swift */; };
+		C10000060000000000000001 /* WatchConnectivityClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000060000000000000001 /* WatchConnectivityClient.swift */; };
+		C10000070000000000000001 /* WatchDownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000070000000000000001 /* WatchDownloadManager.swift */; };
+		C10000080000000000000001 /* WatchTimelineMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000080000000000000001 /* WatchTimelineMapper.swift */; };
+		C10000090000000000000001 /* WatchSleepTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000090000000000000001 /* WatchSleepTimer.swift */; };
+		C100000A0000000000000001 /* WatchAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200000A0000000000000001 /* WatchAudioPlayer.swift */; };
+		C100000B0000000000000001 /* WatchTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200000B0000000000000001 /* WatchTheme.swift */; };
+		C100000C0000000000000001 /* WatchLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200000C0000000000000001 /* WatchLibraryView.swift */; };
+		C100000D0000000000000001 /* WatchPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200000D0000000000000001 /* WatchPlayerView.swift */; };
+		C100000E0000000000000001 /* WatchChaptersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200000E0000000000000001 /* WatchChaptersView.swift */; };
+		C100000F0000000000000001 /* WatchSpeedAndTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200000F0000000000000001 /* WatchSpeedAndTimerView.swift */; };
+		C10000100000000000000001 /* WatchSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000100000000000000001 /* WatchSettingsView.swift */; };
+		C10000110000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C20000110000000000000001 /* Assets.xcassets */; };
+		C10000120000000000000001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C40000050000000000000001 /* Localizable.strings */; };
+		D10000010000000000000001 /* WatchProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000010000000000000001 /* WatchProtocolTests.swift */; };
+		D10000020000000000000001 /* WatchTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000020000000000000001 /* WatchTimelineTests.swift */; };
+		D10000030000000000000001 /* WatchStorageAndOutboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000030000000000000001 /* WatchStorageAndOutboxTests.swift */; };
+		D10000040000000000000001 /* WatchSleepTimerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000040000000000000001 /* WatchSleepTimerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,7 +48,35 @@
 			remoteGlobalIDString = A50000010000000000000001;
 			remoteInfo = Lirelle;
 		};
+		C00000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A90000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C50000010000000000000001;
+			remoteInfo = LirelleWatch;
+		};
+		D00000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A90000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C50000010000000000000001;
+			remoteInfo = LirelleWatch;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A70000030000000000000001 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				A10000080000000000000001 /* LirelleWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A20000010000000000000001 /* LirelleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LirelleApp.swift; sourceTree = "<group>"; };
@@ -37,9 +89,36 @@
 		A20000080000000000000001 /* LirelleAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LirelleAppDelegate.swift; sourceTree = "<group>"; };
 		A20000090000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A200000A0000000000000001 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A200000B0000000000000001 /* IosWatchConnectivityAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnectivity/IosWatchConnectivityAdapter.swift; sourceTree = "<group>"; };
 		B20000010000000000000001 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		B20000020000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B20000030000000000000001 /* LirelleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LirelleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C20000010000000000000001 /* LirelleWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LirelleWatchApp.swift; sourceTree = "<group>"; };
+		C20000020000000000000001 /* WatchDemoSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDemoSeed.swift; sourceTree = "<group>"; };
+		C20000030000000000000001 /* WatchProtocolModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol/WatchProtocolModels.swift; sourceTree = "<group>"; };
+		C20000040000000000000001 /* WatchLibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage/WatchLibraryStore.swift; sourceTree = "<group>"; };
+		C20000050000000000000001 /* WatchProgressOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage/WatchProgressOutbox.swift; sourceTree = "<group>"; };
+		C20000060000000000000001 /* WatchConnectivityClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sync/WatchConnectivityClient.swift; sourceTree = "<group>"; };
+		C20000070000000000000001 /* WatchDownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Download/WatchDownloadManager.swift; sourceTree = "<group>"; };
+		C20000080000000000000001 /* WatchTimelineMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback/WatchTimelineMapper.swift; sourceTree = "<group>"; };
+		C20000090000000000000001 /* WatchSleepTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback/WatchSleepTimer.swift; sourceTree = "<group>"; };
+		C200000A0000000000000001 /* WatchAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback/WatchAudioPlayer.swift; sourceTree = "<group>"; };
+		C200000B0000000000000001 /* WatchTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/WatchTheme.swift; sourceTree = "<group>"; };
+		C200000C0000000000000001 /* WatchLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/WatchLibraryView.swift; sourceTree = "<group>"; };
+		C200000D0000000000000001 /* WatchPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/WatchPlayerView.swift; sourceTree = "<group>"; };
+		C200000E0000000000000001 /* WatchChaptersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/WatchChaptersView.swift; sourceTree = "<group>"; };
+		C200000F0000000000000001 /* WatchSpeedAndTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/WatchSpeedAndTimerView.swift; sourceTree = "<group>"; };
+		C20000100000000000000001 /* WatchSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/WatchSettingsView.swift; sourceTree = "<group>"; };
+		C20000110000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C20000120000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C20000130000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Resources/en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		C20000140000000000000001 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = Resources/fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		C20000FF0000000000000001 /* LirelleWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LirelleWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D20000010000000000000001 /* WatchProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProtocolTests.swift; sourceTree = "<group>"; };
+		D20000020000000000000001 /* WatchTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTimelineTests.swift; sourceTree = "<group>"; };
+		D20000030000000000000001 /* WatchStorageAndOutboxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchStorageAndOutboxTests.swift; sourceTree = "<group>"; };
+		D20000040000000000000001 /* WatchSleepTimerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSleepTimerTests.swift; sourceTree = "<group>"; };
+		D20000FF0000000000000001 /* LirelleWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LirelleWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +136,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -65,6 +158,8 @@
 			children = (
 				A40000020000000000000001 /* Lirelle */,
 				B40000010000000000000001 /* LirelleUITests */,
+				C40000010000000000000001 /* LirelleWatch */,
+				D40000010000000000000001 /* LirelleWatchTests */,
 				A40000030000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -74,6 +169,7 @@
 			children = (
 				A20000010000000000000001 /* LirelleApp.swift */,
 				A20000080000000000000001 /* LirelleAppDelegate.swift */,
+				A200000B0000000000000001 /* IosWatchConnectivityAdapter.swift */,
 				A20000020000000000000001 /* ContentView.swift */,
 				A20000030000000000000001 /* Info.plist */,
 				A40000040000000000000001 /* InfoPlist.strings */,
@@ -92,11 +188,50 @@
 			path = LirelleUITests;
 			sourceTree = "<group>";
 		};
+		C40000010000000000000001 /* LirelleWatch */ = {
+			isa = PBXGroup;
+			children = (
+				C20000010000000000000001 /* LirelleWatchApp.swift */,
+				C20000020000000000000001 /* WatchDemoSeed.swift */,
+				C20000030000000000000001 /* WatchProtocolModels.swift */,
+				C20000040000000000000001 /* WatchLibraryStore.swift */,
+				C20000050000000000000001 /* WatchProgressOutbox.swift */,
+				C20000060000000000000001 /* WatchConnectivityClient.swift */,
+				C20000070000000000000001 /* WatchDownloadManager.swift */,
+				C20000080000000000000001 /* WatchTimelineMapper.swift */,
+				C20000090000000000000001 /* WatchSleepTimer.swift */,
+				C200000A0000000000000001 /* WatchAudioPlayer.swift */,
+				C200000B0000000000000001 /* WatchTheme.swift */,
+				C200000C0000000000000001 /* WatchLibraryView.swift */,
+				C200000D0000000000000001 /* WatchPlayerView.swift */,
+				C200000E0000000000000001 /* WatchChaptersView.swift */,
+				C200000F0000000000000001 /* WatchSpeedAndTimerView.swift */,
+				C20000100000000000000001 /* WatchSettingsView.swift */,
+				C20000110000000000000001 /* Assets.xcassets */,
+				C20000120000000000000001 /* Info.plist */,
+				C40000050000000000000001 /* Localizable.strings */,
+			);
+			path = LirelleWatch;
+			sourceTree = "<group>";
+		};
+		D40000010000000000000001 /* LirelleWatchTests */ = {
+			isa = PBXGroup;
+			children = (
+				D20000010000000000000001 /* WatchProtocolTests.swift */,
+				D20000020000000000000001 /* WatchTimelineTests.swift */,
+				D20000030000000000000001 /* WatchStorageAndOutboxTests.swift */,
+				D20000040000000000000001 /* WatchSleepTimerTests.swift */,
+			);
+			path = LirelleWatchTests;
+			sourceTree = "<group>";
+		};
 		A40000030000000000000001 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				A20000040000000000000001 /* Lirelle.app */,
 				B20000030000000000000001 /* LirelleUITests.xctest */,
+				C20000FF0000000000000001 /* LirelleWatch.app */,
+				D20000FF0000000000000001 /* LirelleWatchTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -112,10 +247,12 @@
 				A70000010000000000000001 /* Sources */,
 				A30000010000000000000001 /* Frameworks */,
 				A70000020000000000000001 /* Resources */,
+				A70000030000000000000001 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C00000020000000000000001 /* PBXTargetDependency */,
 			);
 			name = Lirelle;
 			productName = Lirelle;
@@ -139,6 +276,40 @@
 			productReference = B20000030000000000000001 /* LirelleUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		C50000010000000000000001 /* LirelleWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C80000010000000000000001 /* Build configuration list for PBXNativeTarget "LirelleWatch" */;
+			buildPhases = (
+				C70000010000000000000001 /* Sources */,
+				C30000010000000000000001 /* Frameworks */,
+				C70000020000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LirelleWatch;
+			productName = LirelleWatch;
+			productReference = C20000FF0000000000000001 /* LirelleWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D50000010000000000000001 /* LirelleWatchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D80000010000000000000001 /* Build configuration list for PBXNativeTarget "LirelleWatchTests" */;
+			buildPhases = (
+				D70000010000000000000001 /* Sources */,
+				D30000010000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D00000020000000000000001 /* PBXTargetDependency */,
+			);
+			name = LirelleWatchTests;
+			productName = LirelleWatchTests;
+			productReference = D20000FF0000000000000001 /* LirelleWatchTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -151,6 +322,9 @@
 				TargetAttributes = {
 					B50000010000000000000001 = {
 						TestTargetID = A50000010000000000000001;
+					};
+					D50000010000000000000001 = {
+						TestTargetID = C50000010000000000000001;
 					};
 				};
 			};
@@ -170,6 +344,8 @@
 			targets = (
 				A50000010000000000000001 /* Lirelle */,
 				B50000010000000000000001 /* LirelleUITests */,
+				C50000010000000000000001 /* LirelleWatch */,
+				D50000010000000000000001 /* LirelleWatchTests */,
 			);
 		};
 /* End PBXProject section */
@@ -207,6 +383,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C70000020000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000110000000000000001 /* Assets.xcassets in Resources */,
+				C10000120000000000000001 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -216,6 +401,7 @@
 			files = (
 				A10000010000000000000001 /* LirelleApp.swift in Sources */,
 				A10000050000000000000001 /* LirelleAppDelegate.swift in Sources */,
+				A10000070000000000000001 /* IosWatchConnectivityAdapter.swift in Sources */,
 				A10000020000000000000001 /* ContentView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -228,6 +414,40 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C70000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000010000000000000001 /* LirelleWatchApp.swift in Sources */,
+				C10000020000000000000001 /* WatchDemoSeed.swift in Sources */,
+				C10000030000000000000001 /* WatchProtocolModels.swift in Sources */,
+				C10000040000000000000001 /* WatchLibraryStore.swift in Sources */,
+				C10000050000000000000001 /* WatchProgressOutbox.swift in Sources */,
+				C10000060000000000000001 /* WatchConnectivityClient.swift in Sources */,
+				C10000070000000000000001 /* WatchDownloadManager.swift in Sources */,
+				C10000080000000000000001 /* WatchTimelineMapper.swift in Sources */,
+				C10000090000000000000001 /* WatchSleepTimer.swift in Sources */,
+				C100000A0000000000000001 /* WatchAudioPlayer.swift in Sources */,
+				C100000B0000000000000001 /* WatchTheme.swift in Sources */,
+				C100000C0000000000000001 /* WatchLibraryView.swift in Sources */,
+				C100000D0000000000000001 /* WatchPlayerView.swift in Sources */,
+				C100000E0000000000000001 /* WatchChaptersView.swift in Sources */,
+				C100000F0000000000000001 /* WatchSpeedAndTimerView.swift in Sources */,
+				C10000100000000000000001 /* WatchSettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D70000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D10000010000000000000001 /* WatchProtocolTests.swift in Sources */,
+				D10000020000000000000001 /* WatchTimelineTests.swift in Sources */,
+				D10000030000000000000001 /* WatchStorageAndOutboxTests.swift in Sources */,
+				D10000040000000000000001 /* WatchSleepTimerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -235,6 +455,16 @@
 			isa = PBXTargetDependency;
 			target = A50000010000000000000001 /* Lirelle */;
 			targetProxy = B00000010000000000000001 /* PBXContainerItemProxy */;
+		};
+		C00000020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C50000010000000000000001 /* LirelleWatch */;
+			targetProxy = C00000010000000000000001 /* PBXContainerItemProxy */;
+		};
+		D00000020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C50000010000000000000001 /* LirelleWatch */;
+			targetProxy = D00000010000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -253,6 +483,15 @@
 			children = (
 				A20000090000000000000001 /* en */,
 				A200000A0000000000000001 /* fr */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		C40000050000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C20000130000000000000001 /* en */,
+				C20000140000000000000001 /* fr */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -386,6 +625,99 @@
 			};
 			name = Release;
 		};
+		CA0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMPANION_BUNDLE_IDENTIFIER = app.tfdn.lirelle.debug;
+				DEVELOPMENT_TEAM = 8AXCB8FJ6H;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LirelleWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tfdn.lirelle.debug.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		CA0000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMPANION_BUNDLE_IDENTIFIER = app.tfdn.lirelle;
+				DEVELOPMENT_TEAM = 8AXCB8FJ6H;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LirelleWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tfdn.lirelle.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		DA0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tfdn.lirelle.watchkitapp.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LirelleWatch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LirelleWatch";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		DA0000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tfdn.lirelle.watchkitapp.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LirelleWatch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LirelleWatch";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -412,6 +744,24 @@
 			buildConfigurations = (
 				BA0000010000000000000001 /* Debug */,
 				BA0000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C80000010000000000000001 /* Build configuration list for PBXNativeTarget "LirelleWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA0000010000000000000001 /* Debug */,
+				CA0000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D80000010000000000000001 /* Build configuration list for PBXNativeTarget "LirelleWatchTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA0000010000000000000001 /* Debug */,
+				DA0000020000000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
