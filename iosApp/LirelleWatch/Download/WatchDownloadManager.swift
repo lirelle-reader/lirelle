@@ -333,6 +333,10 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
     ) {
         guard let meta = taskMetadata.removeValue(forKey: downloadTask.taskIdentifier),
               let manifest = manifests[meta.transferId] else { return }
+        if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            failTransfer(transferId: meta.transferId, reason: "HTTP \(http.statusCode)")
+            return
+        }
         let stagingDir = store.stagingDirectory(transferId: meta.transferId)
         let destination = stagingDir.appendingPathComponent(meta.filename)
         try? fileManager.removeItem(at: destination)

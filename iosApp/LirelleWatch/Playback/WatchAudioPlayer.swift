@@ -35,6 +35,11 @@ final class WatchAudioPlayer: ObservableObject {
     private var mapper = WatchTimelineMapper(tracks: [], chapters: [])
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
+    private var timeControlObserver: NSKeyValueObservation?
+    private var itemStatusObserver: NSKeyValueObservation?
+    private var interruptionObserver: NSObjectProtocol?
+    private var routeChangeObserver: NSObjectProtocol?
+    private var activationRequestId: UInt64 = 0
     private var lastSnapshotEpochMs: Int64 = 0
     private var sessionStartEpochMs: Int64?
     private var sessionStartPositionMs: Int64 = 0
@@ -49,12 +54,17 @@ final class WatchAudioPlayer: ObservableObject {
         self.connectivity = connectivity
         player.volume = Float(volumeLevel)
         installTimeObserver()
+        installStateObservers()
         installRemoteCommands()
     }
 
     deinit {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        timeControlObserver?.invalidate()
+        itemStatusObserver?.invalidate()
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+        if let routeChangeObserver { NotificationCenter.default.removeObserver(routeChangeObserver) }
     }
 
     func open(record: WatchStoredRecord, autoPlay: Bool = true) {
@@ -96,17 +106,40 @@ final class WatchAudioPlayer: ObservableObject {
 
     func resume() {
         guard currentManifest != nil else { return }
-        configureAudioSession()
-        player.playImmediately(atRate: playbackRate)
-        isPlaying = true
-        if sessionStartEpochMs == nil {
-            sessionStartEpochMs = nowEpochMs()
-            sessionStartPositionMs = positionMs
+        loadError = nil
+        activationRequestId &+= 1
+        let requestId = activationRequestId
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .default, policy: .longFormAudio, options: [])
+        } catch {
+            isPlaying = false
+            loadError = NSLocalizedString("player_error_audio_output", comment: "")
+            updateNowPlaying()
+            return
         }
-        updateNowPlaying()
+        session.activate(options: []) { [weak self] activated, error in
+            DispatchQueue.main.async {
+                guard let self, self.activationRequestId == requestId, self.currentManifest != nil else { return }
+                guard activated, error == nil else {
+                    self.isPlaying = false
+                    self.loadError = NSLocalizedString("player_error_audio_output", comment: "")
+                    self.updateNowPlaying()
+                    return
+                }
+                self.player.playImmediately(atRate: self.playbackRate)
+                self.isPlaying = true
+                if self.sessionStartEpochMs == nil {
+                    self.sessionStartEpochMs = self.nowEpochMs()
+                    self.sessionStartPositionMs = self.positionMs
+                }
+                self.updateNowPlaying()
+            }
+        }
     }
 
     func pause() {
+        activationRequestId &+= 1
         player.pause()
         isPlaying = false
         recordProgressSnapshot(finished: false, flush: true)
@@ -182,11 +215,24 @@ final class WatchAudioPlayer: ObservableObject {
             loadError = NSLocalizedString("player_error_load", comment: "")
             return
         }
+        activationRequestId &+= 1
+        let requestId = activationRequestId
         currentTrackIndex = index
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
         }
+        itemStatusObserver?.invalidate()
         let item = AVPlayerItem(url: fileURL)
+        itemStatusObserver = item.observe(\.status, options: [.new]) { [weak self] observedItem, _ in
+            guard observedItem.status == .failed else { return }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isPlaying = false
+                self.loadError = observedItem.error?.localizedDescription
+                    ?? NSLocalizedString("player_error_load", comment: "")
+                self.updateNowPlaying()
+            }
+        }
         player.replaceCurrentItem(with: item)
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime,
@@ -195,14 +241,22 @@ final class WatchAudioPlayer: ObservableObject {
         ) { [weak self] _ in
             self?.handleTrackEnded()
         }
-        let cmTime = CMTime(seconds: Double(max(0, offsetMs)) / 1000.0, preferredTimescale: 600)
-        player.seek(to: cmTime) { [weak self] _ in
-            guard let self else { return }
-            if autoPlay {
-                self.resume()
-            } else {
-                self.updateNowPlaying()
+        if offsetMs > 0 {
+            let cmTime = CMTime(seconds: Double(offsetMs) / 1000.0, preferredTimescale: 600)
+            player.seek(to: cmTime) { [weak self] _ in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if autoPlay && self.activationRequestId == requestId {
+                        self.resume()
+                    } else {
+                        self.updateNowPlaying()
+                    }
+                }
             }
+        } else if autoPlay {
+            resume()
+        } else {
+            updateNowPlaying()
         }
     }
 
@@ -282,10 +336,61 @@ final class WatchAudioPlayer: ObservableObject {
         flushOutbox()
     }
 
-    private func configureAudioSession() {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, policy: .longFormAudio)
-        try? session.setActive(true)
+    private func installStateObservers() {
+        timeControlObserver = player.observe(\.timeControlStatus, options: [.new]) { [weak self] observedPlayer, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                switch observedPlayer.timeControlStatus {
+                case .playing:
+                    self.isPlaying = true
+                    self.loadError = nil
+                case .paused:
+                    if self.isPlaying {
+                        self.isPlaying = false
+                        self.updateNowPlaying()
+                    }
+                case .waitingToPlayAtSpecifiedRate:
+                    break
+                @unknown default:
+                    break
+                }
+            }
+        }
+        let center = NotificationCenter.default
+        interruptionObserver = center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            guard let self,
+                  let userInfo = notification.userInfo,
+                  let rawType = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
+            switch type {
+            case .began:
+                self.pause()
+            case .ended:
+                let rawOptions = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                if AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume) {
+                    self.resume()
+                }
+            @unknown default:
+                break
+            }
+        }
+        routeChangeObserver = center.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] notification in
+            guard let self,
+                  let userInfo = notification.userInfo,
+                  let rawReason = userInfo[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: rawReason) else { return }
+            if reason == .oldDeviceUnavailable {
+                self.pause()
+            }
+        }
     }
 
     private func installRemoteCommands() {

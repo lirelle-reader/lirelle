@@ -20,6 +20,7 @@
 "player_chapter_part" = "Part %d";
 "player_delete" = "Remove from Watch";
 "player_error_load" = "Could not play this file.";
+"player_error_audio_output" = "Connect Bluetooth headphones to play audio.";
 "chapters_title" = "Chapters";
 "chapters_empty" = "No chapters";
 "speed_title" = "Speed";

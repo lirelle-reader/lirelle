@@ -20,6 +20,7 @@
 "player_chapter_part" = "Partie %d";
 "player_delete" = "Retirer de la montre";
 "player_error_load" = "Impossible de lire ce fichier.";
+"player_error_audio_output" = "Connectez un casque Bluetooth pour écouter.";
 "chapters_title" = "Chapitres";
 "chapters_empty" = "Aucun chapitre";
 "speed_title" = "Vitesse";
