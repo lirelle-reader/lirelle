@@ -239,15 +239,14 @@ final class WatchDownloadManager: NSObject, ObservableObject, URLSessionDownload
                 ),
                 highPriority: true
             )
-            connectivity.send(
-                .inventoryReport(
-                    books: store.summaries,
-                    activeTransfers: Array(activeTransfers.values),
-                    freeStorageBytes: store.freeStorageBytes(),
-                    usedStorageBytes: store.usedStorageBytes()
-                ),
-                highPriority: true
+            let report = WatchWireMessage.inventoryReport(
+                books: store.summaries,
+                activeTransfers: Array(activeTransfers.values),
+                freeStorageBytes: store.freeStorageBytes(),
+                usedStorageBytes: store.usedStorageBytes()
             )
+            connectivity.send(report, highPriority: true)
+            connectivity.publishApplicationContext(report)
         } catch {
             failTransfer(transferId: transferId, reason: error.localizedDescription)
         }

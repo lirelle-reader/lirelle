@@ -95,15 +95,14 @@ final class WatchAppCoordinator: ObservableObject {
     }
 
     private func sendInventory() {
-        connectivity.send(
-            .inventoryReport(
-                books: store.summaries,
-                activeTransfers: Array(downloads.activeTransfers.values),
-                freeStorageBytes: store.freeStorageBytes(),
-                usedStorageBytes: store.usedStorageBytes()
-            ),
-            highPriority: true
+        let report = WatchWireMessage.inventoryReport(
+            books: store.summaries,
+            activeTransfers: Array(downloads.activeTransfers.values),
+            freeStorageBytes: store.freeStorageBytes(),
+            usedStorageBytes: store.usedStorageBytes()
         )
+        connectivity.send(report, highPriority: true)
+        connectivity.publishApplicationContext(report)
     }
 }
 

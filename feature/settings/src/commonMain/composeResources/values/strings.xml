@@ -16,10 +16,14 @@
     <string name="settings_player_about">Skips, resume, sleep timer</string>
     <string name="settings_downloads_about">Mobile data, space used</string>
     <string name="settings_watch_about">Wear OS companion, transfers, sync</string>
+    <string name="settings_watch_ios">Apple Watch</string>
+    <string name="settings_watch_about_ios">Apple Watch, transfers, sync</string>
     <string name="watch_status_connected">Connected</string>
     <string name="watch_status_connecting">Connecting…</string>
     <string name="watch_status_disconnected">Out of range</string>
+    <string name="watch_status_background_ios">Ready in background — open Lirelle on your watch for live sync</string>
     <string name="watch_status_none">No paired Wear OS watch detected</string>
+    <string name="watch_status_none_ios">No paired Apple Watch detected</string>
     <string name="watch_setup_hint">Pair a Wear OS 5+ watch in Android Bluetooth settings, install Lirelle on the watch, and grant Bluetooth access to sync audiobooks.</string>
     <string name="watch_grant_bluetooth">Allow Bluetooth</string>
     <string name="watch_sync_now">Sync now</string>

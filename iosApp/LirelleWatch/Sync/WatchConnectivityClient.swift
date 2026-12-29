@@ -45,6 +45,12 @@ final class WatchConnectivityClient: NSObject, ObservableObject, WCSessionDelega
         }
     }
 
+    func publishApplicationContext(_ message: WatchWireMessage) {
+        guard let session, session.activationState == .activated else { return }
+        guard let json = try? WatchProtocolJson.encode(message) else { return }
+        try? session.updateApplicationContext([Self.wireMessageKey: json])
+    }
+
     // MARK: - WCSessionDelegate
 
     func session(

@@ -147,6 +147,9 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
         error: Error?
     ) {
         publishState()
+        if activationState == .activated && !session.receivedApplicationContext.isEmpty {
+            forwardWireMessage(session.receivedApplicationContext)
+        }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {
@@ -181,6 +184,10 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         forwardWireMessage(userInfo)
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        forwardWireMessage(applicationContext)
     }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {

@@ -23,7 +23,7 @@ import app.tfdn.lirelle.feature.settings.resources.settings_downloads_about
 import app.tfdn.lirelle.feature.settings.resources.settings_player_about
 import app.tfdn.lirelle.feature.settings.resources.settings_readers_note
 import app.tfdn.lirelle.feature.settings.resources.settings_reading_about
-import app.tfdn.lirelle.feature.settings.resources.settings_watch_about
+import app.tfdn.lirelle.feature.settings.watch.WatchPlatformCopy
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,5 +110,5 @@ private fun SettingsPage.about(appTheme: AppTheme?): StringResource? = when (thi
     SettingsPage.Comics -> Res.string.settings_comics_about
     SettingsPage.Player -> Res.string.settings_player_about
     SettingsPage.Downloads -> Res.string.settings_downloads_about
-    SettingsPage.Watch -> Res.string.settings_watch_about
+    SettingsPage.Watch -> WatchPlatformCopy.about
 }

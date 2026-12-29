@@ -23,14 +23,11 @@ import app.tfdn.lirelle.core.watch.WatchConnectionState
 import app.tfdn.lirelle.core.watch.WatchStoredBook
 import app.tfdn.lirelle.core.watch.WatchTransferState
 import app.tfdn.lirelle.feature.settings.resources.Res
-import app.tfdn.lirelle.feature.settings.resources.settings_watch
 import app.tfdn.lirelle.feature.settings.resources.watch_book_remove
 import app.tfdn.lirelle.feature.settings.resources.watch_books_empty
 import app.tfdn.lirelle.feature.settings.resources.watch_books_section
 import app.tfdn.lirelle.feature.settings.resources.watch_status_connected
 import app.tfdn.lirelle.feature.settings.resources.watch_status_connecting
-import app.tfdn.lirelle.feature.settings.resources.watch_status_disconnected
-import app.tfdn.lirelle.feature.settings.resources.watch_status_none
 import app.tfdn.lirelle.feature.settings.resources.watch_storage_summary
 import app.tfdn.lirelle.feature.settings.resources.watch_sync_now
 import app.tfdn.lirelle.feature.settings.resources.watch_transfer_cancel
@@ -43,7 +40,7 @@ private const val BytesPerMegabyte = 1024L * 1024L
 private const val BytesPerGigabyte = 1024L * 1024L * 1024L
 private const val PercentScale = 100
 
-/** Route for the Smartwatch settings page (shown only on Android when Wear OS watch support is active). */
+/** Route for the Smartwatch settings page (Wear OS on Android, Apple Watch on iOS). */
 @Composable
 fun WatchSettingsRoute(onBack: (() -> Unit)?) {
     val viewModel = metroViewModel<WatchSettingsViewModel>()
@@ -71,7 +68,7 @@ internal fun WatchSettingsScreen(
     onRemoveBook: (String) -> Unit,
     onBack: (() -> Unit)?,
 ) {
-    SettingsPageFrame(title = stringResource(Res.string.settings_watch), onBack = onBack) {
+    SettingsPageFrame(title = stringResource(WatchPlatformCopy.title), onBack = onBack) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -128,7 +125,7 @@ private fun WatchStatusCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when (connection) {
-                            WatchConnectionState.NoPairedWatch -> stringResource(Res.string.watch_status_none)
+                            WatchConnectionState.NoPairedWatch -> stringResource(WatchPlatformCopy.statusNone)
                             is WatchConnectionState.Disconnected -> connection.deviceName
                             is WatchConnectionState.Connecting -> connection.deviceName
                             is WatchConnectionState.Connected -> connection.deviceName
@@ -140,7 +137,8 @@ private fun WatchStatusCard(
                     Text(
                         text = when (connection) {
                             WatchConnectionState.NoPairedWatch -> ""
-                            is WatchConnectionState.Disconnected -> stringResource(Res.string.watch_status_disconnected)
+                            is WatchConnectionState.Disconnected ->
+                                stringResource(WatchPlatformCopy.statusDisconnected)
                             is WatchConnectionState.Connecting -> stringResource(Res.string.watch_status_connecting)
                             is WatchConnectionState.Connected -> stringResource(Res.string.watch_status_connected)
                         },
