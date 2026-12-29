@@ -44,10 +44,12 @@ import platform.Foundation.NSUserDomainMask
 
 /**
  * Prepares a [WatchBookManifest] for the active iOS profile:
- * 1. Offline-first: reuses already-downloaded local files via `WCSession.transferFile` (zero network).
- * 2. BookOrbit direct ticket: emits [WatchDownloadSourceSpec.DirectTicket] for autonomous watch downloads.
- * 3. Fallback (locked BookOrbit / Audiobookshelf): streams tracks to `Caches/lirelle-watch-staging/<transferId>/`
- *    using the profile's authenticated Ktor client with a 64 KB buffer (zero OOM) and emits
+ * 1. BookOrbit direct ticket: emits [WatchDownloadSourceSpec.DirectTicket] so the Apple Watch downloads
+ *    directly over Wi-Fi/LTE via background `URLSession` (orders of magnitude faster than Bluetooth).
+ * 2. Offline fallback: reuses already-downloaded local files via `WCSession.transferFile` when no ticket is
+ *    available (Audiobookshelf, locked BookOrbit `403`, older server `404`, or network offline).
+ * 3. Streaming fallback: streams tracks to `Caches/lirelle-watch-staging/<transferId>/` using the profile's
+ *    authenticated Ktor client with a 64 KB buffer (zero OOM) and emits
  *    [WatchDownloadSourceSpec.WatchConnectivityFiles].
  */
 @Suppress("LongParameterList") // Profile-scoped collaborators needed to prepare watch transfers.
@@ -209,24 +211,24 @@ internal class IosWatchBookPreparer(
     ): Pair<WatchDownloadSourceSpec, WatchRelayBundle?>? {
         val validUrls = urls.filterNotNull()
         if (validUrls.size != urls.size) return null
-        val offlinePaths = validUrls.map { downloadedFiles.audio(it) }
-        val resolved: Pair<WatchDownloadSourceSpec, WatchRelayBundle?>? = if (offlinePaths.all { it != null }) {
-            val localAssets = offlinePaths.mapIndexed { idx, path ->
-                val track = tracks[idx]
-                val size = fileSystem.metadataOrNull(path!!)?.size ?: track.sizeBytes
-                WatchRelayAsset.LocalFile(path = path, mimeType = track.mimeType, sizeBytes = size)
-            }
-            val bundle = WatchRelayBundle(tracks = localAssets)
-            val endpoint = registerRelay(bundle)
-            WatchDownloadSourceSpec.WatchConnectivityFiles(
-                transferId = endpoint.sessionToken,
-                trackCount = localAssets.size,
-                hasCover = false,
-            ) to bundle
+        val ticket = issueTicket()
+        val resolved: Pair<WatchDownloadSourceSpec, WatchRelayBundle?>? = if (ticket != null) {
+            ticket to null
         } else {
-            val ticket = issueTicket()
-            if (ticket != null) {
-                ticket to null
+            val offlinePaths = validUrls.map { downloadedFiles.audio(it) }
+            if (offlinePaths.all { it != null }) {
+                val localAssets = offlinePaths.mapIndexed { idx, path ->
+                    val track = tracks[idx]
+                    val size = fileSystem.metadataOrNull(path!!)?.size ?: track.sizeBytes
+                    WatchRelayAsset.LocalFile(path = path, mimeType = track.mimeType, sizeBytes = size)
+                }
+                val bundle = WatchRelayBundle(tracks = localAssets)
+                val endpoint = registerRelay(bundle)
+                WatchDownloadSourceSpec.WatchConnectivityFiles(
+                    transferId = endpoint.sessionToken,
+                    trackCount = localAssets.size,
+                    hasCover = false,
+                ) to bundle
             } else {
                 val endpoint = registerRelay(WatchRelayBundle(tracks = emptyList()))
                 stageUrls(endpoint.sessionToken, validUrls, tracks)?.let { stagedAssets ->
