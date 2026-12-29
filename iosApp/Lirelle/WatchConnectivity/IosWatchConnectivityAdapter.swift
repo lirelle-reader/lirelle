@@ -3,7 +3,7 @@ import WatchConnectivity
 import LirelleKit
 
 /// Swift `WCSessionDelegate` adapter bridging Apple Watch `WatchConnectivity` into Kotlin's
-/// `MainViewControllerKt` watch callbacks.
+/// `WatchConnectivityBridgeKt` watch callbacks.
 final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
     static let shared = IosWatchConnectivityAdapter()
 
@@ -21,7 +21,7 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
     }
 
     func registerAndActivate() {
-        MainViewControllerKt.registerWatchConnectivity(
+        WatchConnectivityBridgeKt.registerWatchConnectivity(
             activate: { [weak self] in self?.activate() },
             refreshState: { [weak self] in self?.publishState() },
             sendWireMessage: { [weak self] json, highPriority in
@@ -78,7 +78,7 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
         filename: String
     ) {
         guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
-            MainViewControllerKt.onWatchFileTransferFailed(
+            WatchConnectivityBridgeKt.onWatchFileTransferFailed(
                 transferId: transferId,
                 error: "Apple Watch unavailable"
             )
@@ -86,7 +86,7 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
         }
         let url = URL(fileURLWithPath: localPath)
         guard FileManager.default.fileExists(atPath: url.path) else {
-            MainViewControllerKt.onWatchFileTransferFailed(
+            WatchConnectivityBridgeKt.onWatchFileTransferFailed(
                 transferId: transferId,
                 error: "Missing staged audio file"
             )
@@ -102,7 +102,7 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
         let obsKey = "\(transferId)-\(isCover ? "cover" : "track")-\(fileIndex)"
         observations[obsKey] = transfer.progress.observe(\Progress.fractionCompleted, options: [.new]) { progress, _ in
             guard progress.totalUnitCount > 0 else { return }
-            MainViewControllerKt.onWatchFileTransferProgress(
+            WatchConnectivityBridgeKt.onWatchFileTransferProgress(
                 transferId: transferId,
                 bytesSent: progress.completedUnitCount,
                 totalBytes: progress.totalUnitCount
@@ -122,7 +122,7 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
 
     private func publishState() {
         guard let session else {
-            MainViewControllerKt.onWatchSessionStateChanged(
+            WatchConnectivityBridgeKt.onWatchSessionStateChanged(
                 isSupported: false,
                 isPaired: false,
                 isWatchAppInstalled: false,
@@ -131,7 +131,7 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
             return
         }
         let active = session.activationState == .activated
-        MainViewControllerKt.onWatchSessionStateChanged(
+        WatchConnectivityBridgeKt.onWatchSessionStateChanged(
             isSupported: true,
             isPaired: active && session.isPaired,
             isWatchAppInstalled: active && session.isWatchAppInstalled,
@@ -190,7 +190,7 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
         let fileIndex = (meta?[Self.fileIndexKey] as? Int) ?? 0
         observations.removeValue(forKey: "\(transferId)-\(isCover ? "cover" : "track")-\(fileIndex)")
         if let error {
-            MainViewControllerKt.onWatchFileTransferFailed(
+            WatchConnectivityBridgeKt.onWatchFileTransferFailed(
                 transferId: transferId,
                 error: error.localizedDescription
             )
@@ -199,6 +199,6 @@ final class IosWatchConnectivityAdapter: NSObject, WCSessionDelegate {
 
     private func forwardWireMessage(_ payload: [String: Any]) {
         guard let json = payload[Self.wireMessageKey] as? String else { return }
-        MainViewControllerKt.onWatchWireMessageReceived(json: json)
+        WatchConnectivityBridgeKt.onWatchWireMessageReceived(json: json)
     }
 }
