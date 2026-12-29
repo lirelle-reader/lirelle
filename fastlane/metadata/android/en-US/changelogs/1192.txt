@@ -1,0 +1,9 @@
+Features
+• Apple Watch (watchOS 10+) companion app for audio and read-along
+• Configurable page-turn animations in comics & PDF reader
+• Configurable page-turn animations in ebook reader
+• IOS background downloads and queue notifications
+• Optional BookOrbit CAWPILE ratings
+• Wear OS companion app and smartwatch audio downloads
+Fixes
+• Bind PhoneWatchModule coroutine scope to @ProfileLife
