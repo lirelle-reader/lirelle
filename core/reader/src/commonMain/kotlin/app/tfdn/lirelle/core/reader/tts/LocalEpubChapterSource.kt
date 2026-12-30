@@ -1,7 +1,12 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package app.tfdn.lirelle.core.reader.tts
 
 import app.tfdn.lirelle.core.library.model.TtsChapterText
 import app.tfdn.lirelle.core.reader.archive.EpubArchive
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -20,9 +25,9 @@ class LocalEpubChapterSource(
 ) : AutoCloseable {
 
     private val mutex = Mutex()
+    private val closed = AtomicBoolean(false)
+    private val archiveRef = AtomicReference<EpubArchive?>(null)
     private var initialized = false
-    private var closed = false
-    private var archive: EpubArchive? = null
     private var spine: EpubSpine? = null
 
     /** Normalized primary language subtag from OPF `<dc:language>`, or null if absent or unreadable. */
@@ -43,23 +48,22 @@ class LocalEpubChapterSource(
         mutex.withLock {
             val loaded = ensureLoaded() ?: return@withLock null
             val path = loaded.sections.getOrNull(chapterIndex) ?: return@withLock null
-            val bytes = archive?.readEntry(path) ?: return@withLock TtsChapterText(chapterIndex, emptyList())
+            val currentArchive = archiveRef.load() ?: return@withLock null
+            val bytes = currentArchive.readEntry(path) ?: return@withLock TtsChapterText(chapterIndex, emptyList())
             val blocks = extractHtmlBlocks(bytes.decodeToString())
             TtsChapterText(chapterIndex = chapterIndex, blocks = blocks)
         }
     }
 
     override fun close() {
-        val toClose = archive
-        archive = null
+        closed.store(true)
         spine = null
-        closed = true
         initialized = true
-        runCatching { toClose?.close() }
+        archiveRef.exchange(null)?.let { runCatching { it.close() } }
     }
 
     private fun ensureLoaded(): EpubSpine? {
-        if (closed) return null
+        if (closed.load()) return null
         if (initialized) return spine
         initialized = true
         val opened = openArchiveSafely()
@@ -67,10 +71,21 @@ class LocalEpubChapterSource(
         if (opened != null && parsed == null) {
             runCatching { opened.close() }
         }
-        if (parsed != null) {
-            archive = opened
-            spine = parsed
+        return if (opened != null && parsed != null) {
+            publishArchive(opened, parsed)
+        } else {
+            null
         }
+    }
+
+    private fun publishArchive(opened: EpubArchive, parsed: EpubSpine): EpubSpine? {
+        val previous = archiveRef.exchange(opened)
+        if (previous != null) runCatching { previous.close() }
+        if (closed.load()) {
+            archiveRef.exchange(null)?.let { runCatching { it.close() } }
+            return null
+        }
+        spine = parsed
         return parsed
     }
 

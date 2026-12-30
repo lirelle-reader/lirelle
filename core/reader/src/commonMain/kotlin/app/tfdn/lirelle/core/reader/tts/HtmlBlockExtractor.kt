@@ -34,7 +34,7 @@ private val SkippedTags: Set<String> = setOf(
     "head", "script", "style", "noscript", "template", "svg", "title",
 )
 
-private val LineBreakTags: Set<String> = setOf("br", "wbr")
+private val LineBreakTags: Set<String> = setOf("br")
 
 private val NamedEntities: Map<String, String> = mapOf(
     "amp" to "&",
@@ -101,27 +101,12 @@ private val NamedEntities: Map<String, String> = mapOf(
     "szlig" to "\u00DF",
 )
 
-private val BodyOpenPattern = Regex("""<body\b[^>]*>""", RegexOption.IGNORE_CASE)
-private val BodyClosePattern = Regex("""</body\s*>""", RegexOption.IGNORE_CASE)
-
 /**
  * Extracts spoken text blocks from an XHTML/HTML chapter string in pure Kotlin.
  * Mirrors `tts.js`'s `collectBlockRanges` walk over [BlockTags] so local TTS chapter blocks match
  * the reader WebView's block indices 1:1.
  */
-fun extractHtmlBlocks(html: String): List<TtsChapterBlock> {
-    val content = bodySlice(html)
-    val scanner = BlockScanner(content)
-    return scanner.extract()
-}
-
-private fun bodySlice(html: String): String {
-    val openMatch = BodyOpenPattern.find(html) ?: return html
-    val start = openMatch.range.last + 1
-    val closeMatch = BodyClosePattern.find(html, startIndex = start)
-    val end = closeMatch?.range?.first ?: html.length
-    return html.substring(start, end)
-}
+fun extractHtmlBlocks(html: String): List<TtsChapterBlock> = BlockScanner(html).extract()
 
 private class BlockScanner(private val html: String) {
     private val blocks = mutableListOf<TtsChapterBlock>()
@@ -129,10 +114,13 @@ private class BlockScanner(private val html: String) {
     private var lastWasSpace = true
     private var skipTag: String? = null
     private var skipDepth = 0
+    private var seenBody = false
+    private var afterBody = false
+    private var seenBlockTag = false
     private var index = 0
 
     fun extract(): List<TtsChapterBlock> {
-        while (index < html.length) {
+        while (index < html.length && !afterBody) {
             if (html[index] == '<') {
                 handleMarkup()
             } else {
@@ -199,18 +187,33 @@ private class BlockScanner(private val html: String) {
 
     private fun dispatchTag(tagName: String, isClosing: Boolean, isSelfClosing: Boolean) {
         when {
+            tagName == "body" && !isClosing -> {
+                seenBody = true
+                blocks.clear()
+                current.clear()
+                lastWasSpace = true
+                seenBlockTag = false
+            }
+            tagName == "body" && isClosing && seenBody -> afterBody = true
             !isClosing && !isSelfClosing && tagName in SkippedTags -> {
                 skipTag = tagName
                 skipDepth = 1
             }
             tagName in LineBreakTags -> appendSeparator()
-            tagName in BlockTags -> {
-                if (isClosing) {
-                    appendSeparator()
-                } else {
-                    flushBlock()
-                }
-            }
+            tagName in BlockTags -> handleBlockTag(isClosing)
+        }
+    }
+
+    private fun handleBlockTag(isClosing: Boolean) {
+        if (isClosing) {
+            appendSeparator()
+        } else if (!seenBlockTag) {
+            // Match tts.js collectBlockRanges: leading text before the first block element is ignored.
+            current.clear()
+            lastWasSpace = true
+            seenBlockTag = true
+        } else {
+            flushBlock()
         }
     }
 
@@ -297,7 +300,9 @@ internal fun decodeHtmlEntities(input: String): String {
             i++
             continue
         }
-        val semi = input.indexOf(';', startIndex = i + 1)
+        val windowEnd = minOf(input.length, i + MaxEntityLength + 1)
+        val relativeSemi = input.substring(i + 1, windowEnd).indexOf(';')
+        val semi = if (relativeSemi < 0) -1 else i + 1 + relativeSemi
         val decoded = if (semi > i + 1 && semi - i <= MaxEntityLength) {
             resolveEntity(input.substring(i + 1, semi))
         } else {

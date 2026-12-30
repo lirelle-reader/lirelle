@@ -7,6 +7,18 @@ private const val SlowRateFactor = 0.7f
 private const val FastRateShare = 0.45f
 private val JoinerChars = setOf('\'', '\u2018', '\u2019', '\u201B', '\u02BC', '-')
 private val SentenceTerminators = setOf('.', '!', '?', '…', ';')
+private val UnicodeNumberCategories = setOf(
+    CharCategory.DECIMAL_DIGIT_NUMBER,
+    CharCategory.LETTER_NUMBER,
+    CharCategory.OTHER_NUMBER,
+)
+private const val SupplementaryLetterMin = 0x10000
+private const val SupplementarySymbolBlockStart = 0x1F000
+private const val SupplementarySymbolBlockEnd = 0x1FFFF
+private const val SupplementaryMax = 0x3FFFF
+private const val HighSurrogateBase = 0xD800
+private const val LowSurrogateBase = 0xDC00
+private const val SurrogateShift = 10
 
 /** A tokenized word span inside a block string, matching `tts.js`'s word tokenization. */
 data class WordSpan(
@@ -29,23 +41,49 @@ data class TextChunk(
 internal fun tokenizeBlockWords(blockText: String): List<WordSpan> {
     val spans = mutableListOf<WordSpan>()
     var i = 0
-    val len = blockText.length
-    while (i < len) {
-        if (!blockText[i].isLetterOrDigit()) {
+    while (i < blockText.length) {
+        val firstStep = wordUnitLength(blockText, i)
+        if (firstStep == 0) {
             i++
-            continue
+        } else {
+            val end = scanWordEnd(blockText, i + firstStep)
+            spans += WordSpan(index = spans.size, word = blockText.substring(i, end), start = i, end = end)
+            i = end
         }
-        val start = i
-        while (i < len) {
-            when {
-                blockText[i].isLetterOrDigit() -> i++
-                blockText[i] in JoinerChars && i + 1 < len && blockText[i + 1].isLetterOrDigit() -> i += 2
-                else -> break
-            }
-        }
-        spans += WordSpan(index = spans.size, word = blockText.substring(start, i), start = start, end = i)
     }
     return spans
+}
+
+private fun scanWordEnd(text: String, start: Int): Int {
+    var i = start
+    var scanning = true
+    while (scanning && i < text.length) {
+        val step = wordUnitLength(text, i)
+        val afterJoiner = if (step == 0 && text[i] in JoinerChars) wordUnitLength(text, i + 1) else 0
+        when {
+            step > 0 -> i += step
+            afterJoiner > 0 -> i += 1 + afterJoiner
+            else -> scanning = false
+        }
+    }
+    return i
+}
+
+private fun wordUnitLength(text: String, index: Int): Int {
+    if (index >= text.length) return 0
+    val ch = text[index]
+    return when {
+        ch.isLetterOrDigit() || ch.category in UnicodeNumberCategories -> 1
+        ch.isHighSurrogate() && index + 1 < text.length && text[index + 1].isLowSurrogate() -> {
+            val cp = SupplementaryLetterMin +
+                ((ch.code - HighSurrogateBase) shl SurrogateShift) +
+                (text[index + 1].code - LowSurrogateBase)
+            val isWordCodePoint = cp in SupplementaryLetterMin..SupplementaryMax &&
+                cp !in SupplementarySymbolBlockStart..SupplementarySymbolBlockEnd
+            if (isWordCodePoint) 2 else 0
+        }
+        else -> 0
+    }
 }
 
 /**
@@ -117,8 +155,11 @@ private fun findChunkSplit(text: String, start: Int, limit: Int): Int {
             return i
         }
     }
-    return limit
+    return if (limit > start + 1 && isInsideSurrogatePair(text, limit)) limit - 1 else limit
 }
+
+private fun isInsideSurrogatePair(text: String, index: Int): Boolean =
+    index in 1 until text.length && text[index - 1].isHighSurrogate() && text[index].isLowSurrogate()
 
 /** Short preview sentence matching the primary language of [locale]. */
 internal fun localizedPreviewSample(locale: String): String {

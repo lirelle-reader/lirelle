@@ -78,4 +78,26 @@ class LocalTtsHelpersTest {
         assertEquals(half, mapIosSpeechRate(0.1, min, def, max))
         assertEquals(maxSpeed, mapIosSpeechRate(5.0, min, def, max))
     }
+
+    @Test
+    fun tokenizeBlockWordsIncludesUnicodeNumbersAndSupplementaryLetters() {
+        val fractionWords = tokenizeBlockWords("½ cup 2²")
+        assertEquals(listOf("½", "cup", "2²"), fractionWords.map { it.word })
+        assertEquals("½", wordAtCharOffset(fractionWords, 0, 1)?.word)
+
+        val deseret = "\uD801\uDC00 B"
+        val suppWords = tokenizeBlockWords(deseret)
+        assertEquals(listOf("\uD801\uDC00", "B"), suppWords.map { it.word })
+        assertEquals(0, suppWords[0].start)
+        assertEquals(2, suppWords[0].end)
+        assertEquals(3, suppWords[1].start)
+    }
+
+    @Test
+    fun splitForMaxLengthKeepsSurrogatePairsTogetherAtHardBoundary() {
+        val text = "a".repeat(9) + "😀z"
+        val chunks = splitForMaxLength(text, maxLength = 10)
+        assertEquals(listOf("a".repeat(9), "😀z"), chunks.map { it.text })
+        assertEquals(listOf(0, 9), chunks.map { it.startOffset })
+    }
 }

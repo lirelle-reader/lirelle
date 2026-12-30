@@ -141,7 +141,11 @@ internal class AndroidLocalTtsEngine(
                 onPreviewDoneCallback = null
                 val shouldResume = resumeMainAfterPreview
                 resumeMainAfterPreview = false
-                if (shouldResume) speakFromOffset(lastCharStart)
+                if (shouldResume) {
+                    speakFromOffset(lastCharStart)
+                } else if (!playing) {
+                    focus.release()
+                }
                 onDone()
             }
         }
@@ -160,6 +164,9 @@ internal class AndroidLocalTtsEngine(
         resumeMainAfterPreview = false
         if (hadPreview) {
             tts?.stop()
+            if (!playing) {
+                focus.release()
+            }
         }
     }
 
@@ -194,6 +201,12 @@ internal class AndroidLocalTtsEngine(
         }
         val remaining = currentText.substring(startOffset.coerceIn(0, currentText.length))
         if (remaining.isBlank()) {
+            generation++
+            playing = false
+            chunkOffsets.clear()
+            finalUtteranceId = null
+            focus.release()
+            tts?.stop()
             onCompletedCallback?.invoke()
             return
         }
@@ -215,6 +228,9 @@ internal class AndroidLocalTtsEngine(
             val result = engine.speak(chunk.text, queueMode, null, utteranceId)
             if (result != TextToSpeech.SUCCESS) {
                 playing = false
+                chunkOffsets.clear()
+                finalUtteranceId = null
+                engine.stop()
                 focus.release()
                 onErrorCallback?.invoke()
                 return
@@ -225,11 +241,13 @@ internal class AndroidLocalTtsEngine(
     }
 
     private fun applyVoiceAndRate(engine: TextToSpeech, voiceId: String?, speed: Double) {
-        if (voiceId != null) {
-            val match: Voice? = runCatching { engine.voices?.firstOrNull { it.name == voiceId } }.getOrNull()
-            if (match != null) {
-                engine.voice = match
-            }
+        val targetVoice: Voice? = if (voiceId != null) {
+            runCatching { engine.voices?.firstOrNull { it.name == voiceId } }.getOrNull()
+        } else {
+            runCatching { engine.defaultVoice }.getOrNull()
+        }
+        if (targetVoice != null) {
+            engine.voice = targetVoice
         }
         engine.setSpeechRate(speed.toFloat())
     }
@@ -252,14 +270,14 @@ internal class AndroidLocalTtsEngine(
     private suspend fun ensureReady(): TextToSpeech? {
         val existing = initDeferred
         if (existing != null) {
-            return if (existing.await()) tts else null
+            return awaitReady(existing)
         }
         val deferred = CompletableDeferred<Boolean>()
         initDeferred = deferred
         mainHandler.post {
             val instance = runCatching {
                 TextToSpeech(context.applicationContext) { status ->
-                    if (status == TextToSpeech.SUCCESS) {
+                    if (status == TextToSpeech.SUCCESS && initDeferred === deferred) {
                         configureListener(tts)
                         deferred.complete(true)
                     } else {
@@ -267,14 +285,26 @@ internal class AndroidLocalTtsEngine(
                     }
                 }
             }.getOrNull()
-            if (instance == null) {
-                deferred.complete(false)
-            } else {
-                tts = instance
+            when {
+                instance == null -> deferred.complete(false)
+                initDeferred === deferred -> tts = instance
+                else -> {
+                    instance.shutdown()
+                    deferred.complete(false)
+                }
             }
         }
+        return awaitReady(deferred)
+    }
+
+    private suspend fun awaitReady(deferred: CompletableDeferred<Boolean>): TextToSpeech? {
         val ready = withTimeoutOrNull(InitTimeoutMillis) { deferred.await() } == true
-        return if (ready) tts else null
+        if (!ready && initDeferred === deferred) {
+            initDeferred = null
+            tts?.shutdown()
+            tts = null
+        }
+        return if (ready && initDeferred === deferred) tts else null
     }
 
     private fun configureListener(engine: TextToSpeech?) {

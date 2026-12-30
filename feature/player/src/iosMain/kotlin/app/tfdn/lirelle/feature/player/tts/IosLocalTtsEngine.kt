@@ -10,11 +10,11 @@ import app.tfdn.lirelle.core.library.model.TtsVoiceQuality
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.useContents
 import platform.AVFAudio.AVSpeechBoundary
 import platform.AVFAudio.AVSpeechSynthesisVoice
-import platform.AVFAudio.AVSpeechSynthesisVoiceGenderFemale
-import platform.AVFAudio.AVSpeechSynthesisVoiceGenderMale
+import platform.AVFAudio.AVSpeechSynthesisVoiceGender
 import platform.AVFAudio.AVSpeechSynthesisVoiceQualityEnhanced
 import platform.AVFAudio.AVSpeechSynthesisVoiceQualityPremium
 import platform.AVFAudio.AVSpeechSynthesizer
@@ -89,8 +89,8 @@ internal class IosLocalTtsEngine(
                     ?.replaceFirstChar { it.titlecase() }
                     ?: voice.language
                 val gender = when (voice.gender) {
-                    AVSpeechSynthesisVoiceGenderFemale -> "Female"
-                    AVSpeechSynthesisVoiceGenderMale -> "Male"
+                    AVSpeechSynthesisVoiceGender.AVSpeechSynthesisVoiceGenderFemale -> "Female"
+                    AVSpeechSynthesisVoiceGender.AVSpeechSynthesisVoiceGenderMale -> "Male"
                     else -> ""
                 }
                 val quality = when (voice.quality) {
@@ -132,10 +132,15 @@ internal class IosLocalTtsEngine(
         val safeOffset = startOffset.coerceIn(0, text.length)
         val remaining = text.substring(safeOffset)
         if (remaining.isBlank()) {
+            stop()
             onCompleted()
             return
         }
-        ensureSession()
+        if (!ensureSession()) {
+            stop()
+            onError()
+            return
+        }
         generation++
         currentStartOffset = safeOffset
         playing = true
@@ -165,14 +170,17 @@ internal class IosLocalTtsEngine(
 
     override fun resume() {
         stopPreview()
-        if (!paused) return
-        ensureSession()
+        if (!paused || !ensureSession()) return
         paused = false
         playing = true
         mainSynthesizer.continueSpeaking()
     }
 
     override fun preview(voice: TtsVoice, sampleText: String, speed: Double, onDone: () -> Unit) {
+        if (!ensureSession()) {
+            onDone()
+            return
+        }
         val replacingPreview = onPreviewDoneCallback != null
         if (!replacingPreview) {
             resumeMainAfterPreview = playing
@@ -182,7 +190,6 @@ internal class IosLocalTtsEngine(
             playing = false
             mainSynthesizer.pauseSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
         }
-        ensureSession()
         val expectedGen = ++previewGeneration
         onPreviewDoneCallback = {
             if (expectedGen == previewGeneration) {
@@ -263,7 +270,7 @@ internal class IosLocalTtsEngine(
     private fun handleMainFinished() {
         val expectedGen = generation
         dispatch_async(dispatch_get_main_queue()) {
-            if (expectedGen == generation && playing) {
+            if (expectedGen == generation && (playing || paused)) {
                 playing = false
                 paused = false
                 val cb = onCompletedCallback
@@ -282,10 +289,11 @@ internal class IosLocalTtsEngine(
         }
     }
 
-    private fun ensureSession() {
+    private fun ensureSession(): Boolean {
         if (!sessionActive) {
-            audioSession.configureForSpokenAudio()
-            audioSession.setActive(true)
+            if (!audioSession.configureForSpokenAudio() || !audioSession.setActive(true)) {
+                return false
+            }
             audioSession.observe(
                 AudioSessionCallbacks(
                     onPause = {
@@ -298,9 +306,10 @@ internal class IosLocalTtsEngine(
                 ),
             )
             sessionActive = true
-        } else {
-            audioSession.setActive(true)
+        } else if (!audioSession.setActive(true)) {
+            return false
         }
+        return true
     }
 
     private fun resolveIosVoice(voiceId: String?): AVSpeechSynthesisVoice? =
@@ -324,10 +333,12 @@ private class SpeechDelegate(
         onRange(start, start + length)
     }
 
+    @ObjCSignatureOverride
     override fun speechSynthesizer(synthesizer: AVSpeechSynthesizer, didFinishSpeechUtterance: AVSpeechUtterance) {
         onFinish()
     }
 
+    @ObjCSignatureOverride
     override fun speechSynthesizer(synthesizer: AVSpeechSynthesizer, didCancelSpeechUtterance: AVSpeechUtterance) {
         onCancel()
     }

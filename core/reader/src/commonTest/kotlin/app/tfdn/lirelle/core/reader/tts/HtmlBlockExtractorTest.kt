@@ -127,4 +127,29 @@ class HtmlBlockExtractorTest {
         val html = """<html><body><div class="cover"><img src="cover.jpg" alt="Cover"/></div></body></html>"""
         assertEquals(emptyList(), extractHtmlBlocks(html))
     }
+
+    @Test
+    fun wbrDoesNotInsertWhitespace() {
+        val html = "<body><p>read<wbr/>along</p></body>"
+        assertEquals(listOf("readalong"), extractHtmlBlocks(html).map { it.text })
+    }
+
+    @Test
+    fun commentedClosingBodyDoesNotTruncateChapter() {
+        val html = "<body><p>One</p><!-- </body> --><p>Two</p></body>"
+        assertEquals(listOf("One", "Two"), extractHtmlBlocks(html).map { it.text })
+    }
+
+    @Test
+    fun leadingLooseTextBeforeFirstBlockTagIsIgnored() {
+        val html = "<body>Lead<p>One</p><p>Two</p></body>"
+        assertEquals(listOf("One", "Two"), extractHtmlBlocks(html).map { it.text })
+    }
+
+    @Test
+    fun manyBareAmpersandsDecodeLinearlyWithoutDroppingText() {
+        val raw = "& ".repeat(200) + "end;"
+        val html = "<body><p>$raw</p></body>"
+        assertEquals(listOf(raw.trim()), extractHtmlBlocks(html).map { it.text })
+    }
 }

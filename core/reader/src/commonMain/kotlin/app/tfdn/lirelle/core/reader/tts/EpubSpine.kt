@@ -2,6 +2,7 @@ package app.tfdn.lirelle.core.reader.tts
 
 import app.tfdn.lirelle.core.reader.archive.EpubArchive
 import app.tfdn.lirelle.core.reader.settings.normalizeLanguageTag
+import okio.Buffer
 
 private const val ContainerPath = "META-INF/container.xml"
 private const val HexRadix = 16
@@ -9,9 +10,13 @@ private const val NibbleShift = 4
 private const val MaxPercentStep = 3
 private const val DoubleQuotedValueGroup = 2
 private const val SingleQuotedValueGroup = 3
-private val RootfileTagPattern = Regex("""<rootfile\b[^>]*>""", RegexOption.IGNORE_CASE)
-private val ItemTagPattern = Regex("""<item\b[^>]*>""", RegexOption.IGNORE_CASE)
-private val ItemRefTagPattern = Regex("""<itemref\b[^>]*>""", RegexOption.IGNORE_CASE)
+private const val CommentOpen = "<!--"
+private const val CommentClose = "-->"
+private const val CdataOpen = "<![CDATA["
+private const val CdataClose = "]]>"
+private val RootfileTagPattern = Regex("""<(?:[a-zA-Z0-9_.\-]+:)?rootfile\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val ItemTagPattern = Regex("""<(?:[a-zA-Z0-9_.\-]+:)?item\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val ItemRefTagPattern = Regex("""<(?:[a-zA-Z0-9_.\-]+:)?itemref\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val LanguageElementPattern = Regex(
     """<(?:\w+:)?language\b[^>]*>([^<]+)</(?:\w+:)?language>""",
     RegexOption.IGNORE_CASE,
@@ -33,23 +38,58 @@ data class EpubSpine(
  * Returns null if the container or OPF is missing, malformed, or unsafe.
  */
 fun parseEpubSpine(archive: EpubArchive): EpubSpine? {
-    val containerXml = archive.readEntry(ContainerPath)?.decodeToString()?.takeUnless(::containsDoctype)
-        ?: return null
-    val opfPath = findOpfPath(containerXml) ?: return null
-    val opfXml = archive.readEntry(opfPath)?.decodeToString()?.takeUnless(::containsDoctype)
-        ?: return null
-    return parseOpfSpine(opfPath, opfXml)
+    val containerXml = archive.readEntry(ContainerPath)
+        ?.decodeToString()
+        ?.takeUnless { it.contains("<!DOCTYPE", ignoreCase = true) }
+    val opfPath = containerXml
+        ?.let(::stripXmlCommentsAndCdata)
+        ?.let { RootfileTagPattern.find(it)?.value }
+        ?.let { parseAttributes(it)["full-path"] }
+        ?.let { normalizeRelativeArchivePath(decodeHtmlEntities(it)) }
+    val opfXml = opfPath
+        ?.let(archive::readEntry)
+        ?.decodeToString()
+        ?.takeUnless { it.contains("<!DOCTYPE", ignoreCase = true) }
+    return if (opfPath != null && opfXml != null) {
+        parseOpfSpine(opfPath, stripXmlCommentsAndCdata(opfXml))
+    } else {
+        null
+    }
 }
 
 internal fun parseOpfSpine(opfPath: String, opfXml: String): EpubSpine? {
+    val cleaned = stripXmlCommentsAndCdata(opfXml)
     val opfDir = opfPath.substringBeforeLast('/', missingDelimiterValue = "")
-    val language = LanguageElementPattern.find(opfXml)
+    val language = LanguageElementPattern.find(cleaned)
         ?.groupValues
         ?.getOrNull(1)
         ?.let { normalizeLanguageTag(decodeHtmlEntities(it)) }
-    val manifest = parseManifest(opfDir, opfXml)
-    val sections = parseSpineSections(manifest, opfXml)
+    val manifest = parseManifest(opfDir, cleaned)
+    val sections = parseSpineSections(manifest, cleaned)
     return if (sections.isEmpty()) null else EpubSpine(language = language, sections = sections)
+}
+
+internal fun stripXmlCommentsAndCdata(xml: String): String {
+    if (CommentOpen !in xml && CdataOpen !in xml) return xml
+    val out = StringBuilder(xml.length)
+    var i = 0
+    while (i < xml.length) {
+        when {
+            xml.startsWith(CommentOpen, i) -> {
+                val end = xml.indexOf(CommentClose, startIndex = i + CommentOpen.length)
+                i = if (end < 0) xml.length else end + CommentClose.length
+            }
+            xml.startsWith(CdataOpen, i) -> {
+                val end = xml.indexOf(CdataClose, startIndex = i + CdataOpen.length)
+                i = if (end < 0) xml.length else end + CdataClose.length
+            }
+            else -> {
+                out.append(xml[i])
+                i++
+            }
+        }
+    }
+    return out.toString()
 }
 
 private fun parseManifest(opfDir: String, opfXml: String): Map<String, String> = buildMap {
@@ -70,14 +110,6 @@ private fun parseSpineSections(manifest: Map<String, String>, opfXml: String): L
         if (sectionPath != null) add(sectionPath)
     }
 }
-
-private fun findOpfPath(containerXml: String): String? {
-    val tag = RootfileTagPattern.find(containerXml)?.value ?: return null
-    val rawPath = parseAttributes(tag)["full-path"] ?: return null
-    return normalizeRelativeArchivePath(decodeHtmlEntities(rawPath))
-}
-
-private fun containsDoctype(xml: String): Boolean = xml.contains("<!DOCTYPE", ignoreCase = true)
 
 private fun parseAttributes(tag: String): Map<String, String> = buildMap {
     for (match in AttributePattern.findAll(tag)) {
@@ -118,27 +150,27 @@ private fun normalizeRelativeArchivePath(path: String): String? {
 
 internal fun percentDecodeUtf8(value: String): String {
     if ('%' !in value) return value
-    val bytes = ByteArray(value.length)
-    var byteCount = 0
+    val buffer = Buffer()
+    var runStart = 0
     var i = 0
     while (i < value.length) {
-        val ch = value[i]
-        if (ch == '%' && i + MaxPercentStep <= value.length) {
-            val high = value[i + 1].digitToIntOrNull(HexRadix)
-            val low = value[i + 2].digitToIntOrNull(HexRadix)
-            if (high != null && low != null) {
-                bytes[byteCount++] = ((high shl NibbleShift) or low).toByte()
-                i += MaxPercentStep
-                continue
-            }
+        val decodedByte = decodePercentByte(value, i)
+        if (decodedByte != null) {
+            if (i > runStart) buffer.writeUtf8(value, runStart, i)
+            buffer.writeByte(decodedByte)
+            i += MaxPercentStep
+            runStart = i
+        } else {
+            i++
         }
-        val encoded = ch.toString().encodeToByteArray()
-        for (b in encoded) {
-            if (byteCount < bytes.size) {
-                bytes[byteCount++] = b
-            }
-        }
-        i++
     }
-    return bytes.decodeToString(startIndex = 0, endIndex = byteCount)
+    if (runStart < value.length) buffer.writeUtf8(value, runStart, value.length)
+    return buffer.readUtf8()
+}
+
+private fun decodePercentByte(value: String, index: Int): Int? {
+    if (value[index] != '%' || index + MaxPercentStep > value.length) return null
+    val high = value[index + 1].digitToIntOrNull(HexRadix) ?: return null
+    val low = value[index + 2].digitToIntOrNull(HexRadix) ?: return null
+    return (high shl NibbleShift) or low
 }
