@@ -238,6 +238,25 @@ class UpdateDownloadsBadgeTests(unittest.TestCase):
         # 2026-12-08 should reuse upgraded version 1_2 directly without hitting 1_1 again.
         self.assertTrue(any("reportDate]=2026-12-08" in u and "filter[version]=1_2" in u for u in seen_urls))
 
+    def test_fetch_appstore_downloads_preserves_403_error_body(self) -> None:
+        today = dt.date(2026, 12, 10)
+        err = _make_http_error(
+            "https://api.appstoreconnect.apple.com/v1/salesReports",
+            403,
+            "Access denied: missing Sales role",
+        )
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                mod.fetch_appstore_downloads(
+                    jwt_token="dummy",
+                    vendor_number="80000001",
+                    app_id="6848706037",
+                    prev_daily={},
+                    today=today,
+                )
+        self.assertEqual(ctx.exception.code, 403)
+        self.assertEqual(mod._read_http_error_summary(ctx.exception), "Access denied: missing Sales role")
+
     def test_fetch_testflight_testers_paginates_filters_installed_and_preserves_previous(self) -> None:
         prev_hash = mod.anonymize_tester_id("tester-departed")
         prev_testers = [prev_hash]

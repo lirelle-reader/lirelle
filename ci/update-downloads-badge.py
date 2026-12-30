@@ -380,12 +380,12 @@ def fetch_appstore_downloads(
                 merged[date_str] = max(merged.get(date_str, 0), units)
                 break
             except urllib.error.HTTPError as exc:
-                error_body = ""
-                try:
-                    error_body = exc.read().decode("utf-8", errors="replace")
-                except OSError:
-                    pass
                 if exc.code == 400 and attempt == 0:
+                    error_body = ""
+                    try:
+                        error_body = exc.read().decode("utf-8", errors="replace")
+                    except OSError:
+                        pass
                     latest_version = extract_latest_report_version(error_body)
                     if latest_version and latest_version != version:
                         version = latest_version
