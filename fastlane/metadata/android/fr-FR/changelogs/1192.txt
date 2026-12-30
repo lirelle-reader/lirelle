@@ -1,9 +1,4 @@
-Features
-• Apple Watch (watchOS 10+) companion app for audio and read-along
-• Configurable page-turn animations in comics & PDF reader
-• Configurable page-turn animations in ebook reader
-• IOS background downloads and queue notifications
-• Optional BookOrbit CAWPILE ratings
-• Wear OS companion app and smartwatch audio downloads
-Fixes
-• Bind PhoneWatchModule coroutine scope to @ProfileLife
+Nouveautés 1.4.0 :
+• App compagnon Wear OS (Wear OS 5+) : envoyez vos livres audio et lectures synchronisées sur votre montre pour écouter hors ligne en autonomie, avec synchronisation de la progression et sans Google Play Services
+• Animations de changement de page configurables (Glisser, Recouvrir, Fondu ou Aucune) dans les lecteurs d'ebooks, BD et PDF
+• Notes CAWPILE BookOrbit optionnelles (si activées dans votre compte BookOrbit 3.13+)
