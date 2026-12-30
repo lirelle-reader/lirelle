@@ -1,6 +1,7 @@
 # Updates the cumulative downloads badge JSON on the orphan `badges` branch.
 # Combines GitHub Releases (stable + dev-* pre-releases), Google Play Console
-# bulk install reports (dedicated read-only service account), and optionally F-Droid.
+# bulk install reports (dedicated read-only service account), Apple App Store
+# sales reports, Apple TestFlight installed testers, and optionally F-Droid.
 name: Update downloads badge
 
 on:
@@ -18,15 +19,21 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 10
     env:
       HAS_PLAY_STATS: ${{ secrets.PLAY_STATS_SERVICE_ACCOUNT_JSON != '' }}
+      HAS_ASC_STATS: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_CONTENT != '' }}
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
+
+      - name: Install App Store Connect crypto dependency
+        if: ${{ env.HAS_ASC_STATS == 'true' }}
+        run: pip install --no-cache-dir cryptography
 
       - name: Run badge script tests
         run: python3 -m unittest ci/test_update_downloads_badge.py
@@ -55,6 +62,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PLAY_STATS_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_STATS_SERVICE_ACCOUNT_JSON }}
           PLAY_STATS_BUCKET: ${{ secrets.PLAY_STATS_BUCKET || vars.PLAY_STATS_BUCKET }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          ASC_VENDOR_NUMBER: ${{ secrets.ASC_VENDOR_NUMBER || vars.ASC_VENDOR_NUMBER }}
           FDROID_STATS_URL: ${{ vars.FDROID_STATS_URL }}
         run: |
           python3 ci/update-downloads-badge.py \
