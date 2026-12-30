@@ -160,4 +160,50 @@ class ReaderSettingsStoreTest {
 
         assertThat(store.settings.first().lastHighlightColour).isEqualTo("#FACC15")
     }
+
+    @Test
+    fun `local tts settings survive a new instance`() = runBlocking<Unit> {
+        val dataStore = dataStores.create()
+        val expected = ReaderSettings(
+            ttsPreferLocal = true,
+            localTtsSpeed = 1.5,
+            localTtsVoicesByLanguage = mapOf("fr" to "fr-fr-voice", "en" to "en-us-voice"),
+        )
+        DataStoreReaderSettingsStore(dataStore).update { expected }
+
+        assertThat(DataStoreReaderSettingsStore(dataStore).settings.first()).isEqualTo(expected)
+    }
+
+    @Test
+    fun `local tts speed is clamped and voice language keys are normalized`() = runBlocking<Unit> {
+        val dataStore = dataStores.create()
+        dataStore.edit {
+            it[key] = """{"localTtsSpeed":9.0,""" +
+                """"localTtsVoicesByLanguage":{"fr-FR":" v1 ","EN_us":"v2","123":"bad","de":"  "}}"""
+        }
+
+        val stored = DataStoreReaderSettingsStore(dataStore).settings.first()
+        assertThat(stored.localTtsSpeed).isEqualTo(LocalTtsSpeedRange.endInclusive)
+        assertThat(stored.localTtsVoicesByLanguage).containsExactly("fr", "v1", "en", "v2")
+
+        DataStoreReaderSettingsStore(dataStore).update { it.copy(localTtsSpeed = 0.1) }
+        assertThat(DataStoreReaderSettingsStore(dataStore).settings.first().localTtsSpeed)
+            .isEqualTo(LocalTtsSpeedRange.start)
+    }
+
+    @Test
+    fun `legacy stored settings without local tts fields keep defaults`() = runBlocking<Unit> {
+        val dataStore = dataStores.create()
+        dataStore.edit {
+            it[key] = """{"theme":"Sepia","font":"Serif","fontSizeStep":7}"""
+        }
+
+        val stored = DataStoreReaderSettingsStore(dataStore).settings.first()
+        assertThat(stored.theme).isEqualTo(ReaderTheme.Sepia)
+        assertThat(stored.font).isEqualTo(ReaderFont.Serif)
+        assertThat(stored.fontSizeStep).isEqualTo(7)
+        assertThat(stored.ttsPreferLocal).isFalse()
+        assertThat(stored.localTtsSpeed).isEqualTo(DefaultLocalTtsSpeed)
+        assertThat(stored.localTtsVoicesByLanguage).isEmpty()
+    }
 }

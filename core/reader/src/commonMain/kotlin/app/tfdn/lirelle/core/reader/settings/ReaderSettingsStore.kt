@@ -41,6 +41,9 @@ internal data class StoredSettings(
     val footnotePanel: Boolean? = null,
     val cornerBookmark: Boolean? = null,
     val lastHighlightColour: String? = null,
+    val ttsPreferLocal: Boolean? = null,
+    val localTtsSpeed: Double? = null,
+    val localTtsVoicesByLanguage: Map<String, String>? = null,
 )
 
 private inline fun <reified E : Enum<E>> String?.or(default: E): E =
@@ -66,6 +69,9 @@ internal fun StoredSettings.settings(): ReaderSettings {
         footnotePanel = footnotePanel ?: default.footnotePanel,
         cornerBookmark = cornerBookmark ?: default.cornerBookmark,
         lastHighlightColour = lastHighlightColour ?: default.lastHighlightColour,
+        ttsPreferLocal = ttsPreferLocal ?: default.ttsPreferLocal,
+        localTtsSpeed = localTtsSpeed ?: default.localTtsSpeed,
+        localTtsVoicesByLanguage = localTtsVoicesByLanguage ?: default.localTtsVoicesByLanguage,
     ).normalized()
 }
 
@@ -89,6 +95,9 @@ internal fun ReaderSettings.stored() = StoredSettings(
     footnotePanel = footnotePanel,
     cornerBookmark = cornerBookmark,
     lastHighlightColour = lastHighlightColour,
+    ttsPreferLocal = ttsPreferLocal,
+    localTtsSpeed = localTtsSpeed,
+    localTtsVoicesByLanguage = localTtsVoicesByLanguage,
 )
 
 class DataStoreReaderSettingsStore(dataStore: DataStore<Preferences>) : ReaderSettingsStore {

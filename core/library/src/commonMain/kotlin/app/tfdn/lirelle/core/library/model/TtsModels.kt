@@ -1,12 +1,22 @@
 package app.tfdn.lirelle.core.library.model
 
+/** Provider identifier reserved for native on-device TTS engines (Android TextToSpeech / iOS AVSpeechSynthesizer). */
+const val LocalTtsProviderId = "local"
+
+/** Quality tier reported by a TTS voice (used for sorting and optional UI badges). */
+enum class TtsVoiceQuality {
+    Default,
+    Enhanced,
+    Premium,
+}
+
 /** A TTS provider configured on the server (e.g. Kokoro via OpenAI-compatible API). */
 data class TtsProvider(
     val id: String,
     val name: String,
 )
 
-/** A voice offered by a server-side TTS provider. */
+/** A voice offered by a server-side or on-device TTS provider. */
 data class TtsVoice(
     val id: String,
     val name: String,
@@ -16,6 +26,9 @@ data class TtsVoice(
     val gender: String,
     val providerId: String,
     val providerName: String,
+    val isLocal: Boolean = false,
+    val requiresNetwork: Boolean = false,
+    val quality: TtsVoiceQuality = TtsVoiceQuality.Default,
 )
 
 /** Effective TTS voice and speed preferences for a book. */
