@@ -1,10 +1,5 @@
-Initial release of Lirelle (1.3.0) for iPhone and iPad.
-
-Connect to your BookOrbit, Komga, Audiobookshelf or Kavita server to read books, comics, manga and PDFs, listen to audiobooks and synchronized read-along narration, use BookOrbit server-side text-to-speech, and download your library for offline reading and listening.
-
-Included in 1.3.0:
-• BookOrbit reading journal, global Notebook, and custom annotation color names
-• Reading sessions timeline, activity statistics, and Year in Review
-• Spoiler-free Story Guides and achievement celebrations
-• Reliable offline access even when your server is unreachable
-• Automatic background token refresh for inactive profiles
+New in 1.4.0:
+• Apple Watch companion app (watchOS 10+): send audiobooks and read-along narrations from your iPhone to your Apple Watch for standalone offline playback (chapters, playback speed, sleep timer) with automatic progress and session sync back to your server
+• Background downloads and queue notifications: downloads continue in the background, resume automatically, and notify you when a batch finishes or when downloads are waiting for Wi-Fi (with a "Download now" action)
+• Configurable page-turn animations (Slide, Cover, Fade, or None) in both the ebook reader and the comics & PDF reader
+• Optional BookOrbit CAWPILE ratings when enabled in your BookOrbit 3.13+ account settings
