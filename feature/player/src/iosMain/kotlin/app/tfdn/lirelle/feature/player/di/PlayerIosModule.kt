@@ -1,6 +1,10 @@
 package app.tfdn.lirelle.feature.player.di
 
+import app.tfdn.lirelle.core.audio.playback.IosAudioSession
 import app.tfdn.lirelle.core.library.TtsRepository
+import app.tfdn.lirelle.core.library.net.DeviceNetwork
+import app.tfdn.lirelle.core.reader.cache.ReaderCache
+import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.ProfileCloser
 import app.tfdn.lirelle.core.session.profile.ProfileScope
@@ -9,6 +13,7 @@ import app.tfdn.lirelle.feature.player.controller.PlayerConnection
 import app.tfdn.lirelle.feature.player.controller.PlayerController
 import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.controller.SectionNames
+import app.tfdn.lirelle.feature.player.tts.IosLocalTtsEngine
 import app.tfdn.lirelle.feature.player.tts.IosTtsAudioEngine
 import app.tfdn.lirelle.feature.player.tts.IosTtsServiceHost
 import app.tfdn.lirelle.feature.player.tts.TtsController
@@ -33,14 +38,25 @@ object PlayerIosControllerModule {
 
     @Provides
     @SingleIn(ProfileScope::class)
+    @Suppress("LongParameterList") // Metro provider wiring profile-scoped dependencies for dual-engine TTS.
     fun ttsController(
         repository: TtsRepository,
         playerConnection: IosPlayerConnection,
         playerController: PlayerController,
+        settingsStore: ReaderSettingsStore,
+        readerCache: ReaderCache,
+        deviceNetwork: DeviceNetwork,
         @PlayerControllerScope scope: CoroutineScope,
     ): TtsController {
-        val engine = IosTtsAudioEngine(scope)
-        val serviceHost = IosTtsServiceHost(onSessionEnded = engine::deactivateSession)
+        val audioSession = IosAudioSession()
+        val engine = IosTtsAudioEngine(scope, audioSession = audioSession)
+        val localEngine = IosLocalTtsEngine(audioSession = audioSession)
+        val serviceHost = IosTtsServiceHost(
+            onSessionEnded = {
+                engine.deactivateSession()
+                localEngine.deactivateSession()
+            },
+        )
         val tts = TtsController(
             repository = repository,
             engine = engine,
@@ -51,6 +67,10 @@ object PlayerIosControllerModule {
                     playerController.stopListening()
                 }
             },
+            localEngine = localEngine,
+            settingsStore = settingsStore,
+            readerCache = readerCache,
+            isOnline = { deviceNetwork.state.value.online },
         )
         serviceHost.attachControls(tts)
         playerConnection.onBeforePlaybackStart = {

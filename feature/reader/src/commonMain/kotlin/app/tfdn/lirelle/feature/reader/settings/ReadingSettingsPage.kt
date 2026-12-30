@@ -4,12 +4,18 @@ import app.tfdn.lirelle.feature.reader.resources.Res
 import app.tfdn.lirelle.feature.reader.resources.reader_preview_approximate
 import app.tfdn.lirelle.feature.reader.resources.reader_reading_settings_title
 import app.tfdn.lirelle.feature.reader.resources.reader_settings_layout_and_gestures
+import app.tfdn.lirelle.feature.reader.resources.reader_settings_read_aloud
 import app.tfdn.lirelle.feature.reader.resources.reader_settings_running_lines
 import app.tfdn.lirelle.feature.reader.resources.reader_settings_text
+import app.tfdn.lirelle.feature.reader.resources.reader_settings_tts_local_speed
+import app.tfdn.lirelle.feature.reader.resources.reader_settings_tts_prefer_local
+import app.tfdn.lirelle.feature.reader.resources.reader_settings_tts_prefer_local_help
 
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +47,11 @@ import app.tfdn.lirelle.core.ui.SettingsPageScaffold
 import app.tfdn.lirelle.feature.reader.LayoutSettings
 import app.tfdn.lirelle.feature.reader.RunningLineChoices
 import app.tfdn.lirelle.feature.reader.SettingsChange
+import app.tfdn.lirelle.feature.reader.SwitchRow
 import app.tfdn.lirelle.feature.reader.TextSettings
+import app.tfdn.lirelle.feature.reader.tts.TtsSpeedPresets
+import app.tfdn.lirelle.feature.reader.tts.formatTtsSpeed
+import kotlin.math.abs
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** The column of the controls where it scrolls on its own, the preview staying in place, for tests. */
@@ -87,6 +98,7 @@ fun ReadingSettingsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
         onBack = onBack,
         modifier = modifier,
         cornerBookmark = viewModel.cornerBookmark,
+        serverTts = viewModel.serverTts,
     )
 }
 
@@ -102,6 +114,7 @@ fun ReadingSettingsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
  * @param settings null until they are known: only the title shows before.
  * @param onBack null inside a pane: the page then shows its title and no arrow.
  * @param cornerBookmark false for a source without annotations: no corner's bookmark among the gestures.
+ * @param serverTts true for a source that can offer server-side TTS (shows the "Prefer device voice" toggle).
  */
 @Composable
 internal fun ReadingSettingsPage(
@@ -110,6 +123,7 @@ internal fun ReadingSettingsPage(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     cornerBookmark: Boolean = true,
+    serverTts: Boolean = true,
 ) {
     SettingsPageScaffold(
         title = stringResource(Res.string.reader_reading_settings_title),
@@ -120,11 +134,18 @@ internal fun ReadingSettingsPage(
             val alignment = if (onBack != null) Alignment.TopCenter else Alignment.TopStart
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 if (maxWidth >= ControlsMinWidth + PreviewSurround + PreviewWidth) {
-                    TwoColumns(settings, change, maxWidth, cornerBookmark, Modifier.align(alignment))
+                    TwoColumns(settings, change, maxWidth, cornerBookmark, serverTts, Modifier.align(alignment))
                 } else if (maxHeight >= FixedPreviewMinHeight) {
-                    FixedPreviewColumn(settings, change, maxHeight, cornerBookmark, Modifier.align(alignment))
+                    FixedPreviewColumn(
+                        settings,
+                        change,
+                        maxHeight,
+                        cornerBookmark,
+                        serverTts,
+                        Modifier.align(alignment),
+                    )
                 } else {
-                    OneColumn(settings, change, cornerBookmark, Modifier.align(alignment))
+                    OneColumn(settings, change, cornerBookmark, serverTts, Modifier.align(alignment))
                 }
             }
         }
@@ -137,6 +158,7 @@ private fun OneColumn(
     settings: ReaderSettings,
     change: SettingsChange,
     cornerBookmark: Boolean,
+    serverTts: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -147,7 +169,7 @@ private fun OneColumn(
             .padding(bottom = 24.dp),
     ) {
         Preview(settings, Modifier.padding(start = Gutter, end = Gutter, top = 8.dp))
-        Controls(settings, change, columns = 1, cornerBookmark)
+        Controls(settings, change, columns = 1, cornerBookmark, serverTts)
     }
 }
 
@@ -164,6 +186,7 @@ private fun FixedPreviewColumn(
     change: SettingsChange,
     height: Dp,
     cornerBookmark: Boolean,
+    serverTts: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -189,7 +212,7 @@ private fun FixedPreviewColumn(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp),
         ) {
-            Controls(settings, change, columns = 1, cornerBookmark)
+            Controls(settings, change, columns = 1, cornerBookmark, serverTts)
         }
     }
 }
@@ -206,6 +229,7 @@ private fun TwoColumns(
     change: SettingsChange,
     width: Dp,
     cornerBookmark: Boolean,
+    serverTts: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val previewColumn = PreviewWidth + PreviewSurround
@@ -221,7 +245,7 @@ private fun TwoColumns(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp),
         ) {
-            Controls(settings, change, columns = if (controlsWidth >= pair) 2 else 1, cornerBookmark)
+            Controls(settings, change, columns = if (controlsWidth >= pair) 2 else 1, cornerBookmark, serverTts)
         }
         Column(
             modifier = Modifier
@@ -260,14 +284,70 @@ private fun Preview(settings: ReaderSettings, modifier: Modifier = Modifier, scr
  * @param columns how many steppers, and how many ends of the header and the footer, sit on one line.
  */
 @Composable
-private fun Controls(settings: ReaderSettings, change: SettingsChange, columns: Int, cornerBookmark: Boolean) {
+private fun Controls(
+    settings: ReaderSettings,
+    change: SettingsChange,
+    columns: Int,
+    cornerBookmark: Boolean,
+    serverTts: Boolean,
+) {
     SectionTitle(stringResource(Res.string.reader_settings_text))
     TextSettings(settings, change, columns)
     SectionTitle(stringResource(Res.string.reader_settings_running_lines))
     RunningLineChoices(settings, change, columns)
     SectionTitle(stringResource(Res.string.reader_settings_layout_and_gestures))
     LayoutSettings(settings, change, cornerBookmark = cornerBookmark)
+    SectionTitle(stringResource(Res.string.reader_settings_read_aloud))
+    ReadAloudSettings(settings, change, serverTts = serverTts)
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReadAloudSettings(
+    settings: ReaderSettings,
+    change: SettingsChange,
+    serverTts: Boolean,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (serverTts) {
+            SwitchRow(
+                label = stringResource(Res.string.reader_settings_tts_prefer_local),
+                checked = settings.ttsPreferLocal,
+                onChange = { on -> change { it.copy(ttsPreferLocal = on) } },
+                hint = stringResource(Res.string.reader_settings_tts_prefer_local_help),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Gutter, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    Res.string.reader_settings_tts_local_speed,
+                    formatTtsSpeed(settings.localTtsSpeed),
+                ),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TtsSpeedPresets.forEach { preset ->
+                    FilterChip(
+                        selected = abs(settings.localTtsSpeed - preset) < LocalSpeedEpsilon,
+                        onClick = { change { it.copy(localTtsSpeed = preset) } },
+                        label = { Text(formatTtsSpeed(preset)) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val LocalSpeedEpsilon = 0.02
 
 /** The name of a section of the page, over the names of the groups it holds. */
 @Composable

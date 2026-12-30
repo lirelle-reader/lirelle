@@ -5,6 +5,7 @@
     <string name="reader_tts_back_to_speech">Back to speech</string>
     <string name="reader_tts_synthesizing">Synthesizing…</string>
     <string name="reader_tts_error_unavailable">Voice service unavailable.</string>
+    <string name="reader_tts_use_device_voice">Use device voice</string>
     <string name="reader_tts_retry">Retry</string>
     <string name="reader_tts_prev">Previous paragraph</string>
     <string name="reader_tts_next">Next paragraph</string>
@@ -13,8 +14,21 @@
     <string name="reader_tts_stop">Stop reading aloud</string>
     <string name="reader_tts_settings">Voice &amp; speed</string>
     <string name="reader_tts_sheet_title">Read aloud</string>
+    <string name="reader_tts_source_server">Server</string>
+    <string name="reader_tts_source_device">Device</string>
+    <string name="reader_tts_source_device_caption">Device voice</string>
     <string name="reader_tts_speed_label">Speed · %1$s</string>
     <string name="reader_tts_voices_heading">Voices</string>
+    <string name="reader_tts_filter_all">All</string>
+    <string name="reader_tts_no_voices">No voices available on this device.</string>
+    <string name="reader_tts_quality_premium">Premium</string>
+    <string name="reader_tts_quality_enhanced">Enhanced</string>
+    <string name="reader_tts_voice_offline">Offline</string>
+    <string name="reader_tts_voice_online">Online</string>
     <string name="reader_tts_preview">Preview</string>
     <string name="reader_tts_close">Close</string>
+    <string name="reader_settings_read_aloud">Read aloud</string>
+    <string name="reader_settings_tts_prefer_local">Prefer device voice</string>
+    <string name="reader_settings_tts_prefer_local_help">Use on-device speech synthesis even when a BookOrbit server offers TTS.</string>
+    <string name="reader_settings_tts_local_speed">Default local speed · %1$s</string>
 </resources>

@@ -32,6 +32,7 @@ enum class LibraryStart { Books, Series }
  *   it the bookmark dialog has no note field: the server keeps a title and a time only (Audiobookshelf).
  * @property bookSessionHistory per-book chronological reading sessions and progress timeline from the book page.
  * @property storyGuide spoiler-free Story Guides (recaps, characters, places, relationships) per book file.
+ * @property serverTts whether the source can offer server-side TTS (e.g. BookOrbit with Kokoro).
  */
 data class SourceCapabilities(
     val audiobooks: Boolean,
@@ -57,6 +58,7 @@ data class SourceCapabilities(
     val audioBookmarkNotes: Boolean = true,
     val bookSessionHistory: Boolean = false,
     val storyGuide: Boolean = false,
+    val serverTts: Boolean = false,
 ) {
     companion object {
         /**
@@ -72,6 +74,7 @@ data class SourceCapabilities(
             libraryStart = LibraryStart.Books,
             bookSessionHistory = true,
             storyGuide = true,
+            serverTts = true,
         )
     }
 }

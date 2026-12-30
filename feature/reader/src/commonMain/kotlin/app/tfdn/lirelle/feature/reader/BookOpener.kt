@@ -84,8 +84,11 @@ class OpenedBook internal constructor(
     val content: BookContent,
     private val cache: ReaderCache,
     private val key: CachedBookKey,
+    val epubPath: Path? = null,
 ) {
     private var closed = false
+
+    val cacheKey: CachedBookKey get() = key
 
     fun close() {
         if (closed) return
@@ -252,7 +255,7 @@ class BookOpener @Inject constructor(
         }
         return when (opening) {
             is EpubOpening.Opened ->
-                OpeningStep.Ready(OpenedBook(detail, file, BookContent.Epub(opening.archive), cache, key))
+                OpeningStep.Ready(OpenedBook(detail, file, BookContent.Epub(opening.archive), cache, key, onDisk))
             is EpubOpening.Refused -> refused(key, opening.problem)
         }
     }

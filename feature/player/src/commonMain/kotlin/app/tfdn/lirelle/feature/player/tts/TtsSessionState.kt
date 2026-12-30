@@ -3,8 +3,16 @@ package app.tfdn.lirelle.feature.player.tts
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.TtsVoice
+import app.tfdn.lirelle.core.reader.cache.CachedBookKey
+import okio.Path
 
-/** Current playback status of a server-side captioned TTS session. */
+/** Which synthesis engine drives the active TTS read-along session. */
+enum class TtsSource {
+    Server,
+    Local,
+}
+
+/** Current playback status of a TTS read-along session. */
 enum class TtsStatus {
     Loading,
     Playing,
@@ -12,7 +20,7 @@ enum class TtsStatus {
     Error,
 }
 
-/** Word currently spoken inside the active block, when the TTS provider reports word timings. */
+/** Word currently spoken inside the active block. */
 data class TtsActiveWord(
     val index: Int,
     val word: String,
@@ -28,9 +36,11 @@ data class TtsStartRequest(
     val coverUrl: String?,
     val chapterIndex: Int,
     val blockIndex: Int,
+    val epubPath: Path? = null,
+    val cacheKey: CachedBookKey? = null,
 )
 
-/** Immutable snapshot of the active server-side TTS read-along session (shared by reader & mini-player). */
+/** Immutable snapshot of the active TTS read-along session (shared by reader & mini-player). */
 data class TtsSessionState(
     val bookId: BookId,
     val fileId: FileId,
@@ -50,4 +60,8 @@ data class TtsSessionState(
     val voicesLoading: Boolean = false,
     val voicesError: Boolean = false,
     val previewingVoiceId: String? = null,
+    val source: TtsSource = TtsSource.Server,
+    val serverAvailable: Boolean = false,
+    val localAvailable: Boolean = false,
+    val bookLanguage: String? = null,
 )

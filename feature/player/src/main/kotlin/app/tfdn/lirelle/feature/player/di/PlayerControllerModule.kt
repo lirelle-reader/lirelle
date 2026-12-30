@@ -7,6 +7,9 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import app.tfdn.lirelle.core.library.TtsRepository
+import app.tfdn.lirelle.core.library.net.DeviceNetwork
+import app.tfdn.lirelle.core.reader.cache.ReaderCache
+import app.tfdn.lirelle.core.reader.settings.ReaderSettingsStore
 import app.tfdn.lirelle.core.session.profile.AppScope
 import app.tfdn.lirelle.core.session.profile.ProfileScope
 import app.tfdn.lirelle.feature.player.controller.MediaControllerConnection
@@ -17,6 +20,7 @@ import app.tfdn.lirelle.feature.player.controller.PlayerControllerScope
 import app.tfdn.lirelle.feature.player.controller.SectionNames
 import app.tfdn.lirelle.feature.player.service.NarrationTexts
 import app.tfdn.lirelle.feature.player.service.PlaybackServiceRunning
+import app.tfdn.lirelle.feature.player.tts.AndroidLocalTtsEngine
 import app.tfdn.lirelle.feature.player.tts.AndroidTtsServiceHost
 import app.tfdn.lirelle.feature.player.tts.ExoTtsAudioEngine
 import app.tfdn.lirelle.feature.player.tts.TtsController
@@ -55,13 +59,18 @@ object PlayerAndroidControllerModule {
 
     @Provides
     @SingleIn(ProfileScope::class)
+    @Suppress("LongParameterList") // Metro provider wiring profile-scoped dependencies for dual-engine TTS.
     fun ttsController(
         context: Context,
         repository: TtsRepository,
         playerController: PlayerController,
+        settingsStore: ReaderSettingsStore,
+        readerCache: ReaderCache,
+        deviceNetwork: DeviceNetwork,
         @PlayerControllerScope scope: CoroutineScope,
     ): TtsController {
         val engine = ExoTtsAudioEngine(context)
+        val localEngine = AndroidLocalTtsEngine(context)
         val serviceHost = AndroidTtsServiceHost(context)
         val tts = TtsController(
             repository = repository,
@@ -73,6 +82,10 @@ object PlayerAndroidControllerModule {
                     playerController.stopListening()
                 }
             },
+            localEngine = localEngine,
+            settingsStore = settingsStore,
+            readerCache = readerCache,
+            isOnline = { deviceNetwork.state.value.online },
         )
         scope.launch {
             tts.state.map { it != null }.distinctUntilChanged().collectLatest { active ->
@@ -86,9 +99,13 @@ object PlayerAndroidControllerModule {
         val mainLooper = Looper.getMainLooper()
         scope.coroutineContext[Job]?.invokeOnCompletion {
             if (mainLooper != null) {
-                Handler(mainLooper).post { engine.release() }
+                Handler(mainLooper).post {
+                    engine.release()
+                    localEngine.release()
+                }
             } else {
                 engine.release()
+                localEngine.release()
             }
             serviceHost.update(null)
         }

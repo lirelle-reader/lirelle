@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.library.model.TtsVoice
 import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.feature.player.tts.TtsPlaybackControls
 import app.tfdn.lirelle.feature.player.tts.TtsSessionState
+import app.tfdn.lirelle.feature.player.tts.TtsSource
 import app.tfdn.lirelle.feature.player.tts.TtsStartRequest
 import app.tfdn.lirelle.feature.player.tts.TtsStatus
 import app.tfdn.lirelle.feature.reader.ReaderCore
@@ -29,9 +30,8 @@ internal class ReaderTtsPart(
 
     fun start() {
         core.scope.launch {
-            network.collect { net ->
-                val available = net.online && controller != null && repository.supportsTts() && network.value.online
-                core.update { it.copy(tts = it.tts.copy(available = available)) }
+            network.collect {
+                refreshAvailability()
             }
         }
         val activeController = controller ?: return
@@ -55,19 +55,23 @@ internal class ReaderTtsPart(
     }
 
     fun onResumed() {
-        if (!network.value.online || controller == null) return
+        if (controller == null) return
         refreshAvailability()
     }
 
     private fun refreshAvailability() {
         core.scope.launch {
-            val supported = network.value.online && controller != null && repository.supportsTts()
-            val available = supported && network.value.online
+            val activeController = controller
+            val isEpub = core.book?.epubPath != null
+            val serverOk = network.value.online && repository.supportsTts()
+            val localOk = activeController?.isLocalAvailable() == true
+            val available = activeController != null && isEpub && (localOk || serverOk)
             core.update { it.copy(tts = it.tts.copy(available = available)) }
         }
     }
 
     fun onOpened() {
+        refreshAvailability()
         val mine = core.current.tts.session ?: return
         lastSentMark = null
         syncWebViewMark(mine, core.current.tts.following)
@@ -95,6 +99,8 @@ internal class ReaderTtsPart(
                 coverUrl = state.coverUrl,
                 chapterIndex = message.sectionIndex,
                 blockIndex = message.blockIndex,
+                epubPath = core.book?.epubPath,
+                cacheKey = core.book?.cacheKey,
             ),
         )
     }
@@ -168,6 +174,10 @@ internal class ReaderTtsPart(
 
     override fun previewTtsVoice(voice: TtsVoice) {
         controller?.previewVoice(voice)
+    }
+
+    override fun switchTtsSource(source: TtsSource, persist: Boolean) {
+        controller?.switchSource(source, persist)
     }
 
     fun onBack(): Boolean {

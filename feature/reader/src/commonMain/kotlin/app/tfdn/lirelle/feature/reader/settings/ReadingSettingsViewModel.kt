@@ -32,6 +32,9 @@ class ReadingSettingsViewModel(
     /** False for a source without annotations: the page has no corner's bookmark (spec 2c). */
     val cornerBookmark: Boolean = capabilities.annotations
 
+    /** True for a source that can offer server-side TTS (e.g. BookOrbit with Kokoro). */
+    val serverTts: Boolean = capabilities.serverTts
+
     /** Null until the store is read: the page shows no default for a moment. */
     val settings: StateFlow<ReaderSettings?> = store.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(StopWatchingAfterMillis), null)

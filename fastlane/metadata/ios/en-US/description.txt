@@ -4,7 +4,7 @@ BOOKS
 • EPUB, MOBI, AZW/AZW3 and FB2, paged or scrolled
 • Bookmarks, highlights, notes and full-text search
 • A reader to your liking: light, sepia, dark and black themes; serif, sans-serif, a font made for dyslexic readers, or the book's own; text size, line spacing, margins, alignment and hyphenation
-• Server-side text-to-speech with word highlighting (BookOrbit)
+• Read aloud (TTS) with synchronized word highlighting: on-device voices on all servers and offline, plus optional BookOrbit server-side voices
 
 READ & LISTEN
 • Audiobooks with chapters, playback speed, a sleep timer, audio bookmarks, background playback and Lock Screen controls
