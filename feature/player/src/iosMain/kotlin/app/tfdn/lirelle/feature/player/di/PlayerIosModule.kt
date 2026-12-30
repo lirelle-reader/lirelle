@@ -52,6 +52,8 @@ object PlayerIosControllerModule {
         val engine = IosTtsAudioEngine(scope, audioSession = audioSession)
         val localEngine = IosLocalTtsEngine(audioSession = audioSession)
         val serviceHost = IosTtsServiceHost(
+            scope = scope,
+            fetchArtwork = playerConnection::fetchArtwork,
             onSessionEnded = {
                 engine.deactivateSession()
                 localEngine.deactivateSession()

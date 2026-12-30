@@ -12,6 +12,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -20,12 +22,18 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import platform.AVFAudio.AVSpeechUtterance
+import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSArray
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSelectorFromString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 import platform.Foundation.arrayWithObject
+import platform.MediaPlayer.MPMediaItemPropertyArtwork
+import platform.MediaPlayer.MPNowPlayingInfoCenter
+import platform.UIKit.UIGraphicsImageRenderer
+import platform.UIKit.UIImagePNGRepresentation
+import platform.posix.memcpy
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class IosTtsControllerTest {
@@ -237,6 +245,52 @@ class IosTtsControllerTest {
         assertFalse(sameUtterance(original, distinct))
         assertFalse(sameUtterance(original, null))
         assertFalse(sameUtterance(null, original))
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun iosTtsServiceHostPublishesArtworkAndClearsOnStop() = runTest {
+        val image = UIGraphicsImageRenderer(size = CGSizeMake(1.0, 1.0)).imageWithActions {}
+        val pngData = assertNotNull(UIImagePNGRepresentation(image))
+        val pngBytes = ByteArray(pngData.length.toInt()).apply {
+            usePinned { pinned -> memcpy(pinned.addressOf(0), pngData.bytes, pngData.length) }
+        }
+        val parentJob = backgroundScope.coroutineContext[kotlinx.coroutines.Job]
+        val scope = CoroutineScope(SupervisorJob(parentJob) + UnconfinedTestDispatcher(testScheduler))
+        var fetchCount = 0
+        val host = IosTtsServiceHost(
+            scope = scope,
+            fetchArtwork = { _, _ ->
+                fetchCount++
+                pngBytes
+            },
+        )
+        val center = MPNowPlayingInfoCenter.defaultCenter()
+        val state = TtsSessionState(
+            bookId = BookId("1"),
+            fileId = FileId("10"),
+            title = "Monte-Cristo",
+            coverUrl = "https://books.example/cover.jpg",
+            chapterIndex = 0,
+            blockIndex = 0,
+            blockCount = 2,
+            blockText = "Bonjour.",
+            status = TtsStatus.Playing,
+            voiceName = "Thomas",
+        )
+
+        host.update(state)
+        runCurrent()
+        assertEquals(1, fetchCount)
+        assertNotNull(center.nowPlayingInfo?.get(MPMediaItemPropertyArtwork))
+
+        host.update(state.copy(blockIndex = 1))
+        runCurrent()
+        assertEquals(1, fetchCount)
+        assertNotNull(center.nowPlayingInfo?.get(MPMediaItemPropertyArtwork))
+
+        host.update(null)
+        assertNull(center.nowPlayingInfo)
     }
 
     private fun sampleRequest(chapterIndex: Int = 0, blockIndex: Int = 0) = TtsStartRequest(

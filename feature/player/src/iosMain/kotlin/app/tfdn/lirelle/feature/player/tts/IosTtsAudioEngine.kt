@@ -8,6 +8,7 @@ import app.tfdn.lirelle.core.audio.playback.IosAudioSession
 import app.tfdn.lirelle.core.audio.playback.IosNowPlaying
 import app.tfdn.lirelle.core.audio.playback.NowPlayingMetadata
 import app.tfdn.lirelle.core.audio.playback.RemoteCommandHandlers
+import app.tfdn.lirelle.core.ids.BookId
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -242,19 +243,30 @@ internal class IosTtsAudioEngine(
  * Control Center remote commands to [TtsPlaybackControls].
  */
 internal class IosTtsServiceHost(
+    private val scope: CoroutineScope,
+    private val fetchArtwork: suspend (BookId, String?) -> ByteArray? = { _, _ -> null },
     private val nowPlaying: IosNowPlaying = IosNowPlaying(),
     private val onSessionEnded: () -> Unit = {},
 ) : TtsServiceHost {
 
     private var commandsBound = false
     private var controls: TtsPlaybackControls? = null
+    private var lastState: TtsSessionState? = null
+    private var artworkKey: Pair<BookId, String?>? = null
+    private var artworkBytes: ByteArray? = null
+    private var artworkJob: Job? = null
 
     fun attachControls(controls: TtsPlaybackControls) {
         this.controls = controls
     }
 
     override fun update(state: TtsSessionState?) {
+        lastState = state
         if (state == null) {
+            artworkJob?.cancel()
+            artworkJob = null
+            artworkKey = null
+            artworkBytes = null
             if (commandsBound) {
                 commandsBound = false
                 nowPlaying.clear()
@@ -281,12 +293,30 @@ internal class IosTtsServiceHost(
                 ),
             )
         }
+        val key = state.bookId to state.coverUrl?.takeIf { it.isNotBlank() }
+        if (key != artworkKey) {
+            artworkJob?.cancel()
+            artworkJob = null
+            artworkKey = key
+            artworkBytes = null
+            artworkJob = scope.launch {
+                val bytes = fetchArtwork(key.first, key.second) ?: return@launch
+                if (artworkKey != key || lastState == null) return@launch
+                artworkBytes = bytes
+                lastState?.let(::publishNowPlaying)
+            }
+        }
+        publishNowPlaying(state)
+    }
+
+    private fun publishNowPlaying(state: TtsSessionState) {
         val rate = if (state.status == TtsStatus.Playing) state.speed.toFloat() else 0f
         nowPlaying.update(
             NowPlayingMetadata(
                 title = state.title,
                 artist = state.voiceName,
                 playbackRate = rate,
+                artworkBytes = artworkBytes,
             ),
         )
     }
