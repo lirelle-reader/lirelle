@@ -195,7 +195,13 @@ class ReaderTtsTest {
     }
 
     private class StubAudioEngine : TtsAudioEngine {
-        override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) = Unit
+        override fun play(
+            audioBytes: ByteArray,
+            format: String,
+            startPositionSec: Double,
+            onCompleted: () -> Unit,
+            onError: () -> Unit,
+        ) = Unit
 
         override fun playPreview(audioBytes: ByteArray, onDone: () -> Unit) = onDone()
 

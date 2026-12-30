@@ -54,7 +54,13 @@ internal class IosTtsAudioEngine(
         externalPauseCallback = listener
     }
 
-    override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) {
+    override fun play(
+        audioBytes: ByteArray,
+        format: String,
+        startPositionSec: Double,
+        onCompleted: () -> Unit,
+        onError: () -> Unit,
+    ) {
         stopPreview()
         val safeExt = sanitizeExtension(format)
         val filePath = "$tempDirPath/tts_current.$safeExt"
@@ -70,8 +76,10 @@ internal class IosTtsAudioEngine(
         mainFailureJob = null
 
         val player = mainPlayer ?: playerFactory().also { mainPlayer = it }
+        val startMs = (startPositionSec * MillisPerSecond).toLong().coerceAtLeast(0L)
         val loaded = player.load(
             url = filePath,
+            startPositionMs = startMs,
             autoPlay = true,
             fileExtensionHint = safeExt,
             onItemEnded = {

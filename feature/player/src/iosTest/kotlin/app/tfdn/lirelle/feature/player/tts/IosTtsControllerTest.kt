@@ -221,7 +221,13 @@ class IosTtsControllerTest {
             onExternalPause = listener
         }
 
-        override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) {
+        override fun play(
+            audioBytes: ByteArray,
+            format: String,
+            startPositionSec: Double,
+            onCompleted: () -> Unit,
+            onError: () -> Unit,
+        ) {
             playCalls++
             paused = false
             stopped = false

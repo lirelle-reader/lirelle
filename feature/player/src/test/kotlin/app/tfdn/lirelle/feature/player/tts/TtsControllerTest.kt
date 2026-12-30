@@ -38,11 +38,19 @@ class TtsControllerTest {
         var paused = false
         var stopped = false
         var positionSec = 0.0
+        var lastStartPositionSec = 0.0
         var onCompleted: (() -> Unit)? = null
         var onError: (() -> Unit)? = null
 
-        override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) {
+        override fun play(
+            audioBytes: ByteArray,
+            format: String,
+            startPositionSec: Double,
+            onCompleted: () -> Unit,
+            onError: () -> Unit,
+        ) {
             playCalls++
+            lastStartPositionSec = startPositionSec
             paused = false
             stopped = false
             this.onCompleted = onCompleted
@@ -390,6 +398,67 @@ class TtsControllerTest {
         assertThat(store.current.localTtsVoicesByLanguage["en"]).isEqualTo("local-en")
         assertThat(store.current.localTtsSpeed).isEqualTo(1.5)
         assertThat(local.previewedVoices).containsExactly("local-en")
+
+        controller.stop()
+    }
+
+    @Test
+    fun `changing speed voice or source preserves position within the current paragraph`() = runTest {
+        val epub = writeTestEpub(language = "fr-FR")
+        val repo = FakeTtsRepository(supported = true)
+        val audioEngine = FakeAudioEngine()
+        val local = FakeLocalTtsEngine()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val testScope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
+        val controller = TtsController(
+            repository = repo,
+            engine = audioEngine,
+            serviceHost = FakeServiceHost(),
+            scope = testScope,
+            stopOtherPlayback = {},
+            localEngine = local,
+            settingsStore = InMemoryReaderSettingsStore(ReaderSettings(ttsPreferLocal = true)),
+            localIoDispatcher = dispatcher,
+        )
+
+        controller.start(TtsStartRequest(BookId("1"), FileId("10"), "Secret", null, 0, 0, epubPath = epub))
+        runCurrent()
+        assertThat(local.lastStartOffset).isEqualTo(0)
+
+        // Advance to "paragraphe" (index 1, offset 8)
+        local.onWord?.invoke(8, 18)
+        assertThat(controller.state.value?.activeWord?.index).isEqualTo(1)
+
+        // Changing speed keeps char offset 8
+        controller.setSpeed(1.5)
+        runCurrent()
+        assertThat(local.lastStartOffset).isEqualTo(8)
+
+        // Changing voice keeps char offset 8
+        controller.selectVoice(local.voiceList[1])
+        runCurrent()
+        assertThat(local.lastStartOffset).isEqualTo(8)
+
+        // Switching Local -> Server seeks server audio to word index 1's timestamp (0.3s in FakeTtsRepository)
+        controller.switchSource(TtsSource.Server, persist = false)
+        runCurrent()
+        assertThat(controller.state.value?.source).isEqualTo(TtsSource.Server)
+        assertThat(audioEngine.lastStartPositionSec).isWithin(0.001).of(0.3)
+
+        // Changing speed on Server also preserves word index 1's timestamp
+        controller.setSpeed(1.25)
+        runCurrent()
+        assertThat(audioEngine.lastStartPositionSec).isWithin(0.001).of(0.3)
+
+        // Moving to next block resets start position to 0
+        controller.nextBlock()
+        runCurrent()
+        assertThat(audioEngine.lastStartPositionSec).isEqualTo(0.0)
+
+        // Switching back to Local on new block starts at offset 0
+        controller.switchSource(TtsSource.Local, persist = false)
+        runCurrent()
+        assertThat(local.lastStartOffset).isEqualTo(0)
 
         controller.stop()
     }

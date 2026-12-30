@@ -34,6 +34,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val WordTickMillis = 50L
+private const val SeekToleranceSec = 0.05
 private const val MaxCachedClips = 6
 private const val DefaultSpeed = 1.0
 private const val MinSpeed = 0.5
@@ -76,6 +77,8 @@ class TtsController(
     private var currentWords: List<TtsWordTiming> = emptyList()
     private var playbackGeneration: Long = 0L
     private var clipStale: Boolean = false
+    private var resumeLocalCharOffset: Int = 0
+    private var resumeWordIndex: Int? = null
 
     init {
         val externalPause: () -> Unit = {
@@ -96,6 +99,7 @@ class TtsController(
         stopOtherPlayback()
         cancelAuxJobs()
         resetPlayback()
+        clearResumePosition()
         chapterBlocks.clear()
         clipCache.clear()
         acquireLocalEpub(request)
@@ -206,6 +210,7 @@ class TtsController(
     override fun nextBlock() {
         val current = mutableState.value ?: return
         resetPlayback()
+        clearResumePosition()
         activeJob = scope.launch {
             val blocks = loadChapterBlocks(current.fileId, current.chapterIndex, current.source) ?: run {
                 publish(mutableState.value?.copy(status = TtsStatus.Error))
@@ -222,6 +227,7 @@ class TtsController(
     override fun previousBlock() {
         val current = mutableState.value ?: return
         resetPlayback()
+        clearResumePosition()
         activeJob = scope.launch {
             if (current.blockIndex > 0) {
                 playBlock(current.chapterIndex, current.blockIndex - 1)
@@ -369,6 +375,7 @@ class TtsController(
     override fun stop() {
         cancelAuxJobs()
         resetPlayback()
+        clearResumePosition()
         chapterBlocks.clear()
         clipCache.clear()
         currentWords = emptyList()
@@ -434,6 +441,11 @@ class TtsController(
         val clampedIndex = blockIndex.coerceIn(0, blocks.lastIndex)
         val block = blocks[clampedIndex]
         val wordSpans = tokenizeBlockWords(block.text)
+        val startOffset = when {
+            resumeLocalCharOffset in 1 until block.text.length -> resumeLocalCharOffset
+            else -> resumeWordIndex?.let { wordSpans.getOrNull(it)?.start } ?: 0
+        }
+        val initialActive = if (startOffset > 0) wordAtCharOffset(wordSpans, startOffset, startOffset + 1) else null
         publish(
             current.copy(
                 chapterIndex = chapterIndex,
@@ -441,7 +453,7 @@ class TtsController(
                 blockCount = blocks.size,
                 blockText = block.text,
                 status = TtsStatus.Playing,
-                activeWord = null,
+                activeWord = initialActive,
                 previewingVoiceId = null,
             ),
         )
@@ -450,11 +462,16 @@ class TtsController(
             text = block.text,
             voiceId = voiceId,
             speed = current.speed,
+            startOffset = startOffset,
             onWord = { charStart, charEnd ->
                 if (gen == playbackGeneration) {
+                    resumeLocalCharOffset = charStart
                     val active = wordAtCharOffset(wordSpans, charStart, charEnd)
-                    if (active != null && mutableState.value?.activeWord != active) {
-                        mutableState.update { it?.copy(activeWord = active) }
+                    if (active != null) {
+                        resumeWordIndex = active.index
+                        if (mutableState.value?.activeWord != active) {
+                            mutableState.update { it?.copy(activeWord = active) }
+                        }
                     }
                 }
             },
@@ -494,8 +511,18 @@ class TtsController(
             publish(mutableState.value?.copy(status = TtsStatus.Error))
             return
         }
+        resumeLocalCharOffset = 0
         currentWords = clip.words
-        publish(mutableState.value?.copy(status = TtsStatus.Playing, activeWord = null))
+        val startPositionSec = resumeWordIndex
+            ?.let { idx -> clip.words.getOrNull(idx)?.startTimeSec }
+            ?.takeIf { it > 0.0 }
+            ?: 0.0
+        val initialActive = if (startPositionSec > 0.0) {
+            findActiveWord(clip.words, startPositionSec)
+        } else {
+            null
+        }
+        publish(mutableState.value?.copy(status = TtsStatus.Playing, activeWord = initialActive))
 
         schedulePrefetch(current.fileId, chapterIndex, clampedIndex + 1, blocks, providerId, voiceId, current.speed)
 
@@ -503,6 +530,7 @@ class TtsController(
         engine.play(
             audioBytes = clip.audioBytes,
             format = clip.format,
+            startPositionSec = startPositionSec,
             onCompleted = {
                 if (gen == playbackGeneration) onBlockCompleted(chapterIndex, clampedIndex, blocks.size)
             },
@@ -513,11 +541,12 @@ class TtsController(
                 }
             },
         )
-        startWordTicker()
+        startWordTicker(minPositionSec = startPositionSec)
     }
 
     private fun onBlockCompleted(chapterIndex: Int, blockIndex: Int, blockCount: Int) {
         wordTickerJob?.cancel()
+        clearResumePosition()
         val current = mutableState.value ?: return
         activeJob = scope.launch {
             if (blockIndex + 1 < blockCount) {
@@ -627,16 +656,22 @@ class TtsController(
         }
     }
 
-    private fun startWordTicker() {
+    private fun startWordTicker(minPositionSec: Double = 0.0) {
         wordTickerJob?.cancel()
         val words = currentWords
         if (words.isEmpty()) return
         wordTickerJob = scope.launch {
             while (isActive) {
-                val found = findActiveWord(words, engine.currentPositionSec())
-                val current = mutableState.value
-                if (current != null && current.activeWord != found) {
-                    mutableState.update { it?.copy(activeWord = found) }
+                val pos = engine.currentPositionSec()
+                if (pos + SeekToleranceSec >= minPositionSec) {
+                    val found = findActiveWord(words, pos)
+                    if (found != null) {
+                        resumeWordIndex = found.index
+                    }
+                    val current = mutableState.value
+                    if (current != null && current.activeWord != found) {
+                        mutableState.update { it?.copy(activeWord = found) }
+                    }
                 }
                 delay(WordTickMillis)
             }
@@ -714,6 +749,11 @@ class TtsController(
         voicesJob?.cancel()
         voicesJob = null
         stopPreviews()
+    }
+
+    private fun clearResumePosition() {
+        resumeLocalCharOffset = 0
+        resumeWordIndex = null
     }
 
     private fun resetPlayback() {
