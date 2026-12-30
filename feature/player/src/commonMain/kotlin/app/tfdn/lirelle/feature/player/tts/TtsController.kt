@@ -77,6 +77,8 @@ class TtsController(
     private var currentWords: List<TtsWordTiming> = emptyList()
     private var playbackGeneration: Long = 0L
     private var clipStale: Boolean = false
+    private var sourceResolved: Boolean = false
+    private var pendingSpeedOverride: Double? = null
     private var resumeLocalCharOffset: Int = 0
     private var resumeWordIndex: Int? = null
 
@@ -100,6 +102,8 @@ class TtsController(
         cancelAuxJobs()
         resetPlayback()
         clearResumePosition()
+        sourceResolved = false
+        pendingSpeedOverride = null
         chapterBlocks.clear()
         clipCache.clear()
         acquireLocalEpub(request)
@@ -120,21 +124,26 @@ class TtsController(
         )
 
         activeJob = scope.launch {
-            val serverAvail = isOnline() && repository.supportsTts()
-            val localAvail = localEngine.isAvailable() && localChapterSource != null
-            val settings = settingsStore?.settings?.first()
-            val source = chooseInitialSource(serverAvail, localAvail, settings?.ttsPreferLocal == true)
-            val bookLang = localChapterSource?.language()
-            publish(
-                mutableState.value?.copy(
-                    source = source,
-                    serverAvailable = serverAvail,
-                    localAvailable = localAvail,
-                    bookLanguage = bookLang,
-                ),
-            )
-            resolveAndPlay(request.bookId, source, request.chapterIndex, startBlock, settings)
+            selectInitialSourceAndPlay(request.bookId, request.chapterIndex, startBlock)
         }
+    }
+
+    private suspend fun selectInitialSourceAndPlay(bookId: BookId, chapterIndex: Int, blockIndex: Int) {
+        val serverAvail = isOnline() && repository.supportsTts()
+        val localAvail = localEngine.isAvailable() && localChapterSource != null
+        val settings = settingsStore?.settings?.first()
+        val source = chooseInitialSource(serverAvail, localAvail, settings?.ttsPreferLocal == true)
+        val bookLang = localChapterSource?.language()
+        sourceResolved = true
+        publish(
+            mutableState.value?.copy(
+                source = source,
+                serverAvailable = serverAvail,
+                localAvailable = localAvail,
+                bookLanguage = bookLang,
+            ),
+        )
+        resolveAndPlay(bookId, source, chapterIndex, blockIndex, settings)
     }
 
     override fun switchSource(source: TtsSource, persist: Boolean) {
@@ -146,6 +155,7 @@ class TtsController(
 
         cancelAuxJobs()
         resetPlayback()
+        sourceResolved = false
         chapterBlocks.clear()
         clipCache.clear()
         publish(
@@ -165,6 +175,7 @@ class TtsController(
         activeJob = scope.launch {
             val serverAvail = isOnline() && repository.supportsTts()
             val localAvail = localEngine.isAvailable() && localChapterSource != null
+            sourceResolved = true
             publish(mutableState.value?.copy(serverAvailable = serverAvail, localAvailable = localAvail))
             resolveAndPlay(
                 current.bookId,
@@ -198,8 +209,9 @@ class TtsController(
         }
         stopPreviews()
         if (current.source == TtsSource.Local) {
-            localEngine.resume()
-            publish(current.copy(status = TtsStatus.Playing, previewingVoiceId = null))
+            if (localEngine.resume()) {
+                publish(current.copy(status = TtsStatus.Playing, previewingVoiceId = null))
+            }
         } else {
             engine.resume()
             publish(current.copy(status = TtsStatus.Playing, previewingVoiceId = null))
@@ -209,6 +221,7 @@ class TtsController(
 
     override fun nextBlock() {
         val current = mutableState.value ?: return
+        if (!sourceResolved || current.providerId == null || current.voiceId == null) return
         resetPlayback()
         clearResumePosition()
         activeJob = scope.launch {
@@ -226,32 +239,54 @@ class TtsController(
 
     override fun previousBlock() {
         val current = mutableState.value ?: return
+        if (!sourceResolved || current.providerId == null || current.voiceId == null) return
         resetPlayback()
         clearResumePosition()
         activeJob = scope.launch {
             if (current.blockIndex > 0) {
                 playBlock(current.chapterIndex, current.blockIndex - 1)
             } else if (current.chapterIndex > 0) {
-                jumpToPreviousChapterEnd(current.fileId, current.chapterIndex - 1, current.source)
+                jumpToPreviousChapterEnd(
+                    current.fileId,
+                    current.chapterIndex - 1,
+                    current.chapterIndex,
+                    current.source,
+                )
             } else {
                 playBlock(0, 0)
             }
         }
     }
 
-    private suspend fun jumpToPreviousChapterEnd(fileId: FileId, startChapter: Int, source: TtsSource) {
+    private suspend fun jumpToPreviousChapterEnd(
+        fileId: FileId,
+        startChapter: Int,
+        currentChapter: Int,
+        source: TtsSource,
+    ) {
         var chapter = startChapter
         var skipped = 0
         while (chapter >= 0 && skipped < MaxEmptyChaptersToSkip) {
-            val prevBlocks = loadChapterBlocks(fileId, chapter, source)
-            if (!prevBlocks.isNullOrEmpty()) {
-                playBlock(chapter, prevBlocks.lastIndex)
-                return
+            when (val load = loadChapterBlocksResult(fileId, chapter, source)) {
+                is ChapterLoad.Loaded -> {
+                    if (load.blocks.isNotEmpty()) {
+                        playBlock(chapter, load.blocks.lastIndex)
+                        return
+                    }
+                    chapter--
+                    skipped++
+                }
+                ChapterLoad.Error, ChapterLoad.NotFound -> {
+                    publish(mutableState.value?.copy(status = TtsStatus.Error))
+                    return
+                }
             }
-            chapter--
-            skipped++
         }
-        playBlock(0, 0)
+        if (chapter < 0) {
+            playBlock(0, 0)
+        } else {
+            playBlock(currentChapter, 0)
+        }
     }
 
     override fun retry() {
@@ -262,16 +297,20 @@ class TtsController(
         }
         resetPlayback()
         activeJob = scope.launch {
-            if (current.providerId == null || current.voiceId == null) {
-                resolveAndPlay(
+            when {
+                !sourceResolved -> selectInitialSourceAndPlay(
+                    current.bookId,
+                    current.chapterIndex,
+                    current.blockIndex,
+                )
+                current.providerId == null || current.voiceId == null -> resolveAndPlay(
                     current.bookId,
                     current.source,
                     current.chapterIndex,
                     current.blockIndex,
                     settingsStore?.settings?.first(),
                 )
-            } else {
-                playBlock(current.chapterIndex, current.blockIndex)
+                else -> playBlock(current.chapterIndex, current.blockIndex)
             }
         }
     }
@@ -349,6 +388,10 @@ class TtsController(
                 }
             }
         }
+        if (!sourceResolved) {
+            pendingSpeedOverride = clamped
+            return
+        }
         restartIfActive(current.status)
     }
 
@@ -376,6 +419,8 @@ class TtsController(
         cancelAuxJobs()
         resetPlayback()
         clearResumePosition()
+        sourceResolved = false
+        pendingSpeedOverride = null
         chapterBlocks.clear()
         clipCache.clear()
         currentWords = emptyList()
@@ -406,12 +451,14 @@ class TtsController(
             publish(mutableState.value?.copy(status = TtsStatus.Error))
             return
         }
+        val effectiveSpeed = pendingSpeedOverride ?: resolved.speed
+        pendingSpeedOverride = null
         publish(
             mutableState.value?.copy(
                 providerId = resolved.providerId,
                 voiceId = resolved.voice.id,
                 voiceName = resolved.voice.shortName.ifBlank { resolved.voice.name },
-                speed = resolved.speed,
+                speed = effectiveSpeed,
                 voices = resolved.voices,
             ),
         )

@@ -11,6 +11,7 @@ import app.tfdn.lirelle.feature.player.tts.TtsStatus
 import app.tfdn.lirelle.feature.reader.ReaderCore
 import app.tfdn.lirelle.feature.reader.bridge.HostMessage
 import app.tfdn.lirelle.feature.reader.bridge.PageMessage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -27,6 +28,7 @@ internal class ReaderTtsPart(
     private var nextRequestId = 1
     private var pendingRequestId: Int? = null
     private var lastSentMark: HostMessage.TtsMark? = null
+    private var availabilityJob: Job? = null
 
     fun start() {
         core.scope.launch {
@@ -60,10 +62,11 @@ internal class ReaderTtsPart(
     }
 
     private fun refreshAvailability() {
-        core.scope.launch {
+        availabilityJob?.cancel()
+        availabilityJob = core.scope.launch {
             val activeController = controller
             val isEpub = core.book?.epubPath != null
-            val serverOk = network.value.online && repository.supportsTts()
+            val serverOk = network.value.online && repository.supportsTts() && network.value.online
             val localOk = activeController?.isLocalAvailable() == true
             val available = activeController != null && isEpub && (localOk || serverOk)
             core.update { it.copy(tts = it.tts.copy(available = available)) }

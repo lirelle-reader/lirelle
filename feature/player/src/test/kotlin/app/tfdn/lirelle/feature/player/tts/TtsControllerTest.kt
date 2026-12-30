@@ -462,4 +462,86 @@ class TtsControllerTest {
 
         controller.stop()
     }
+
+    @Test
+    fun `previousBlock surfaces error when previous chapter fails to load`() = runTest {
+        val repo = FakeTtsRepository(supported = true)
+        repo.chapters[1] = listOf(TtsChapterBlock(0, "Chapter two opening."))
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val testScope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
+        val controller = TtsController(
+            repository = repo,
+            engine = FakeAudioEngine(),
+            serviceHost = FakeServiceHost(),
+            scope = testScope,
+            stopOtherPlayback = {},
+            localEngine = FakeLocalTtsEngine(available = false),
+            localIoDispatcher = dispatcher,
+        )
+
+        controller.start(TtsStartRequest(BookId("1"), FileId("10"), "Book", null, 1, 0))
+        runCurrent()
+        assertThat(controller.state.value?.chapterIndex).isEqualTo(1)
+
+        repo.nextError = ApiError.ServerUnreachable
+        controller.previousBlock()
+        runCurrent()
+        assertThat(controller.state.value?.status).isEqualTo(TtsStatus.Error)
+        assertThat(controller.state.value?.chapterIndex).isEqualTo(1)
+        controller.stop()
+    }
+
+    @Test
+    fun `failed local resume does not overwrite paused state with playing`() = runTest {
+        val epub = writeTestEpub(language = "fr-FR")
+        val local = FakeLocalTtsEngine()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val testScope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
+        val controller = TtsController(
+            repository = FakeTtsRepository(supported = false),
+            engine = FakeAudioEngine(),
+            serviceHost = FakeServiceHost(),
+            scope = testScope,
+            stopOtherPlayback = {},
+            localEngine = local,
+            localIoDispatcher = dispatcher,
+        )
+
+        controller.start(TtsStartRequest(BookId("1"), FileId("10"), "Secret", null, 0, 0, epubPath = epub))
+        runCurrent()
+        controller.playPause()
+        assertThat(controller.state.value?.status).isEqualTo(TtsStatus.Paused)
+
+        local.resumeResult = false
+        controller.playPause()
+        assertThat(controller.state.value?.status).isEqualTo(TtsStatus.Paused)
+        controller.stop()
+    }
+
+    @Test
+    fun `skip and speed controls before source resolution keep session healthy and preserve speed`() = runTest {
+        val epub = writeTestEpub(language = "fr-FR")
+        val local = FakeLocalTtsEngine()
+        val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
+        val testScope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
+        val controller = TtsController(
+            repository = FakeTtsRepository(supported = false),
+            engine = FakeAudioEngine(),
+            serviceHost = FakeServiceHost(),
+            scope = testScope,
+            stopOtherPlayback = {},
+            localEngine = local,
+            localIoDispatcher = dispatcher,
+        )
+
+        controller.start(TtsStartRequest(BookId("1"), FileId("10"), "Secret", null, 0, 0, epubPath = epub))
+        controller.nextBlock()
+        controller.setSpeed(1.75)
+        runCurrent()
+        assertThat(controller.state.value?.source).isEqualTo(TtsSource.Local)
+        assertThat(controller.state.value?.status).isEqualTo(TtsStatus.Playing)
+        assertThat(controller.state.value?.speed).isEqualTo(1.75)
+        assertThat(local.lastSpeed).isEqualTo(1.75)
+        controller.stop()
+    }
 }

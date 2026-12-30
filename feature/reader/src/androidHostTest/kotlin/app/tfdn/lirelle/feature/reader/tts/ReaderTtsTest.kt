@@ -235,7 +235,7 @@ class ReaderTtsTest {
 
         override fun pause() = Unit
 
-        override fun resume() = Unit
+        override fun resume(): Boolean = true
 
         override fun stop() = Unit
 

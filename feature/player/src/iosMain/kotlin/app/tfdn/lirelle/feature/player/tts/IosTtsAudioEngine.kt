@@ -305,11 +305,9 @@ private fun ensureTtsAudioSession(
 ): Boolean {
     if (!alreadyActive) {
         audioSession.configureForSpokenAudio()
-        audioSession.setActive(true)
-        audioSession.observe(AudioSessionCallbacks(onPause = onExternalPause, onResume = {}))
-    } else {
-        audioSession.setActive(true)
     }
+    audioSession.setActive(true)
+    audioSession.observe(AudioSessionCallbacks(onPause = onExternalPause, onResume = {}))
     return true
 }
 

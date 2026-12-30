@@ -114,11 +114,12 @@ internal class AndroidLocalTtsEngine(
         tts?.stop()
     }
 
-    override fun resume() {
+    override fun resume(): Boolean {
         stopPreview()
-        if (playing || currentText.isEmpty()) return
+        if (playing || currentText.isEmpty()) return playing
         val offset = if (lastCharStart >= currentText.length) 0 else lastCharStart
         speakFromOffset(offset)
+        return playing
     }
 
     override fun preview(voice: TtsVoice, sampleText: String, speed: Double, onDone: () -> Unit) {

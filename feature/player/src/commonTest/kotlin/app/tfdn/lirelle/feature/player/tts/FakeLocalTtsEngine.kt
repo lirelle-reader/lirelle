@@ -44,6 +44,7 @@ class FakeLocalTtsEngine(
     var paused = false
     var stopped = false
     var released = false
+    var resumeResult = true
     val previewedVoices = mutableListOf<String>()
 
     var onWord: ((Int, Int) -> Unit)? = null
@@ -90,8 +91,10 @@ class FakeLocalTtsEngine(
         paused = true
     }
 
-    override fun resume() {
+    override fun resume(): Boolean {
+        if (!resumeResult) return false
         paused = false
+        return true
     }
 
     override fun stop() {

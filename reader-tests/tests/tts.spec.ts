@@ -109,6 +109,23 @@ test('ttsMark highlights elided French words inside paragraphs with inline footn
     })
 
     await send(page, { type: 'ttsClear' })
+    await page.evaluate(() => {
+        const view = document.getElementById('view') as any
+        const content = view.renderer.getContents()[0]
+        const overlayer = content.overlayer
+        const w = window as any
+        w.__capturedWordText = null
+        if (!overlayer.__wrappedForTest) {
+            const origAdd = overlayer.add.bind(overlayer)
+            overlayer.add = (key: string, range: Range, ...rest: any[]) => {
+                if (key === '__lirelle_tts_word__') {
+                    w.__capturedWordText = range.toString()
+                }
+                return origAdd(key, range, ...rest)
+            }
+            overlayer.__wrappedForTest = true
+        }
+    })
     await send(page, {
         type: 'ttsMark',
         sectionIndex: 0,
@@ -119,10 +136,6 @@ test('ttsMark highlights elided French words inside paragraphs with inline footn
         follow: false,
     })
 
-    const rectCount = await page.evaluate(() => {
-        const view = document.getElementById('view') as any
-        const content = view.renderer.getContents()[0]
-        return content?.overlayer?.element?.querySelectorAll('rect').length ?? 0
-    })
-    expect(rectCount).toBeGreaterThanOrEqual(2)
+    const capturedWord = await page.evaluate(() => (window as any).__capturedWordText as string | null)
+    expect(capturedWord).toBe('l\u2019asile')
 })

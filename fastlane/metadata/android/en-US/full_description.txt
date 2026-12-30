@@ -4,7 +4,7 @@ Lirelle reads, shows and plays the books, comics and audiobooks of your own serv
 • EPUB, MOBI, AZW/AZW3 and FB2, paged or scrolled
 • Bookmarks, highlights, notes and search
 • A reader to your liking: light, sepia, dark and black themes; serif, sans-serif, a font made for dyslexic readers, or the book's own; text size, line spacing, margins, alignment and hyphenation
-• Read aloud (TTS) with synchronized word highlighting: on-device voices on all servers and offline, plus optional BookOrbit server-side voices
+• Read aloud (TTS) for EPUBs with synchronized word highlighting: on-device voices on all servers and offline, plus optional BookOrbit server-side voices
 
 <b>Read & listen</b>
 • Audiobooks with chapters, playback speed, a sleep timer and audio bookmarks

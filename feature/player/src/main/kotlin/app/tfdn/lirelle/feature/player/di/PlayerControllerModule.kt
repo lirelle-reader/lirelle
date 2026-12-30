@@ -99,15 +99,10 @@ object PlayerAndroidControllerModule {
         val mainLooper = Looper.getMainLooper()
         scope.coroutineContext[Job]?.invokeOnCompletion {
             if (mainLooper != null) {
-                Handler(mainLooper).post {
-                    engine.release()
-                    localEngine.release()
-                }
+                Handler(mainLooper).post { tts.release() }
             } else {
-                engine.release()
-                localEngine.release()
+                tts.release()
             }
-            serviceHost.update(null)
         }
         return tts
     }

@@ -168,12 +168,13 @@ internal class IosLocalTtsEngine(
         mainSynthesizer.pauseSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
     }
 
-    override fun resume() {
+    override fun resume(): Boolean {
         stopPreview()
-        if (!paused || !ensureSession()) return
+        if (!paused || !ensureSession()) return false
         paused = false
         playing = true
         mainSynthesizer.continueSpeaking()
+        return true
     }
 
     override fun preview(voice: TtsVoice, sampleText: String, speed: Double, onDone: () -> Unit) {
@@ -294,21 +295,21 @@ internal class IosLocalTtsEngine(
             if (!audioSession.configureForSpokenAudio() || !audioSession.setActive(true)) {
                 return false
             }
-            audioSession.observe(
-                AudioSessionCallbacks(
-                    onPause = {
-                        resumeMainAfterPreview = false
-                        stopPreview()
-                        pause()
-                        onExternalPauseCallback?.invoke()
-                    },
-                    onResume = {},
-                ),
-            )
             sessionActive = true
         } else if (!audioSession.setActive(true)) {
             return false
         }
+        audioSession.observe(
+            AudioSessionCallbacks(
+                onPause = {
+                    resumeMainAfterPreview = false
+                    stopPreview()
+                    pause()
+                    onExternalPauseCallback?.invoke()
+                },
+                onResume = {},
+            ),
+        )
         return true
     }
 
