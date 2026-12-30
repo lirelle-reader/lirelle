@@ -72,7 +72,8 @@ class TtsController(
     private var chapterPrefetchJob: Job? = null
     private var previewJob: Job? = null
     private var voicesJob: Job? = null
-    private var savePrefsJob: Job? = null
+    private var saveVoiceJob: Job? = null
+    private var saveSpeedJob: Job? = null
     private var wordTickerJob: Job? = null
     private var currentWords: List<TtsWordTiming> = emptyList()
     private var playbackGeneration: Long = 0L
@@ -85,9 +86,16 @@ class TtsController(
     init {
         val externalPause: () -> Unit = {
             val current = mutableState.value
-            if (current != null && current.status == TtsStatus.Playing) {
-                wordTickerJob?.cancel()
-                publish(current.copy(status = TtsStatus.Paused))
+            if (current != null) {
+                when {
+                    current.status == TtsStatus.Playing -> {
+                        wordTickerJob?.cancel()
+                        publish(current.copy(status = TtsStatus.Paused, previewingVoiceId = null))
+                    }
+                    current.previewingVoiceId != null -> {
+                        publish(current.copy(previewingVoiceId = null))
+                    }
+                }
             }
         }
         engine.setOnExternalPause(externalPause)
@@ -211,6 +219,8 @@ class TtsController(
         if (current.source == TtsSource.Local) {
             if (localEngine.resume()) {
                 publish(current.copy(status = TtsStatus.Playing, previewingVoiceId = null))
+            } else if (current.previewingVoiceId != null) {
+                publish(current.copy(previewingVoiceId = null))
             }
         } else {
             engine.resume()
@@ -353,8 +363,8 @@ class TtsController(
                 voiceName = voice.shortName.ifBlank { voice.name },
             ),
         )
-        savePrefsJob?.cancel()
-        savePrefsJob = scope.launch {
+        saveVoiceJob?.cancel()
+        saveVoiceJob = scope.launch {
             if (current.source == TtsSource.Local) {
                 val lang = normalizeLanguageTag(voice.locale)
                     ?: normalizeLanguageTag(current.bookLanguage)
@@ -376,23 +386,29 @@ class TtsController(
         val clamped = speed.coerceIn(MinSpeed, MaxSpeed)
         clipCache.clear()
         publish(current.copy(speed = clamped))
-        savePrefsJob?.cancel()
-        savePrefsJob = scope.launch {
-            if (current.source == TtsSource.Local) {
-                settingsStore?.update { it.copy(localTtsSpeed = clamped.coerceIn(LocalTtsSpeedRange)) }
-            } else {
-                val providerId = current.providerId
-                val voiceId = current.voiceId
-                if (providerId != null && voiceId != null) {
-                    repository.saveBookPreferences(current.bookId, providerId, voiceId, clamped)
-                }
-            }
-        }
         if (!sourceResolved) {
             pendingSpeedOverride = clamped
             return
         }
+        persistSpeed(current.source, current.bookId, current.providerId, current.voiceId, clamped)
         restartIfActive(current.status)
+    }
+
+    private fun persistSpeed(
+        source: TtsSource,
+        bookId: BookId,
+        providerId: String?,
+        voiceId: String?,
+        speed: Double,
+    ) {
+        saveSpeedJob?.cancel()
+        saveSpeedJob = scope.launch {
+            if (source == TtsSource.Local) {
+                settingsStore?.update { it.copy(localTtsSpeed = speed.coerceIn(LocalTtsSpeedRange)) }
+            } else if (providerId != null && voiceId != null) {
+                repository.saveBookPreferences(bookId, providerId, voiceId, speed)
+            }
+        }
     }
 
     override fun previewVoice(voice: TtsVoice) {
@@ -451,8 +467,12 @@ class TtsController(
             publish(mutableState.value?.copy(status = TtsStatus.Error))
             return
         }
-        val effectiveSpeed = pendingSpeedOverride ?: resolved.speed
+        val deferredSpeed = pendingSpeedOverride
+        val effectiveSpeed = deferredSpeed ?: resolved.speed
         pendingSpeedOverride = null
+        if (deferredSpeed != null) {
+            persistSpeed(source, bookId, resolved.providerId, resolved.voice.id, deferredSpeed)
+        }
         publish(
             mutableState.value?.copy(
                 providerId = resolved.providerId,
@@ -795,6 +815,10 @@ class TtsController(
     private fun cancelAuxJobs() {
         voicesJob?.cancel()
         voicesJob = null
+        saveVoiceJob?.cancel()
+        saveVoiceJob = null
+        saveSpeedJob?.cancel()
+        saveSpeedJob = null
         stopPreviews()
     }
 

@@ -169,9 +169,9 @@ private class BlockScanner(private val html: String) {
         val nameEnd = readTagNameEnd(inner, nameStart)
         val tagName = inner.substring(nameStart, nameEnd).lowercase()
         if (tagName.isEmpty()) return
-        if (rawSkip.consume(tagName, isClosing, isSelfClosing) ||
-            noterefSkip.consume(tagName, isClosing, isSelfClosing)
-        ) {
+        if (rawSkip.consume(tagName, isClosing, isSelfClosing)) return
+        if (noterefSkip.consume(tagName, isClosing, isSelfClosing)) {
+            if (tagName in BlockTags) handleBlockTag(isClosing)
             return
         }
         val attrs = if (!isClosing && !isSelfClosing && tagName in InlineNoterefTags) {

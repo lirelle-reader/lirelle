@@ -138,6 +138,15 @@ internal class AndroidLocalTtsEngine(
             finalUtteranceId = null
             engine.stop()
         }
+        if (!focus.acquire()) {
+            val shouldResume = resumeMainAfterPreview
+            resumeMainAfterPreview = false
+            if (shouldResume) {
+                onExternalPauseCallback?.invoke()
+            }
+            onDone()
+            return
+        }
         val gen = ++previewGeneration
         onPreviewDoneCallback = {
             if (gen == previewGeneration) {

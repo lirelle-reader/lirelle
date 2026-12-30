@@ -206,4 +206,12 @@ class HtmlBlockExtractorTest {
         val html = "<body><p>$raw</p></body>"
         assertEquals(listOf(raw.trim()), extractHtmlBlocks(html).map { it.text })
     }
+
+    @Test
+    fun blockElementInsideNoterefPreservesBlockBoundaries() {
+        val html = "<body><div>Start" +
+            """<a epub:type="noteref" href="notes.xhtml#n"><div>1</div></a>""" +
+            "End</div><p>Next</p></body>"
+        assertEquals(listOf("Start", "End", "Next"), extractHtmlBlocks(html).map { it.text })
+    }
 }
