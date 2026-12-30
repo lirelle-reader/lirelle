@@ -11,6 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSSelectorFromString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 
@@ -196,6 +198,30 @@ class IosTtsControllerTest {
             scope = CoroutineScope(SupervisorJob(parentJob) + dispatcher),
             stopOtherPlayback = stopOtherPlayback,
         )
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun speechDelegateRespondsToAllRequiredObjcSelectors() {
+        val delegate = SpeechDelegate(
+            onStart = {},
+            onRange = { _, _, _ -> },
+            onFinish = {},
+            onCancel = {},
+        )
+        val selectors = listOf(
+            "speechSynthesizer:didStartSpeechUtterance:",
+            "speechSynthesizer:willSpeakRangeOfSpeechString:utterance:",
+            "speechSynthesizer:willSpeakMarker:utterance:",
+            "speechSynthesizer:didFinishSpeechUtterance:",
+            "speechSynthesizer:didCancelSpeechUtterance:",
+        )
+        for (selector in selectors) {
+            assertTrue(
+                delegate.respondsToSelector(NSSelectorFromString(selector)),
+                "Missing Objective-C selector: $selector",
+            )
+        }
     }
 
     private fun sampleRequest(chapterIndex: Int = 0, blockIndex: Int = 0) = TtsStartRequest(

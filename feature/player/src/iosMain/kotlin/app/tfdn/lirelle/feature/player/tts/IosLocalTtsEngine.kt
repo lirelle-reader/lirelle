@@ -13,6 +13,8 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.useContents
 import platform.AVFAudio.AVSpeechBoundary
+import platform.AVFAudio.AVSpeechSynthesisMarker
+import platform.AVFAudio.AVSpeechSynthesisMarkerMark
 import platform.AVFAudio.AVSpeechSynthesisVoice
 import platform.AVFAudio.AVSpeechSynthesisVoiceGender
 import platform.AVFAudio.AVSpeechSynthesisVoiceQualityEnhanced
@@ -26,6 +28,7 @@ import platform.AVFAudio.AVSpeechUtteranceMinimumSpeechRate
 import platform.Foundation.NSLocale
 import platform.Foundation.NSRange
 import platform.Foundation.currentLocale
+import platform.Foundation.localeIdentifier
 import platform.Foundation.localizedStringForLanguageCode
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
@@ -73,6 +76,7 @@ internal class IosLocalTtsEngine(
 
     override suspend fun voices(online: Boolean): List<TtsVoice> {
         val currentLocale = NSLocale.currentLocale
+        val preferredLocale = currentLocale.localeIdentifier.replace('_', '-').lowercase()
         return AVSpeechSynthesisVoice.speechVoices()
             .filterIsInstance<AVSpeechSynthesisVoice>()
             .map { voice ->
@@ -106,6 +110,8 @@ internal class IosLocalTtsEngine(
             }
             .sortedWith(
                 compareByDescending<TtsVoice> { it.quality.ordinal }
+                    .thenBy { isLegacyAppleVoiceId(it.id) }
+                    .thenByDescending { it.locale.replace('_', '-').lowercase() == preferredLocale }
                     .thenBy { it.locale.lowercase() }
                     .thenBy { it.name.lowercase() },
             )
@@ -386,7 +392,10 @@ internal class IosLocalTtsEngine(
         voiceId?.let { AVSpeechSynthesisVoice.voiceWithIdentifier(it) }
 }
 
-private class SpeechDelegate(
+private fun isLegacyAppleVoiceId(id: String): Boolean =
+    id.contains(".eloquence.", ignoreCase = true) || id.contains(".speech.synthesis.voice.", ignoreCase = true)
+
+internal class SpeechDelegate(
     private val onStart: (AVSpeechUtterance) -> Unit,
     private val onRange: (AVSpeechUtterance, Int, Int) -> Unit,
     private val onFinish: (AVSpeechUtterance) -> Unit,
@@ -406,7 +415,24 @@ private class SpeechDelegate(
         val (start, length) = willSpeakRangeOfSpeechString.useContents {
             location.toInt() to length.toInt()
         }
-        onRange(utterance, start, start + length)
+        if (length > 0) {
+            onRange(utterance, start, start + length)
+        }
+    }
+
+    override fun speechSynthesizer(
+        synthesizer: AVSpeechSynthesizer,
+        willSpeakMarker: AVSpeechSynthesisMarker,
+        utterance: AVSpeechUtterance,
+    ) {
+        if (willSpeakMarker.mark == AVSpeechSynthesisMarkerMark.AVSpeechSynthesisMarkerMarkWord) {
+            val (start, length) = willSpeakMarker.textRange.useContents {
+                location.toInt() to length.toInt()
+            }
+            if (length > 0) {
+                onRange(utterance, start, start + length)
+            }
+        }
     }
 
     @ObjCSignatureOverride
