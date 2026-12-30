@@ -69,4 +69,118 @@ class AndroidLocalVoiceMapperTest {
             "en-us-x-sfg-local",
         ).inOrder()
     }
+
+    @Test
+    fun `formats google tts variants without local or network suffix`() {
+        val googleVoices = listOf(
+            AndroidVoiceDescriptor(
+                id = "fr-fr-x-fra-local",
+                language = "French",
+                localeTag = "fr-FR",
+                displayCountry = "France",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+            ),
+            AndroidVoiceDescriptor(
+                id = "fr-fr-x-frb-local",
+                language = "French",
+                localeTag = "fr-FR",
+                displayCountry = "France",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+            ),
+            AndroidVoiceDescriptor(
+                id = "fr-fr-x-fra-network",
+                language = "French",
+                localeTag = "fr-FR",
+                displayCountry = "France",
+                qualityScore = 400,
+                requiresNetwork = true,
+                notInstalled = false,
+            ),
+        )
+        val mapped = mapAndroidVoices(googleVoices, online = true)
+        assertThat(mapped.map { it.name }).containsExactly(
+            "French (France) · FRA",
+            "French (France) · FRB",
+            "French (France) · FRA",
+        ).inOrder()
+        assertThat(mapped.map { it.requiresNetwork }).containsExactly(false, false, true).inOrder()
+    }
+
+    @Test
+    fun `drops legacy language alias when concrete voices exist and keeps it otherwise`() {
+        val mixed = listOf(
+            AndroidVoiceDescriptor(
+                id = "fr-fr-x-fra-local",
+                language = "French",
+                localeTag = "fr-FR",
+                displayCountry = "France",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+            ),
+            AndroidVoiceDescriptor(
+                id = "fr-FR-language",
+                language = "French",
+                localeTag = "fr-FR",
+                displayCountry = "France",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+            ),
+            AndroidVoiceDescriptor(
+                id = "de-DE-language",
+                language = "German",
+                localeTag = "de-DE",
+                displayCountry = "Germany",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+            ),
+        )
+        val mapped = mapAndroidVoices(mixed, online = true)
+        assertThat(mapped.map { it.id }).containsExactly("de-DE-language", "fr-fr-x-fra-local").inOrder()
+        assertThat(mapped.first { it.id == "de-DE-language" }.name).isEqualTo("German (Germany)")
+    }
+
+    @Test
+    fun `extracts gender from fragment or features when present`() {
+        val voices = listOf(
+            AndroidVoiceDescriptor(
+                id = "fr-fr-x-fra#female_1-local",
+                language = "French",
+                localeTag = "fr-FR",
+                displayCountry = "France",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+            ),
+            AndroidVoiceDescriptor(
+                id = "en-us-x-bob-local",
+                language = "English",
+                localeTag = "en-US",
+                displayCountry = "United States",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+                features = setOf("gender=male"),
+            ),
+            AndroidVoiceDescriptor(
+                id = "fr-fr-x-frb-local",
+                language = "French",
+                localeTag = "fr-FR",
+                displayCountry = "France",
+                qualityScore = 400,
+                requiresNetwork = false,
+                notInstalled = false,
+            ),
+        )
+        val mapped = mapAndroidVoices(voices, online = true).associateBy { it.id }
+        assertThat(mapped.getValue("fr-fr-x-fra#female_1-local").gender).isEqualTo("Female")
+        assertThat(mapped.getValue("en-us-x-bob-local").gender).isEqualTo("Male")
+        assertThat(mapped.getValue("fr-fr-x-frb-local").gender).isEmpty()
+    }
 }

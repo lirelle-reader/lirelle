@@ -111,9 +111,11 @@ fun extractHtmlBlocks(html: String): List<TtsChapterBlock> = BlockScanner(html).
 private class BlockScanner(private val html: String) {
     private val blocks = mutableListOf<TtsChapterBlock>()
     private val current = StringBuilder()
+    private val noterefFallback = StringBuilder()
+    private val rawSkip = NestedTagSkipper()
+    private val noterefSkip = NestedTagSkipper()
+    private val footnotes = FootnoteContext()
     private var lastWasSpace = true
-    private var skipTag: String? = null
-    private var skipDepth = 0
     private var seenBody = false
     private var afterBody = false
     private var seenBlockTag = false
@@ -138,13 +140,13 @@ private class BlockScanner(private val html: String) {
             html.startsWith(CdataOpen, index) -> {
                 val contentStart = index + CdataOpen.length
                 val end = html.indexOf(CdataClose, startIndex = contentStart)
-                if (end < 0) {
-                    if (skipTag == null) appendRaw(html.substring(contentStart))
-                    index = html.length
-                } else {
-                    if (skipTag == null) appendRaw(html.substring(contentStart, end))
-                    index = end + CdataClose.length
+                val slice = if (end < 0) html.substring(contentStart) else html.substring(contentStart, end)
+                when {
+                    rawSkip.active -> Unit
+                    noterefSkip.active -> noterefFallback.append(slice)
+                    else -> appendRaw(slice)
                 }
+                index = if (end < 0) html.length else end + CdataClose.length
             }
             html.startsWith("<!", index) -> index = indexAfter(html, index + ClosingTagOffset, ">")
             else -> handleTag()
@@ -154,54 +156,60 @@ private class BlockScanner(private val html: String) {
     private fun handleTag() {
         val tagEnd = findTagEnd(html, index + 1)
         if (tagEnd < 0) {
-            if (skipTag == null) appendRaw("<")
+            if (!rawSkip.active && !noterefSkip.active) appendRaw("<")
+            if (noterefSkip.active) noterefFallback.append('<')
             index++
             return
         }
         val inner = html.substring(index + 1, tagEnd).trim()
         index = tagEnd + 1
-        if (inner.isEmpty()) return
-
-        val isClosing = inner[0] == '/'
+        val isClosing = inner.startsWith('/')
         val isSelfClosing = !isClosing && inner.endsWith('/')
         val nameStart = if (isClosing) 1 else 0
-        val tagName = readTagName(inner, nameStart)
+        val nameEnd = readTagNameEnd(inner, nameStart)
+        val tagName = inner.substring(nameStart, nameEnd).lowercase()
         if (tagName.isEmpty()) return
-
-        if (skipTag != null) {
-            updateSkipState(tagName, isClosing, isSelfClosing)
+        if (rawSkip.consume(tagName, isClosing, isSelfClosing)) return
+        if (noterefSkip.consume(tagName, isClosing, isSelfClosing)) {
+            if (tagName in BlockTags) handleBlockTag(isClosing)
             return
         }
-        dispatchTag(tagName, isClosing, isSelfClosing)
-    }
-
-    private fun updateSkipState(tagName: String, isClosing: Boolean, isSelfClosing: Boolean) {
-        if (tagName != skipTag || isSelfClosing) return
-        if (isClosing) {
-            skipDepth--
-            if (skipDepth <= 0) skipTag = null
+        val attrs = if (!isClosing && !isSelfClosing && tagName in InlineNoterefTags) {
+            parseTagAttributes(inner, nameEnd)
         } else {
-            skipDepth++
+            emptyMap()
         }
+        dispatchTag(tagName, isClosing, isSelfClosing, attrs)
     }
 
-    private fun dispatchTag(tagName: String, isClosing: Boolean, isSelfClosing: Boolean) {
+    private fun dispatchTag(
+        tagName: String,
+        isClosing: Boolean,
+        isSelfClosing: Boolean,
+        attrs: Map<String, String>,
+    ) {
+        val isOpening = !isClosing && !isSelfClosing
         when {
-            tagName == "body" && !isClosing -> {
-                seenBody = true
-                blocks.clear()
-                current.clear()
-                lastWasSpace = true
-                seenBlockTag = false
-            }
-            tagName == "body" && isClosing && seenBody -> afterBody = true
-            !isClosing && !isSelfClosing && tagName in SkippedTags -> {
-                skipTag = tagName
-                skipDepth = 1
-            }
+            tagName == "body" && !isClosing -> resetForBody()
+            tagName == "body" && seenBody -> afterBody = true
+            isOpening && tagName in SkippedTags -> rawSkip.enter(tagName)
+            isOpening && footnotes.isCallout(tagName, attrs) -> noterefSkip.enter(tagName)
+            tagName == "sup" || tagName == "a" -> footnotes.onTag(tagName, isClosing, isSelfClosing, attrs)
             tagName in LineBreakTags -> appendSeparator()
             tagName in BlockTags -> handleBlockTag(isClosing)
         }
+    }
+
+    private fun resetForBody() {
+        seenBody = true
+        blocks.clear()
+        current.clear()
+        noterefFallback.clear()
+        rawSkip.reset()
+        noterefSkip.reset()
+        footnotes.reset()
+        lastWasSpace = true
+        seenBlockTag = false
     }
 
     private fun handleBlockTag(isClosing: Boolean) {
@@ -210,6 +218,7 @@ private class BlockScanner(private val html: String) {
         } else if (!seenBlockTag) {
             // Match tts.js collectBlockRanges: leading text before the first block element is ignored.
             current.clear()
+            noterefFallback.clear()
             lastWasSpace = true
             seenBlockTag = true
         } else {
@@ -220,8 +229,9 @@ private class BlockScanner(private val html: String) {
     private fun handleText() {
         val nextTag = html.indexOf('<', startIndex = index)
         val end = if (nextTag < 0) html.length else nextTag
-        if (skipTag == null) {
-            appendRaw(decodeHtmlEntities(html.substring(index, end)))
+        if (!rawSkip.active) {
+            val decoded = decodeHtmlEntities(html.substring(index, end))
+            if (noterefSkip.active) noterefFallback.append(decoded) else appendRaw(decoded)
         }
         index = end
     }
@@ -245,8 +255,9 @@ private class BlockScanner(private val html: String) {
     }
 
     private fun flushBlock() {
-        val text = current.toString().trim()
+        val text = current.toString().trim().ifEmpty { noterefFallback.toString().trim() }
         current.clear()
+        noterefFallback.clear()
         lastWasSpace = true
         if (text.isNotEmpty()) {
             blocks += TtsChapterBlock(index = blocks.size, text = text)
@@ -275,15 +286,7 @@ private fun indexAfter(html: String, start: Int, delimiter: String): Int {
     return if (close < 0) html.length else close + delimiter.length
 }
 
-private fun isTagNameChar(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '-' || ch == ':' || ch == '_'
-
-private fun readTagName(inner: String, start: Int): String {
-    var end = start
-    while (end < inner.length && isTagNameChar(inner[end])) {
-        end++
-    }
-    return inner.substring(start, end).lowercase()
-}
+internal fun isTagNameChar(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '-' || ch == ':' || ch == '_'
 
 /**
  * Decodes standard HTML/XML named entities and decimal/hex numeric character references in pure Kotlin.

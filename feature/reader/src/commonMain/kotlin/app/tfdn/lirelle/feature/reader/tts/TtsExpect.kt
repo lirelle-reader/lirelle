@@ -2,6 +2,7 @@ package app.tfdn.lirelle.feature.reader.tts
 
 import app.tfdn.lirelle.core.library.model.TtsVoice
 import app.tfdn.lirelle.feature.player.tts.TtsSessionState
+import app.tfdn.lirelle.feature.player.tts.TtsSource
 
 /** EPUB reader UI state for TTS read-along. */
 data class ReaderTtsUi(
@@ -28,4 +29,5 @@ interface ReaderTtsActions {
     fun selectTtsVoice(voice: TtsVoice) = Unit
     fun setTtsSpeed(speed: Double) = Unit
     fun previewTtsVoice(voice: TtsVoice) = Unit
+    fun switchTtsSource(source: TtsSource, persist: Boolean = true) = Unit
 }

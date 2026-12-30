@@ -31,7 +31,7 @@ interface LocalTtsEngine {
 
     fun pause()
 
-    fun resume()
+    fun resume(): Boolean
 
     fun stop()
 
@@ -58,7 +58,7 @@ object NoOpLocalTtsEngine : LocalTtsEngine {
 
     override fun pause() = Unit
 
-    override fun resume() = Unit
+    override fun resume(): Boolean = false
 
     override fun stop() = Unit
 

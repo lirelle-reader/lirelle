@@ -44,6 +44,8 @@ class FakeLocalTtsEngine(
     var paused = false
     var stopped = false
     var released = false
+    var resumeResult = true
+    var deferPreviewDone = false
     val previewedVoices = mutableListOf<String>()
 
     var onWord: ((Int, Int) -> Unit)? = null
@@ -79,7 +81,7 @@ class FakeLocalTtsEngine(
 
     override fun preview(voice: TtsVoice, sampleText: String, speed: Double, onDone: () -> Unit) {
         previewedVoices += voice.id
-        onDone()
+        if (!deferPreviewDone) onDone()
     }
 
     override fun setOnExternalPause(listener: (() -> Unit)?) {
@@ -90,8 +92,10 @@ class FakeLocalTtsEngine(
         paused = true
     }
 
-    override fun resume() {
+    override fun resume(): Boolean {
+        if (!resumeResult) return false
         paused = false
+        return true
     }
 
     override fun stop() {

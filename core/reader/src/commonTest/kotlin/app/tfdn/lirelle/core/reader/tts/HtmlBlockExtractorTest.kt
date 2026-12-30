@@ -65,7 +65,7 @@ class HtmlBlockExtractorTest {
     }
 
     @Test
-    fun footnotesKeepInlineRefAndSeparateAsideBlock() {
+    fun footnotesSkipInlineNoterefAndKeepAsideBlock() {
         val html = """
             <body>
               <p>Un mot annoté<sup><a epub:type="noteref" href="#n1">1</a></sup> et la suite.</p>
@@ -75,9 +75,63 @@ class HtmlBlockExtractorTest {
 
         val blocks = extractHtmlBlocks(html)
         assertEquals(
-            listOf("Un mot annoté1 et la suite.", "1. Explication détaillée."),
+            listOf("Un mot annoté et la suite.", "1. Explication détaillée."),
             blocks.map { it.text },
         )
+    }
+
+    @Test
+    fun poeAndEpub2FootnoteCalloutsAreSkipped() {
+        val html = """
+            <body>
+              <p>— Il n’y a pas du tout d’étain sur lui<sup id="cite_ref-1" class="reference"><a xmlns:epub="http://www.idpf.org/2007/ops" href="#cite_note-1" epub:type="noteref">[1]</a></sup>, massa Will.</p>
+              <p>On a passé le CANPASS<sup><a class="refnote" href="chunk005_chapter.xhtml#note_N1">1</a></sup>, puis la douane.</p>
+              <p>Des pantoufles de vair<a href="#note_2"><sup>2</sup></a>, reprit-elle.</p>
+            </body>
+        """.trimIndent()
+
+        val blocks = extractHtmlBlocks(html)
+        assertEquals(
+            listOf(
+                "— Il n’y a pas du tout d’étain sur lui, massa Will.",
+                "On a passé le CANPASS, puis la douane.",
+                "Des pantoufles de vair, reprit-elle.",
+            ),
+            blocks.map { it.text },
+        )
+    }
+
+    @Test
+    fun normalSuperscriptsAndBodyLinksArePreserved() {
+        val html = """
+            <body>
+              <p>Au 20<sup>e</sup> siècle, le 1<sup>er</sup> mai, 10<sup>6</sup> m<sup>2</sup>.</p>
+              <p>Voir le <a href="ch2.xhtml#sec1">chapitre 2</a>.</p>
+            </body>
+        """.trimIndent()
+
+        val blocks = extractHtmlBlocks(html)
+        assertEquals(
+            listOf(
+                "Au 20e siècle, le 1er mai, 106 m2.",
+                "Voir le chapitre 2.",
+            ),
+            blocks.map { it.text },
+        )
+    }
+
+    @Test
+    fun footnoteOnlyBlockIsRetainedToKeepBlockIndexParity() {
+        val html = """
+            <body>
+              <p><sup><a epub:type="noteref" href="#n1">1</a></sup></p>
+              <p>Paragraphe suivant.</p>
+            </body>
+        """.trimIndent()
+
+        val blocks = extractHtmlBlocks(html)
+        assertEquals(listOf("1", "Paragraphe suivant."), blocks.map { it.text })
+        assertEquals(listOf(0, 1), blocks.map { it.index })
     }
 
     @Test
@@ -151,5 +205,13 @@ class HtmlBlockExtractorTest {
         val raw = "& ".repeat(200) + "end;"
         val html = "<body><p>$raw</p></body>"
         assertEquals(listOf(raw.trim()), extractHtmlBlocks(html).map { it.text })
+    }
+
+    @Test
+    fun blockElementInsideNoterefPreservesBlockBoundaries() {
+        val html = "<body><div>Start" +
+            """<a epub:type="noteref" href="notes.xhtml#n"><div>1</div></a>""" +
+            "End</div><p>Next</p></body>"
+        assertEquals(listOf("Start", "End", "Next"), extractHtmlBlocks(html).map { it.text })
     }
 }

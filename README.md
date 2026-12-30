@@ -80,9 +80,11 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   bookmarks, and reviews with search, type/color/starred filters, per-book grouping, daily & shuffled highlight review,
   "On this day" memories, and synced custom highlight color names shown in both the Notebook and the EPUB reader when
   connected to a BookOrbit server with open Notebook routes.
-- **Server-side TTS read-along**: read any plain EPUB aloud with synchronized paragraph and word highlighting, voice
-  previews, per-book voice and speed preferences, background playback, and mini-player controls when connected to a
-  BookOrbit server with a configured TTS provider and open TTS routes.
+- **TTS read-along (on-device & server-side)**: read any plain EPUB aloud with synchronized paragraph and word
+  highlighting, voice previews, speed controls, background playback, and mini-player controls — using your device's
+  built-in voices on every server and offline, or optional BookOrbit server-side TTS (such as Kokoro) when available.
+  For more natural on-device voices, download Enhanced or Premium voices in iOS **Settings → Accessibility → Spoken
+  Content → Voices**, or additional offline voice packs in Android's **Text-to-speech output** settings.
 - **English and French**, and layouts made for phones and tablets (Android, iPhone, and iPad).
 
 ## What it does not do

@@ -65,7 +65,13 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
             }
     }
 
-    override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) {
+    override fun play(
+        audioBytes: ByteArray,
+        format: String,
+        startPositionSec: Double,
+        onCompleted: () -> Unit,
+        onError: () -> Unit,
+    ) {
         resumeMainAfterPreview = false
         val safeExt = format.filter { it.isLetterOrDigit() }.ifEmpty { "mp3" }
         val file = File(context.cacheDir, "tts_current.$safeExt")
@@ -73,7 +79,8 @@ internal class ExoTtsAudioEngine(private val context: Context) : TtsAudioEngine 
         completedCallback = onCompleted
         errorCallback = onError
         val exo = ensurePlayer()
-        exo.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+        val startMs = (startPositionSec * MillisPerSecond).toLong().coerceAtLeast(0L)
+        exo.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)), startMs)
         exo.prepare()
         exo.playWhenReady = true
     }
