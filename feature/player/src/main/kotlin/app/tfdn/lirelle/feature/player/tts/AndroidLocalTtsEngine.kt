@@ -44,6 +44,7 @@ internal class AndroidLocalTtsEngine(
 
     private var currentText = ""
     private var currentVoiceId: String? = null
+    private var currentVoiceRequiresNetwork = false
     private var currentSpeed = 1.0
     private var lastCharStart = 0
     private var activeChunks: List<TextChunk> = emptyList()
@@ -76,6 +77,7 @@ internal class AndroidLocalTtsEngine(
                 qualityScore = voice.quality,
                 requiresNetwork = voice.isNetworkConnectionRequired,
                 notInstalled = notInstalled,
+                features = voice.features.orEmpty(),
             )
         }
         return mapAndroidVoices(descriptors, online = online)
@@ -177,6 +179,7 @@ internal class AndroidLocalTtsEngine(
         chunkOffsets.clear()
         finalUtteranceId = null
         currentText = ""
+        currentVoiceRequiresNetwork = false
         lastCharStart = 0
         onWordCallback = null
         onCompletedCallback = null
@@ -217,7 +220,7 @@ internal class AndroidLocalTtsEngine(
         val gen = ++generation
         playing = true
         chunkOffsets.clear()
-        applyVoiceAndRate(engine, currentVoiceId, currentSpeed)
+        currentVoiceRequiresNetwork = applyVoiceAndRate(engine, currentVoiceId, currentSpeed)
         val maxLen = TextToSpeech.getMaxSpeechInputLength().takeIf { it > 0 } ?: DefaultMaxSpeechLength
         activeChunks = splitForMaxLength(remaining, maxLen)
         var lastId: String? = null
@@ -240,7 +243,7 @@ internal class AndroidLocalTtsEngine(
         finalUtteranceId = lastId
     }
 
-    private fun applyVoiceAndRate(engine: TextToSpeech, voiceId: String?, speed: Double) {
+    private fun applyVoiceAndRate(engine: TextToSpeech, voiceId: String?, speed: Double): Boolean {
         val targetVoice: Voice? = if (voiceId != null) {
             runCatching { engine.voices?.firstOrNull { it.name == voiceId } }.getOrNull()
         } else {
@@ -250,6 +253,7 @@ internal class AndroidLocalTtsEngine(
             engine.voice = targetVoice
         }
         engine.setSpeechRate(speed.toFloat())
+        return targetVoice?.isNetworkConnectionRequired == true
     }
 
     private fun handleExternalPause() {
@@ -318,7 +322,7 @@ internal class AndroidLocalTtsEngine(
                     if (!id.startsWith(MainUtterancePrefix)) return
                     mainHandler.post {
                         val base = chunkOffsets[id] ?: return@post
-                        if (!playing) return@post
+                        if (!playing || currentVoiceRequiresNetwork) return@post
                         val absStart = base + start
                         val absEnd = base + end
                         lastCharStart = absStart

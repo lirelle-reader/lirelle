@@ -56,6 +56,8 @@ import app.tfdn.lirelle.feature.reader.resources.Res
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_close
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_error_unavailable
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_filter_all
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_gender_female
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_gender_male
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_no_voices
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_preview
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_quality_enhanced
@@ -299,6 +301,42 @@ private fun defaultSelectedLanguage(session: TtsSessionState, languages: List<St
 }
 
 @Composable
+private fun voiceMeta(voice: TtsVoice): String {
+    val qualityLabel = when (voice.quality) {
+        TtsVoiceQuality.Premium -> stringResource(Res.string.reader_tts_quality_premium)
+        TtsVoiceQuality.Enhanced -> stringResource(Res.string.reader_tts_quality_enhanced)
+        TtsVoiceQuality.Default -> null
+    }
+    val networkLabel = if (voice.isLocal) {
+        stringResource(
+            if (voice.requiresNetwork) Res.string.reader_tts_voice_online else Res.string.reader_tts_voice_offline,
+        )
+    } else {
+        null
+    }
+    val genderLabel = when (voice.gender.trim().lowercase()) {
+        "female" -> stringResource(Res.string.reader_tts_gender_female)
+        "male" -> stringResource(Res.string.reader_tts_gender_male)
+        "" -> null
+        else -> voice.gender.trim()
+    }
+    return if (voice.isLocal) {
+        listOfNotNull(
+            voice.locale.takeIf { it.isNotBlank() },
+            genderLabel,
+            qualityLabel,
+            networkLabel,
+        ).joinToString(" · ")
+    } else {
+        listOfNotNull(
+            voice.locale.takeIf { it.isNotBlank() },
+            genderLabel,
+            voice.providerName.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
+    }
+}
+
+@Composable
 private fun VoiceRow(
     voice: TtsVoice,
     selected: Boolean,
@@ -316,23 +354,7 @@ private fun VoiceRow(
     } else {
         MaterialTheme.colorScheme.outlineVariant
     }
-    val qualityLabel = when (voice.quality) {
-        TtsVoiceQuality.Premium -> stringResource(Res.string.reader_tts_quality_premium)
-        TtsVoiceQuality.Enhanced -> stringResource(Res.string.reader_tts_quality_enhanced)
-        TtsVoiceQuality.Default -> null
-    }
-    val networkLabel = if (voice.isLocal) {
-        stringResource(
-            if (voice.requiresNetwork) Res.string.reader_tts_voice_online else Res.string.reader_tts_voice_offline,
-        )
-    } else {
-        null
-    }
-    val meta = if (voice.isLocal) {
-        listOfNotNull(voice.locale.takeIf { it.isNotBlank() }, qualityLabel, networkLabel).joinToString(" · ")
-    } else {
-        listOf(voice.locale, voice.gender, voice.providerName).filter { it.isNotBlank() }.joinToString(" · ")
-    }
+    val meta = voiceMeta(voice)
     Surface(
         onClick = onSelect,
         modifier = Modifier

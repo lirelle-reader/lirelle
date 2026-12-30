@@ -25,6 +25,8 @@
     <string name="reader_tts_quality_enhanced">Enhanced</string>
     <string name="reader_tts_voice_offline">Offline</string>
     <string name="reader_tts_voice_online">Online</string>
+    <string name="reader_tts_gender_female">Female</string>
+    <string name="reader_tts_gender_male">Male</string>
     <string name="reader_tts_preview">Preview</string>
     <string name="reader_tts_close">Close</string>
     <string name="reader_settings_read_aloud">Read aloud</string>
