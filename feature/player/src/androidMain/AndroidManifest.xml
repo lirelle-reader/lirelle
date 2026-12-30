@@ -17,6 +17,9 @@
     <!-- Android Auto is known by who signed it (AndroidAuto.kt): its package must be one the app may look up. -->
     <queries>
         <package android:name="com.google.android.projection.gearhead" />
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application>
