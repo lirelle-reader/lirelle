@@ -12,11 +12,6 @@
 * optional BookOrbit CAWPILE ratings ([#299](https://github.com/lirelle-reader/lirelle/issues/299)) ([fdcd8d9](https://github.com/lirelle-reader/lirelle/commit/fdcd8d96556be8778985ae51a3dbcaaf94bcb20d))
 * Wear OS companion app and smartwatch audio downloads ([#308](https://github.com/lirelle-reader/lirelle/issues/308)) ([511dd94](https://github.com/lirelle-reader/lirelle/commit/511dd94fbc8dfc59a0dc2eb64000154cff8be3ce))
 
-
-### Fixes
-
-* **watch:** bind PhoneWatchModule coroutine scope to @ProfileLife ([#314](https://github.com/lirelle-reader/lirelle/issues/314)) ([50f103e](https://github.com/lirelle-reader/lirelle/commit/50f103ed2fe1fcbf12c8208b0c584c9ffa55f10c))
-
 ## [1.3.0](https://github.com/lirelle-reader/lirelle/compare/v1.2.1...v1.3.0) (2026-12-22)
 
 
