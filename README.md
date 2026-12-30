@@ -83,6 +83,8 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
 - **TTS read-along (on-device & server-side)**: read any plain EPUB aloud with synchronized paragraph and word
   highlighting, voice previews, speed controls, background playback, and mini-player controls — using your device's
   built-in voices on every server and offline, or optional BookOrbit server-side TTS (such as Kokoro) when available.
+  For more natural on-device voices, download Enhanced or Premium voices in iOS **Settings → Accessibility → Spoken
+  Content → Voices**, or additional offline voice packs in Android's **Text-to-speech output** settings.
 - **English and French**, and layouts made for phones and tablets (Android, iPhone, and iPad).
 
 ## What it does not do
