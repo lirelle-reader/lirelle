@@ -1,0 +1,4 @@
+Nouveautés 1.4.0 :
+• App compagnon Wear OS (Wear OS 5+) : envoyez vos livres audio et lectures synchronisées sur votre montre pour écouter hors ligne en autonomie, avec synchronisation de la progression et sans Google Play Services
+• Animations de changement de page configurables (Glisser, Recouvrir, Fondu ou Aucune) dans les lecteurs d'ebooks, BD et PDF
+• Notes CAWPILE BookOrbit optionnelles (si activées dans votre compte BookOrbit 3.13+)
