@@ -11,6 +11,7 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.useContents
 import platform.AVFAudio.AVSpeechBoundary
 import platform.AVFAudio.AVSpeechSynthesisMarker
@@ -56,6 +57,8 @@ internal class IosLocalTtsEngine(
     private var currentPreviewUtterance: AVSpeechUtterance? = null
     private var generation = 0L
     private var previewGeneration = 0L
+    private var nextMainSynthesizerId = 0L
+    private var activeMainSynthesizerId = 0L
     private var currentStartOffset = 0
     private var playing = false
     private var paused = false
@@ -277,10 +280,12 @@ internal class IosLocalTtsEngine(
             existing.paused
         if (!needsFresh) return existing
         resetMainSynthesizer()
+        val synthId = ++nextMainSynthesizerId
+        activeMainSynthesizerId = synthId
         val delegate = SpeechDelegate(
-            onStart = { utterance -> handleMainStarted(utterance) },
-            onRange = { utterance, start, end -> handleMainWord(utterance, start, end) },
-            onFinish = { utterance -> handleMainFinished(utterance) },
+            onStart = { utterance -> handleMainStarted(synthId, utterance) },
+            onRange = { utterance, start, end -> handleMainWord(synthId, utterance, start, end) },
+            onFinish = { utterance -> handleMainFinished(synthId, utterance) },
             onCancel = {},
         ).also { mainDelegate = it }
         currentVoiceId = voiceId
@@ -297,6 +302,7 @@ internal class IosLocalTtsEngine(
         currentMainUtterance = null
         currentMainStarted = false
         currentVoiceId = null
+        activeMainSynthesizerId = 0L
         old?.delegate = null
         old?.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
     }
@@ -310,30 +316,35 @@ internal class IosLocalTtsEngine(
         old?.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
     }
 
-    private fun handleMainStarted(utterance: AVSpeechUtterance) {
+    private fun isCurrentMainUtterance(synthId: Long, expectedGen: Long, utterance: AVSpeechUtterance): Boolean =
+        synthId == activeMainSynthesizerId &&
+            expectedGen == generation &&
+            sameUtterance(utterance, currentMainUtterance)
+
+    private fun handleMainStarted(synthId: Long, utterance: AVSpeechUtterance) {
         val expectedGen = generation
         dispatch_async(dispatch_get_main_queue()) {
-            if (expectedGen == generation && utterance === currentMainUtterance) {
+            if (isCurrentMainUtterance(synthId, expectedGen, utterance)) {
                 currentMainStarted = true
             }
         }
     }
 
-    private fun handleMainWord(utterance: AVSpeechUtterance, localStart: Int, localEnd: Int) {
+    private fun handleMainWord(synthId: Long, utterance: AVSpeechUtterance, localStart: Int, localEnd: Int) {
         val expectedGen = generation
         val baseOffset = currentStartOffset
         dispatch_async(dispatch_get_main_queue()) {
-            if (expectedGen == generation && utterance === currentMainUtterance && playing) {
+            if (isCurrentMainUtterance(synthId, expectedGen, utterance) && playing) {
                 currentMainStarted = true
                 onWordCallback?.invoke(baseOffset + localStart, baseOffset + localEnd)
             }
         }
     }
 
-    private fun handleMainFinished(utterance: AVSpeechUtterance) {
+    private fun handleMainFinished(synthId: Long, utterance: AVSpeechUtterance) {
         val expectedGen = generation
         dispatch_async(dispatch_get_main_queue()) {
-            val isCurrent = expectedGen == generation && utterance === currentMainUtterance
+            val isCurrent = isCurrentMainUtterance(synthId, expectedGen, utterance)
             if (isCurrent && (playing || paused)) {
                 val started = currentMainStarted
                 currentMainUtterance = null
@@ -359,7 +370,7 @@ internal class IosLocalTtsEngine(
     private fun handlePreviewFinished(utterance: AVSpeechUtterance) {
         val expectedGen = previewGeneration
         dispatch_async(dispatch_get_main_queue()) {
-            if (expectedGen == previewGeneration && utterance === currentPreviewUtterance) {
+            if (expectedGen == previewGeneration && sameUtterance(utterance, currentPreviewUtterance)) {
                 onPreviewDoneCallback?.invoke()
             }
         }
@@ -391,6 +402,14 @@ internal class IosLocalTtsEngine(
     private fun resolveIosVoice(voiceId: String?): AVSpeechSynthesisVoice? =
         voiceId?.let { AVSpeechSynthesisVoice.voiceWithIdentifier(it) }
 }
+
+/**
+ * Compares two [AVSpeechUtterance] references by underlying Objective-C pointer identity.
+ * Kotlin/Native wraps Objective-C objects passed back through delegate callbacks in fresh
+ * Kotlin wrapper instances, so Kotlin `===` evaluates to `false` even for the same utterance.
+ */
+internal fun sameUtterance(a: AVSpeechUtterance?, b: AVSpeechUtterance?): Boolean =
+    a != null && b != null && a.objcPtr() == b.objcPtr()
 
 private fun isLegacyAppleVoiceId(id: String): Boolean =
     id.contains(".eloquence.", ignoreCase = true) || id.contains(".speech.synthesis.voice.", ignoreCase = true)

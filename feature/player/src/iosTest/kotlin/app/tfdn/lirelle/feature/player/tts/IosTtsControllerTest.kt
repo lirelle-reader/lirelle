@@ -19,10 +19,13 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import platform.AVFAudio.AVSpeechUtterance
+import platform.Foundation.NSArray
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSelectorFromString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
+import platform.Foundation.arrayWithObject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class IosTtsControllerTest {
@@ -222,6 +225,18 @@ class IosTtsControllerTest {
                 "Missing Objective-C selector: $selector",
             )
         }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    @Test
+    fun sameUtteranceMatchesAcrossObjcRoundTrip() {
+        val original = AVSpeechUtterance(string = "Bonjour le monde")
+        val roundTripped = NSArray.arrayWithObject(original)[0] as AVSpeechUtterance
+        val distinct = AVSpeechUtterance(string = "Bonjour le monde")
+        assertTrue(sameUtterance(original, roundTripped))
+        assertFalse(sameUtterance(original, distinct))
+        assertFalse(sameUtterance(original, null))
+        assertFalse(sameUtterance(null, original))
     }
 
     private fun sampleRequest(chapterIndex: Int = 0, blockIndex: Int = 0) = TtsStartRequest(
