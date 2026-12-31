@@ -76,10 +76,13 @@ class ComicPagesTest {
         pages.ready(2)
         assertThat(web.nextAsked()).isEqualTo(2)
 
+        web.holding = true
         pages.retry(2)
-
-        pages.ready(2)
         assertThat(web.nextAsked()).isEqualTo(2)
+        assertThat(pages.page(2).first()).isEqualTo(PageState.Loading)
+
+        web.release(2)
+        pages.ready(2)
     }
 
     @Test
