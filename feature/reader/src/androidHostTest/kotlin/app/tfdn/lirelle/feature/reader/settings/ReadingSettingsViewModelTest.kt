@@ -69,4 +69,12 @@ class ReadingSettingsViewModelTest {
 
         assertThat(store.current.fontSizeStep).isEqualTo(FontSizesPx.lastIndex)
     }
+
+    @Test
+    fun `serverTts mirrors source capability`() {
+        assertThat(ReadingSettingsViewModel(store, SourceCapabilities.Everything).serverTts).isTrue()
+        assertThat(
+            ReadingSettingsViewModel(store, SourceCapabilities.Everything.copy(serverTts = false)).serverTts,
+        ).isFalse()
+    }
 }

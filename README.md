@@ -8,6 +8,7 @@
   <a href="https://play.google.com/store/apps/details?id=app.tfdn.lirelle"><img src="https://img.shields.io/badge/Google_Play-Lirelle-34A853?logo=googleplay&amp;logoColor=white" alt="Get it on Google Play"></a>
   <a href="https://apps.apple.com/app/lirelle/id6848706037"><img src="https://img.shields.io/badge/App_Store-Lirelle-0D96F6?logo=apple&amp;logoColor=white" alt="Download on the App Store"></a>
   <a href="#requirements-and-install"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/lirelle-reader/lirelle/badges/downloads.json" alt="Downloads"></a>
+  <a href="#supporting-lirelle"><img src="https://img.shields.io/badge/Sponsor-Lirelle-EA4AAA?logo=githubsponsors&amp;logoColor=white" alt="Sponsor Lirelle"></a>
 </p>
 
 Books, comics and audiobooks from your own [BookOrbit](https://github.com/bookorbit/bookorbit),
@@ -80,9 +81,11 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   bookmarks, and reviews with search, type/color/starred filters, per-book grouping, daily & shuffled highlight review,
   "On this day" memories, and synced custom highlight color names shown in both the Notebook and the EPUB reader when
   connected to a BookOrbit server with open Notebook routes.
-- **Server-side TTS read-along**: read any plain EPUB aloud with synchronized paragraph and word highlighting, voice
-  previews, per-book voice and speed preferences, background playback, and mini-player controls when connected to a
-  BookOrbit server with a configured TTS provider and open TTS routes.
+- **TTS read-along (on-device & server-side)**: read any plain EPUB aloud with synchronized paragraph and word
+  highlighting, voice previews, speed controls, background playback, and mini-player controls — using your device's
+  built-in voices on every server and offline, or optional BookOrbit server-side TTS (such as Kokoro) when available.
+  For more natural on-device voices, download Enhanced or Premium voices in iOS **Settings → Accessibility → Spoken
+  Content → Voices**, or additional offline voice packs in Android's **Text-to-speech output** settings.
 - **English and French**, and layouts made for phones and tablets (Android, iPhone, and iPad).
 
 ## What it does not do
@@ -171,6 +174,13 @@ For iOS, open `iosApp/Lirelle.xcodeproj` in Xcode (on macOS with JDK 25 and the 
 Issues and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, see
 [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). What the app does
 with your data is in the [privacy policy](PRIVACY.md).
+
+## Supporting Lirelle
+
+Lirelle is free and open source, with no ads, no tracking, and no in-app purchases. If you find it useful and would
+like to help cover its running costs (Apple Developer membership, development tools, and test infrastructure), you can
+support the project through [GitHub Sponsors](https://github.com/sponsors/foux) or
+[Liberapay](https://liberapay.com/foux).
 
 ## Licence
 

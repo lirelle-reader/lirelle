@@ -4,6 +4,7 @@ Lirelle lit, affiche et fait écouter les livres, BD et livres audio de votre pr
 • EPUB, MOBI, AZW/AZW3 et FB2, en pages ou en défilement
 • Marque-pages, surlignages, notes et recherche
 • Une lecture à votre goût : thèmes clair, sépia, sombre et noir ; police à empattements, sans empattements, adaptée à la dyslexie, ou celle du livre ; taille du texte, interligne, marges, alignement et césure
+• Lecture à voix haute (TTS) pour les EPUB avec surlignage mot à mot : voix de l'appareil sur tous les serveurs et hors ligne, plus voix serveur BookOrbit en option
 
 <b>Lire et écouter</b>
 • Livres audio avec chapitres, vitesse de lecture, minuterie de mise en veille et signets audio

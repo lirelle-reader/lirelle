@@ -2,7 +2,13 @@ package app.tfdn.lirelle.feature.player.tts
 
 /** Plays synthesized TTS audio clips with audio focus and position reporting. */
 interface TtsAudioEngine {
-    fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit)
+    fun play(
+        audioBytes: ByteArray,
+        format: String,
+        startPositionSec: Double = 0.0,
+        onCompleted: () -> Unit,
+        onError: () -> Unit,
+    )
 
     fun playPreview(audioBytes: ByteArray, onDone: () -> Unit)
 

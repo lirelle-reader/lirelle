@@ -5,6 +5,7 @@
     <string name="reader_tts_back_to_speech">Revenir à la lecture</string>
     <string name="reader_tts_synthesizing">Synthèse en cours…</string>
     <string name="reader_tts_error_unavailable">Service vocal indisponible.</string>
+    <string name="reader_tts_use_device_voice">Voix de l\'appareil</string>
     <string name="reader_tts_retry">Réessayer</string>
     <string name="reader_tts_prev">Paragraphe précédent</string>
     <string name="reader_tts_next">Paragraphe suivant</string>
@@ -13,8 +14,23 @@
     <string name="reader_tts_stop">Arrêter la lecture</string>
     <string name="reader_tts_settings">Voix et vitesse</string>
     <string name="reader_tts_sheet_title">Lecture à voix haute</string>
+    <string name="reader_tts_source_server">Serveur</string>
+    <string name="reader_tts_source_device">Appareil</string>
+    <string name="reader_tts_source_device_caption">Voix de l\'appareil</string>
     <string name="reader_tts_speed_label">Vitesse · %1$s</string>
     <string name="reader_tts_voices_heading">Voix</string>
+    <string name="reader_tts_filter_all">Toutes</string>
+    <string name="reader_tts_no_voices">Aucune voix disponible sur cet appareil.</string>
+    <string name="reader_tts_quality_premium">Premium</string>
+    <string name="reader_tts_quality_enhanced">Améliorée</string>
+    <string name="reader_tts_voice_offline">Hors ligne</string>
+    <string name="reader_tts_voice_online">En ligne</string>
+    <string name="reader_tts_gender_female">Féminine</string>
+    <string name="reader_tts_gender_male">Masculine</string>
     <string name="reader_tts_preview">Écouter</string>
     <string name="reader_tts_close">Fermer</string>
+    <string name="reader_settings_read_aloud">Lecture à voix haute</string>
+    <string name="reader_settings_tts_prefer_local">Préférer la voix de l\'appareil</string>
+    <string name="reader_settings_tts_prefer_local_help">Utiliser la synthèse vocale locale même lorsqu\'un serveur BookOrbit propose le TTS.</string>
+    <string name="reader_settings_tts_local_speed">Vitesse locale par défaut · %1$s</string>
 </resources>

@@ -26,6 +26,10 @@ interface TtsPlaybackControls {
 
     fun previewVoice(voice: TtsVoice)
 
+    fun switchSource(source: TtsSource, persist: Boolean = true) = Unit
+
+    suspend fun isLocalAvailable(): Boolean = false
+
     fun stop()
 }
 

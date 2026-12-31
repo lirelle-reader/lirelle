@@ -104,6 +104,25 @@ class PdfPagesTest {
     }
 
     @Test
+    fun `retry on a ready page drops the cached drawing and draws it again`(): Unit = runBlocking {
+        val pages = bench.open()
+        pages.pageCount()
+
+        pages.show(1)
+        pages.drawnAt(1, 2048)
+        assertThat(documents.nextDrawn()).isEqualTo(1)
+
+        documents.holding = true
+        pages.retry(1)
+        assertThat(documents.nextDrawn()).isEqualTo(1)
+        assertThat(pages.page(1).first()).isEqualTo(PageState.Loading)
+
+        documents.release(1)
+        pages.drawnAt(1, 2048)
+        assertThat(documents.drawn.map { it.index }).containsExactly(1, 1).inOrder()
+    }
+
+    @Test
     fun `a page drawn is not drawn again, in this opening or the next`(): Unit = runBlocking {
         val first = bench.open()
         first.pageCount()

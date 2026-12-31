@@ -137,7 +137,7 @@ internal class DefaultComicPages(
     }
 
     override fun retry(index: Int) {
-        commands.trySend(Command.Show(index))
+        commands.trySend(Command.Retry(index))
     }
 
     /** The server's picture, fetched or kept, is the only one there is. */

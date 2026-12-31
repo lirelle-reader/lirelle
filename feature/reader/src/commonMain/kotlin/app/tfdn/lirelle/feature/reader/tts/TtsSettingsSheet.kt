@@ -22,10 +22,17 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,23 +47,38 @@ import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.core.library.model.TtsVoice
+import app.tfdn.lirelle.core.library.model.TtsVoiceQuality
+import app.tfdn.lirelle.core.reader.settings.normalizeLanguageTag
 import app.tfdn.lirelle.core.ui.GripSheet
 import app.tfdn.lirelle.feature.player.tts.TtsSessionState
+import app.tfdn.lirelle.feature.player.tts.TtsSource
 import app.tfdn.lirelle.feature.reader.resources.Res
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_close
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_error_unavailable
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_filter_all
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_gender_female
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_gender_male
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_no_voices
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_preview
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_quality_enhanced
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_quality_premium
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_sheet_title
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_source_device
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_source_device_caption
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_source_server
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_speed_label
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_voice_offline
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_voice_online
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_voices_heading
 import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
 
 internal const val TtsSettingsSheetTag = "reader-tts-settings-sheet"
+internal const val TtsSourceToggleTag = "reader-tts-source-toggle"
 
 private val DialogMaxWidth = 520.dp
 private val DialogMaxHeight = 640.dp
-private val SpeedPresets = listOf(0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
+internal val TtsSpeedPresets = listOf(0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
 private const val SpeedEpsilon = 0.02
 
 /** Voice & speed picker for TTS: GripSheet on phones, centered Dialog on tablets. */
@@ -111,6 +133,7 @@ private fun TtsSettingsContent(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
+        TtsSourceHeader(session, actions)
         Text(
             text = stringResource(Res.string.reader_tts_speed_label, formatTtsSpeed(session.speed)),
             style = MaterialTheme.typography.titleSmall,
@@ -120,7 +143,7 @@ private fun TtsSettingsContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            SpeedPresets.forEach { preset ->
+            TtsSpeedPresets.forEach { preset ->
                 FilterChip(
                     selected = abs(session.speed - preset) < SpeedEpsilon,
                     onClick = { actions.setTtsSpeed(preset) },
@@ -128,48 +151,188 @@ private fun TtsSettingsContent(
                 )
             }
         }
-
         Text(
             text = stringResource(Res.string.reader_tts_voices_heading),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
         )
-
-        when {
-            session.voicesLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            session.voicesError -> Text(
-                text = stringResource(Res.string.reader_tts_error_unavailable),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-            else -> {
-                val grouped = session.voices.groupBy { it.language.ifBlank { it.locale } }
-                grouped.forEach { (language, groupVoices) ->
-                    if (language.isNotBlank()) {
-                        Text(
-                            text = language,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    groupVoices.forEach { voice ->
-                        VoiceRow(
-                            voice = voice,
-                            selected = voice.id == session.voiceId,
-                            previewing = voice.id == session.previewingVoiceId,
-                            onSelect = { actions.selectTtsVoice(voice) },
-                            onPreview = { actions.previewTtsVoice(voice) },
-                        )
-                    }
-                }
-            }
-        }
-
+        TtsVoicesSection(session, actions)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = actions::closeTtsSettings) {
                 WrappingLabel(stringResource(Res.string.reader_tts_close))
             }
         }
+    }
+}
+
+@Composable
+private fun TtsSourceHeader(session: TtsSessionState, actions: ReaderTtsActions) {
+    if (session.serverAvailable && session.localAvailable) {
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(TtsSourceToggleTag),
+        ) {
+            val sources = listOf(
+                TtsSource.Server to stringResource(Res.string.reader_tts_source_server),
+                TtsSource.Local to stringResource(Res.string.reader_tts_source_device),
+            )
+            sources.forEachIndexed { index, (source, label) ->
+                SegmentedButton(
+                    selected = session.source == source,
+                    onClick = { actions.switchTtsSource(source, persist = true) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = sources.size),
+                    label = { WrappingLabel(label) },
+                )
+            }
+        }
+    } else if (!session.serverAvailable && session.source == TtsSource.Local) {
+        Text(
+            text = stringResource(Res.string.reader_tts_source_device_caption),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScopeVoices(
+    session: TtsSessionState,
+    actions: ReaderTtsActions,
+) {
+    val languages = remember(session.voices, session.voiceId, session.bookLanguage) {
+        orderedLanguages(session)
+    }
+    var selectedLang by remember(session.source, session.bookLanguage) {
+        mutableStateOf(defaultSelectedLanguage(session, languages))
+    }
+    val effectiveLang = selectedLang?.takeIf { it in languages }
+    if (languages.size > 1) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            languages.forEach { lang ->
+                FilterChip(
+                    selected = effectiveLang == lang,
+                    onClick = { selectedLang = lang },
+                    label = { Text(lang) },
+                )
+            }
+            FilterChip(
+                selected = effectiveLang == null,
+                onClick = { selectedLang = null },
+                label = { Text(stringResource(Res.string.reader_tts_filter_all)) },
+            )
+        }
+    }
+    val shownVoices = if (effectiveLang == null) {
+        session.voices
+    } else {
+        session.voices.filter { voiceLanguageLabel(it) == effectiveLang }
+    }
+    val grouped = shownVoices.groupBy(::voiceLanguageLabel)
+    grouped.forEach { (language, groupVoices) ->
+        if (effectiveLang == null && language.isNotBlank()) {
+            Text(
+                text = language,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        groupVoices.forEach { voice ->
+            VoiceRow(
+                voice = voice,
+                selected = voice.id == session.voiceId,
+                previewing = voice.id == session.previewingVoiceId,
+                onSelect = { actions.selectTtsVoice(voice) },
+                onPreview = { actions.previewTtsVoice(voice) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TtsVoicesSection(session: TtsSessionState, actions: ReaderTtsActions) {
+    when {
+        session.voicesLoading -> Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            CircularProgressIndicator()
+        }
+        session.voicesError -> Text(
+            text = stringResource(Res.string.reader_tts_error_unavailable),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        session.voices.isEmpty() -> Text(
+            text = stringResource(Res.string.reader_tts_no_voices),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        else -> ColumnScopeVoices(session, actions)
+    }
+}
+
+private fun voiceLanguageLabel(voice: TtsVoice): String = voice.language.ifBlank { voice.locale }
+
+private fun orderedLanguages(session: TtsSessionState): List<String> {
+    val distinct = session.voices.map(::voiceLanguageLabel).filter { it.isNotBlank() }.distinct()
+    val preferred = defaultSelectedLanguage(session, distinct)
+    return if (preferred != null && preferred in distinct) {
+        listOf(preferred) + distinct.filterNot { it == preferred }
+    } else {
+        distinct
+    }
+}
+
+private fun defaultSelectedLanguage(session: TtsSessionState, languages: List<String>): String? {
+    val activeVoiceLang = session.voices.firstOrNull { it.id == session.voiceId }?.let(::voiceLanguageLabel)
+    if (activeVoiceLang != null && activeVoiceLang in languages) return activeVoiceLang
+    val bookLang = normalizeLanguageTag(session.bookLanguage)
+    if (bookLang != null) {
+        val matchingVoice = session.voices.firstOrNull { normalizeLanguageTag(it.locale) == bookLang }
+        val label = matchingVoice?.let(::voiceLanguageLabel)
+        if (label != null && label in languages) return label
+    }
+    return languages.firstOrNull()
+}
+
+@Composable
+private fun voiceMeta(voice: TtsVoice): String {
+    val qualityLabel = when (voice.quality) {
+        TtsVoiceQuality.Premium -> stringResource(Res.string.reader_tts_quality_premium)
+        TtsVoiceQuality.Enhanced -> stringResource(Res.string.reader_tts_quality_enhanced)
+        TtsVoiceQuality.Default -> null
+    }
+    val networkLabel = if (voice.isLocal) {
+        stringResource(
+            if (voice.requiresNetwork) Res.string.reader_tts_voice_online else Res.string.reader_tts_voice_offline,
+        )
+    } else {
+        null
+    }
+    val genderLabel = when (voice.gender.trim().lowercase()) {
+        "female" -> stringResource(Res.string.reader_tts_gender_female)
+        "male" -> stringResource(Res.string.reader_tts_gender_male)
+        "" -> null
+        else -> voice.gender.trim()
+    }
+    return if (voice.isLocal) {
+        listOfNotNull(
+            voice.locale.takeIf { it.isNotBlank() },
+            genderLabel,
+            qualityLabel,
+            networkLabel,
+        ).joinToString(" · ")
+    } else {
+        listOfNotNull(
+            voice.locale.takeIf { it.isNotBlank() },
+            genderLabel,
+            voice.providerName.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
     }
 }
 
@@ -191,6 +354,7 @@ private fun VoiceRow(
     } else {
         MaterialTheme.colorScheme.outlineVariant
     }
+    val meta = voiceMeta(voice)
     Surface(
         onClick = onSelect,
         modifier = Modifier
@@ -227,9 +391,6 @@ private fun VoiceRow(
                         )
                     }
                 }
-                val meta = listOf(voice.locale, voice.gender, voice.providerName)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · ")
                 if (meta.isNotBlank()) {
                     Text(
                         text = meta,

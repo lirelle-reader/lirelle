@@ -3,6 +3,9 @@ package app.tfdn.lirelle.feature.reader.tts
 import app.tfdn.lirelle.core.library.net.NetworkState
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
+import app.tfdn.lirelle.core.library.model.TtsVoice
+import app.tfdn.lirelle.feature.player.tts.LocalTtsEngine
+import app.tfdn.lirelle.feature.player.tts.NoOpLocalTtsEngine
 import app.tfdn.lirelle.feature.player.tts.TtsAudioEngine
 import app.tfdn.lirelle.feature.player.tts.TtsController
 import app.tfdn.lirelle.feature.player.tts.TtsServiceHost
@@ -49,6 +52,27 @@ class ReaderTtsTest {
         harness.network.value = NetworkState(online = true, unmetered = true, localNetwork = true)
         runCurrent()
         assertThat(viewModel.state.value.tts.available).isTrue()
+    }
+
+    @Test
+    fun `stays available offline when local tts engine is available`() = runTest {
+        val harness = harnessWithTts(this, localEngine = AvailableLocalEngine)
+        harness.ttsRepository.supported = false
+        harness.network.value = NetworkState(online = false, unmetered = false, localNetwork = false)
+        val viewModel = harness.reading()
+        runCurrent()
+
+        assertThat(viewModel.state.value.tts.available).isTrue()
+    }
+
+    @Test
+    fun `hidden when neither server nor local tts is available`() = runTest {
+        val harness = harnessWithTts(this, localEngine = NoOpLocalTtsEngine)
+        harness.ttsRepository.supported = false
+        val viewModel = harness.reading()
+        runCurrent()
+
+        assertThat(viewModel.state.value.tts.available).isFalse()
     }
 
     @Test
@@ -145,7 +169,10 @@ class ReaderTtsTest {
         assertThat(viewModel.state.value.tts.session?.status).isEqualTo(TtsStatus.Playing)
     }
 
-    private fun harnessWithTts(scope: TestScope): ReaderHarness {
+    private fun harnessWithTts(
+        scope: TestScope,
+        localEngine: LocalTtsEngine = NoOpLocalTtsEngine,
+    ): ReaderHarness {
         val harness = ReaderHarness(scope, temp.newFolder())
         harness.ttsRepository.supported = true
         val engine = StubAudioEngine()
@@ -160,12 +187,21 @@ class ReaderTtsTest {
             serviceHost = host,
             scope = CoroutineScope(SupervisorJob(parentJob) + dispatcher),
             stopOtherPlayback = {},
+            localEngine = localEngine,
+            isOnline = { harness.network.value.online },
+            localIoDispatcher = dispatcher,
         )
         return harness
     }
 
     private class StubAudioEngine : TtsAudioEngine {
-        override fun play(audioBytes: ByteArray, format: String, onCompleted: () -> Unit, onError: () -> Unit) = Unit
+        override fun play(
+            audioBytes: ByteArray,
+            format: String,
+            startPositionSec: Double,
+            onCompleted: () -> Unit,
+            onError: () -> Unit,
+        ) = Unit
 
         override fun playPreview(audioBytes: ByteArray, onDone: () -> Unit) = onDone()
 
@@ -176,6 +212,32 @@ class ReaderTtsTest {
         override fun stop() = Unit
 
         override fun currentPositionSec(): Double = 0.0
+
+        override fun release() = Unit
+    }
+
+    private object AvailableLocalEngine : LocalTtsEngine {
+        override suspend fun isAvailable(): Boolean = true
+
+        override suspend fun voices(online: Boolean): List<TtsVoice> = emptyList()
+
+        override fun speak(
+            text: String,
+            voiceId: String?,
+            speed: Double,
+            startOffset: Int,
+            onWord: (charStart: Int, charEnd: Int) -> Unit,
+            onCompleted: () -> Unit,
+            onError: () -> Unit,
+        ) = Unit
+
+        override fun preview(voice: TtsVoice, sampleText: String, speed: Double, onDone: () -> Unit) = onDone()
+
+        override fun pause() = Unit
+
+        override fun resume(): Boolean = true
+
+        override fun stop() = Unit
 
         override fun release() = Unit
     }

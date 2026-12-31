@@ -9,6 +9,7 @@ import app.tfdn.lirelle.core.audio.position.PlaybackStore
 import app.tfdn.lirelle.core.audio.position.PositionWriter
 import app.tfdn.lirelle.core.audio.settings.PlayerSettingsStore
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
+import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.MonotonicClock
@@ -79,9 +80,9 @@ class IosPlayerStores @Inject constructor(
  */
 @SingleIn(ProfileScope::class)
 class IosPlayerConnection internal constructor(
-    sources: IosPlayerSources,
+    private val sources: IosPlayerSources,
     stores: IosPlayerStores,
-    engine: IosPlaybackEngine,
+    private val engine: IosPlaybackEngine,
     private val scope: CoroutineScope,
     reportServiceRunning: (Boolean) -> Unit = PlaybackServiceRunning::set,
 ) : PlayerConnection {
@@ -168,6 +169,14 @@ class IosPlayerConnection internal constructor(
 
     override fun clear() {
         scope.launch { session.reset(closeEngine = false, flushSync = false) }
+    }
+
+    /** Fetches cover artwork bytes for system Now Playing surfaces (offline cover first, then URL). */
+    internal suspend fun fetchArtwork(bookId: BookId, coverUrl: String?): ByteArray? {
+        val localCover = sources.kept.coverFile(bookId)?.toString()
+        val remoteUrl = coverUrl?.takeIf { it.isNotBlank() }
+        val localBytes = localCover?.let { engine.fetchArtwork(it) }
+        return localBytes ?: remoteUrl?.let { engine.fetchArtwork(it) }
     }
 
     /** Stops playback, flushes current position, releases holds, and cancels coroutines when the profile closes. */

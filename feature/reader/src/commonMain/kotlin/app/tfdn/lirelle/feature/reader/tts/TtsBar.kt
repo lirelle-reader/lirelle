@@ -2,6 +2,8 @@ package app.tfdn.lirelle.feature.reader.tts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,7 +40,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
+import app.tfdn.lirelle.core.designsystem.WrappingLabel
 import app.tfdn.lirelle.feature.player.tts.TtsSessionState
+import app.tfdn.lirelle.feature.player.tts.TtsSource
 import app.tfdn.lirelle.feature.player.tts.TtsStatus
 import app.tfdn.lirelle.feature.reader.ReaderPhase
 import app.tfdn.lirelle.feature.reader.ReaderUiState
@@ -54,6 +58,7 @@ import app.tfdn.lirelle.feature.reader.resources.reader_tts_retry
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_settings
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_stop
 import app.tfdn.lirelle.feature.reader.resources.reader_tts_synthesizing
+import app.tfdn.lirelle.feature.reader.resources.reader_tts_use_device_voice
 import org.jetbrains.compose.resources.stringResource
 
 internal const val ReaderTtsBarTag = "reader-tts-bar"
@@ -104,7 +109,7 @@ internal fun ControlsTtsDock(
         ) {
             Column(modifier = Modifier.widthIn(max = BarMaxWidth).fillMaxWidth()) {
                 if (session.status == TtsStatus.Error) {
-                    TtsErrorRow(actions)
+                    TtsErrorRow(session, actions)
                 } else {
                     TtsPlaybackRow(session, actions)
                 }
@@ -158,9 +163,9 @@ internal fun ReaderTtsOverlay(
                 tonalElevation = 6.dp,
                 shadowElevation = 6.dp,
             ) {
-                TtsErrorRow(actions)
+                TtsErrorRow(session, actions)
             }
-        } else if (showLoading) {
+        } else if (showLoading && session.source == TtsSource.Server) {
             TtsLoadingPill(actions)
         }
     }
@@ -196,8 +201,10 @@ private fun TtsLoadingPill(actions: ReaderTtsActions) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TtsErrorRow(actions: ReaderTtsActions) {
+private fun TtsErrorRow(session: TtsSessionState, actions: ReaderTtsActions) {
+    val canFallback = session.source == TtsSource.Server && session.localAvailable
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,13 +216,21 @@ private fun TtsErrorRow(actions: ReaderTtsActions) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
+            if (canFallback) {
+                FilledTonalButton(
+                    onClick = { actions.switchTtsSource(TtsSource.Local, persist = false) },
+                ) {
+                    WrappingLabel(stringResource(Res.string.reader_tts_use_device_voice))
+                }
+            }
             TextButton(onClick = actions::ttsRetry) {
-                SingleLineLabel(stringResource(Res.string.reader_tts_retry))
+                WrappingLabel(stringResource(Res.string.reader_tts_retry))
             }
             IconButton(onClick = actions::ttsStop, modifier = Modifier.size(ControlSize)) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.reader_tts_stop))
@@ -226,7 +241,7 @@ private fun TtsErrorRow(actions: ReaderTtsActions) {
 
 @Composable
 private fun TtsPlaybackRow(session: TtsSessionState, actions: ReaderTtsActions) {
-    val subtitle = if (session.status == TtsStatus.Loading) {
+    val subtitle = if (session.status == TtsStatus.Loading && session.source == TtsSource.Server) {
         stringResource(Res.string.reader_tts_synthesizing)
     } else {
         session.voiceName.orEmpty()

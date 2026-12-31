@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.core.comics.fetch
 
 import app.tfdn.lirelle.core.comics.PageState
+import app.tfdn.lirelle.core.comics.deleteQuietly
 import app.tfdn.lirelle.core.comics.isRegularFile
 import app.tfdn.lirelle.core.comics.store.Album
 import app.tfdn.lirelle.core.comics.store.ComicStore
@@ -18,6 +19,9 @@ import kotlinx.coroutines.launch
 internal sealed interface Command {
     /** The reader arrived on the page, or asks again for one that failed. */
     data class Show(val index: Int) : Command
+
+    /** The reader asks to retry a page, invalidating a cached copy if it was already marked ready. */
+    data class Retry(val index: Int) : Command
 
     data class Settle(val index: Int) : Command
 
@@ -67,6 +71,7 @@ internal class PageLoader(
     fun handle(command: Command, scope: CoroutineScope) {
         when (command) {
             is Command.Show -> show(command.index, scope)
+            is Command.Retry -> retry(command.index, scope)
             is Command.Settle -> settle(command.index)
             is Command.Jump -> {
                 jump(command.index)
@@ -86,6 +91,16 @@ internal class PageLoader(
 
     private fun show(index: Int, scope: CoroutineScope) {
         if (!onDevice(index)) queue.next(shown = index)?.let { start(it, scope) }
+    }
+
+    /** A page already marked ready that failed to decode is dropped so the next fetch replaces its bytes. */
+    private fun retry(index: Int, scope: CoroutineScope) {
+        if (index in queue.inFlight) return
+        if (states.of(index).value is PageState.Ready) {
+            album.fileSystem.deleteQuietly(album.page(index))
+            states[index] = PageState.Loading
+        }
+        show(index, scope)
     }
 
     /** A page being fetched is left to its fetch: if that fails, it is the reader who asks again. */
