@@ -16,6 +16,9 @@ internal sealed interface DrawCommand {
     /** The reader arrived on the page, or asks again for one that failed. */
     data class Show(val index: Int) : DrawCommand
 
+    /** The reader asks to retry a page, dropping a cached drawing if it was already marked ready. */
+    data class Retry(val index: Int) : DrawCommand
+
     data class Settle(val index: Int) : DrawCommand
 
     data class Jump(val index: Int) : DrawCommand
@@ -47,6 +50,7 @@ internal class PageDrawer(
     fun handle(command: DrawCommand) {
         when (command) {
             is DrawCommand.Show -> show(command.index)
+            is DrawCommand.Retry -> retry(command.index)
             is DrawCommand.Settle -> settle(command.index)
             is DrawCommand.Jump -> {
                 // What waited is dropped; the drawing being made, if any, ends and is kept.
@@ -73,6 +77,20 @@ internal class PageDrawer(
             index !in 0 until opened.count -> states[index] = PageState.Failed(ApiError.NotFound)
             !onDevice(index) -> plan = plan.shown(index)
         }
+    }
+
+    /** A rendered page already marked ready that failed to decode is dropped so it is drawn again. */
+    private fun retry(index: Int) {
+        if (index !in 0 until opened.count) {
+            states[index] = PageState.Failed(ApiError.NotFound)
+            return
+        }
+        if (states.of(index).value is PageState.Ready) {
+            kept.drop(index)
+            tooLarge.remove(index)
+            states[index] = PageState.Loading
+        }
+        show(index)
     }
 
     private fun settle(index: Int) {

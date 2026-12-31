@@ -69,6 +69,20 @@ class ComicPagesTest {
     }
 
     @Test
+    fun `retry on a ready page drops the cached file and fetches it again`(): Unit = runBlocking {
+        val pages = bench.open()
+
+        pages.show(2)
+        pages.ready(2)
+        assertThat(web.nextAsked()).isEqualTo(2)
+
+        pages.retry(2)
+
+        pages.ready(2)
+        assertThat(web.nextAsked()).isEqualTo(2)
+    }
+
+    @Test
     fun `a page past the end is not found`(): Unit = runBlocking {
         web.pageCount = 5
         val pages = bench.open()

@@ -28,6 +28,7 @@ internal class KeptPageLoader(
     fun handle(command: Command) {
         when (command) {
             is Command.Show -> look(command.index, again = true)
+            is Command.Retry -> look(command.index, again = true)
             is Command.Jump -> look(command.index, again = true)
             is Command.Restore -> look(command.index, again = false)
             is Command.Settle, is Command.Done -> Unit

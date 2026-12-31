@@ -130,7 +130,25 @@ class ComicPagePictureTest {
         compose.waitForIdle()
 
         assertThat(navigation.calls).containsExactly("retry 5")
-        assertThat(middle().red).isGreaterThan(0.8f)
+        val centre = middle()
+        assertThat(centre.red).isGreaterThan(0.8f)
+        assertThat(centre.green).isLessThan(0.2f)
+        assertThat(centre.blue).isLessThan(0.2f)
         compose.onAllNodesWithContentDescription("Page 6").assertCountEquals(1)
+    }
+
+    @Test
+    fun `a sharper replacement that also fails after an undecodable initial page still shows failure`() {
+        val first = File(folder.root, "corrupt-first").apply { writeText("not an image") }
+        val second = File(folder.root, "corrupt-second").apply { writeText("still not an image") }
+
+        show(PageState.Ready(first.toOkioPath(), Width, Height))
+        compose.onNodeWithText("Page 6 could not be loaded").assertIsDisplayed()
+        compose.onNodeWithTag(ComicPageRetryTag).assertIsDisplayed()
+
+        replaceBy(PageState.Ready(second.toOkioPath(), Width * 2, Height * 2))
+
+        compose.onNodeWithText("Page 6 could not be loaded").assertIsDisplayed()
+        compose.onNodeWithTag(ComicPageRetryTag).assertIsDisplayed()
     }
 }

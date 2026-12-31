@@ -132,9 +132,9 @@ private fun PageImage(
     onRetry: () -> Unit,
     modifier: Modifier,
 ) {
-    var drawn by remember(index) { mutableStateOf(page) }
+    var drawn by remember(index) { mutableStateOf<PageState.Ready?>(null) }
     var failed by remember(index, page.file) { mutableStateOf(false) }
-    val under = drawn.takeIf { it.file != page.file }
+    val under = drawn?.takeIf { it.file != page.file }
     if (failed && under == null) {
         PageFailure(
             number = pageNumberOf(index),
