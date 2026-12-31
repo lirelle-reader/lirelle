@@ -8,6 +8,7 @@
   <a href="https://play.google.com/store/apps/details?id=app.tfdn.lirelle"><img src="https://img.shields.io/badge/Google_Play-Lirelle-34A853?logo=googleplay&amp;logoColor=white" alt="Get it on Google Play"></a>
   <a href="https://apps.apple.com/app/lirelle/id6848706037"><img src="https://img.shields.io/badge/App_Store-Lirelle-0D96F6?logo=apple&amp;logoColor=white" alt="Download on the App Store"></a>
   <a href="#requirements-and-install"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/lirelle-reader/lirelle/badges/downloads.json" alt="Downloads"></a>
+  <a href="#supporting-lirelle"><img src="https://img.shields.io/badge/Sponsor-Lirelle-EA4AAA?logo=githubsponsors&amp;logoColor=white" alt="Sponsor Lirelle"></a>
 </p>
 
 Books, comics and audiobooks from your own [BookOrbit](https://github.com/bookorbit/bookorbit),
@@ -173,6 +174,13 @@ For iOS, open `iosApp/Lirelle.xcodeproj` in Xcode (on macOS with JDK 25 and the 
 Issues and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, see
 [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). What the app does
 with your data is in the [privacy policy](PRIVACY.md).
+
+## Supporting Lirelle
+
+Lirelle is free and open source, with no ads, no tracking, and no in-app purchases. If you find it useful and would
+like to help cover its running costs (Apple Developer membership, development tools, and test infrastructure), you can
+support the project through [GitHub Sponsors](https://github.com/sponsors/foux) or
+[Liberapay](https://liberapay.com/foux).
 
 ## Licence
 
