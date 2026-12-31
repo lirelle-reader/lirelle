@@ -81,7 +81,14 @@ internal fun ComicPage(
 ) {
     val name = stringResource(Res.string.comics_page, pageNumberOf(index))
     when (page) {
-        is PageState.Ready -> PageImage(index, page, PageRoom(slot, name, setting.turning), modifier)
+        is PageState.Ready -> PageImage(
+            index = index,
+            page = page,
+            room = PageRoom(slot, name, setting.turning),
+            setting = setting,
+            onRetry = onRetry,
+            modifier = modifier,
+        )
         PageState.Loading -> Box(
             modifier.semantics {
                 contentDescription = name
@@ -117,10 +124,31 @@ private class PageRoom(val slot: Size, val name: String, val turning: List<Custo
  * there is.
  */
 @Composable
-private fun PageImage(index: Int, page: PageState.Ready, room: PageRoom, modifier: Modifier) {
+private fun PageImage(
+    index: Int,
+    page: PageState.Ready,
+    room: PageRoom,
+    setting: PageSetting,
+    onRetry: () -> Unit,
+    modifier: Modifier,
+) {
     var drawn by remember(index) { mutableStateOf(page) }
+    var failed by remember(index, page.file) { mutableStateOf(false) }
+    val under = drawn.takeIf { it.file != page.file }
+    if (failed && under == null) {
+        PageFailure(
+            number = pageNumberOf(index),
+            error = ApiError.Unexpected,
+            setting = setting,
+            onRetry = {
+                failed = false
+                onRetry()
+            },
+            modifier = modifier,
+        )
+        return
+    }
     Box(modifier) {
-        val under = drawn.takeIf { it.file != page.file }
         listOfNotNull(under, page).forEach { picture ->
             // One place for both, told apart by their files: a picture stays what it is when it goes under.
             key(picture.file) {
@@ -134,6 +162,7 @@ private fun PageImage(index: Int, page: PageState.Ready, room: PageRoom, modifie
                         else -> Modifier.matchParentSize()
                     },
                     onDrawn = { drawn = picture },
+                    onError = { if (shown && under == null) failed = true },
                 )
             }
         }
@@ -156,6 +185,7 @@ private fun Picture(
     name: String?,
     modifier: Modifier,
     onDrawn: () -> Unit,
+    onError: () -> Unit,
 ) {
     val context = LocalPlatformContext.current
     val size = decodeSize(IntSize(picture.width, picture.height), slot)
@@ -173,6 +203,7 @@ private fun Picture(
         imageLoader = LocalLirelleImageLoader.current ?: SingletonImageLoader.get(context),
         modifier = modifier,
         onSuccess = { onDrawn() },
+        onError = { onError() },
         // The room has the shape of the image.
         contentScale = ContentScale.FillBounds,
     )

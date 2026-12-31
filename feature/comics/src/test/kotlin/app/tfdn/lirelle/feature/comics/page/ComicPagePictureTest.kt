@@ -6,10 +6,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import app.tfdn.lirelle.core.comics.PageState
 import app.tfdn.lirelle.core.comics.settings.Background
 import app.tfdn.lirelle.core.comics.settings.ComicSettings
@@ -52,11 +55,11 @@ class ComicPagePictureTest {
 
     private var state by mutableStateOf(ComicReaderUiState())
 
-    private fun show(page: PageState) {
+    private fun show(page: PageState, navigation: RecordingNavigation = RecordingNavigation()) {
         val settings = ComicSettings(background = Background.White)
         state = album(spreadIndex = 5, settings = settings, pages = mapOf(5 to page))
         compose.setContent {
-            images.Provide { LirelleTheme { ComicSpreadView(state, RecordingNavigation(), onToggleBars = {}) } }
+            images.Provide { LirelleTheme { ComicSpreadView(state, navigation, onToggleBars = {}) } }
         }
         compose.waitForIdle()
     }
@@ -104,6 +107,30 @@ class ComicPagePictureTest {
         assertThat(middle().blue).isGreaterThan(0.8f)
         assertThat(middle().red).isLessThan(0.2f)
         assertThat(images.requests.map { it.data }).doesNotContain(red.file)
+        compose.onAllNodesWithContentDescription("Page 6").assertCountEquals(1)
+    }
+
+    @Test
+    fun `an initial picture that fails to decode shows failure and retries cleanly`() {
+        val navigation = RecordingNavigation()
+        val file = File(folder.root, "corrupt-page")
+        file.writeText("not an image")
+        val corrupt = PageState.Ready(file.toOkioPath(), Width, Height)
+
+        show(corrupt, navigation)
+
+        compose.onNodeWithText("Page 6 could not be loaded").assertIsDisplayed()
+        compose.onNodeWithTag(ComicPageRetryTag).assertIsDisplayed()
+
+        // Replace the corrupt file with a valid red image and retry.
+        val valid = pageImage(folder.root, 5, Width, Height, android.graphics.Color.RED)
+        valid.file.toFile().copyTo(file, overwrite = true)
+
+        compose.onNodeWithTag(ComicPageRetryTag).performClick()
+        compose.waitForIdle()
+
+        assertThat(navigation.calls).containsExactly("retry 5")
+        assertThat(middle().red).isGreaterThan(0.8f)
         compose.onAllNodesWithContentDescription("Page 6").assertCountEquals(1)
     }
 }
