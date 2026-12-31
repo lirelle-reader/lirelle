@@ -20,8 +20,12 @@ import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSURL
 import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
 import platform.ImageIO.CGImageSourceCreateWithURL
+import platform.ImageIO.kCGImagePropertyOrientation
 import platform.ImageIO.kCGImagePropertyPixelHeight
 import platform.ImageIO.kCGImagePropertyPixelWidth
+
+private const val ExifRotatedMin = 5
+private const val ExifRotatedMax = 8
 
 internal actual fun imageSize(file: Path): ImageSize? {
     val nsUrl = NSURL.fileURLWithPath(file.toString())
@@ -37,9 +41,15 @@ internal actual fun imageSize(file: Path): ImageSize? {
         CFRelease(source)
     } ?: return null
     return try {
-        val width = cfDictInt(props, kCGImagePropertyPixelWidth)
-        val height = cfDictInt(props, kCGImagePropertyPixelHeight)
-        ImageSize(width, height).takeIf { it.width > 0 && it.height > 0 }
+        val rawWidth = cfDictInt(props, kCGImagePropertyPixelWidth)
+        val rawHeight = cfDictInt(props, kCGImagePropertyPixelHeight)
+        val orientation = cfDictInt(props, kCGImagePropertyOrientation)
+        val size = if (orientation in ExifRotatedMin..ExifRotatedMax) {
+            ImageSize(rawHeight, rawWidth)
+        } else {
+            ImageSize(rawWidth, rawHeight)
+        }
+        size.takeIf { it.width > 0 && it.height > 0 }
     } finally {
         CFRelease(props)
     }

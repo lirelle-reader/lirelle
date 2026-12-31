@@ -96,7 +96,7 @@ internal class PdfPages(key: ComicKey, scope: CoroutineScope, private val parts:
     }
 
     override fun retry(index: Int) {
-        commands.trySend(DrawCommand.Show(index))
+        commands.trySend(DrawCommand.Retry(index))
     }
 
     override fun sharpen(index: Int, longSidePx: Int) {

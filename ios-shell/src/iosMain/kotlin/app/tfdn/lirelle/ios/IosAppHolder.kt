@@ -1,7 +1,9 @@
 package app.tfdn.lirelle.ios
 
+import app.tfdn.lirelle.core.ui.newIosSingletonImageLoader
 import app.tfdn.lirelle.ios.di.IosAppGraph
 import app.tfdn.lirelle.ios.di.IosWatchProfileEntry
+import coil3.SingletonImageLoader
 import dev.zacsweers.metro.createGraph
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +24,7 @@ internal object IosAppHolder {
     internal val pendingOpenDownloads: StateFlow<String?> = mutablePendingOpenDownloads.asStateFlow()
 
     val graph: IosAppGraph by lazy {
+        SingletonImageLoader.setSafe { context -> newIosSingletonImageLoader(context) }
         createGraph<IosAppGraph>().also { appGraph ->
             appGraph.profileGraphs.open(appScope)
             appGraph.silentProfileRefresher.start(appScope)

@@ -14,10 +14,11 @@ import kotlin.time.Instant
 import okio.Path
 
 /**
- * Image loader for covers and portraits on iOS.
+ * Image loader for covers, portraits, and comic pages on iOS.
  *
- * Uses the authenticated Ktor [client], caches images under [directory] up to [CoverDiskCacheBytes],
- * and falls back to stale disk copies when the server is unreachable via [StaleOnFailureClient] and
+ * Uses the authenticated Ktor [client], decodes images through Apple ImageIO ([AppleImageIoDecoder])
+ * before falling back to Skia, caches images under [directory] up to [CoverDiskCacheBytes], and
+ * falls back to stale disk copies when the server is unreachable via [StaleOnFailureClient] and
  * [CoverCacheStrategy].
  */
 @OptIn(ExperimentalCoilApi::class)
@@ -29,6 +30,7 @@ fun newIosCoverImageLoader(
 ): ImageLoader =
     ImageLoader.Builder(platformContext)
         .components {
+            add(AppleImageIoDecoder.Factory())
             add(
                 NetworkFetcher.Factory(
                     networkClient = { StaleOnFailureClient(client.asNetworkClient()) },
@@ -43,4 +45,12 @@ fun newIosCoverImageLoader(
                 .build()
         }
         .crossfade(true)
+        .build()
+
+/** Default singleton image loader on iOS with Apple ImageIO decoding support. */
+fun newIosSingletonImageLoader(platformContext: PlatformContext): ImageLoader =
+    ImageLoader.Builder(platformContext)
+        .components {
+            add(AppleImageIoDecoder.Factory())
+        }
         .build()
