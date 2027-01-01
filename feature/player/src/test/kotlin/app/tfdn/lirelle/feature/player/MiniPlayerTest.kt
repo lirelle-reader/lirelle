@@ -56,7 +56,9 @@ class MiniPlayerTest {
                     onBack = { asked += "back" },
                     onRate = { asked += "rate" },
                     narration = narration,
-                    onOpenReader = { asked += "reader $it" },
+                    onOpenReader = { bookId, fileId ->
+                        asked += if (fileId != null) "reader $bookId file $fileId" else "reader $bookId"
+                    },
                 )
             }
         }
@@ -251,7 +253,7 @@ class MiniPlayerTest {
             .isEqualTo("Open the reader")
         node.performClick()
 
-        assertThat(asked).containsExactly("reader 42")
+        assertThat(asked).containsExactly("reader 42 file 1")
     }
 
     @Test
@@ -260,7 +262,7 @@ class MiniPlayerTest {
 
         compose.onNodeWithTag(MiniPlayerTag).performClick()
 
-        assertThat(asked).containsExactly("reader 42")
+        assertThat(asked).containsExactly("reader 42 file 1")
     }
 
     @Test
@@ -276,7 +278,7 @@ class MiniPlayerTest {
         byLabel("Back 15 seconds").assertDoesNotExist()
         compose.onNodeWithTag(MiniPlayerTag).performClick()
 
-        assertThat(asked).containsExactly("reader 42")
+        assertThat(asked).containsExactly("reader 42 file 1")
     }
 
     private val finished =

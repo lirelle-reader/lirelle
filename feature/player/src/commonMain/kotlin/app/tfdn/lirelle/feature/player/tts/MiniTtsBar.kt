@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
 import app.tfdn.lirelle.feature.player.resources.Res
@@ -61,7 +62,7 @@ private const val DismissFraction = 0.4f
 @Composable
 internal fun MiniTtsBar(
     state: TtsSessionState,
-    onOpenReader: (BookId) -> Unit,
+    onOpenReader: (BookId, FileId?) -> Unit,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onStop: () -> Unit,
@@ -79,7 +80,7 @@ internal fun MiniTtsBar(
                 .fillMaxWidth()
                 .heightIn(min = BarMinHeight)
                 .clip(BarShape)
-                .clickable(role = Role.Button) { onOpenReader(state.bookId) }
+                .clickable(role = Role.Button) { onOpenReader(state.bookId, state.fileId) }
                 .testTag(MiniTtsBarTag),
             shape = BarShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

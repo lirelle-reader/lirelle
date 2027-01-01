@@ -6,6 +6,8 @@ import app.tfdn.lirelle.core.downloads.engine.Recorded
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
+import app.tfdn.lirelle.core.library.model.BookFile
+import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.library.model.NarrationPlace
 import app.tfdn.lirelle.core.reader.sync.LocalNarration
 import app.tfdn.lirelle.core.reader.sync.LocalPosition
@@ -214,5 +216,20 @@ class LocalProgressTest {
             playback.put(listened(250_000, minute = 2))
 
             assertThat(progress().ownOf(book)).isEqualTo(OwnProgress(55, at(3)))
+        }
+
+    @Test
+    fun `progress on a secondary non-downloaded text format does not leak into offline progress`() =
+        runBlocking<Unit> {
+            val mobi = BookFile(FileId("34"), BookFileKind.Text, "MOBI", 1_000_000, false, null, null, "p4")
+            fixture.kept().keep(detail.copy(files = detail.files + mobi))
+            positions.put(text(53.0, minute = 2, fileId = mobi.id))
+
+            assertThat(progress().ownOf(book)).isNull()
+            assertThat(progress().percentOf(book)).isNull()
+
+            positions.put(text(14.0, minute = 1, fileId = TextFile))
+            assertThat(progress().ownOf(book)).isEqualTo(OwnProgress(14, at(1)))
+            assertThat(progress().percentOf(book)).isEqualTo(14)
         }
 }

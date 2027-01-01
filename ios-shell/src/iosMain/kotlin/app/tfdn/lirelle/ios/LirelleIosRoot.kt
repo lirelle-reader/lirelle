@@ -61,6 +61,7 @@ import app.tfdn.lirelle.core.designsystem.currentWindowWidthClass
 import app.tfdn.lirelle.core.downloads.di.DownloadsProfileEntry
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.ReadId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.model.BookListSource
@@ -144,9 +145,13 @@ internal sealed interface IosDetailRoute {
     data class SearchSeries(val text: String) : IosDetailRoute
     data class SearchAuthors(val text: String) : IosDetailRoute
     data class Book(val bookId: BookId) : IosDetailRoute
-    data class Reader(val bookId: BookId, val fromStart: Boolean = false, val narrate: Boolean = false) :
-        IosDetailRoute
-    data class Comics(val bookId: BookId, val fromStart: Boolean = false) : IosDetailRoute
+    data class Reader(
+        val bookId: BookId,
+        val fromStart: Boolean = false,
+        val narrate: Boolean = false,
+        val fileId: FileId? = null,
+    ) : IosDetailRoute
+    data class Comics(val bookId: BookId, val fromStart: Boolean = false, val fileId: FileId? = null) : IosDetailRoute
     data class Player(val bookId: BookId? = null, val fromStart: Boolean = false) : IosDetailRoute
     data object PlayerSettings : IosDetailRoute
     sealed interface HistoryArea : IosDetailRoute {
@@ -336,14 +341,14 @@ private fun SignedInFlow(
     val onSignInAgain: (String) -> Unit = { targetId -> signInPurpose = SignInPurpose.Again(targetId) }
     val onOpenProfiles: () -> Unit = { detailStack.add(IosDetailRoute.MoreArea.Profiles) }
     val onOpenBook: (BookId) -> Unit = { bookId -> detailStack.add(IosDetailRoute.Book(bookId)) }
-    val onOpenReader: (BookId, Boolean) -> Unit = { bookId, fromStart ->
-        detailStack.add(IosDetailRoute.Reader(bookId, fromStart))
+    val onOpenReader: (BookId, Boolean, FileId?) -> Unit = { bookId, fromStart, fileId ->
+        detailStack.add(IosDetailRoute.Reader(bookId, fromStart, fileId = fileId))
     }
     val onNarrate: (BookId) -> Unit = { bookId ->
         detailStack.add(IosDetailRoute.Reader(bookId, fromStart = false, narrate = true))
     }
-    val onOpenComics: (BookId, Boolean) -> Unit = { bookId, fromStart ->
-        detailStack.add(IosDetailRoute.Comics(bookId, fromStart))
+    val onOpenComics: (BookId, Boolean, FileId?) -> Unit = { bookId, fromStart, fileId ->
+        detailStack.add(IosDetailRoute.Comics(bookId, fromStart, fileId = fileId))
     }
     val onReplaceComics: (BookId) -> Unit = { nextId ->
         replaceTopDetail(detailStack, IosDetailRoute.Comics(nextId, fromStart = false))
@@ -428,9 +433,9 @@ private fun SignedInFlow(
                             tab = selectedTab,
                             profileId = profileId,
                             onOpenBook = onOpenBook,
-                            onRead = { bookId -> onOpenReader(bookId, false) },
+                            onRead = { bookId -> onOpenReader(bookId, false, null) },
                             onNarrate = onNarrate,
-                            onReadComic = { bookId -> onOpenComics(bookId, false) },
+                            onReadComic = { bookId -> onOpenComics(bookId, false, null) },
                             onListen = { bookId -> onListen(bookId, false) },
                             onSeeAll = { detailStack.add(IosDetailRoute.HomeRow(it)) },
                             onOpenSeries = { detailStack.add(IosDetailRoute.Series(it)) },
@@ -476,7 +481,7 @@ private fun SignedInFlow(
                             MiniPlayer(
                                 viewModel = metroViewModel<MiniPlayerViewModel>(),
                                 onOpenPlayer = onOpenPlayer,
-                                onOpenReader = { bookId -> onOpenReader(bookId, false) },
+                                onOpenReader = { bookId, fileId -> onOpenReader(bookId, false, fileId) },
                                 snackbars = snackbars,
                             )
                             IosNavigationBar(
@@ -518,7 +523,7 @@ private fun SignedInFlow(
                             MiniPlayer(
                                 viewModel = metroViewModel<MiniPlayerViewModel>(),
                                 onOpenPlayer = onOpenPlayer,
-                                onOpenReader = { bookId -> onOpenReader(bookId, false) },
+                                onOpenReader = { bookId, fileId -> onOpenReader(bookId, false, fileId) },
                                 snackbars = snackbars,
                             )
                         }
@@ -622,9 +627,9 @@ private fun DetailScreenHost(
     onOpenGenre: (String) -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
     onOpenDownloads: () -> Unit,
-    onOpenReader: (BookId, Boolean) -> Unit,
+    onOpenReader: (BookId, Boolean, FileId?) -> Unit,
     onNarrate: (BookId) -> Unit,
-    onOpenComics: (BookId, Boolean) -> Unit,
+    onOpenComics: (BookId, Boolean, FileId?) -> Unit,
     onReplaceComics: (BookId) -> Unit,
     onListen: (BookId, Boolean) -> Unit,
     onOpenPlayerSettings: () -> Unit,
@@ -678,11 +683,11 @@ private fun DetailScreenHost(
             onOpenAuthor = onOpenAuthor,
             onOpenGenre = onOpenGenre,
             onOpenSeries = onOpenSeries,
-            onRead = { bookId, fromStart -> onOpenReader(bookId, fromStart) },
+            onRead = { bookId, fromStart, fileId -> onOpenReader(bookId, fromStart, fileId) },
             onListen = { bookId, fromStart -> onListen(bookId, fromStart) },
             onNarrate = onNarrate,
             onOpenDownloads = onOpenDownloads,
-            onReadComic = { bookId, fromStart -> onOpenComics(bookId, fromStart) },
+            onReadComic = { bookId, fromStart, fileId -> onOpenComics(bookId, fromStart, fileId) },
         )
         is IosDetailRoute.Reader -> ReaderDetailHost(
             route = route,

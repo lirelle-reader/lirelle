@@ -5,6 +5,7 @@ import app.tfdn.lirelle.core.comics.ComicPagesOpener
 import app.tfdn.lirelle.core.comics.panels.PagePanelsOpener
 import app.tfdn.lirelle.core.comics.settings.ComicSettingsStore
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.ReadingChanges
 import app.tfdn.lirelle.core.reader.marks.MarkId
@@ -76,6 +77,7 @@ internal class ComicReader(
     services: ComicReaderServices,
     online: ComicNetwork,
     lasting: CoroutineScope,
+    fileId: FileId? = null,
 ) {
     val core = ComicCore(bookId, scope)
     val bars = Bars(core, services.timings)
@@ -85,7 +87,14 @@ internal class ComicReader(
     val settings = SettingsPart(core, services.settings, bars, scrolling)
     val notes = ComicNotesPart(core, services.marks, turning, lasting)
     val journal = ComicJournalPart(core, services.journal, online.online, services.changes)
-    val opening = ComicOpening(core, services, lasting, fromStart, OpenedParts(settings, turning, bars, notes))
+    val opening = ComicOpening(
+        core,
+        services,
+        lasting,
+        fromStart,
+        OpenedParts(settings, turning, bars, notes, end::showDeviceCopy),
+        fileId = fileId,
+    )
     private val network = NetworkReturn(core, online, opening)
     val host = ComicHost(core, turning, scrolling, network, notes, journal)
     val panelMode = PanelMode(core, settings, bars, services.settings)
@@ -149,10 +158,11 @@ class ComicReaderViewModel private constructor(private val reader: ComicReader) 
     constructor(
         @Assisted bookId: String,
         @Assisted fromStart: Boolean,
+        @Assisted fileId: String?,
         services: ComicReaderServices,
         network: ComicNetwork,
         @ComicsLeaveScope lasting: CoroutineScope,
-    ) : this(ComicReader(BookId(bookId), fromStart, mainScope(), services, network, lasting))
+    ) : this(ComicReader(BookId(bookId), fromStart, mainScope(), services, network, lasting, fileId?.let(::FileId)))
 
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey(Factory::class)
@@ -160,9 +170,14 @@ class ComicReaderViewModel private constructor(private val reader: ComicReader) 
     interface Factory : ManualViewModelAssistedFactory {
         /**
          * [bookId] is the book's id as text: an assisted factory takes no id of the app's own. With [fromStart]
-         * the album is read again: it opens at its first page, not at its position.
+         * the album is read again: it opens at its first page, not at its position. When [fileId] is set, that
+         * specific paged file is opened instead of the book's default paged file.
          */
-        fun create(bookId: String, fromStart: Boolean): ComicReaderViewModel
+        fun create(
+            bookId: String,
+            fromStart: Boolean,
+            fileId: String? = null,
+        ): ComicReaderViewModel
     }
 
     val state: StateFlow<ComicReaderUiState> = reader.core.state.asStateFlow()

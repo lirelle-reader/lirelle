@@ -39,20 +39,28 @@ internal class ReaderTtsPart(
         val activeController = controller ?: return
         core.scope.launch {
             activeController.state.collect { session ->
-                val mine = session?.takeIf { it.bookId == core.bookId }
-                core.update {
-                    it.copy(
-                        tts = it.tts.copy(
-                            session = mine,
-                            sheetOpen = if (mine == null) false else it.tts.sheetOpen,
-                        ),
-                    )
-                }
-                syncWebViewMark(mine, core.current.tts.following)
-                if (mine?.status == TtsStatus.Error) {
-                    refreshAvailability()
-                }
+                applySession(session)
             }
+        }
+    }
+
+    private fun applySession(session: TtsSessionState?, resetMark: Boolean = false) {
+        val openedFileId = core.book?.file?.id
+        val mine = session?.takeIf {
+            it.bookId == core.bookId && (openedFileId == null || it.fileId == openedFileId)
+        }
+        core.update {
+            it.copy(
+                tts = it.tts.copy(
+                    session = mine,
+                    sheetOpen = if (mine == null) false else it.tts.sheetOpen,
+                ),
+            )
+        }
+        if (resetMark) lastSentMark = null
+        syncWebViewMark(mine, core.current.tts.following)
+        if (mine?.status == TtsStatus.Error) {
+            refreshAvailability()
         }
     }
 
@@ -75,9 +83,7 @@ internal class ReaderTtsPart(
 
     fun onOpened() {
         refreshAvailability()
-        val mine = core.current.tts.session ?: return
-        lastSentMark = null
-        syncWebViewMark(mine, core.current.tts.following)
+        applySession(controller?.state?.value, resetMark = true)
     }
 
     fun onUserMove() {

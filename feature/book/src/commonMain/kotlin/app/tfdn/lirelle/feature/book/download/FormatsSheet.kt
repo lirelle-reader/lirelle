@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.feature.book.download
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +34,7 @@ import app.tfdn.lirelle.feature.book.resources.download_action_cancel
 import app.tfdn.lirelle.feature.book.resources.download_delete_note
 import app.tfdn.lirelle.feature.book.resources.download_delete_title
 import app.tfdn.lirelle.feature.book.resources.download_line_not_allowed
+import app.tfdn.lirelle.feature.book.resources.download_primary_format_only
 import app.tfdn.lirelle.feature.book.resources.download_sheet_apply
 import app.tfdn.lirelle.feature.book.resources.download_sheet_delete
 import app.tfdn.lirelle.feature.book.resources.download_sheet_delete_size
@@ -47,6 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 const val FormatsSheetTag = "formats-sheet"
 const val FormatsApplyTag = "formats-apply"
 const val FormatsCancelTag = "formats-cancel"
+const val FormatsPrimaryNoticeTag = "formats-primary-notice"
 
 private val ChoiceSaver = listSaver<Set<DownloadFormat>, String>(
     save = { chosen -> chosen.map { it.name } },
@@ -113,6 +117,23 @@ private fun Choice(
     val allowed = sheet.situation.canDownload
     SheetTitle(if (allowed) Res.string.download_sheet_title else Res.string.download_delete_title)
     Note(if (allowed) stringResource(Res.string.download_sheet_subtitle, title) else title)
+    if (allowed && sheet.primaryFormatNotice != null) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(FormatsPrimaryNoticeTag),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Text(
+                text = stringResource(Res.string.download_primary_format_only, sheet.primaryFormatNotice),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
     sheet.situation.sheetRows(chosen).forEach { row -> FormatRow(row, onToggle = { onToggle(row.format) }) }
     if (allowed) {
         Note(stringResource(Res.string.download_sheet_free, fileSize(sheet.freeBytes)))

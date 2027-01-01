@@ -6,6 +6,7 @@ import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.BookSummary
 import app.tfdn.lirelle.core.library.model.CoverShape
+import app.tfdn.lirelle.core.library.model.FileReading
 import app.tfdn.lirelle.core.library.model.RawSeriesCounts
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.RelatedBook
@@ -36,6 +37,7 @@ import app.tfdn.lirelle.source.bookorbit.library.dto.SessionStatsDto
 import app.tfdn.lirelle.source.bookorbit.library.dto.SmartScopeDto
 import app.tfdn.lirelle.source.bookorbit.network.authorIdOf
 import app.tfdn.lirelle.source.bookorbit.network.bookIdOf
+import app.tfdn.lirelle.source.bookorbit.network.fileIdOf
 import app.tfdn.lirelle.source.bookorbit.network.toModel
 import app.tfdn.lirelle.source.bookorbit.network.seriesIdOf
 import app.tfdn.lirelle.source.bookorbit.network.shelfIdOf
@@ -208,9 +210,18 @@ internal class LibraryMapper(private val serverUrl: String) {
      * percentage of 0 and no date. Only a dated item is reading, and the latest one counts.
      */
     fun reading(progress: ReadingProgressListDto, stats: SessionStatsDto): BookReading {
-        val latest = progress.items
+        val dated = progress.items
             .mapNotNull { item -> instant(item.updatedAt)?.let { it to item } }
-            .maxByOrNull { it.first }
+        val latest = dated.maxByOrNull { it.first }
+        val perFile = dated.associate { (updatedAt, item) ->
+            val fileId = fileIdOf(item.fileId)
+            fileId to FileReading(
+                fileId = fileId,
+                progressPercent = item.percentage?.let(::percent),
+                page = item.text?.page,
+                positionAt = updatedAt,
+            )
+        }
         return BookReading(
             progressPercent = latest?.second?.percentage?.let(::percent),
             lastReadAt = listOfNotNull(latest?.first, instant(stats.lastSessionAt)).maxOrNull(),
@@ -218,6 +229,7 @@ internal class LibraryMapper(private val serverUrl: String) {
             sessionCount = stats.totalSessions,
             page = latest?.second?.text?.page,
             positionAt = latest?.first,
+            files = perFile,
         )
     }
 

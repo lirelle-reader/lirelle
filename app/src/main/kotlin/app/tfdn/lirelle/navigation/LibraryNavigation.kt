@@ -93,9 +93,13 @@ fun NavGraphBuilder.detailDestinations(navController: NavHostController, modes: 
             onOpenGenre = entry.ifResumedWith { navController.navigate(GenreDestination(it)) },
             // The series of the book, on the stack its page is on.
             onOpenSeries = entry.ifResumedWith { navController.navigate(SeriesDestination(it.value)) },
-            onRead = { bookId, fromStart -> read(ReaderDestination(bookId.value, fromStart)) },
+            onRead = { bookId, fromStart, fileId ->
+                read(ReaderDestination(bookId.value, fromStart, fileId = fileId?.value))
+            },
             // A comic is read in the comics reader.
-            onReadComic = { bookId, fromStart -> readComic(ComicsDestination(bookId.value, fromStart)) },
+            onReadComic = { bookId, fromStart, fileId ->
+                readComic(ComicsDestination(bookId.value, fromStart, fileId = fileId?.value))
+            },
             onListen = { bookId, fromStart -> listen(bookId to fromStart) },
             // A book whose only narration is in its read-along EPUB is listened to in the reader.
             onNarrate = { bookId -> read(ReaderDestination(bookId.value, narrate = true)) },

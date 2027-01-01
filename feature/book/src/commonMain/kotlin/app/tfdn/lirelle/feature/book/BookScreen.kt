@@ -36,13 +36,17 @@ import app.tfdn.lirelle.core.designsystem.LocalWindowWidthClass
 import app.tfdn.lirelle.core.designsystem.WindowWidthClass
 import app.tfdn.lirelle.core.ids.AuthorId
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.BookFile
+import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.CawpileScores
 import app.tfdn.lirelle.core.library.model.CawpileVariant
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.library.model.StoryGuideFilter
+import app.tfdn.lirelle.core.library.model.pagedKindOf
 import app.tfdn.lirelle.core.ui.CawpileModal
 import app.tfdn.lirelle.core.ui.DetailScaffold
 import app.tfdn.lirelle.core.ui.resources.Res as UiRes
@@ -125,6 +129,12 @@ internal class BookReadingLinks(
     val onOpenStoryGuide: () -> Unit = {},
 )
 
+internal class FormatSelectionActions(
+    val onOpenSheet: () -> Unit = {},
+    val onCloseSheet: () -> Unit = {},
+    val onSelect: (FileId) -> Unit = {},
+)
+
 @Suppress("LongParameterList")
 internal class BookLinks(
     val onOpenBook: (BookId) -> Unit,
@@ -136,6 +146,7 @@ internal class BookLinks(
     val reading: BookReadingLinks = BookReadingLinks(),
     val journal: BookJournalPart = BookJournalPart(),
     val watch: WatchBookPart = WatchBookPart(),
+    val formats: FormatSelectionActions = FormatSelectionActions(),
     val offers: SourceCapabilities = SourceCapabilities.Everything,
 )
 
@@ -163,12 +174,12 @@ fun BookScreen(
     onOpenAuthor: (AuthorId) -> Unit,
     onOpenGenre: (String) -> Unit,
     onOpenSeries: (SeriesId) -> Unit,
-    onRead: (bookId: BookId, fromStart: Boolean) -> Unit,
+    onRead: (bookId: BookId, fromStart: Boolean, fileId: FileId?) -> Unit,
     onListen: (bookId: BookId, fromStart: Boolean) -> Unit,
     onNarrate: (bookId: BookId) -> Unit,
     modifier: Modifier = Modifier,
     onOpenDownloads: () -> Unit = {},
-    onReadComic: (bookId: BookId, fromStart: Boolean) -> Unit = { _, _ -> },
+    onReadComic: (bookId: BookId, fromStart: Boolean, fileId: FileId?) -> Unit = { _, _, _ -> },
     // The factories take the id's text: an assisted parameter cannot be a value class.
     viewModel: BookViewModel = assistedMetroViewModel<BookViewModel, BookViewModel.Factory>(
         key = "book-$bookId",
@@ -196,16 +207,29 @@ fun BookScreen(
     OnShown(
         {
             viewModel.onShown()
-            if (!state.offline) journal.refreshIfLoaded()
+            if (!state.offline) journal.onShown()
         },
-        viewModel::onHidden,
+        {
+            viewModel.onHidden()
+            journal.onHidden()
+        },
     )
     // The formats of the book shown are what can be asked; a download asked keeps the page with the server's reading.
     val book = (state.book as? Loadable.Ready)?.value
     val reading = state.reading.takeUnless { state.offline }
     val listening = (state.listening as? Loadable.Ready)?.value
-    LaunchedEffect(book, reading) { book?.let { downloads.show(it, reading) } }
-    LaunchedEffect(book, state.offline) { if (book != null && !state.offline) journal.loadIfNeeded() }
+    val readAlongOpens = download.allowed || download.keepsText
+    val activeFile = book?.let {
+        resolveActiveTextFile(it, reading, state.selectedFileId, readAlongOpens, state.offline)
+    }
+    val primaryFile = book?.let(::primaryTextFile)
+    val primaryFormatNotice = primaryFile?.format?.takeIf {
+        !state.offline && activeFile != null && activeFile.id != primaryFile.id
+    }
+    LaunchedEffect(book, reading, primaryFormatNotice) {
+        book?.let { downloads.show(it, reading, primaryFormatNotice) }
+    }
+    LaunchedEffect(state.offline) { if (!state.offline) journal.loadIfNeeded() }
     NotificationsQuestion(download.askNotifications, downloads::notificationsHandled)
     BookContent(
         state = state,
@@ -296,6 +320,9 @@ fun BookScreen(
             onRemove = watch::remove,
         ),
         capabilities = viewModel.capabilities,
+        onOpenFormatSheet = viewModel::openFormatSheet,
+        onCloseFormatSheet = viewModel::closeFormatSheet,
+        onSelectFormat = viewModel::selectFormat,
     )
 }
 
@@ -321,7 +348,7 @@ fun BookContent(
     onOpenBook: (BookId) -> Unit,
     onOpenAuthor: (AuthorId) -> Unit,
     onOpenGenre: (String) -> Unit,
-    onRead: (bookId: BookId, fromStart: Boolean) -> Unit,
+    onRead: (bookId: BookId, fromStart: Boolean, fileId: FileId?) -> Unit,
     onListen: (bookId: BookId, fromStart: Boolean) -> Unit,
     onNarrate: (bookId: BookId) -> Unit,
     modifier: Modifier = Modifier,
@@ -329,17 +356,21 @@ fun BookContent(
     downloadActions: DownloadActions = DownloadActions(),
     onOpenDownloads: () -> Unit = {},
     onOpenSeries: (SeriesId) -> Unit = {},
-    onReadComic: (bookId: BookId, fromStart: Boolean) -> Unit = { _, _ -> },
+    onReadComic: (bookId: BookId, fromStart: Boolean, fileId: FileId?) -> Unit = { _, _, _ -> },
     ratingActions: BookRatingActions = BookRatingActions(),
     journal: BookJournalPart = BookJournalPart(),
     sessions: BookSessionsPart = BookSessionsPart(),
     watch: WatchBookPart = WatchBookPart(),
     capabilities: SourceCapabilities = SourceCapabilities.Everything,
+    onOpenFormatSheet: () -> Unit = {},
+    onCloseFormatSheet: () -> Unit = {},
+    onSelectFormat: (FileId) -> Unit = {},
 ) {
     var storyGuideOpen by rememberSaveable { mutableStateOf(false) }
     val gone = state.offline && !state.noNetwork && !state.serverFailed
     val part = DownloadPart(download, downloadActions, kept = state.keptFormats.takeIf { state.offline }, gone)
     val starts = BookStarts(onRead, onListen, onNarrate, onReadComic)
+    val formats = FormatSelectionActions(onOpenFormatSheet, onCloseFormatSheet, onSelectFormat)
     val links = BookLinks(
         onOpenBook = onOpenBook,
         onOpenAuthor = onOpenAuthor.takeIf { capabilities.authors },
@@ -355,6 +386,7 @@ fun BookContent(
         ),
         journal = journal,
         watch = watch,
+        formats = formats,
         offers = capabilities,
     )
     val snackbars = remember { SnackbarHostState() }
@@ -403,6 +435,8 @@ fun BookContent(
         onCloseStoryGuide = { storyGuideOpen = false },
         journal = journal,
         sessions = sessions,
+        readAlongOpens = part.readAlongOpens,
+        formatActions = formats,
     )
 }
 
@@ -417,6 +451,8 @@ private fun BookModals(
     onCloseStoryGuide: () -> Unit,
     journal: BookJournalPart,
     sessions: BookSessionsPart,
+    readAlongOpens: Boolean,
+    formatActions: FormatSelectionActions,
 ) {
     val sheet = download.sheet
     val book = (state.book as? Loadable.Ready)?.value
@@ -424,6 +460,9 @@ private fun BookModals(
         FormatsSheet(book.title, sheet, onDismiss = downloadActions.onCloseSheet, onApply = downloadActions.onApply)
     }
     if (book == null || state.offline) return
+    if (state.formatSheetOpen) {
+        FormatPickerModal(book, state, readAlongOpens, formatActions)
+    }
     if (state.ratingSheetOpen) {
         BookRatingModal(
             title = book.title,
@@ -535,6 +574,7 @@ private fun BookPage(state: BookUiState, links: BookLinks, onRetry: () -> Unit, 
 @Composable
 private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
     val isCompact = LocalWindowWidthClass.current == WindowWidthClass.Compact
+    val formatPicker = formatPickerPart(book, state, links)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -548,7 +588,7 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
             onOpenAuthor = links.onOpenAuthor,
             sideCoverWidth = if (isCompact) CompactCoverWidth else MediumCoverWidth,
         )
-        ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
+        ActionsBlock(book, state.reading, state.listening, links.starts, links.download, formatPicker)
         WatchBookAction(book = book, watch = links.watch)
         FactsBlock(
             book = book,
@@ -572,6 +612,7 @@ private fun OneColumn(book: BookDetail, state: BookUiState, links: BookLinks) {
  */
 @Composable
 private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
+    val formatPicker = formatPickerPart(book, state, links)
     Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(BlockSpacing)) {
         Column(
             modifier = Modifier
@@ -583,7 +624,7 @@ private fun TwoColumns(book: BookDetail, state: BookUiState, links: BookLinks) {
         ) {
             if (state.offline) OfflineChip(state.noNetwork, state.serverFailed)
             HeaderBlock(book, links.onOpenAuthor)
-            ActionsBlock(book, state.reading, state.listening, links.starts, links.download)
+            ActionsBlock(book, state.reading, state.listening, links.starts, links.download, formatPicker)
         WatchBookAction(book = book, watch = links.watch)
             FactsBlock(
                 book = book,
@@ -618,11 +659,14 @@ private fun LowerBlocks(book: BookDetail, state: BookUiState, links: BookLinks) 
         state.serverFailed -> Res.string.reading_server_note
         else -> Res.string.reading_device_note
     }
+    val activeReading = activeReadingFor(book, state, links)
+    val formatPicker = formatPickerPart(book, state, links)
     ReadingBlock(
         book = book,
-        reading = state.reading,
+        reading = activeReading,
         positionNote = positionNote,
         sessions = links.offers.readingSessions,
+        readState = effectiveReadState(book, formatPicker.activeFile, activeReading),
         onOpenSessions = links.reading.onOpenSessions.takeIf { !state.offline && links.offers.bookSessionHistory },
         onOpenStoryGuide = links.reading.onOpenStoryGuide.takeIf { !state.offline && state.storyGuide != null },
     )
@@ -633,7 +677,15 @@ private fun LowerBlocks(book: BookDetail, state: BookUiState, links: BookLinks) 
         )
     }
     AboutBlock(book, links.onOpenGenre, genres = links.offers.genres)
-    FilesBlock(book)
+    FilesBlock(
+        book = book,
+        reading = state.reading,
+        activeFileId = formatPicker.activeFile?.id,
+        showActiveBadge = formatPicker.shown,
+        offline = state.offline,
+        readAlongOpens = links.download.readAlongOpens,
+        onOpenFile = { file -> openFileFromList(book, file, state, links) },
+    )
     DetailsBlock(book)
     // What only the server knows is not on a page built without it.
     if (state.offline) return

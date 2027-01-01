@@ -5,11 +5,13 @@ import app.tfdn.lirelle.core.downloads.keeps
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.SourceCapabilities
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.DownloadProgress
+import app.tfdn.lirelle.core.library.model.isReflowableFormat
 import app.tfdn.lirelle.core.network.ApiError
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.network.usesKeptCopy
@@ -128,7 +130,7 @@ class BookOpener @Inject constructor(
     private val permission: DownloadPermission = DownloadPermission { true },
     private val capabilities: SourceCapabilities = SourceCapabilities.Everything,
 ) {
-    fun open(bookId: BookId): Flow<OpeningStep> = flow {
+    fun open(bookId: BookId, fileId: FileId? = null): Flow<OpeningStep> = flow {
         val detail = when (val answer = detail(bookId)) {
             is ApiResult.Success -> answer.value
             is ApiResult.Failure -> {
@@ -137,19 +139,11 @@ class BookOpener @Inject constructor(
             }
         }
         emit(OpeningStep.Found(detail))
-        val file = detail.readerFile(canDownload = readAlongOpens(bookId))
-        val failure = when {
-            webView.major()?.let { it < MinimumWebViewMajorVersion } == true -> ReaderFailure.OldWebView
-            file == null -> ReaderFailure.NoEpub
-            else -> null
-        }
+        val canDownload = readAlongOpens(bookId)
+        val file = resolveFile(detail, fileId, canDownload)
+        val failure = validateOpening(file, fileId, canDownload, webView.major(), capabilities.downloadToRead)
         if (file == null || failure != null) {
             emit(OpeningStep.Failed(failure ?: ReaderFailure.NoEpub))
-            return@flow
-        }
-        // Kavita serves an EPUB only as a download: an account without the right is told so, not sent asking.
-        if (refusedForWantOfDownloadRight(bookId)) {
-            emit(OpeningStep.Failed(ReaderFailure.DownloadNotAllowed))
             return@flow
         }
         val key = CachedBookKey(file.id, file.contentVersion)
@@ -166,10 +160,6 @@ class BookOpener @Inject constructor(
             }
         }
     }
-
-    /** Whether the source needs the right to download to read a text file, and the account has none to give. */
-    private suspend fun refusedForWantOfDownloadRight(bookId: BookId): Boolean =
-        capabilities.downloadToRead && !readAlongOpens(bookId)
 
     /**
      * Whether a file that needs the right to download can be had: the account may download, or the device keeps
@@ -274,3 +264,25 @@ class BookOpener @Inject constructor(
 
 private suspend fun Downloads.keepsReadableText(bookId: BookId): Boolean =
     keeps(bookId, DownloadFormat.Text) || keeps(bookId, DownloadFormat.Narration)
+
+private fun resolveFile(detail: BookDetail, fileId: FileId?, canDownload: Boolean): BookFile? =
+    if (fileId != null) {
+        detail.files.firstOrNull { it.id == fileId && isReflowableFormat(it.format) }
+    } else {
+        detail.readerFile(canDownload = canDownload)
+    }
+
+private fun validateOpening(
+    file: BookFile?,
+    fileId: FileId?,
+    canDownload: Boolean,
+    webViewMajor: Int?,
+    downloadToRead: Boolean,
+): ReaderFailure? = when {
+    webViewMajor?.let { it < MinimumWebViewMajorVersion } == true -> ReaderFailure.OldWebView
+    file == null -> ReaderFailure.NoEpub
+    fileId != null && file.hasReadAlong && !canDownload -> ReaderFailure.DownloadNotAllowed
+    // Kavita serves an EPUB only as a download: an account without the right is told so, not sent asking.
+    downloadToRead && !canDownload -> ReaderFailure.DownloadNotAllowed
+    else -> null
+}

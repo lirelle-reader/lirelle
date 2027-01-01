@@ -92,7 +92,11 @@ class BookRatingTest {
                 BookContent(
                     state = BookUiState(book = Loadable.Ready(editableBook)),
                     onBack = {}, onRetry = {}, onRefresh = {}, onOpenBook = {},
-                    onOpenAuthor = {}, onOpenGenre = {}, onRead = { _, _ -> }, onListen = { _, _ -> }, onNarrate = {},
+                    onOpenAuthor = {},
+                    onOpenGenre = {},
+                    onRead = { _, _, _ -> },
+                    onListen = { _, _ -> },
+                    onNarrate = {},
                 )
             }
         }

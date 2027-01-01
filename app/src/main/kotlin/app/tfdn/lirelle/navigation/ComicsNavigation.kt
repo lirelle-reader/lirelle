@@ -56,8 +56,8 @@ internal fun ComicsRoute(album: ComicsDestination, onLeave: () -> Unit, onOpenNe
     val first = rememberIsFirstShowing()
     ComicReaderScreen(
         viewModel = assistedMetroViewModel<ComicReaderViewModel, ComicReaderViewModel.Factory>(
-            key = "comics-${album.bookId}-${album.fromStart}",
-        ) { create(album.bookId, album.fromStart && first) },
+            key = "comics-${album.bookId}-${album.fromStart}-${album.fileId}",
+        ) { create(album.bookId, album.fromStart && first, album.fileId) },
         onLeave = onLeave,
         onOpenNext = onOpenNext,
     )

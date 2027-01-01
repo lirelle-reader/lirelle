@@ -91,4 +91,18 @@ class JournalBlockTest {
         compose.onNodeWithTag(JournalBlockTag).assertIsDisplayed()
         compose.onNodeWithTag(JournalWriteButtonTag).assertIsDisplayed()
     }
+
+    @Test
+    fun `empty journal block keeps empty card visible while loading`() {
+        compose.setContent {
+            LirelleTheme {
+                JournalBlock(
+                    state = BookJournalUiState(supported = true, loading = true, activeEntries = emptyList()),
+                    actions = JournalActions(),
+                )
+            }
+        }
+        compose.onNodeWithTag(JournalBlockTag).assertIsDisplayed()
+        compose.onNodeWithTag(JournalWriteButtonTag).assertIsDisplayed()
+    }
 }

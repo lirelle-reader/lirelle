@@ -130,7 +130,12 @@ internal class FakePlans : FormatPlans {
 internal class FakeKept : KeptBookData {
     val removed = mutableListOf<Pair<BookId, DownloadFormat?>>()
 
-    override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) = Unit
+    override suspend fun keep(
+        detail: BookDetail,
+        readingPercent: Int?,
+        readAt: Instant?,
+        replaceReading: Boolean,
+    ) = Unit
 
     override suspend fun detail(bookId: BookId): BookDetail? = null
 

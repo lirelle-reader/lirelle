@@ -174,7 +174,7 @@ internal fun JournalBlock(
 
         when {
             state.loadError && state.activeEntries.isEmpty() -> JournalLoadErrorCard(onRetry = actions.onRetry)
-            state.activeEntries.isEmpty() && !state.loading -> JournalEmptyCard(onWrite = actions.onWrite)
+            state.activeEntries.isEmpty() -> JournalEmptyCard(onWrite = actions.onWrite)
             else -> JournalPreviewList(
                 entries = state.activeEntries.take(PreviewCount),
                 twoColumns = isExpanded && state.activeEntries.size >= PreviewCount,

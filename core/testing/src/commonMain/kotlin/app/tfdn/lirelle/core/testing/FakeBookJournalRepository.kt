@@ -18,10 +18,12 @@ class FakeBookJournalRepository(
 
     private val entries = initial.toMutableList()
     var nextError: ApiError? = null
+    var listCalls: Int = 0
 
     override suspend fun supportsJournal(): Boolean = supported
 
     override suspend fun list(bookId: BookId, status: BookJournalStatus): ApiResult<List<BookJournalEntry>> {
+        listCalls++
         nextError?.let { return ApiResult.Failure(it) }
         val filtered = entries
             .filter {

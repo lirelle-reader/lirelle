@@ -126,7 +126,7 @@ class BookScreenTest {
                         onOpenBook = { openedBooks += it },
                         onOpenAuthor = { openedAuthors += it },
                         onOpenGenre = { openedGenres += it },
-                        onRead = { id, fromStart -> read += id to fromStart },
+                        onRead = { id, fromStart, _ -> read += id to fromStart },
                         onListen = { id, fromStart -> listened += id to fromStart },
                         onNarrate = { narrated += it },
                         onOpenSeries = { openedSeries += it },

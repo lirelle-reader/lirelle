@@ -287,7 +287,12 @@ class IosNarrationTest {
 
     private fun narrationKeptData(offline: Boolean, detail: BookDetail, map: ReadAlongMap): KeptBookData =
         object : KeptBookData {
-            override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) = Unit
+            override suspend fun keep(
+                detail: BookDetail,
+                readingPercent: Int?,
+                readAt: Instant?,
+                replaceReading: Boolean,
+            ) = Unit
             override suspend fun detail(bookId: BookId): BookDetail? = detail.takeIf { offline && it.id == bookId }
             override suspend fun reading(bookId: BookId): KeptReading? = null
             override fun coverFile(bookId: BookId): Path? = null

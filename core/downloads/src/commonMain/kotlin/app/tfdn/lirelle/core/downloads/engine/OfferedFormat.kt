@@ -80,3 +80,11 @@ private val BookDetail.audioFiles: List<BookFile> get() = files.filter { it.kind
 /** The read-along file whose narration is kept: the one the reader opens when it is one, else the book's first. */
 internal val BookDetail.narrationFile: BookFile?
     get() = readerFile?.takeIf { it.hasReadAlong } ?: files.firstOrNull { it.hasReadAlong }
+
+/**
+ * The text/paged files a download keeps on the device: the primary readable file (reflowable or paged) plus
+ * the read-along file whose narration is kept when that is another file. Secondary text formats are online-only
+ * and excluded.
+ */
+fun BookDetail.keptTextFiles(): List<BookFile> =
+    listOfNotNull(readerFile, pagedFile, narrationFile).distinctBy { it.id }

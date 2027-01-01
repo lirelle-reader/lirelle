@@ -487,8 +487,8 @@ internal fun ReaderDetailHost(
     CompositionLocalProvider(LocalViewModelStoreOwner provides readerOwner) {
         ReaderScreen(
             viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
-                key = "reader-${route.bookId}-${route.fromStart}-${route.narrate}",
-            ) { create(route.bookId.value, route.fromStart, narrate = route.narrate) },
+                key = "reader-${route.bookId}-${route.fromStart}-${route.narrate}-${route.fileId}",
+            ) { create(route.bookId.value, route.fromStart, narrate = route.narrate, fileId = route.fileId?.value) },
             onLeave = onBack,
             onOpenBook = { bookId ->
                 onBack()
@@ -515,8 +515,8 @@ internal fun ComicsDetailHost(
     CompositionLocalProvider(LocalViewModelStoreOwner provides comicsOwner) {
         ComicReaderScreen(
             viewModel = assistedMetroViewModel<ComicReaderViewModel, ComicReaderViewModel.Factory>(
-                key = "comics-${route.bookId}-${route.fromStart}",
-            ) { create(route.bookId.value, route.fromStart) },
+                key = "comics-${route.bookId}-${route.fromStart}-${route.fileId}",
+            ) { create(route.bookId.value, route.fromStart, fileId = route.fileId?.value) },
             onLeave = onBack,
             onOpenNext = onOpenNext,
         )

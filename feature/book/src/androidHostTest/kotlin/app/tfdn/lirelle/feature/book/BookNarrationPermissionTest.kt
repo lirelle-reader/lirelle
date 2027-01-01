@@ -71,7 +71,7 @@ class BookNarrationPermissionTest {
 
     private fun show(book: BookDetail, download: DownloadPart) {
         val starts = BookStarts(
-            onRead = { id, _ -> read += id },
+            onRead = { id, _, _ -> read += id },
             onListen = { id, _ -> listened += id },
             onNarrate = { narrated += it },
         )
