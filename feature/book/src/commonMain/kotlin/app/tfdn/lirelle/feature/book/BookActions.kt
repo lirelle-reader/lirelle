@@ -203,12 +203,14 @@ private fun readAction(
     val ring = actionRing(ActionKind.Read, openings.read, status, download.kept, download.gone)
     val narrated = openings.narrated && openings.narrate && (activeFile?.hasReadAlong ?: true)
     val isPaged = activeFile?.let { pagedKindOf(it.format) != null } ?: book.isPaged
+    val defaultFileId = (book.readerFile(canDownload = download.readAlongOpens) ?: book.pagedFile)?.id
+    val requestedFileId = activeFile?.id?.takeUnless { it == defaultFileId }
     // The icon says what the reader can do now: without the server, only a narration the device keeps.
     return RingAction(ring.copy(narrated = narrated), MainActionTag) {
         if (isPaged) {
-            starts.onReadComic(book.id, finished, activeFile?.id)
+            starts.onReadComic(book.id, finished, requestedFileId)
         } else {
-            starts.onRead(book.id, finished, activeFile?.id)
+            starts.onRead(book.id, finished, requestedFileId)
         }
     }
 }

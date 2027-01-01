@@ -171,6 +171,9 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
     /** What the server says of the book when the reader opens; null for [detail]. */
     var bookAnswer: ApiResult<BookDetail>? = null
 
+    /** Whether the current account is allowed to download read-along files. */
+    var mayDownload: Boolean = true
+
     private val flusher = OutboxFlusher(outbox, repository, scope.backgroundScope, clock, changes)
     private val sessions = ReadingSessionFactory(
         positions = PositionSyncFactory(repository, positions, outbox, flusher, clock),
@@ -190,7 +193,7 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
     /** With [fromStart], a reader asked to open the book at its beginning; with [narrate], to start its narration. */
     fun viewModel(fromStart: Boolean = false, narrate: Boolean = false, fileId: FileId? = null): ReaderViewModel {
         library.bookResult = bookAnswer ?: ApiResult.Success(detail)
-        val opener = BookOpener(library, cache, { epub }, { webViewVersion }, kept, downloads)
+        val opener = BookOpener(library, cache, { epub }, { webViewVersion }, kept, downloads, { mayDownload })
         val narration = NarrationServices(player, maps, places, kept, downloads)
         val device = DeviceCopySources(downloads, deletions)
         val services = ReaderServices(

@@ -262,7 +262,7 @@ class MiniPlayerTest {
 
         compose.onNodeWithTag(MiniPlayerTag).performClick()
 
-        assertThat(asked).containsExactly("reader 42")
+        assertThat(asked).containsExactly("reader 42 file 1")
     }
 
     @Test

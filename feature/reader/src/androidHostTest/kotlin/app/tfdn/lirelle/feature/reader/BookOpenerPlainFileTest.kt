@@ -189,8 +189,10 @@ class BookOpenerPlainFileTest {
         runTest {
             val harness = harness()
             harness.downloads.has(BookId("12"), DownloadFormat.Audiobook)
+            harness.mayDownload = false
             // Default open (fileId = null) falls back to plain EPUB via readerFileWithoutDownload.
             val reader = harness.reading(fileId = null)
+            assertThat(harness.cache.opened.last().first).isEqualTo(plainKey)
 
             harness.engine.emit(app.tfdn.lirelle.feature.reader.bridge.PageMessage.PastEnd)
 

@@ -185,7 +185,7 @@ internal fun MiniPlayerContent(
         // From the player's state alone: a narration never opens the player, even before its own state shows.
         val tap = when {
             state.narrating -> MiniTap(Res.string.player_mini_open_reader) {
-                onOpenReader(bookId, narration?.fileId)
+                onOpenReader(bookId, state.narrationFileId)
             }
             // A finished book opens on its end panel, to be rated; from a source without ratings, to be closed.
             state.finished != null && state.capabilities.ratings -> MiniTap(Res.string.player_mini_rate_book, onRate)

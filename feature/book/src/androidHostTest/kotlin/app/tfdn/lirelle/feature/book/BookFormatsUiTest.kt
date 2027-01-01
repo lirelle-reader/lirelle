@@ -34,6 +34,7 @@ import app.tfdn.lirelle.core.library.model.MediaProfile
 import app.tfdn.lirelle.core.library.model.ReadState
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.core.ui.Loadable
+import app.tfdn.lirelle.feature.book.download.BookDownloadUiState
 import app.tfdn.lirelle.feature.book.download.DownloadSituation
 import app.tfdn.lirelle.feature.book.download.FormatsPrimaryNoticeTag
 import app.tfdn.lirelle.feature.book.download.FormatsSheetContent
@@ -102,6 +103,7 @@ class BookFormatsUiTest {
         book: BookDetail,
         bookReading: BookReading? = null,
         offline: Boolean = false,
+        mayDownload: Boolean = true,
         onRead: (BookId, Boolean, FileId?) -> Unit = { _, _, _ -> },
         onReadComic: (BookId, Boolean, FileId?) -> Unit = { _, _, _ -> },
         fontScale: Float = 1f,
@@ -130,6 +132,7 @@ class BookFormatsUiTest {
                         onListen = { _, _ -> },
                         onNarrate = {},
                         onReadComic = onReadComic,
+                        download = BookDownloadUiState(allowed = mayDownload),
                         onOpenFormatSheet = { state = state.copy(formatSheetOpen = true) },
                         onCloseFormatSheet = { state = state.copy(formatSheetOpen = false) },
                         onSelectFormat = { fid ->
@@ -274,6 +277,21 @@ class BookFormatsUiTest {
         // Plain EPUB is index 1 (primary read-along EPUB is index 0).
         compose.onNodeWithTag(fileRowTag(1)).performScrollTo().performClick()
         assertThat(readCalls).containsExactly(Triple(sampleBookDetail().id, false, FileId("11")))
+    }
+
+    @Test
+    fun `Read on automatic permission fallback passes null fileId so Opening preserves device copy`() {
+        val readCalls = mutableListOf<Triple<BookId, Boolean, FileId?>>()
+        val readAlong = readAlongAndPlain()
+        val plain = readAlong.files.last()
+        showBook(
+            book = readAlong.copy(readerFileWithoutDownload = plain),
+            mayDownload = false,
+            onRead = { id, fromStart, fid -> readCalls += Triple(id, fromStart, fid) },
+        )
+
+        compose.onNodeWithTag(MainActionTag).performClick()
+        assertThat(readCalls).containsExactly(Triple(sampleBookDetail().id, false, null))
     }
 
     @Test
