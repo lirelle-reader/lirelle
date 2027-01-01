@@ -481,7 +481,7 @@ private fun SignedInFlow(
                             MiniPlayer(
                                 viewModel = metroViewModel<MiniPlayerViewModel>(),
                                 onOpenPlayer = onOpenPlayer,
-                                onOpenReader = { bookId -> onOpenReader(bookId, false, null) },
+                                onOpenReader = { bookId, fileId -> onOpenReader(bookId, false, fileId) },
                                 snackbars = snackbars,
                             )
                             IosNavigationBar(
@@ -523,7 +523,7 @@ private fun SignedInFlow(
                             MiniPlayer(
                                 viewModel = metroViewModel<MiniPlayerViewModel>(),
                                 onOpenPlayer = onOpenPlayer,
-                                onOpenReader = { bookId -> onOpenReader(bookId, false, null) },
+                                onOpenReader = { bookId, fileId -> onOpenReader(bookId, false, fileId) },
                                 snackbars = snackbars,
                             )
                         }

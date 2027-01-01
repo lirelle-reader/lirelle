@@ -70,7 +70,7 @@ internal class ComicOpening(
         val scope = found(detail, kind)
         if (file == null || kind == null) return ComicFailure.NoComic
         val primary = detail.readerFile ?: detail.pagedFile
-        parts.onOpenedFile(file.id == primary?.id)
+        parts.onOpenedFile(fileId == null || file.id == primary?.id)
         return when (val answer = countOf(pagesOf(detail, file, kind))) {
             is PageCountResult.Known -> show(file, scope, directionOf(detail.pageDirection), answer.count)
             is PageCountResult.Failed -> ComicFailure.Load(answer.error)

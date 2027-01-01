@@ -9,6 +9,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -192,6 +195,54 @@ class BookFormatsUiTest {
             .fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
         assertThat(spoken).contains(context.getString(R.string.status_start_spoken))
         assertThat(spoken).doesNotContain(context.getString(R.string.status_read_again_spoken))
+        // Reading block must also reflect the unopened secondary file instead of showing book-level "Read".
+        val book = epubAndMobi(readState = ReadState.Read)
+        val primaryReading = reading(
+            FileReading(FileId("10"), 100, positionAt = Instant.parse("2026-12-01T10:00:00Z")),
+        )
+        assertThat(effectiveReadState(book, book.files.first(), primaryReading.forFile(FileId("10"))))
+            .isEqualTo(ReadState.Read)
+        assertThat(effectiveReadState(book, book.files.last(), primaryReading.forFile(FileId("20"))))
+            .isNull()
+        assertThat(
+            compose.onAllNodes(
+                hasText(context.getString(R.string.read_state_read)) and hasAnyAncestor(hasTestTag("book-reading")),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes(),
+        ).isEmpty()
+    }
+
+    @Test
+    fun `resolveActiveTextFile revalidates selection and fallback when download permission is revoked`() {
+        val readAlong = file("10", "EPUB", primary = true, kind = BookFileKind.ReadAlongEpub)
+        val plain = file("11", "EPUB")
+        val pdf = file("30", "PDF")
+        val bookWithPlain = sampleBookDetail().copy(
+            media = MediaProfile.ReadAlong,
+            files = listOf(readAlong, plain),
+            readerFileWithoutDownload = plain,
+        )
+        assertThat(
+            resolveActiveTextFile(
+                bookWithPlain,
+                null,
+                selectedFileId = readAlong.id,
+                readAlongOpens = false,
+                offline = false,
+            )?.id,
+        ).isEqualTo(plain.id)
+
+        val bookWithPdfOnly = sampleBookDetail().copy(
+            media = MediaProfile.ReadAlong,
+            files = listOf(readAlong, pdf),
+            readerFileWithoutDownload = null,
+        )
+        assertThat(
+            resolveActiveTextFile(bookWithPdfOnly, null, selectedFileId = null, readAlongOpens = false, false)?.id,
+        ).isEqualTo(pdf.id)
+        assertThat(
+            resolveActiveTextFile(bookWithPdfOnly, null, readAlong.id, readAlongOpens = false, false)?.id,
+        ).isEqualTo(pdf.id)
     }
 
     @Test

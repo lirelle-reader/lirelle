@@ -39,11 +39,33 @@ internal fun resolveActiveTextFile(
 ): BookFile? {
     if (offline) return primaryTextFile(book)
     if (selectedFileId != null) {
-        book.readableFiles.firstOrNull { it.id == selectedFileId }?.let { return it }
+        book.readableFiles
+            .firstOrNull { it.id == selectedFileId && (!it.hasReadAlong || readAlongOpens) }
+            ?.let { return it }
     }
     val eligible = book.selectorFiles(canDownload = readAlongOpens)
     reading?.mostRecentlyReadFile(eligible)?.let { return it }
-    return book.readerFile(canDownload = readAlongOpens) ?: book.pagedFile
+    val fallback = book.readerFile(canDownload = readAlongOpens) ?: book.pagedFile
+    return fallback?.takeIf { !it.hasReadAlong || readAlongOpens }
+        ?: eligible.firstOrNull()
+        ?: fallback
+}
+
+/**
+ * Effective read status displayed in ReadingBlock for the active file:
+ * - Primary file keeps the book's overall [BookDetail.readState].
+ * - Secondary file reflects its own progress so an unopened secondary format on a finished book does not
+ *   display "Read".
+ */
+internal fun effectiveReadState(
+    book: BookDetail,
+    activeFile: BookFile?,
+    activeReading: BookReading?,
+): ReadState? = when {
+    activeFile == null || activeFile.id == primaryTextFile(book)?.id -> book.readState
+    activeReading?.progressPercent == FullReadPercent -> ReadState.Read
+    (activeReading?.progressPercent ?: 0) > 0 -> ReadState.Reading
+    else -> null
 }
 
 /**

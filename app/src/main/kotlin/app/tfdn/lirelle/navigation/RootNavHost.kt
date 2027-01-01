@@ -20,6 +20,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.tfdn.lirelle.ListenViewModel
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.offline.DownloadMark
 import app.tfdn.lirelle.core.ui.LocalSignInAgain
 import app.tfdn.lirelle.core.ui.LocalSignInNeeded
@@ -224,10 +225,13 @@ fun RootNavHost(
                 onListen = { bookId, fromStart -> onListen(bookId to fromStart) },
                 onReadComic = entry.ifResumedWith { navController.navigate(it) },
             )
+            val openReader = entry.ifResumedWith<Pair<BookId, FileId?>> { (bookId, fileId) ->
+                navController.openReader(bookId, fileId)
+            }
             val entrances = PlayerEntrances(
                 onOpenPlayer = entry.ifResumed { navController.navigate(PlayerDestination) },
-                // A narration is heard in the reader, which shows where it is.
-                onOpenReader = entry.ifResumedWith(navController::openReader),
+                // A narration or TTS session is reopened in the reader on its exact file.
+                onOpenReader = { bookId, fileId -> openReader(bookId to fileId) },
             )
             val profiles = navController.profileEntrances(entry)
             ProvideSignInNeeded(signInNeeded, profiles.signInAgain) {
@@ -262,7 +266,7 @@ fun RootNavHost(
     outsideSignIn(navController.signInOverProfileShown())
     // After the graph is set: a request made before the screens existed waits for it.
     val requested = readerRequests.pending
-    LaunchedEffect(requested) { readerRequests.take()?.let(navController::openReader) }
+    LaunchedEffect(requested) { readerRequests.take()?.let { navController.openReader(it, null) } }
     // The shell takes the request once it is in front again.
     val downloadsAsked = downloadsRequests.pending
     LaunchedEffect(downloadsAsked) {
@@ -298,10 +302,11 @@ private fun ProvideSignInNeeded(
  * on as it is (narrating or not). Otherwise what is above the shell (the reader of another book, the player,
  * its settings) gives way to it, so that Back returns to the shell.
  */
-private fun NavHostController.openReader(bookId: BookId) {
+private fun NavHostController.openReader(bookId: BookId, fileId: FileId? = null) {
     val front = currentBackStackEntry?.takeIf { it.destination.hasRoute<ReaderDestination>() }
-    if (front?.toRoute<ReaderDestination>()?.bookId == bookId.value) return
-    navigate(ReaderDestination(bookId.value)) { popUpTo<ShellDestination>() }
+        ?.toRoute<ReaderDestination>()
+    if (front?.bookId == bookId.value && (fileId == null || front.fileId == fileId.value)) return
+    navigate(ReaderDestination(bookId.value, fileId = fileId?.value)) { popUpTo<ShellDestination>() }
 }
 
 /**

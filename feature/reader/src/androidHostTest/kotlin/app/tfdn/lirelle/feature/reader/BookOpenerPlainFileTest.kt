@@ -183,4 +183,18 @@ class BookOpenerPlainFileTest {
             assertThat(reader.state.value.endPanel).isNotNull()
             assertThat(reader.state.value.endPanel?.device).isNull()
         }
+
+    @Test
+    fun `default open permission fallback preserves On this device row for a downloaded audiobook`() =
+        runTest {
+            val harness = harness()
+            harness.downloads.has(BookId("12"), DownloadFormat.Audiobook)
+            // Default open (fileId = null) falls back to plain EPUB via readerFileWithoutDownload.
+            val reader = harness.reading(fileId = null)
+
+            harness.engine.emit(app.tfdn.lirelle.feature.reader.bridge.PageMessage.PastEnd)
+
+            assertThat(reader.state.value.endPanel).isNotNull()
+            assertThat(reader.state.value.endPanel?.device).isNotNull()
+        }
 }

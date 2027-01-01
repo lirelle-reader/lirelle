@@ -13,9 +13,13 @@ import app.tfdn.lirelle.feature.player.tts.TtsSessionState
 import app.tfdn.lirelle.feature.player.tts.TtsStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.feature.reader.ReaderHarness
+import app.tfdn.lirelle.feature.reader.SampleToc
+import app.tfdn.lirelle.feature.reader.bridge.FakeReaderEngine
 import app.tfdn.lirelle.feature.reader.bridge.HostMessage
 import app.tfdn.lirelle.feature.reader.bridge.PageBounds
+import app.tfdn.lirelle.feature.reader.bridge.PageDirection
 import app.tfdn.lirelle.feature.reader.bridge.PageMessage
 import app.tfdn.lirelle.feature.reader.relocated
 import com.google.common.truth.Truth.assertThat
@@ -167,6 +171,43 @@ class ReaderTtsTest {
         viewModel.ttsRetry()
         runCurrent()
         assertThat(viewModel.state.value.tts.session?.status).isEqualTo(TtsStatus.Playing)
+    }
+
+    @Test
+    fun `active TTS session for file A does not attach to or send marks to file B of the same book`() = runTest {
+        val harness = harnessWithTts(this)
+        val fileA = harness.detail.files.first()
+        val fileB = fileA.copy(id = FileId("99"), isPrimary = false)
+        harness.detail = harness.detail.copy(files = listOf(fileA, fileB))
+
+        val readerA = harness.reading(fileId = fileA.id)
+        runCurrent()
+        readerA.startTtsHere()
+        runCurrent()
+        val find = harness.engine.sent.filterIsInstance<HostMessage.TtsFind>().last()
+        harness.engine.emit(PageMessage.TtsFound(requestId = find.requestId, sectionIndex = 0, blockIndex = 0))
+        runCurrent()
+        assertThat(readerA.state.value.tts.active).isTrue()
+
+        // Open file B of the same book while file A's TTS session is still active.
+        val engineB = FakeReaderEngine()
+        val readerB = harness.viewModel(fileId = fileB.id)
+        readerB.onEngine(engineB)
+        engineB.emit(PageMessage.Ready)
+        engineB.emit(
+            PageMessage.Opened(
+                SampleToc,
+                PageDirection.Ltr,
+                fixedLayout = false,
+                title = null,
+                emptyList(),
+            ),
+        )
+        engineB.emit(relocated(fraction = 0.1, moved = false))
+        runCurrent()
+
+        assertThat(readerB.state.value.tts.session).isNull()
+        assertThat(engineB.sent.filterIsInstance<HostMessage.TtsMark>()).isEmpty()
     }
 
     private fun harnessWithTts(

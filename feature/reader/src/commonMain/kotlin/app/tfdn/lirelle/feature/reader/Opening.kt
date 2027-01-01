@@ -80,7 +80,7 @@ internal class Opening(
     private suspend fun ready(book: OpenedBook) {
         core.book = book
         val primary = book.detail.readerFile ?: book.detail.pagedFile
-        onOpenedFile(book.file.id == primary?.id)
+        onOpenedFile(fileId == null || book.file.id == primary?.id)
         val session = sessions.create(book.file.id, core.scope)
         core.session = session
         core.restored = session.restore(fromStart = startOver)

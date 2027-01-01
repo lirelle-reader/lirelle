@@ -50,6 +50,7 @@ import app.tfdn.lirelle.core.audio.timer.SleepChoice
 import app.tfdn.lirelle.core.audio.timer.SleepState
 import app.tfdn.lirelle.core.designsystem.SingleLineLabel
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.CoverShape
 import app.tfdn.lirelle.core.ui.BookCover
 import app.tfdn.lirelle.feature.player.controller.NarrationUi
@@ -105,7 +106,7 @@ private const val DismissFraction = 0.4f
 fun MiniPlayer(
     viewModel: MiniPlayerViewModel,
     onOpenPlayer: () -> Unit,
-    onOpenReader: (bookId: BookId) -> Unit,
+    onOpenReader: (bookId: BookId, fileId: FileId?) -> Unit,
     snackbars: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
@@ -169,7 +170,7 @@ internal fun MiniPlayerContent(
     modifier: Modifier = Modifier,
     onStop: () -> Unit = {},
     narration: NarrationUi? = null,
-    onOpenReader: (bookId: BookId) -> Unit = {},
+    onOpenReader: (bookId: BookId, fileId: FileId?) -> Unit = { _, _ -> },
 ) {
     val bookId = state.bookId ?: return
     // Made afresh each time a book shows: a bar swiped away does not come back swiped.
@@ -183,7 +184,9 @@ internal fun MiniPlayerContent(
     ) {
         // From the player's state alone: a narration never opens the player, even before its own state shows.
         val tap = when {
-            state.narrating -> MiniTap(Res.string.player_mini_open_reader) { onOpenReader(bookId) }
+            state.narrating -> MiniTap(Res.string.player_mini_open_reader) {
+                onOpenReader(bookId, narration?.fileId)
+            }
             // A finished book opens on its end panel, to be rated; from a source without ratings, to be closed.
             state.finished != null && state.capabilities.ratings -> MiniTap(Res.string.player_mini_rate_book, onRate)
             state.finished != null -> MiniTap(Res.string.player_mini_open, onRate)

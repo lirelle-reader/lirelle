@@ -211,10 +211,11 @@ internal fun ReadingBlock(
     reading: BookReading?,
     positionNote: StringResource? = null,
     sessions: Boolean = true,
+    readState: ReadState? = book.readState,
     onOpenSessions: (() -> Unit)? = null,
     onOpenStoryGuide: (() -> Unit)? = null,
 ) {
-    val status = book.readState?.takeIf { it != ReadState.Unread }
+    val status = readState?.takeIf { it != ReadState.Unread }
     val hasReading = if (sessions) reading?.hasAny == true else reading?.progressPercent != null
     val hasReadingFacts = hasReading || status != null || book.startedAt != null
     if (!hasReadingFacts && onOpenStoryGuide == null) return

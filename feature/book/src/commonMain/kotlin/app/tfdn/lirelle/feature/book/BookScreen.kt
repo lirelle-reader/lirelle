@@ -663,6 +663,7 @@ private fun LowerBlocks(book: BookDetail, state: BookUiState, links: BookLinks) 
         reading = activeReading,
         positionNote = positionNote,
         sessions = links.offers.readingSessions,
+        readState = effectiveReadState(book, formatPicker.activeFile, activeReading),
         onOpenSessions = links.reading.onOpenSessions.takeIf { !state.offline && links.offers.bookSessionHistory },
         onOpenStoryGuide = links.reading.onOpenStoryGuide.takeIf { !state.offline && state.storyGuide != null },
     )

@@ -63,7 +63,10 @@ class ReaderRequestNavigationTest {
                                 miniPlayer = {
                                     Column(it) {
                                         Text("mini-player", Modifier.clickable(onClick = player.onOpenPlayer))
-                                        Text("mini-narration", Modifier.clickable { player.onOpenReader(FirstBook) })
+                                        Text(
+                                            "mini-narration",
+                                            Modifier.clickable { player.onOpenReader(FirstBook, null) },
+                                        )
                                     }
                                 },
                             )
