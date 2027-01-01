@@ -1,0 +1,11 @@
+Features
+• Choose and read secondary text formats on the book page
+• Choose and read secondary text formats on the book page
+• On-device local TTS read-along with automatic fallback
+Fixes
+• Address review feedback on secondary text formats
+• Address second round of review feedback
+• Decode AVIF and ImageIO formats on iOS
+• Prevent book page layout jump when journal refreshes
+• Prevent book page layout jump when journal refreshes
+• Scope offline progress to downloaded formats only

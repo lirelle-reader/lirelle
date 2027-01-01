@@ -1,5 +1,11 @@
-Nouveautés 1.4.0 :
-• App compagnon Apple Watch (watchOS 10+) : envoyez vos livres audio et lectures synchronisées depuis votre iPhone vers votre Apple Watch pour écouter hors ligne en autonomie (chapitres, vitesse de lecture, minuterie de mise en veille), avec synchronisation automatique de la progression vers votre serveur
-• Téléchargements en arrière-plan et notifications de file : les téléchargements se poursuivent en arrière-plan, reprennent automatiquement et vous préviennent lorsqu'un lot est terminé ou en attente du Wi-Fi (avec l'action « Télécharger maintenant »)
-• Animations de changement de page configurables (Glisser, Recouvrir, Fondu ou Aucune) dans les lecteurs d'ebooks, BD et PDF
-• Notes CAWPILE BookOrbit optionnelles lorsqu'elles sont activées dans votre compte BookOrbit 3.13+
+Features
+• Choose and read secondary text formats on the book page
+• Choose and read secondary text formats on the book page
+• On-device local TTS read-along with automatic fallback
+Fixes
+• Address review feedback on secondary text formats
+• Address second round of review feedback
+• Decode AVIF and ImageIO formats on iOS
+• Prevent book page layout jump when journal refreshes
+• Prevent book page layout jump when journal refreshes
+• Scope offline progress to downloaded formats only

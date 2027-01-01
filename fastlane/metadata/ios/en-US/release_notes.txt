@@ -1,5 +1,11 @@
-New in 1.4.0:
-• Apple Watch companion app (watchOS 10+): send audiobooks and read-along narrations from your iPhone to your Apple Watch for standalone offline playback (chapters, playback speed, sleep timer) with automatic progress and session sync back to your server
-• Background downloads and queue notifications: downloads continue in the background, resume automatically, and notify you when a batch finishes or when downloads are waiting for Wi-Fi (with a "Download now" action)
-• Configurable page-turn animations (Slide, Cover, Fade, or None) in both the ebook reader and the comics & PDF reader
-• Optional BookOrbit CAWPILE ratings when enabled in your BookOrbit 3.13+ account settings
+Features
+• Choose and read secondary text formats on the book page
+• Choose and read secondary text formats on the book page
+• On-device local TTS read-along with automatic fallback
+Fixes
+• Address review feedback on secondary text formats
+• Address second round of review feedback
+• Decode AVIF and ImageIO formats on iOS
+• Prevent book page layout jump when journal refreshes
+• Prevent book page layout jump when journal refreshes
+• Scope offline progress to downloaded formats only
