@@ -207,9 +207,12 @@ fun BookScreen(
     OnShown(
         {
             viewModel.onShown()
-            if (!state.offline) journal.refreshIfLoaded()
+            if (!state.offline) journal.onShown()
         },
-        viewModel::onHidden,
+        {
+            viewModel.onHidden()
+            journal.onHidden()
+        },
     )
     // The formats of the book shown are what can be asked; a download asked keeps the page with the server's reading.
     val book = (state.book as? Loadable.Ready)?.value
@@ -226,7 +229,7 @@ fun BookScreen(
     LaunchedEffect(book, reading, primaryFormatNotice) {
         book?.let { downloads.show(it, reading, primaryFormatNotice) }
     }
-    LaunchedEffect(book, state.offline) { if (book != null && !state.offline) journal.loadIfNeeded() }
+    LaunchedEffect(state.offline) { if (!state.offline) journal.loadIfNeeded() }
     NotificationsQuestion(download.askNotifications, downloads::notificationsHandled)
     BookContent(
         state = state,

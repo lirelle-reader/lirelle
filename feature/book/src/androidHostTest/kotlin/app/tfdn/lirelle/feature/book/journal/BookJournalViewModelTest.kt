@@ -146,4 +146,41 @@ class BookJournalViewModelTest {
         assertThat(vm.state.value.supported).isFalse()
         assertThat(vm.state.value.editor).isNull()
     }
+
+    @Test
+    fun `onShown on initial display does not duplicate initial load, and refreshes after onHidden`() =
+        runTest(dispatcher) {
+            val repo = FakeBookJournalRepository(supported = true, initial = listOf(entry))
+            val vm = BookJournalViewModel(bookId.value, repo)
+
+            vm.loadIfNeeded()
+            advanceUntilIdle()
+            assertThat(repo.listCalls).isEqualTo(2)
+
+            vm.onShown()
+            advanceUntilIdle()
+            assertThat(repo.listCalls).isEqualTo(2)
+
+            vm.onHidden()
+            vm.onShown()
+            advanceUntilIdle()
+            assertThat(repo.listCalls).isEqualTo(4)
+        }
+
+    @Test
+    fun `loadIfNeeded retries after a load failure`() = runTest(dispatcher) {
+        val repo = FakeBookJournalRepository(supported = true, initial = listOf(entry))
+        val vm = BookJournalViewModel(bookId.value, repo)
+
+        repo.nextError = ApiError.ServerUnreachable
+        vm.loadIfNeeded()
+        advanceUntilIdle()
+        assertThat(vm.state.value.loadError).isTrue()
+
+        repo.nextError = null
+        vm.loadIfNeeded()
+        advanceUntilIdle()
+        assertThat(vm.state.value.loadError).isFalse()
+        assertThat(vm.state.value.activeEntries).hasSize(1)
+    }
 }
