@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.feature.book.download
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -122,8 +123,9 @@ private fun Choice(
                 .fillMaxWidth()
                 .testTag(FormatsPrimaryNoticeTag),
             shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Text(
                 text = stringResource(Res.string.download_primary_format_only, sheet.primaryFormatNotice),

@@ -178,7 +178,7 @@ private fun FileRow(
     val activeLabel = if (isActive && !file.isPrimary) stringResource(Res.string.format_active) else null
     val spoken = (listOfNotNull(kind, primaryLabel, activeLabel) + facts).joinToString(", ")
     val openLabel = stringResource(Res.string.format_open_description)
-    val ground = if (isActive) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f) else Color.Transparent
+    val ground = if (isActive) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
     Box(
         modifier = modifier
             .fillMaxWidth()

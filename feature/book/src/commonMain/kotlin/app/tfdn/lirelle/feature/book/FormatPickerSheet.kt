@@ -65,10 +65,10 @@ internal fun FormatPickerPill(activeFile: BookFile, onClick: () -> Unit, modifie
         modifier = modifier
             .testTag(FormatPickerTag)
             .semantics { contentDescription = description },
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.primary,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -191,7 +191,7 @@ private fun FormatOptionRow(
         progressLabel,
     ).joinToString(" · ")
     val spoken = listOfNotNull(label, primaryLabel, details).joinToString(", ")
-    val ground = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+    val ground = if (isSelected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
     val border = if (isSelected) {
         BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
     } else {
