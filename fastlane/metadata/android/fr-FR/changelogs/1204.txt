@@ -1,11 +1,6 @@
-Features
-• Choose and read secondary text formats on the book page
-• Choose and read secondary text formats on the book page
-• On-device local TTS read-along with automatic fallback
-Fixes
-• Address review feedback on secondary text formats
-• Address second round of review feedback
-• Decode AVIF and ImageIO formats on iOS
-• Prevent book page layout jump when journal refreshes
-• Prevent book page layout jump when journal refreshes
-• Scope offline progress to downloaded formats only
+Nouveautés 1.5.0 :
+• Synthèse vocale locale sur l'appareil : écoutez vos ebooks hors ligne avec le moteur vocal système, avec bascule automatique si la synthèse serveur est indisponible
+• Formats texte secondaires sur BookOrbit : choisissez et lisez les formats alternatifs d'un livre (MOBI, PDF…) depuis sa fiche, avec suivi séparé par format
+
+Corrections :
+• Suppression du saut vertical sur la fiche livre lors du rafraîchissement du journal de lecture
