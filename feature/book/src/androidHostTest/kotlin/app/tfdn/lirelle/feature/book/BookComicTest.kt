@@ -69,10 +69,10 @@ class BookComicTest {
                     onOpenBook = {},
                     onOpenAuthor = {},
                     onOpenGenre = {},
-                    onRead = { id, fromStart -> read += id to fromStart },
+                    onRead = { id, fromStart, _ -> read += id to fromStart },
                     onListen = { id, _ -> listened += id },
                     onNarrate = {},
-                    onReadComic = { id, fromStart -> readComics += id to fromStart },
+                    onReadComic = { id, fromStart, _ -> readComics += id to fromStart },
                 )
             }
         }

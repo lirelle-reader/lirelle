@@ -104,6 +104,9 @@ internal class EndOfAlbum(
     private var wanted: ComicReaderEvent? = null
     private var finishing: Job? = null
 
+    /** Shows the device copy row for the opened book when it is the primary file, or hides it otherwise. */
+    fun showDeviceCopy(isPrimary: Boolean) = device.show(if (isPrimary) core.bookId else null)
+
     /** The reader shows a place of the album, [fraction] of the way through it; followed for a rating only. */
     fun onPosition(fraction: Double) {
         if (ratings) rating.onPosition(fraction)

@@ -38,7 +38,12 @@ import kotlinx.coroutines.launch
  * @property freeBytes the space left on the device when it opened.
  * @property waitsForWifi the network is a metered one and the settings refuse it: a download will wait.
  */
-data class FormatsSheetState(val situation: DownloadSituation, val freeBytes: Long, val waitsForWifi: Boolean)
+data class FormatsSheetState(
+    val situation: DownloadSituation,
+    val freeBytes: Long,
+    val waitsForWifi: Boolean,
+    val primaryFormatNotice: String? = null,
+)
 
 /**
  * @property allowed whether the account may download: when not, the line under the tiles says so.
@@ -92,6 +97,7 @@ class BookDownloadViewModel(
     private val bookId = BookId(bookIdText)
 
     private val offered = MutableStateFlow(emptyList<OfferedFormat>())
+    private val primaryFormatNotice = MutableStateFlow<String?>(null)
 
     /** The book shown and where the server says its reading is: what a download asked here keeps at once. */
     private var shown: Pair<BookDetail, BookReading?>? = null
@@ -107,7 +113,12 @@ class BookDownloadViewModel(
     ).stateIn(viewModelScope, SharingStarted.Eagerly, DownloadSituation())
 
     val state: StateFlow<BookDownloadUiState> =
-        combine(situation, surroundings.settings.settings, local) { situation, settings, local ->
+        combine(
+            situation,
+            surroundings.settings.settings,
+            local,
+            primaryFormatNotice,
+        ) { situation, settings, local, notice ->
             val metered = situation.network.online && !situation.network.unmetered
             BookDownloadUiState(
                 tile = situation.tile(),
@@ -117,6 +128,7 @@ class BookDownloadViewModel(
                     situation = situation,
                     freeBytes = local.freeBytes,
                     waitsForWifi = situation.canDownload && metered && !settings.allowMetered,
+                    primaryFormatNotice = notice,
                 ).takeIf { local.sheetOpen },
                 inUse = local.inUse,
                 askNotifications = local.askNotifications,
@@ -125,17 +137,22 @@ class BookDownloadViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, BookDownloadUiState())
 
-    /** The book the page shows, with its [reading] when the page has it: its formats are what can be asked. */
-    fun show(book: BookDetail, reading: BookReading? = null) {
+    /**
+     * The book the page shows, with its [reading] when the page has it: its formats are what can be asked.
+     * [primaryFormatNotice] is the primary format name when a secondary format is currently selected, so the
+     * sheet explains that downloads stay scoped to the primary format.
+     */
+    fun show(book: BookDetail, reading: BookReading? = null, primaryFormatNotice: String? = null) {
         shown = book to reading
         offered.value = book.offeredFormats()
+        this.primaryFormatNotice.value = primaryFormatNotice
     }
 
     /** A tap on the tile: the only format of a book that has nothing yet is asked at once; else the sheet. */
     fun onTile() {
         if (!state.value.enabled) return
         val only = situation.value.offered.singleOrNull()
-        if (state.value.tile == TileState.NotDownloaded && only != null) {
+        if (state.value.tile == TileState.NotDownloaded && only != null && primaryFormatNotice.value == null) {
             viewModelScope.launch { ask(setOf(only.format)) }
         } else {
             local.update { it.copy(sheetOpen = true, freeBytes = surroundings.freeBytes()) }

@@ -28,18 +28,29 @@ import kotlinx.serialization.Serializable
  * @property bookId the book's id, as its text: a route carries no id of the app's own.
  * @property fromStart the book is read again: it opens at its beginning, not at its position.
  * @property narrate the book's narration starts from the page it opens at, unless it is loaded already.
+ * @property fileId optional specific file id to open when reading a secondary format.
  */
 @Serializable
-data class ReaderDestination(val bookId: String, val fromStart: Boolean = false, val narrate: Boolean = false)
+data class ReaderDestination(
+    val bookId: String,
+    val fromStart: Boolean = false,
+    val narrate: Boolean = false,
+    val fileId: String? = null,
+)
 
 /**
  * The comics reader, on a book that is a comic.
  *
  * @property bookId the album's id, as its text.
  * @property fromStart the album is read again: it opens at its first page, not at its position.
+ * @property fileId optional specific paged file id to open when reading a secondary format.
  */
 @Serializable
-data class ComicsDestination(val bookId: String, val fromStart: Boolean = false)
+data class ComicsDestination(
+    val bookId: String,
+    val fromStart: Boolean = false,
+    val fileId: String? = null,
+)
 
 /** The player of the book loaded: there is one player, so the route carries no book. */
 @Serializable data object PlayerDestination

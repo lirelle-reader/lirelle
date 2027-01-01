@@ -545,6 +545,13 @@ class MappersTest {
         assertThat(reading.progressPercent).isEqualTo(11)
         assertThat(reading.lastReadAt).isEqualTo(Instant.parse("2026-11-12T21:30:00Z"))
         assertThat(reading.hasAny).isTrue()
+        assertThat(reading.files.keys).containsExactly(FileId("1"), FileId("2"))
+        assertThat(reading.files[FileId("1")]?.progressPercent).isEqualTo(64)
+        assertThat(reading.files[FileId("1")]?.positionAt).isEqualTo(Instant.parse("2026-11-01T08:00:00Z"))
+        assertThat(reading.files[FileId("2")]?.progressPercent).isEqualTo(11)
+        assertThat(reading.files[FileId("2")]?.positionAt).isEqualTo(Instant.parse("2026-11-12T21:30:00Z"))
+        assertThat(reading.files[FileId("3")]).isNull()
+        assertThat(reading.files[FileId("4")]).isNull()
     }
 
     @Test

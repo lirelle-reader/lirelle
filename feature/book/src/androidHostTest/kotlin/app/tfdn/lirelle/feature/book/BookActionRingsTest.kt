@@ -52,7 +52,7 @@ class BookActionRingsTest {
         detail: BookDetail = book,
         download: DownloadPart = DownloadPart(),
     ) {
-        val starts = BookStarts(onRead = { _, _ -> }, onListen = { _, _ -> }, onNarrate = {})
+        val starts = BookStarts(onRead = { _, _, _ -> }, onListen = { _, _ -> }, onNarrate = {})
         compose.setContent { LirelleTheme { ActionsBlock(detail, reading, listening, starts, download) } }
     }
 

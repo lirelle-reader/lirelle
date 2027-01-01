@@ -346,8 +346,8 @@ private fun ReaderRoute(book: ReaderDestination, onLeave: () -> Unit, onOpenBook
     val first = rememberIsFirstShowing()
     ReaderScreen(
         viewModel = assistedMetroViewModel<ReaderViewModel, ReaderViewModel.Factory>(
-            key = "reader-${book.bookId}-${book.fromStart}-${book.narrate}",
-        ) { create(book.bookId, book.fromStart && first, book.narrate && first) },
+            key = "reader-${book.bookId}-${book.fromStart}-${book.narrate}-${book.fileId}",
+        ) { create(book.bookId, book.fromStart && first, book.narrate && first, book.fileId) },
         onLeave = onLeave,
         onOpenBook = onOpenBook,
         sheets = { state, actions -> ReaderSheets(state, actions) },

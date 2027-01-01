@@ -6,10 +6,12 @@ import app.tfdn.lirelle.core.comics.DocumentFailure
 import app.tfdn.lirelle.core.comics.PageCountResult
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.BookDetail
 import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.PageDirection
 import app.tfdn.lirelle.core.library.model.PagedKind
+import app.tfdn.lirelle.core.library.model.pagedKindOf
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.feature.comics.notes.ComicNotesPart
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +25,7 @@ internal class OpenedParts(
     val turning: Turning,
     val bars: Bars,
     val notes: ComicNotesPart,
+    val onOpenedFile: (isPrimary: Boolean) -> Unit = {},
 )
 
 /**
@@ -39,6 +42,7 @@ internal class ComicOpening(
     private val lasting: CoroutineScope,
     private val fromStart: Boolean,
     private val parts: OpenedParts,
+    private val fileId: FileId? = null,
 ) {
     private var opening: Job? = null
 
@@ -57,9 +61,17 @@ internal class ComicOpening(
             is ApiResult.Success -> answer.value
             is ApiResult.Failure -> return ComicFailure.Load(answer.error)
         }
-        val scope = found(detail)
-        val file = detail.pagedFile ?: return ComicFailure.NoComic
-        return when (val answer = countOf(pagesOf(detail, file))) {
+        val file = if (fileId != null) {
+            detail.files.firstOrNull { it.id == fileId && pagedKindOf(it.format) != null }
+        } else {
+            detail.pagedFile
+        }
+        val kind = file?.let { pagedKindOf(it.format) }
+        val scope = found(detail, kind)
+        if (file == null || kind == null) return ComicFailure.NoComic
+        val primary = detail.readerFile ?: detail.pagedFile
+        parts.onOpenedFile(file.id == primary?.id)
+        return when (val answer = countOf(pagesOf(detail, file, kind))) {
             is PageCountResult.Known -> show(file, scope, directionOf(detail.pageDirection), answer.count)
             is PageCountResult.Failed -> ComicFailure.Load(answer.error)
             is PageCountResult.Unreadable -> answer.failure.said()
@@ -110,14 +122,14 @@ internal class ComicOpening(
      * The book's details are known: what the bar says of it, what its pages are, and what its reading direction
      * is kept for.
      */
-    private fun found(detail: BookDetail): DirectionScope {
+    private fun found(detail: BookDetail, kind: PagedKind?): DirectionScope {
         val series = detail.series
         val scope = series?.id?.let { DirectionScope.Series(it) } ?: DirectionScope.Book(detail.id)
         core.seriesId = series?.id
         core.update {
             it.copy(
                 title = detail.title,
-                kind = detail.pagedKind ?: it.kind,
+                kind = kind ?: it.kind,
                 series = series?.let { s -> SeriesLine(s.name, s.index, s.unit, s.volumeIndex) },
                 directionScope = scope,
             )
@@ -129,8 +141,8 @@ internal class ComicOpening(
      * The album's pages are opened once, from the source their kind needs, and their zones with them: a new try
      * asks the same ones.
      */
-    private fun pagesOf(detail: BookDetail, file: BookFile): ComicPages = core.pages ?: run {
-        val key = ComicKey(file.id, file.contentVersion, detail.pagedKind ?: PagedKind.Comic, detail.id)
+    private fun pagesOf(detail: BookDetail, file: BookFile, kind: PagedKind): ComicPages = core.pages ?: run {
+        val key = ComicKey(file.id, file.contentVersion, kind, detail.id)
         services.openers.pages.open(key, core.scope).also {
             core.pages = it
             core.panels = services.openers.panels.open(key, it, core.scope)

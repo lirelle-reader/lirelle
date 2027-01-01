@@ -66,6 +66,17 @@
         <item quantity="many">%1$d chapitres</item>
         <item quantity="other">%1$d chapitres</item>
     </plurals>
+    <string name="format_picker_description">Format de lecture : %1$s. Changer de format</string>
+    <string name="format_sheet_title">Format de lecture</string>
+    <string name="format_sheet_subtitle">Choisissez le fichier ouvert par Lire. Chaque format conserve sa propre progression.</string>
+    <string name="format_active">Actif</string>
+    <string name="format_open_description">Ouvrir dans le lecteur</string>
+    <string name="format_progress_not_started">pas commencé</string>
+    <string name="format_progress_percent">lu à %1$d\u00A0%</string>
+    <string name="format_progress_page_percent">Page %1$d\u00A0· %2$d\u00A0%</string>
+    <string name="format_progress_finished">terminé</string>
+    <string name="format_short_read_along">EPUB narr.</string>
+    <string name="download_primary_format_only">Le téléchargement hors ligne est disponible uniquement pour le format principal (%1$s).</string>
 
     <string name="section_details">Détails</string>
     <string name="detail_publisher">Éditeur</string>

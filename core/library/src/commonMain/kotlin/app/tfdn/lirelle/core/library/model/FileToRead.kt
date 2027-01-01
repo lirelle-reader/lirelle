@@ -23,6 +23,9 @@ fun isEpubFormat(format: String?): Boolean = format?.uppercase() in EpubFormats
 /** Whether a file of this format opens in the book reader, which lays its text out. */
 fun isReflowableFormat(format: String?): Boolean = format?.uppercase() in ReflowableFormats
 
+/** Whether a file of this format can be opened in either the text reader or the page reader. */
+fun isReadableTextFormat(format: String?): Boolean = isReflowableFormat(format) || pagedKindOf(format) != null
+
 /** The kind of pages a file of this format has; null when it is not read by pages. */
 fun pagedKindOf(format: String?): PagedKind? = PagedFormats[format?.uppercase()]
 

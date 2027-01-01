@@ -63,6 +63,17 @@
         <item quantity="one">%d chapter</item>
         <item quantity="other">%d chapters</item>
     </plurals>
+    <string name="format_picker_description">Reading format: %1$s. Change format</string>
+    <string name="format_sheet_title">Reading format</string>
+    <string name="format_sheet_subtitle">Choose the file opened by Read. Each format keeps its own reading progress.</string>
+    <string name="format_active">Active</string>
+    <string name="format_open_description">Open in reader</string>
+    <string name="format_progress_not_started">not started</string>
+    <string name="format_progress_percent">%1$d%% read</string>
+    <string name="format_progress_page_percent">Page %1$d\u00A0· %2$d%%</string>
+    <string name="format_progress_finished">finished</string>
+    <string name="format_short_read_along">EPUB (audio)</string>
+    <string name="download_primary_format_only">Offline download is available for the primary format only (%1$s).</string>
 
     <string name="section_details">Details</string>
     <string name="detail_publisher">Publisher</string>

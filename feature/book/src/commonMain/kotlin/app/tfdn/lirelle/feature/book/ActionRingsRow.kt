@@ -29,7 +29,11 @@ internal class RingAction(val ui: ActionRingUi, val tag: String, val onClick: ()
  * button alone has that form too, in the middle of the line.
  */
 @Composable
-internal fun ActionRingsRow(actions: List<RingAction>, modifier: Modifier = Modifier) {
+internal fun ActionRingsRow(
+    actions: List<RingAction>,
+    modifier: Modifier = Modifier,
+    readFooter: (@Composable () -> Unit)? = null,
+) {
     if (actions.isEmpty()) return
     val widestWord = widestWord(actions.map { it.ui })
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -37,16 +41,25 @@ internal fun ActionRingsRow(actions: List<RingAction>, modifier: Modifier = Modi
         if (actions.size > 1 && widestWord <= column) {
             Row(horizontalArrangement = Arrangement.spacedBy(RingsGap)) {
                 actions.forEach { action ->
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         ActionRing(action.ui, action.tag, beside = false, onClick = action.onClick)
+                        if (action.ui.kind == ActionKind.Read) readFooter?.invoke()
                     }
                 }
             }
         } else {
             // As wide as the widest of them, in the middle of the line: the discs are one above the other.
-            Column(verticalArrangement = Arrangement.spacedBy(RingsGap)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(RingsGap),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 actions.forEach { action ->
                     ActionRing(action.ui, action.tag, beside = true, onClick = action.onClick)
+                    if (action.ui.kind == ActionKind.Read) readFooter?.invoke()
                 }
             }
         }

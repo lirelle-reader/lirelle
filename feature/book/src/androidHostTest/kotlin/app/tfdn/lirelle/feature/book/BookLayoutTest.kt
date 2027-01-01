@@ -54,7 +54,7 @@ class BookLayoutTest {
                         onOpenBook = {},
                         onOpenAuthor = {},
                         onOpenGenre = {},
-                        onRead = { _, _ -> },
+                        onRead = { _, _, _ -> },
                         onListen = { _, _ -> },
                         onNarrate = {},
                     )

@@ -18,11 +18,14 @@ import androidx.compose.ui.unit.dp
 import app.tfdn.lirelle.core.designsystem.WordsLabel
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.BookReading
 import app.tfdn.lirelle.core.library.model.MediaProfile
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.library.model.ReadState
+import app.tfdn.lirelle.core.library.model.pagedKindOf
 import app.tfdn.lirelle.core.ui.Loadable
 import app.tfdn.lirelle.feature.book.download.BookDownloadUiState
 import app.tfdn.lirelle.feature.book.download.DownloadActions
@@ -43,11 +46,20 @@ internal val SecondaryActionPadding = PaddingValues(horizontal = 16.dp, vertical
  * for a book that is a comic.
  */
 internal class BookStarts(
-    val onRead: (bookId: BookId, fromStart: Boolean) -> Unit,
+    val onRead: (bookId: BookId, fromStart: Boolean, fileId: FileId?) -> Unit,
     val onListen: (bookId: BookId, fromStart: Boolean) -> Unit,
     val onNarrate: (bookId: BookId) -> Unit,
-    val onReadComic: (bookId: BookId, fromStart: Boolean) -> Unit = { _, _ -> },
+    val onReadComic: (bookId: BookId, fromStart: Boolean, fileId: FileId?) -> Unit = { _, _, _ -> },
 )
+
+/** Optional Option B format selector displayed under the Read ring when at least two formats are eligible. */
+internal class FormatPickerPart(
+    val activeFile: BookFile? = null,
+    val selectorFiles: List<BookFile> = emptyList(),
+    val onOpenSheet: () -> Unit = {},
+) {
+    val shown: Boolean get() = selectorFiles.size >= 2 && activeFile != null
+}
 
 /**
  * The downloads of the book, as the actions show them.
@@ -61,6 +73,7 @@ internal class DownloadPart(
     val actions: DownloadActions = DownloadActions(),
     val kept: Set<DownloadFormat>? = null,
     val gone: Boolean = false,
+    internal val activeFile: BookFile? = null,
 ) {
     /**
      * Whether the reader can have a read-along file, which the server only gives to an account that may
@@ -68,6 +81,8 @@ internal class DownloadPart(
      */
     val readAlongOpens: Boolean
         get() = state.allowed || state.keepsText || kept?.contains(DownloadFormat.Text) == true
+
+    internal fun withActiveFile(file: BookFile?) = DownloadPart(state, actions, kept, gone, activeFile = file)
 }
 
 /**
@@ -107,6 +122,7 @@ internal fun ActionsBlock(
     listening: Loadable<PlaybackState?>,
     starts: BookStarts,
     download: DownloadPart = DownloadPart(),
+    formatPicker: FormatPickerPart = FormatPickerPart(),
 ) {
     Column(
         modifier = Modifier
@@ -114,7 +130,15 @@ internal fun ActionsBlock(
             .testTag("book-actions"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ActionRingsRow(ringActions(book, reading, listening, starts, download))
+        val readFooter: (@Composable () -> Unit)? = if (formatPicker.shown && formatPicker.activeFile != null) {
+            { FormatPickerPill(formatPicker.activeFile, formatPicker.onOpenSheet) }
+        } else {
+            null
+        }
+        ActionRingsRow(
+            actions = ringActions(book, reading, listening, starts, download.withActiveFile(formatPicker.activeFile)),
+            readFooter = readFooter,
+        )
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DownloadTile(
                 state = download.state.tile,
@@ -147,10 +171,18 @@ internal fun ringActions(
     download: DownloadPart,
 ): List<RingAction> {
     val openings = Openings(book, download.kept, download.readAlongOpens)
-    val read = readAction(book, reading, openings, starts, download)
+    val activeFile = download.activeFile
+    val activeReading = activeFile?.let { reading?.forFile(it.id) } ?: reading
+    val read = readAction(book, activeReading, openings, starts, download)
     val listen = listenAction(book, listening, openings, starts, download)
     val listenedAt = (listening as? Loadable.Ready)?.value?.capturedAt
-    val filled = filledKind(read?.ui, listen?.ui, reading?.positionAt, listenedAt, readingArrived = reading != null)
+    val filled = filledKind(
+        read?.ui,
+        listen?.ui,
+        activeReading?.positionAt,
+        listenedAt,
+        readingArrived = reading != null,
+    )
     return listOfNotNull(read, listen).map { action ->
         RingAction(action.ui.copy(filled = action.ui.kind == filled), action.tag, action.onClick)
     }
@@ -165,12 +197,19 @@ private fun readAction(
     download: DownloadPart,
 ): RingAction? {
     if (book.media == MediaProfile.AudioOnly || !book.readable) return null
-    val finished = book.readState == ReadState.Read
+    val activeFile = download.activeFile
+    val finished = activeFile?.let { isFinishedForFile(book, it, reading) } ?: (book.readState == ReadState.Read)
     val status = readStatus(openings.read, finished, reading?.progressPercent ?: 0)
     val ring = actionRing(ActionKind.Read, openings.read, status, download.kept, download.gone)
+    val narrated = openings.narrated && openings.narrate && (activeFile?.hasReadAlong ?: true)
+    val isPaged = activeFile?.let { pagedKindOf(it.format) != null } ?: book.isPaged
     // The icon says what the reader can do now: without the server, only a narration the device keeps.
-    return RingAction(ring.copy(narrated = openings.narrated && openings.narrate), MainActionTag) {
-        if (book.isPaged) starts.onReadComic(book.id, finished) else starts.onRead(book.id, finished)
+    return RingAction(ring.copy(narrated = narrated), MainActionTag) {
+        if (isPaged) {
+            starts.onReadComic(book.id, finished, activeFile?.id)
+        } else {
+            starts.onRead(book.id, finished, activeFile?.id)
+        }
     }
 }
 

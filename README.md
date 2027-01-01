@@ -65,6 +65,9 @@ Books and audiobooks from Standard Ebooks and LibriVox, in the public domain. Se
   to browse; each profile remembers its choice.
 - **Editions**: the page of a book lists the other editions of its work (another language, the audiobook, another
   printing), with their names and your progress in each from BookOrbit 3.10.0.
+- **Secondary text formats (BookOrbit)**: when a book carries several text or page-based formats (such as EPUB and
+  MOBI, or EPUB and PDF), pick which one to read online from the format selector under **Read** or open any readable
+  file directly from **Files**, each keeping its own progress. Offline downloads stay scoped to the primary format.
 - **Reading journal**: dated reflections and optional quotes per book from the book page, the EPUB reader (including
   pre-filled quotes from text selections), the comics/PDF reader, and the audiobook player (create, edit, trash,
   restore, and permanently delete) when connected to a BookOrbit server with open journal routes.

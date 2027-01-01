@@ -71,6 +71,18 @@ class BookDownloadViewModelTest {
     }
 
     @Test
+    fun `a book with one offered format opens the sheet when a primary format notice is set`() =
+        runTest(mainRule.dispatcher) {
+            val viewModel = viewModel(book = null)
+            viewModel.show(oneFormat, primaryFormatNotice = "EPUB")
+
+            viewModel.onTile()
+
+            assertThat(downloads.calls).isEmpty()
+            assertThat(viewModel.state.value.sheet?.primaryFormatNotice).isEqualTo("EPUB")
+        }
+
+    @Test
     fun `a book that is asked keeps its page at once, before anything of it is fetched`() =
         runTest(mainRule.dispatcher) {
             val reading = BookReading(42, lastReadAt = null, totalSeconds = 0, sessionCount = 0)

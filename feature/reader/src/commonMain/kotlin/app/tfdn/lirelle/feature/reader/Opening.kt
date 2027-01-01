@@ -1,5 +1,6 @@
 package app.tfdn.lirelle.feature.reader
 
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.feature.reader.bridge.BookFormat
@@ -20,6 +21,8 @@ internal class Opening(
     private val library: LibraryRepository,
     private val settingsLoaded: Deferred<Unit>,
     fromStart: Boolean,
+    private val fileId: FileId? = null,
+    private val onOpenedFile: (isPrimary: Boolean) -> Unit = {},
 ) {
     /** Until the book was opened at its beginning once: opened again after a failure, it is where the user is. */
     private var startOver = fromStart
@@ -30,7 +33,7 @@ internal class Opening(
     fun start() {
         job?.cancel()
         core.update { it.copy(phase = ReaderPhase.Downloading(null), opened = false) }
-        job = core.scope.launch { opener.open(core.bookId).collect { step(it) } }
+        job = core.scope.launch { opener.open(core.bookId, fileId).collect { step(it) } }
     }
 
     /** A page that failed is asked again with the book at hand; anything else starts from the beginning. */
@@ -76,6 +79,8 @@ internal class Opening(
 
     private suspend fun ready(book: OpenedBook) {
         core.book = book
+        val primary = book.detail.readerFile ?: book.detail.pagedFile
+        onOpenedFile(book.file.id == primary?.id)
         val session = sessions.create(book.file.id, core.scope)
         core.session = session
         core.restored = session.restore(fromStart = startOver)
