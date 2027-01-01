@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.5.0](https://github.com/lirelle-reader/lirelle/compare/v1.4.0...v1.5.0) (2027-01-01)
+
+
+### Features
+
+* choose and read secondary text formats on the book page ([#361](https://github.com/lirelle-reader/lirelle/issues/361)) ([237a6a8](https://github.com/lirelle-reader/lirelle/commit/237a6a8184036bb1750f98f6bc0d456e0d3db0d5))
+* on-device local TTS read-along with automatic fallback ([#353](https://github.com/lirelle-reader/lirelle/issues/353)) ([3aef309](https://github.com/lirelle-reader/lirelle/commit/3aef309951a8e415d29fb3f69e6eb963d2957778))
+
+
+### Fixes
+
+* decode AVIF and ImageIO formats on iOS ([#355](https://github.com/lirelle-reader/lirelle/issues/355)) ([65c55c5](https://github.com/lirelle-reader/lirelle/commit/65c55c57e296ea18be74a617dac4a9fe76ba6be8))
+* prevent book page layout jump when journal refreshes ([#363](https://github.com/lirelle-reader/lirelle/issues/363)) ([5402239](https://github.com/lirelle-reader/lirelle/commit/5402239324a0a63ffed30de4eedb4c31ec3dd26d))
+
 ## [1.4.0](https://github.com/lirelle-reader/lirelle/compare/v1.3.0...v1.4.0) (2026-12-29)
 
 

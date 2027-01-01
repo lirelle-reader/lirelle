@@ -1,0 +1,6 @@
+Nouveautés 1.5.0 :
+• Synthèse vocale locale sur l'appareil : écoutez vos ebooks hors ligne avec le moteur vocal système, avec bascule automatique si la synthèse serveur est indisponible
+• Formats texte secondaires sur BookOrbit : choisissez et lisez les formats alternatifs d'un livre (MOBI, PDF…) depuis sa fiche, avec suivi séparé par format
+
+Corrections :
+• Suppression du saut vertical sur la fiche livre lors du rafraîchissement du journal de lecture

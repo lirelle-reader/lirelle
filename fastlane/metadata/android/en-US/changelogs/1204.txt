@@ -1,0 +1,6 @@
+New in 1.5.0:
+• On-device text-to-speech read-along: listen to your ebooks offline using the system voice engine, with automatic fallback when server TTS is unavailable
+• Secondary text formats on BookOrbit: pick and read alternative formats (such as MOBI or PDF) attached to a book directly from the book page, with separate per-format progress
+
+Fixes:
+• Prevent the book page from jumping vertically when the reading journal refreshes
