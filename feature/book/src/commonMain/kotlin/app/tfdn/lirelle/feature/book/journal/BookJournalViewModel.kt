@@ -61,6 +61,7 @@ class BookJournalViewModel(
 
     private val bookId = BookId(bookIdText)
     private var loadedOnce = false
+    private var away = false
     private var generation = 0L
     private var activeRefreshGeneration: Long? = null
     private var pendingMutations = 0
@@ -68,16 +69,26 @@ class BookJournalViewModel(
     private val _state = MutableStateFlow(BookJournalUiState())
     val state: StateFlow<BookJournalUiState> = _state.asStateFlow()
 
-    /** Loads the journal once when the book page is online; no-op when already loaded. */
+    /**
+     * Loads the journal once when the book page is online; retries if the previous attempt failed or was
+     * unsupported.
+     */
     fun loadIfNeeded() {
-        if (loadedOnce) return
+        if (loadedOnce && _state.value.supported && !_state.value.loadError) return
         loadedOnce = true
         refresh()
     }
 
-    /** Refreshes the journal if it was already loaded (e.g. returning from a reader). */
-    fun refreshIfLoaded() {
-        if (loadedOnce && pendingMutations == 0) refresh()
+    /** Marks the screen as hidden so returning to it triggers a background refresh. */
+    fun onHidden() {
+        away = true
+    }
+
+    /** Refreshes the journal silently when returning to a screen that was previously hidden. */
+    fun onShown() {
+        val back = away
+        away = false
+        if (back && loadedOnce && pendingMutations == 0) refresh()
     }
 
     /** Reloads support status and active/trashed entries from the server. */
