@@ -105,7 +105,12 @@ class FakeSeriesSettings : DownloadSettingsStore {
 
 /** Notes the pages kept, in order, beside what the downloads were asked ([log]). */
 class FakeKeptData(private val log: MutableList<String>) : KeptBookData {
-    override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) {
+    override suspend fun keep(
+        detail: BookDetail,
+        readingPercent: Int?,
+        readAt: Instant?,
+        replaceReading: Boolean,
+    ) {
         log += "keep ${detail.id}"
     }
 

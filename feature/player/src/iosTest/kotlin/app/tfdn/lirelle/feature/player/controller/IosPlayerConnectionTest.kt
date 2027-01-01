@@ -557,7 +557,12 @@ private class MemoryPlayerSettingsStore : PlayerSettingsStore {
 }
 
 private class FakeKeptBookData(private val manifest: AudioManifest) : KeptBookData {
-    override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) = Unit
+    override suspend fun keep(
+        detail: BookDetail,
+        readingPercent: Int?,
+        readAt: Instant?,
+        replaceReading: Boolean,
+    ) = Unit
     override suspend fun detail(bookId: BookId): BookDetail? = null
     override suspend fun reading(bookId: BookId): KeptReading? = null
     override fun coverFile(bookId: BookId): Path? = null

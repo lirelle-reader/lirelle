@@ -48,8 +48,13 @@ class FileKeptBookData(
      * page. The server may give the book without its file for a moment, for as long as Komga analyses a new one,
      * or name a newer file whose update is not applied yet; that file comes with its update.
      */
-    override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) = mutex.withLock {
-        val given = readingPercent != null || readAt != null
+    override suspend fun keep(
+        detail: BookDetail,
+        readingPercent: Int?,
+        readAt: Instant?,
+        replaceReading: Boolean,
+    ) = mutex.withLock {
+        val given = replaceReading || readingPercent != null || readAt != null
         val before = withContext(io) { files.page(detail.id) }
         val keptFiles = before?.detail?.detail()
             ?.takeIf { !registry.namesKeptFiles(detail) && registry.namesKeptFiles(it) }
