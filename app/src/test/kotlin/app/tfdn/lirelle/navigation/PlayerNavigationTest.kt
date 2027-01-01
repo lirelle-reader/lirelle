@@ -61,7 +61,10 @@ class PlayerNavigationTest {
                                     Column(it) {
                                         Text("mini-player", Modifier.clickable(onClick = player.onOpenPlayer))
                                         // The bar of a narration: the reader of its book.
-                                        Text("mini-narration", Modifier.clickable { player.onOpenReader(FirstBook) })
+                                        Text(
+                                            "mini-narration",
+                                            Modifier.clickable { player.onOpenReader(FirstBook, null) },
+                                        )
                                     }
                                 },
                             )

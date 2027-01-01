@@ -1,6 +1,7 @@
 package app.tfdn.lirelle.feature.book.download
 
 import app.tfdn.lirelle.core.downloads.Downloads
+import app.tfdn.lirelle.core.downloads.engine.keptTextFiles
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.downloads.offline.KeptBookData
@@ -107,7 +108,20 @@ class DownloadedPages(
 
     override suspend fun keep(detail: BookDetail, reading: BookReading?) {
         if (downloads.book(detail.id).first() == null) return
-        kept.keep(detail, reading?.progressPercent, reading?.lastReadAt)
+        if (reading == null) {
+            kept.keep(detail, null, null, replaceReading = false)
+        } else {
+            val keptIds = detail.keptTextFiles().mapTo(mutableSetOf()) { it.id }
+            val keptReading = if (keptIds.isNotEmpty() && reading.files.isNotEmpty()) {
+                reading.files.values
+                    .filter { it.fileId in keptIds }
+                    .maxByOrNull { it.positionAt ?: Instant.DISTANT_PAST }
+                    ?.let { reading.forFile(it.fileId) }
+            } else {
+                reading
+            }
+            kept.keep(detail, keptReading?.progressPercent, keptReading?.lastReadAt, replaceReading = true)
+        }
         places.refresh(detail)
     }
 }

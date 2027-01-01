@@ -2,6 +2,7 @@ package app.tfdn.lirelle.core.downloads.offline
 
 import app.tfdn.lirelle.core.audio.position.PlaybackOutbox
 import app.tfdn.lirelle.core.audio.position.PlaybackStore
+import app.tfdn.lirelle.core.downloads.engine.keptTextFiles
 import app.tfdn.lirelle.core.downloads.model.DownloadedBook
 import app.tfdn.lirelle.core.library.model.BookFile
 import app.tfdn.lirelle.core.library.model.BookFileKind
@@ -47,7 +48,7 @@ class LocalProgress(
      * server said of the whole book the last time its page was loaded is not one.
      */
     suspend fun ownOf(book: DownloadedBook): OwnProgress? {
-        val files = kept.detail(book.bookId)?.files.orEmpty()
+        val files = kept.detail(book.bookId)?.keptTextFiles().orEmpty()
         val places = files.mapNotNull { text(it) } + files.mapNotNull { narration(it) } + listOfNotNull(audio(book))
         val latest = places.maxByOrNull { it.at } ?: return null
         return OwnProgress(latest.percent.roundToInt().coerceIn(0, FullPercent), latest.at)

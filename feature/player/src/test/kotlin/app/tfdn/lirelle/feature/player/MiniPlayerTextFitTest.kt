@@ -145,7 +145,7 @@ class MiniPlayerTextFitTest(screen: String, language: String, fontScale: Float) 
                     onBack = {},
                     onRate = {},
                     narration = narration,
-                    onOpenReader = {},
+                    onOpenReader = { _, _ -> },
                 )
             }
         }

@@ -125,7 +125,7 @@ class BookOfflineScreenTest {
             onOpenBook = {},
             onOpenAuthor = {},
             onOpenGenre = {},
-            onRead = { id, _ -> read += id },
+            onRead = { id, _, _ -> read += id },
             onListen = { id, _ -> listened += id },
             onNarrate = { narrated += it },
             onOpenDownloads = { downloadsOpened++ },

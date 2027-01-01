@@ -229,6 +229,20 @@ class KeptBookDataTest {
         }
 
     @Test
+    fun `keep clears stored reading when replaceReading is true and preserves it otherwise`() =
+        runBlocking<Unit> {
+            val readAt = Instant.parse("2026-11-10T08:30:00Z")
+            fixture.kept().keep(detail, readingPercent = 53, readAt = readAt)
+            assertThat(fixture.kept().reading(TheBook)).isEqualTo(KeptReading(53, readAt))
+
+            fixture.kept().keep(detail, readingPercent = null, readAt = null, replaceReading = false)
+            assertThat(fixture.kept().reading(TheBook)).isEqualTo(KeptReading(53, readAt))
+
+            fixture.kept().keep(detail, readingPercent = null, readAt = null, replaceReading = true)
+            assertThat(fixture.kept().reading(TheBook)).isNull()
+        }
+
+    @Test
     fun `a page that names another file than the one kept keeps the kept file, and takes the rest`() =
         runBlocking<Unit> {
             // The file 1 is kept; the server now names the file 2, an update not applied yet.

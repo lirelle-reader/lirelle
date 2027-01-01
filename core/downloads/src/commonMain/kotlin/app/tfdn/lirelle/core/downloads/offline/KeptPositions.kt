@@ -5,7 +5,7 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.audio.position.PlaybackOutbox
 import app.tfdn.lirelle.core.audio.position.PlaybackStore
 import app.tfdn.lirelle.core.audio.timeline.BookTimeline
-import app.tfdn.lirelle.core.downloads.engine.narrationFile
+import app.tfdn.lirelle.core.downloads.engine.keptTextFiles
 import app.tfdn.lirelle.core.downloads.store.DownloadRegistry
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.AudioRepository
@@ -59,8 +59,7 @@ class KeptPositions(
             if (registry.book(detail.id) == null) return
             // The files the readers open: the one read, by its text or by its pages, and the one narrated when
             // that is another.
-            listOfNotNull(detail.readerFile, detail.pagedFile, detail.narrationFile).distinctBy { it.id }
-                .forEach { text(detail.id, it) }
+            detail.keptTextFiles().forEach { text(detail.id, it) }
             if (detail.hasAudioFiles) listening(detail.id)
         } catch (_: IOException) {
             // A store that cannot be read or written: the book opens where the device knew.

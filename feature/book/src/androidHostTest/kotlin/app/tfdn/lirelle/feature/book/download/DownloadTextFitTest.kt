@@ -368,7 +368,7 @@ class DownloadTextFitTest(private val screen: String, language: String, fontScal
             onOpenBook = {},
             onOpenAuthor = {},
             onOpenGenre = {},
-            onRead = { _, _ -> },
+            onRead = { _, _, _ -> },
             onListen = { _, _ -> },
             onNarrate = {},
             download = download,

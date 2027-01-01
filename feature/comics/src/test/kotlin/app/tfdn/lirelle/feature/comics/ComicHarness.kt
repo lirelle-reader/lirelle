@@ -117,8 +117,8 @@ internal class ComicHarness(
     private val lasting =
         CoroutineScope(scope.backgroundScope.coroutineContext + UnconfinedTestDispatcher(scope.testScheduler))
 
-    fun reader(fromStart: Boolean = false) =
-        ComicReaderViewModel(AlbumBook.value, fromStart, services, ComicNetwork(online), lasting)
+    fun reader(fromStart: Boolean = false, fileId: FileId? = null) =
+        ComicReaderViewModel(AlbumBook.value, fromStart, fileId?.value, services, ComicNetwork(online), lasting)
 
     /** The server holds the page numbered [page] (from 1), written [secondsFromStart] after the test began. */
     fun serverHas(page: Int?, percent: Double = percentAt(page), secondsFromStart: Long = 0) {

@@ -6,9 +6,15 @@ import app.tfdn.lirelle.core.comics.OpeningProgress
 import app.tfdn.lirelle.core.comics.PageCountResult
 import app.tfdn.lirelle.core.comics.settings.Direction
 import app.tfdn.lirelle.core.comics.settings.DirectionScope
+import app.tfdn.lirelle.core.downloads.model.DownloadFormat
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.ids.SeriesId
+import app.tfdn.lirelle.core.library.model.BookFile
+import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.library.model.PageDirection
 import app.tfdn.lirelle.core.library.model.PagedKind
+import app.tfdn.lirelle.core.library.model.ReadingPosition
+import app.tfdn.lirelle.core.network.ApiResult
 import app.tfdn.lirelle.core.testing.InMemoryComicSettingsStore
 import app.tfdn.lirelle.core.testing.MainDispatcherRule
 import app.tfdn.lirelle.core.testing.samplePagedDetail
@@ -170,5 +176,96 @@ class ComicReaderPagedKindsTest {
         reader.sharpenPage(3, 2400)
 
         assertThat(harness.pages.calls).contains("sharpen 3 2400")
+    }
+
+    @Test
+    fun `a secondary PDF on a primary-EPUB book opens as Pdf with its own fileId and progress`() = runTest {
+        val epubPrimary = BookFile(
+            id = FileId("10"),
+            kind = BookFileKind.Text,
+            format = "EPUB",
+            sizeBytes = 1_500_000,
+            isPrimary = true,
+            narrationSeconds = null,
+            chapterCount = null,
+            contentVersion = "epub-1",
+        )
+        val secondaryPdf = BookFile(
+            id = FileId("20"),
+            kind = BookFileKind.Text,
+            format = "PDF",
+            sizeBytes = 9_400_000,
+            isPrimary = false,
+            narrationSeconds = null,
+            chapterCount = null,
+            contentVersion = "pdf-2",
+        )
+        val mixed = pdf.copy(files = listOf(epubPrimary, secondaryPdf))
+        assertThat(mixed.pagedFile).isNull()
+        assertThat(mixed.pagedKind).isNull()
+
+        val harness = ComicHarness(this, detail = mixed)
+        harness.downloads.has(AlbumBook, DownloadFormat.Text)
+        harness.repository.positionResult = ApiResult.Success(
+            ReadingPosition(secondaryPdf.id, null, 25.0, updatedAt = harness.clocks.now, page = 12),
+        )
+
+        val reader = harness.reader(fileId = secondaryPdf.id)
+        val state = reader.state.value
+
+        assertThat(state.phase).isEqualTo(ComicPhase.Ready)
+        assertThat(state.kind).isEqualTo(PagedKind.Pdf)
+        assertThat(state.spreadIndex).isEqualTo(11)
+        assertThat(harness.opener.opened)
+            .containsExactly(ComicKey(secondaryPdf.id, secondaryPdf.contentVersion, PagedKind.Pdf, AlbumBook))
+
+        // End panel must not offer to delete the kept primary EPUB while reading the secondary PDF.
+        reader.goTo(Pages - 1)
+        reader.next()
+        assertThat(reader.state.value.endPanel).isNotNull()
+        assertThat(reader.state.value.endPanel?.device).isNull()
+    }
+
+    @Test
+    fun `a secondary CBZ on a primary-EPUB book opens as Comic with its own fileId`() = runTest {
+        val epubPrimary = BookFile(
+            id = FileId("10"),
+            kind = BookFileKind.Text,
+            format = "EPUB",
+            sizeBytes = 1_500_000,
+            isPrimary = true,
+            narrationSeconds = null,
+            chapterCount = null,
+            contentVersion = "epub-1",
+        )
+        val secondaryCbz = BookFile(
+            id = FileId("30"),
+            kind = BookFileKind.Text,
+            format = "CBZ",
+            sizeBytes = 42_000_000,
+            isPrimary = false,
+            narrationSeconds = null,
+            chapterCount = null,
+            contentVersion = "cbz-3",
+        )
+        val mixed = pdf.copy(files = listOf(epubPrimary, secondaryCbz))
+        val harness = ComicHarness(this, detail = mixed)
+
+        val reader = harness.reader(fileId = secondaryCbz.id)
+        val state = reader.state.value
+
+        assertThat(state.phase).isEqualTo(ComicPhase.Ready)
+        assertThat(state.kind).isEqualTo(PagedKind.Comic)
+        assertThat(harness.opener.opened)
+            .containsExactly(ComicKey(secondaryCbz.id, secondaryCbz.contentVersion, PagedKind.Comic, AlbumBook))
+    }
+
+    @Test
+    fun `an invalid explicit fileId on a paged reader fails with NoComic`() = runTest {
+        val harness = ComicHarness(this, detail = pdf)
+
+        val state = harness.reader(fileId = FileId("999")).state.value
+
+        assertThat(state.phase).isEqualTo(ComicPhase.Failed(ComicFailure.NoComic))
     }
 }

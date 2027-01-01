@@ -46,7 +46,12 @@ class FakeKeptBookData : KeptBookData {
     override suspend fun map(bookId: BookId, fileId: FileId): ReadAlongMap? =
         maps[bookId]?.takeIf { it.fileId == fileId }
 
-    override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) = Unit
+    override suspend fun keep(
+        detail: BookDetail,
+        readingPercent: Int?,
+        readAt: Instant?,
+        replaceReading: Boolean,
+    ) = Unit
 
     override suspend fun reading(bookId: BookId): KeptReading? = null
 

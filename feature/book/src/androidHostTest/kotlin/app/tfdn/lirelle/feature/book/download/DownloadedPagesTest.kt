@@ -14,7 +14,10 @@ import app.tfdn.lirelle.core.ids.BookId
 import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.model.AudioManifest
 import app.tfdn.lirelle.core.library.model.BookDetail
+import app.tfdn.lirelle.core.library.model.BookFile
+import app.tfdn.lirelle.core.library.model.BookFileKind
 import app.tfdn.lirelle.core.library.model.BookReading
+import app.tfdn.lirelle.core.library.model.FileReading
 import app.tfdn.lirelle.core.library.model.PlaybackState
 import app.tfdn.lirelle.core.testing.sampleBookDetail
 import app.tfdn.lirelle.core.testing.sampleComicDetail
@@ -32,9 +35,16 @@ class DownloadedPagesTest {
     private val kept = object : KeptBookData {
         var details = mutableMapOf<BookId, BookDetail>()
         val keeps = mutableListOf<String>()
+        val replaces = mutableListOf<Boolean>()
 
-        override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) {
+        override suspend fun keep(
+            detail: BookDetail,
+            readingPercent: Int?,
+            readAt: Instant?,
+            replaceReading: Boolean,
+        ) {
             keeps += "${detail.id} $readingPercent $readAt"
+            replaces += replaceReading
         }
 
         override suspend fun detail(bookId: BookId): BookDetail? = details[bookId]
@@ -154,5 +164,41 @@ class DownloadedPagesTest {
 
         assertThat(kept.keeps).isEmpty()
         assertThat(refreshed).isEmpty()
+    }
+
+    @Test
+    fun `keep scopes persisted server reading to downloaded text files`() = runTest {
+        val epub = BookFile(FileId("1"), BookFileKind.Text, "EPUB", 1_000, true, null, null, "p1")
+        val mobi = BookFile(FileId("2"), BookFileKind.Text, "MOBI", 1_000, false, null, null, "p2")
+        val multi = detail.copy(files = listOf(epub, mobi))
+        val readAt = Instant.parse("2026-03-01T20:00:00Z")
+        downloads.kept.value = downloaded(complete(Text))
+
+        pages.keep(
+            multi,
+            BookReading(
+                progressPercent = 53,
+                lastReadAt = readAt,
+                totalSeconds = 600,
+                sessionCount = 1,
+                files = mapOf(mobi.id to FileReading(mobi.id, progressPercent = 53, positionAt = readAt)),
+            ),
+        )
+        pages.keep(
+            multi,
+            BookReading(
+                progressPercent = 53,
+                lastReadAt = readAt,
+                totalSeconds = 600,
+                sessionCount = 1,
+                files = mapOf(
+                    epub.id to FileReading(epub.id, progressPercent = 20, positionAt = readAt),
+                    mobi.id to FileReading(mobi.id, progressPercent = 53, positionAt = readAt),
+                ),
+            ),
+        )
+
+        assertThat(kept.keeps).containsExactly("12 null null", "12 20 $readAt").inOrder()
+        assertThat(kept.replaces).containsExactly(true, true).inOrder()
     }
 }

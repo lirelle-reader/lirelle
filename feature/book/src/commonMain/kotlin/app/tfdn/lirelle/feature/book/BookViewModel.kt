@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tfdn.lirelle.core.downloads.model.DownloadFormat
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.AudioRepository
 import app.tfdn.lirelle.core.library.ChangeFollower
 import app.tfdn.lirelle.core.library.Freshness
@@ -87,6 +88,8 @@ data class BookUiState(
     val cawpileError: Boolean = false,
     val removedCawpileForUndo: CawpileRating? = null,
     val storyGuide: StoryGuide? = null,
+    val selectedFileId: FileId? = null,
+    val formatSheetOpen: Boolean = false,
 )
 
 /**
@@ -253,6 +256,22 @@ class BookViewModel(
         )
         onKeptCopy = true
         return ApiResult.Success(withCopy)
+    }
+
+    /** Opens the Reading format bottom sheet when online. */
+    fun openFormatSheet() {
+        if (mutableState.value.offline) return
+        mutableState.update { it.copy(formatSheetOpen = true) }
+    }
+
+    /** Closes the Reading format bottom sheet. */
+    fun closeFormatSheet() {
+        mutableState.update { it.copy(formatSheetOpen = false) }
+    }
+
+    /** Sets [fileId] as the active text/paged format on this page and closes the format sheet. */
+    fun selectFormat(fileId: FileId) {
+        mutableState.update { it.copy(selectedFileId = fileId, formatSheetOpen = false) }
     }
 
     /** Opens the personal rating modal when online and the server allows rating this book. */

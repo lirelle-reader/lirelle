@@ -61,7 +61,12 @@ class MiniPlayerStopTest {
             LirelleTheme {
                 Column {
                     SnackbarHost(snackbars)
-                    MiniPlayer(viewModel, onOpenPlayer = {}, onOpenReader = { opened += it }, snackbars = snackbars)
+                    MiniPlayer(
+                        viewModel,
+                        onOpenPlayer = {},
+                        onOpenReader = { id, _ -> opened += id },
+                        snackbars = snackbars,
+                    )
                 }
             }
         }

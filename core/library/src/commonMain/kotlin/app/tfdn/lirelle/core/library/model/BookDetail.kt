@@ -149,9 +149,51 @@ data class BookDetail(
     /** What the pages of [pagedFile] are; null for a book that is not read by pages. */
     val pagedKind: PagedKind? get() = pagedKindOf(pagedFile?.format)
 
+    /**
+     * All readable text and paged files of the book (audio excluded), primary first and keeping the server's order
+     * for the rest.
+     */
+    val readableFiles: List<BookFile>
+        get() = files
+            .filter { it.kind != BookFileKind.Audio && isReadableTextFormat(it.format) }
+            .sortedByDescending { it.isPrimary }
+
+    /**
+     * Files eligible for the book page's format selector pill. When [canDownload] is true and a read-along EPUB
+     * exists, plain EPUB duplicates of that same text are excluded so they do not trigger the pill (they stay
+     * accessible from the Files block). When [canDownload] is false and a non-read-along file exists, read-along
+     * EPUBs are excluded so the account is offered only what it can open.
+     */
+    fun selectorFiles(canDownload: Boolean): List<BookFile> {
+        val readable = readableFiles
+        return when {
+            canDownload && readable.any { it.hasReadAlong } ->
+                readable.filterNot { it.isEpub && !it.hasReadAlong }
+            !canDownload && readable.any { !it.hasReadAlong } ->
+                readable.filterNot { it.hasReadAlong }
+            else -> readable
+        }
+    }
+
+    /** The file of this book with [fileId], or null if none matches. */
+    fun fileById(fileId: FileId): BookFile? = files.firstOrNull { it.id == fileId }
+
     /** Whether the book is read in the page reader. */
     val isPaged: Boolean get() = pagedFile != null
 }
+
+/**
+ * The user's reading progress for a single file of a book.
+ *
+ * @property page the page the reading is at, as the server holds it, for a file read by pages; null otherwise.
+ * @property positionAt when this file's reading position was last updated.
+ */
+data class FileReading(
+    val fileId: FileId,
+    val progressPercent: Int?,
+    val page: Int? = null,
+    val positionAt: Instant? = null,
+)
 
 /**
  * The user's reading of a book, from progress and session statistics.
@@ -160,6 +202,8 @@ data class BookDetail(
  *   null otherwise.
  * @property positionAt when the reading position was last moved; [lastReadAt] also counts sessions, listening
  *   included, so it cannot tell reading from listening.
+ * @property files per-file reading progress keyed by [FileId] for sources that track progress per file.
+ *   Empty when the source tracks one reading position per book or on offline pages.
  */
 data class BookReading(
     val progressPercent: Int?,
@@ -168,8 +212,34 @@ data class BookReading(
     val sessionCount: Int,
     val page: Int? = null,
     val positionAt: Instant? = null,
+    val files: Map<FileId, FileReading> = emptyMap(),
 ) {
     val hasAny: Boolean get() = progressPercent != null || sessionCount > 0
+
+    /**
+     * Reading view scoped to [fileId]: returns `this` when [files] is empty (single-progress sources or offline
+     * pages), otherwise substitutes that file's progress, page, and position date (null when never opened) while
+     * preserving book-level session totals.
+     */
+    fun forFile(fileId: FileId): BookReading {
+        if (files.isEmpty()) return this
+        val entry = files[fileId]
+        return copy(
+            progressPercent = entry?.progressPercent,
+            page = entry?.page,
+            positionAt = entry?.positionAt,
+        )
+    }
+
+    /**
+     * Returns the candidate file with the latest dated reading position in [files], or null when none of
+     * [candidates] has a recorded reading date.
+     */
+    fun mostRecentlyReadFile(candidates: List<BookFile>): BookFile? =
+        candidates
+            .mapNotNull { file -> files[file.id]?.positionAt?.let { it to file } }
+            .maxByOrNull { it.first }
+            ?.second
 }
 
 data class RelatedBook(

@@ -171,6 +171,9 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
     /** What the server says of the book when the reader opens; null for [detail]. */
     var bookAnswer: ApiResult<BookDetail>? = null
 
+    /** Whether the current account is allowed to download read-along files. */
+    var mayDownload: Boolean = true
+
     private val flusher = OutboxFlusher(outbox, repository, scope.backgroundScope, clock, changes)
     private val sessions = ReadingSessionFactory(
         positions = PositionSyncFactory(repository, positions, outbox, flusher, clock),
@@ -188,9 +191,9 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
         )
 
     /** With [fromStart], a reader asked to open the book at its beginning; with [narrate], to start its narration. */
-    fun viewModel(fromStart: Boolean = false, narrate: Boolean = false): ReaderViewModel {
+    fun viewModel(fromStart: Boolean = false, narrate: Boolean = false, fileId: FileId? = null): ReaderViewModel {
         library.bookResult = bookAnswer ?: ApiResult.Success(detail)
-        val opener = BookOpener(library, cache, { epub }, { webViewVersion }, kept, downloads)
+        val opener = BookOpener(library, cache, { epub }, { webViewVersion }, kept, downloads, { mayDownload })
         val narration = NarrationServices(player, maps, places, kept, downloads)
         val device = DeviceCopySources(downloads, deletions)
         val services = ReaderServices(
@@ -209,12 +212,23 @@ class ReaderHarness(private val scope: TestScope, folder: File) {
             ttsRepository,
             ttsController = ttsController,
         )
-        return ReaderViewModel("12", fromStart, narrate, services, scope.backgroundScope, capabilities)
+        return ReaderViewModel(
+            bookId = "12",
+            fromStart = fromStart,
+            narrate = narrate,
+            fileId = fileId?.value,
+            services = services,
+            lasting = scope.backgroundScope,
+            capabilities = capabilities,
+        )
     }
 
     /** A reader whose page shows the book, at [StartCfi]. */
-    fun reading(dir: PageDirection = PageDirection.Ltr, sectionLabels: List<String?> = emptyList()): ReaderViewModel =
-        opened(viewModel(), dir, fraction = 0.1, sectionLabels)
+    fun reading(
+        dir: PageDirection = PageDirection.Ltr,
+        sectionLabels: List<String?> = emptyList(),
+        fileId: FileId? = null,
+    ): ReaderViewModel = opened(viewModel(fileId = fileId), dir, fraction = 0.1, sectionLabels)
 
     /** A reader asked to start the book's narration, whose page shows the book at [StartCfi]. */
     fun narrating(): ReaderViewModel = opened(viewModel(narrate = true), PageDirection.Ltr, fraction = 0.1)

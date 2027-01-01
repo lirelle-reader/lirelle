@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import app.tfdn.lirelle.core.downloads.DeviceCopyControl
 import app.tfdn.lirelle.core.downloads.DeviceCopySources
 import app.tfdn.lirelle.core.ids.BookId
+import app.tfdn.lirelle.core.ids.FileId
 import app.tfdn.lirelle.core.library.BookJournalRepository
 import app.tfdn.lirelle.core.library.LibraryRepository
 import app.tfdn.lirelle.core.library.NoOpNotebookRepository
@@ -118,9 +119,11 @@ internal class Reader(
     services: ReaderServices,
     lasting: CoroutineScope,
     capabilities: SourceCapabilities,
+    fileId: FileId? = null,
 ) {
     val core = ReaderCore(bookId, scope, capabilities)
     private val appearance = Appearance(core, services.settings, lasting)
+    private val device = DeviceCopyControl(services.device, scope).apply { show(bookId) }
     private val opening = Opening(
         core,
         services.opener,
@@ -128,8 +131,9 @@ internal class Reader(
         services.library,
         appearance.loaded,
         fromStart,
+        fileId = fileId,
+        onOpenedFile = { isPrimary -> device.show(if (isPrimary) bookId else null) },
     )
-    private val device = DeviceCopyControl(services.device, scope).apply { show(bookId) }
     val endOfBook = EndOfBook(core, services.repository, services.changes, device)
     val navigation = Navigation(core)
 
@@ -228,10 +232,22 @@ class ReaderViewModel private constructor(private val reader: Reader) :
         @Assisted bookId: String,
         @Assisted fromStart: Boolean,
         @Assisted narrate: Boolean,
+        @Assisted fileId: String?,
         services: ReaderServices,
         @ReaderLeaveScope lasting: CoroutineScope,
         capabilities: SourceCapabilities,
-    ) : this(Reader(BookId(bookId), fromStart, narrate, mainScope(), services, lasting, capabilities))
+    ) : this(
+        Reader(
+            BookId(bookId),
+            fromStart,
+            narrate,
+            mainScope(),
+            services,
+            lasting,
+            capabilities,
+            fileId = fileId?.let(::FileId),
+        ),
+    )
 
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey(Factory::class)
@@ -240,12 +256,14 @@ class ReaderViewModel private constructor(private val reader: Reader) :
         /**
          * [bookId] is the book's id as text: an assisted factory takes no id of the app's own. With [fromStart]
          * the book is read again: it opens at its beginning, not at its position. With [narrate] its narration
-         * starts from the page the book opens at, unless it is loaded already.
+         * starts from the page the book opens at, unless it is loaded already. When [fileId] is set, that specific
+         * file is opened instead of the book's default file.
          */
         fun create(
             bookId: String,
             fromStart: Boolean,
             narrate: Boolean,
+            fileId: String? = null,
         ): ReaderViewModel
     }
 

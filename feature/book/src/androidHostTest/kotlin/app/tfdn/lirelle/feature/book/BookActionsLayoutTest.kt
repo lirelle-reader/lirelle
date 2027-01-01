@@ -58,7 +58,7 @@ class BookActionsLayoutTest {
                         onOpenBook = {},
                         onOpenAuthor = {},
                         onOpenGenre = {},
-                        onRead = { _, _ -> },
+                        onRead = { _, _, _ -> },
                         onListen = { _, _ -> },
                         onNarrate = {},
                     )
@@ -222,7 +222,7 @@ class BookActionsLayoutTest {
     @Test
     @Config(fontScale = 2f)
     fun `where a word cannot be whole in half the width, the reading actions stack`() {
-        val starts = BookStarts({ _, _ -> }, { _, _ -> }, {})
+        val starts = BookStarts({ _, _, _ -> }, { _, _ -> }, {})
         compose.setContent {
             LirelleTheme {
                 // Too narrow for "Resume ·" in half of it, wide enough for it beside a disc.

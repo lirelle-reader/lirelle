@@ -24,7 +24,12 @@ interface KeptBookData {
      * kept before stays. The files of a page that names those the device keeps whole are not replaced by those of
      * one that does not.
      */
-    suspend fun keep(detail: BookDetail, readingPercent: Int? = null, readAt: Instant? = null)
+    suspend fun keep(
+        detail: BookDetail,
+        readingPercent: Int? = null,
+        readAt: Instant? = null,
+        replaceReading: Boolean = false,
+    )
 
     suspend fun detail(bookId: BookId): BookDetail?
 

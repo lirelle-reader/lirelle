@@ -74,7 +74,12 @@ internal class FakeRemovals : DownloadRemovals {
 internal class FakeKeptBookData(private val details: MutableMap<BookId, BookDetail> = mutableMapOf()) : KeptBookData {
     val covers = mutableMapOf<BookId, Path>()
 
-    override suspend fun keep(detail: BookDetail, readingPercent: Int?, readAt: Instant?) {
+    override suspend fun keep(
+        detail: BookDetail,
+        readingPercent: Int?,
+        readAt: Instant?,
+        replaceReading: Boolean,
+    ) {
         details[detail.id] = detail
     }
 

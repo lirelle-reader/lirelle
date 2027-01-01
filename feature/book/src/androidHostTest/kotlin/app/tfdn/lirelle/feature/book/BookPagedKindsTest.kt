@@ -71,10 +71,10 @@ class BookPagedKindsTest(private val format: String, private val kind: PagedKind
                     onOpenBook = {},
                     onOpenAuthor = {},
                     onOpenGenre = {},
-                    onRead = { id, fromStart -> read += id to fromStart },
+                    onRead = { id, fromStart, _ -> read += id to fromStart },
                     onListen = { _, _ -> },
                     onNarrate = {},
-                    onReadComic = { id, fromStart -> readByPages += id to fromStart },
+                    onReadComic = { id, fromStart, _ -> readByPages += id to fromStart },
                 )
             }
         }
