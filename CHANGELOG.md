@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.5.0](https://github.com/lirelle-reader/lirelle/compare/v1.4.0...v1.5.0) (2027-01-01)
+
+
+### Features
+
+* choose and read secondary text formats on the book page ([237a6a8](https://github.com/lirelle-reader/lirelle/commit/237a6a8184036bb1750f98f6bc0d456e0d3db0d5))
+* choose and read secondary text formats on the book page ([9ea7b71](https://github.com/lirelle-reader/lirelle/commit/9ea7b71ad676c05c69abc1fc171b05ec4addd9fd))
+* on-device local TTS read-along with automatic fallback ([#353](https://github.com/lirelle-reader/lirelle/issues/353)) ([3aef309](https://github.com/lirelle-reader/lirelle/commit/3aef309951a8e415d29fb3f69e6eb963d2957778))
+
+
+### Fixes
+
+* address review feedback on secondary text formats ([fde27a6](https://github.com/lirelle-reader/lirelle/commit/fde27a62b6766559ade7d6ae13b9f9fa1987d16d))
+* address second round of review feedback ([da722f3](https://github.com/lirelle-reader/lirelle/commit/da722f3fa1087f23d9de82f32898f3e0770c621e))
+* decode AVIF and ImageIO formats on iOS ([#355](https://github.com/lirelle-reader/lirelle/issues/355)) ([65c55c5](https://github.com/lirelle-reader/lirelle/commit/65c55c57e296ea18be74a617dac4a9fe76ba6be8))
+* prevent book page layout jump when journal refreshes ([5402239](https://github.com/lirelle-reader/lirelle/commit/5402239324a0a63ffed30de4eedb4c31ec3dd26d))
+* prevent book page layout jump when journal refreshes ([99844cc](https://github.com/lirelle-reader/lirelle/commit/99844ccdda332517877acd9595bf899fa9291d2d))
+* scope offline progress to downloaded formats only ([5abba26](https://github.com/lirelle-reader/lirelle/commit/5abba2637f18923936aaf018767f3a692b43edf2))
+
 ## [1.4.0](https://github.com/lirelle-reader/lirelle/compare/v1.3.0...v1.4.0) (2026-12-29)
 
 
